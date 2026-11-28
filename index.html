@@ -2215,6 +2215,39 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  #driving .drive-day{min-height:44px!important}
 }
 
+
+/* MYSHIFT DRIVING CALENDAR — full-width, predictable desktop layout */
+#driving{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important;width:100%!important;max-width:100%!important;min-width:0!important}
+#driving>h2,#driving>.drive-workspace,#driving>.drive-history-panel{display:block!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#driving>.drive-workspace{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:15px!important}
+#driving .drive-workspace>.drive-calendar-card,#driving .drive-workspace>.drive-entry-panel{display:block!important;grid-column:auto!important;grid-row:auto!important;float:none!important;position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#driving .drive-calendar-card{padding:clamp(16px,2.2vw,26px)!important}
+#driving .drive-calendar-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin-bottom:16px!important}
+#driving .drive-weekdays,#driving .drive-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(5px,.8vw,10px)!important;width:100%!important;max-width:100%!important;padding:0!important;margin:0!important;box-sizing:border-box!important;background:transparent!important;border:0!important;border-radius:0!important}
+#driving .drive-weekdays span{display:block!important;min-width:0!important;text-align:center!important;padding:8px 0!important;font-size:11px!important;font-weight:800!important;letter-spacing:.5px!important}
+#driving .drive-calendar-grid>.drive-calendar-empty{display:block!important;min-width:0!important;width:100%!important;height:clamp(46px,5.2vw,66px)!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#driving .drive-calendar-grid>.drive-day{display:flex!important;position:relative!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:clamp(46px,5.2vw,66px)!important;min-height:0!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:13px!important;font-size:clamp(13px,1.15vw,16px)!important;line-height:1!important;font-weight:800!important}
+#driving .drive-day-number{display:block!important;line-height:1!important}
+#driving .drive-day .drive-dot{position:absolute!important;bottom:7px!important;left:50%!important;width:5px!important;height:5px!important;transform:translateX(-50%)!important}
+#driving .drive-day.selected{outline:2px solid #ff7188!important;outline-offset:1px!important}
+#driving .drive-selected-date{margin:15px 0 0!important;font-size:12px!important}
+#driving .drive-entry-panel{padding:clamp(16px,2vw,23px)!important}
+#driving .drive-time-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+#driving .drive-entry-panel input{box-sizing:border-box!important;min-width:0!important;width:100%!important}
+#driving>.drive-history-panel{margin-top:0!important}
+.yearly-month-value{font-size:clamp(8px,.72vw,11px)!important;line-height:1.2!important;min-height:16px!important;color:#fff!important;font-weight:850!important;text-align:center!important;white-space:nowrap!important;letter-spacing:-.2px!important}
+.yearly-month-track{height:124px!important}
+.yearly-month{gap:8px!important}
+@media(max-width:760px){
+ #driving .drive-calendar-card{padding:14px!important}
+ #driving .drive-calendar-grid,#driving .drive-weekdays{gap:4px!important}
+ #driving .drive-calendar-grid>.drive-calendar-empty,#driving .drive-calendar-grid>.drive-day{height:43px!important}
+ #driving .drive-day .drive-dot{bottom:5px!important}
+ #driving .drive-time-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .yearly-month-value{font-size:7px!important;letter-spacing:-.35px!important}
+ .yearly-month-track{height:92px!important}
+}
+
 </style>
 </head>
 <body>
@@ -3371,49 +3404,21 @@ placeList.forEach(([name,h],i)=>{
   function renderDriveCalendar(){
  let y=driveCalendarMonth.getFullYear();
  let m=driveCalendarMonth.getMonth();
-
  let first=new Date(y,m,1);
  let offset=(first.getDay()+6)%7;
  let days=new Date(y,m+1,0).getDate();
-
  let html="";
-
- for(let i=0;i<offset;i++){
-  html+="<div></div>";
- }
-
+ for(let i=0;i<offset;i++) html+='<div class="drive-calendar-empty" aria-hidden="true"></div>';
  for(let day=1;day<=days;day++){
-  let date=
-   y+"-"+
-   String(m+1).padStart(2,"0")+"-"+
-   String(day).padStart(2,"0");
-
+  let date=y+"-"+String(m+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
   let hasDrive=drives.some(e=>e.date===date);
   let selected=date===selectedDriveDate;
-
-  html+=`
-   <button type="button"
-    class="drive-day ${hasDrive?"has-drive":""} ${selected?"selected":""}"
-    onclick="selectDriveDate('${date}')">
-    ${day}
-    ${hasDrive?'<span class="drive-dot"></span>':""}
-   </button>
-  `;
+  html+=`<button type="button" class="drive-day ${hasDrive?"has-drive":""} ${selected?"selected":""}" aria-label="${y}. ${m+1}. ${day}.${hasDrive?", rögzített vezetés":""}" aria-pressed="${selected}" onclick="selectDriveDate('${date}')"><span class="drive-day-number">${day}</span>${hasDrive?'<span class="drive-dot"></span>':""}</button>`;
  }
-
  $("driveCalendarGrid").innerHTML=html;
-
  $("driveDate").value=selectedDriveDate;
-
  let selectedDate=new Date(selectedDriveDate+"T12:00:00");
-
- $("driveSelectedDate").textContent=
-  "Kiválasztott nap: "+
-  selectedDate.toLocaleDateString("hu-HU",{
-   year:"numeric",
-   month:"long",
-   day:"numeric"
-  });
+ $("driveSelectedDate").textContent="Kiválasztott nap: "+selectedDate.toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"});
 }
 
 function selectDriveDate(date){
@@ -3518,9 +3523,12 @@ function renderYearly(){
  let bestMonth=monthlyData.reduce((best,m)=>m.hours>best.hours?m:best,monthlyData[0]);
  let maxHours=Math.max(1,...monthlyData.map(m=>m.hours));
  let maxPay=Math.max(1,...monthlyData.map(m=>m.pay));
+ const compactPay=value=>value>=1000000?(value/1000000).toLocaleString("hu-HU",{maximumFractionDigits:1})+" M":value>=1000?(value/1000).toLocaleString("hu-HU",{maximumFractionDigits:0})+" e":Math.round(value).toLocaleString("hu-HU");
  const bars=(key,max,extraClass="")=>monthlyData.map(m=>{
   let value=m[key],height=value>0?Math.max(4,value/max*100):2;
-  return `<div class="yearly-month"><div class="yearly-month-value">${value>0?(key==="hours"?fmt(value)+" ó":""):""}</div><div class="yearly-month-track"><div class="yearly-month-bar ${extraClass}" style="height:${height}%"></div></div><span class="yearly-month-label">${m.name}</span></div>`;
+  let label=value>0?(key==="hours"?fmt(value)+" ó":compactPay(value)+" Ft"):"—";
+  let fullValue=value>0?(key==="hours"?fmt(value)+" óra":money(value)):"Nincs adat";
+  return `<div class="yearly-month" title="${m.name}: ${fullValue}"><div class="yearly-month-value">${label}</div><div class="yearly-month-track"><div class="yearly-month-bar ${extraClass}" style="height:${height}%"></div></div><span class="yearly-month-label">${m.name}</span></div>`;
  }).join("");
  let quarterHtml=quarters.map(q=>`<article class="yearly-quarter"><span>${q.name}</span><strong>${fmt(q.hours)} óra</strong><small>${money(q.pay)} nettó</small></article>`).join("");
  let insights=es.length
