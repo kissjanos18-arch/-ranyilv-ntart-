@@ -2,310 +2,2832 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101116">
-<title>MŰHELY PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c62828">
+<meta namea="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Munkaidő">
+<title>Munkaidő-nyilvántartó</title>
 <style>
-:root{--bg:#101116;--panel:#1b1d25;--red:#ed4545;--text:#f4f4f5;--muted:#a0a2ad;--line:#30323c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:22px 18px;background:linear-gradient(120deg,#241719,#171820);border-bottom:1px solid var(--line)}
-header h1{margin:0;font-size:23px;letter-spacing:2px}
-header p{color:var(--muted);margin:7px 0 0;font-size:13px}
-nav{display:flex;gap:8px;padding:12px;overflow-x:auto;background:#15161d;position:sticky;top:0;z-index:5}
-nav button{white-space:nowrap;background:#252731;color:white;border:1px solid var(--line);border-radius:10px;padding:11px 14px}
-nav button.active{background:var(--red);border-color:var(--red)}
-main{padding:16px;max-width:1100px;margin:auto}
-.page{display:none}.page.active{display:block}
-h2{font-size:21px;margin:8px 0 17px}
-h3{font-size:16px;margin-top:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px}
-.metric small{color:var(--muted);display:block;margin-bottom:9px}
-.metric strong{font-size:25px}
-input,select,textarea{width:100%;padding:13px;margin:7px 0 14px;border:1px solid var(--line);border-radius:10px;background:#11131a;color:white;font-size:16px}
-label{font-size:13px;color:var(--muted)}
-button,.action{cursor:pointer}
-.action{background:var(--red);color:white;border:0;border-radius:10px;padding:13px 16px;font-weight:bold;margin:4px 3px 4px 0}
-.secondary{background:#30323d;color:white;border:1px solid #444653;border-radius:10px;padding:12px;margin:4px 3px 4px 0}
-.danger{background:#752d35}
-.bigtime{font-size:42px;font-weight:bold;text-align:center;padding:20px}
-.muted{color:var(--muted);font-size:13px}
-.entry{padding:12px 0;border-bottom:1px solid var(--line)}
-.entry:last-child{border:0}
-.progress{height:9px;background:#343640;border-radius:9px;overflow:hidden;margin:12px 0}
-.progress span{display:block;height:100%;background:var(--red);width:0}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
-@media(min-width:700px){main{padding:25px}.bigtime{font-size:55px}}
+body{margin:0;background:#f5f5f7;color:#222;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{
+  background:linear-gradient(135deg,#8e0000 0%,#c62828 48%,#ef5350 100%);
+  color:white;
+  padding:30px 22px 28px;
+  padding-top:max(30px,env(safe-area-inset-top));
+  border-radius:0 0 28px 28px;
+  box-shadow:0 8px 24px #9e1b1b30;
+  position:relative;
+  overflow:hidden;
+}
+header h1{
+  font-size:26px;
+  font-weight:800;
+  letter-spacing:-.7px;
+  margin:0;
+}
+header p{
+  font-size:14px;
+  margin:9px 0 0;
+  opacity:.88;
+  letter-spacing:.2px;
+}
+nav{
+ display:flex;
+ gap:8px;
+ overflow-x:auto;
+ background:#fff;
+ padding:12px 14px;
+ position:sticky;
+ top:0;
+ z-index:5;
+ border-bottom:1px solid #eee;
+ box-shadow:0 4px 14px #00000008;
+ scrollbar-width:none;
+}
+nav button{
+ flex:1;
+ min-width:82px;
+ padding:13px 12px;
+ border:0;
+ border-radius:13px;
+ background:#f4f5f7;
+ color:#666;
+ font-size:13px;
+ font-weight:650;
+ white-space:nowrap;
+}
+nav button.active{
+ background:linear-gradient(135deg,#b71c1c,#e53935);
+ color:white;
+ box-shadow:0 4px 12px #c6282835;
+}main{
+ padding:20px;
+ max-width:1000px;
+ margin:auto;
+ padding-bottom:50px;
+}
+.panel,
+.card{
+ background:rgba(255,255,255,.88);
+ backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);
+ border-radius:22px;
+ padding:22px;
+ margin-bottom:18px;
+ box-shadow:
+  0 8px 28px rgba(20,30,50,.10),
+  inset 0 1px 0 rgba(255,255,255,.8);
+ border:1px solid rgba(255,255,255,.75);
+ transition:box-shadow .25s ease, transform .25s ease;
+}
+h2{font-size:19px;margin:4px 0 14px}
+h3{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:13px;color:#555;margin:11px 0 5px}
+input,select,textarea{
+ width:100%;
+ padding:13px;
+ border:1px solid #e0e0e0;
+ border-radius:12px;
+ background:#fafafa;
+ font-size:16px;
+ color:#222;
+ outline:none;
+ transition:border .2s,box-shadow .2s;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:#c62828;
+ box-shadow:0 0 0 3px #c6282818;
+ background:white;
+}
+button{
+ cursor:pointer;
+ transition:transform .15s,opacity .15s;
+}
+button:active{
+ transform:scale(.98);
+}
+.primary{
+ background:linear-gradient(135deg,#c62828,#e53935);
+ color:white;
+ border:0;
+ border-radius:13px;
+ padding:14px 16px;
+ font-size:15px;
+ font-weight:700;
+ width:100%;
+ margin-top:12px;
+ box-shadow:0 4px 10px #c6282828;
+}
+ .secondary{
+ background:linear-gradient(145deg,#f5f6f8,#e9ebef);
+ color:#333;
+ border:1px solid #e5e6e9;
+ border-radius:12px;
+ padding:11px 15px;
+ font-size:14px;
+ font-weight:650;
+ box-shadow:0 2px 5px #00000008;
+}
+.danger{
+ background:#fff0f0;
+ color:#b71c1c;
+ border:1px solid #ffdada;
+ border-radius:11px;
+ padding:9px 13px;
+ font-size:13px;
+ font-weight:650;
+}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metric{
+ background:linear-gradient(145deg,#fff 0%,#fff4f4 100%);
+ border:1px solid #f1dddd;
+ border-radius:19px;
+ padding:18px;
+ box-shadow:0 6px 18px #9e1b1b0d;
+ transition:transform .2s,box-shadow .2s;
+}
+.metric small{
+ display:block;
+ color:#777;
+ font-size:12px;
+ font-weight:650;
+ letter-spacing:.3px;
+}
+.metric strong{
+ display:block;
+ color:#bd2028;
+ font-size:25px;
+ font-weight:800;
+ margin-top:9px;
+ letter-spacing:-.5px;
+}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.days{
+ display:grid;
+ grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:9px;
+}
+.day{
+ border:1px solid #ededed;
+ text-align:center;
+ padding:15px 0;
+ border-radius:15px;
+ background:#f7f8fa;
+ color:#333;
+ font-size:15px;
+ font-weight:750;
+ min-height:50px;
+ box-shadow:0 3px 8px #00000008;
+ transition:transform .2s,box-shadow .2s;
+}
+.day.work{
+ background:linear-gradient(145deg,#ffe5e5,#ffd1d1);
+ color:#a91520;
+ border-color:#ffc5c5;
+}
+.day.vacation{
+ background:linear-gradient(145deg,#e4f8e8,#c9efd2);
+ color:#20743a;
+ border-color:#bce7c7;
+}
+.day.sick{
+ background:linear-gradient(145deg,#fff1d9,#ffe3b5);
+ color:#985000;
+ border-color:#f5d5a2;
+}
+.day.selected{
+ outline:3px solid #c62828;
+ outline-offset:2px;
+ font-weight:850;
+ box-shadow:0 4px 12px #c6282830;
+}
+.dayname{
+ text-align:center;
+ font-size:12px;
+ font-weight:750;
+ color:#777;
+ padding:10px 0;
+}
+.entry{
+ border:1px solid rgba(255,255,255,.07);
+ border-radius:12px;
+ padding:14px 12px;
+ margin:8px 0;
+ background:rgba(255,255,255,.035);
+ box-shadow:0 0 10px rgba(255,48,79,.06);
+ transition:all .25s ease;
+}
+ .entry strong{
+ color:#fff;
+ text-shadow:0 0 7px rgba(255,48,79,.65);
+ font-weight:700;
+ font-size:14px;
+ letter-spacing:.3px;
+}
+  .entry span{
+ color:#f4f5fa;
+ font-weight:500;
+}
+.entry:hover{
+ border-color:rgba(255,48,79,.45);
+ background:rgba(255,48,79,.06);
+ box-shadow:0 0 16px rgba(255,48,79,.18);
+ transform:translateY(-2px);
+}
+.entry:first-child{
+ border-top:1px solid rgba(255,255,255,.07);
+}
+.muted{
+ color:#9da3b5;
+ font-size:13px;
+ line-height:1.6;
+}
+@media(max-width:520px){
+ main{
+  padding:11px;
+  padding-bottom:35px;
+ }
+ .panel,.card{
+  padding:14px;
+  border-radius:15px;
+ }
+ .days{
+  gap:5px;
+ }
+ .day{
+  min-height:44px;
+  padding:11px 0;
+  font-size:13px;
+ }
+}
+.hidden{
+ display:none!important;
+}
+
+@media(min-width:800px){
+ main{
+  padding:28px;
+ }
+ .grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:15px;
+ }
+ .panel,.card{
+  padding:24px;
+ }
+}
+  .drive-calendar-card {
+ background: #ffffff;
+ border: 1px solid #eeeeee;
+ border-radius: 20px;
+ padding: 18px;
+ margin-bottom: 16px;
+ box-shadow: 0 5px 18px rgba(0,0,0,0.045);
+}
+
+.drive-calendar-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ margin-bottom: 20px;
+}
+
+.drive-calendar-head strong {
+ font-size: 19px;
+ color: #252525;
+ text-transform: capitalize;
+}
+
+.drive-calendar-nav {
+ display: flex;
+ gap: 8px;
+}
+
+.drive-calendar-nav button {
+ width: 36px;
+ height: 36px;
+ border: 1px solid #eeeeee;
+ border-radius: 11px;
+ background: #f8f8f8;
+ color: #333;
+ font-size: 23px;
+ cursor: pointer;
+}
+
+.drive-weekdays,
+.drive-calendar-grid {
+ display: grid;
+ grid-template-columns: repeat(7, minmax(0, 1fr));
+ gap: 6px;
+}
+
+.drive-weekdays span {
+ text-align: center;
+ color: #999;
+ font-size: 11px;
+ padding-bottom: 9px;
+}
+
+.drive-day {
+ position: relative;
+ min-height: 43px;
+ border: 0;
+ border-radius: 12px;
+ background: #f6f6f6;
+ color: #333;
+ font-size: 14px;
+ font-weight: 600;
+ cursor: pointer;
+}
+
+.drive-day.selected {
+ background: #d94343;
+ color: white;
+ box-shadow: 0 4px 10px rgba(217,67,67,0.22);
+}
+
+.drive-day.has-drive:not(.selected) {
+ background: #fff0ed;
+ color: #c73535;
+}
+
+.drive-dot {
+ position: absolute;
+ width: 5px;
+ height: 5px;
+ border-radius: 50%;
+ background: #d94343;
+ bottom: 4px;
+ left: calc(50% - 2.5px);
+}
+
+.drive-selected-date {
+ color: #777;
+ font-size: 13px;
+ margin: 15px 0 0;
+}
+
+.drive-entry-panel {
+ border-radius: 20px;
+}
+
+.drive-entry-panel h3 {
+ margin-top: 0;
+ margin-bottom: 18px;
+}
+
+.drive-entry-panel input {
+ width: 100%;
+ box-sizing: border-box;
+ margin-bottom: 14px;
+}
+
+.drive-time-fields {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 12px;
+ width: 100%;
+}
+
+.drive-time-fields input,
+.drive-time-fields select,
+.drive-time-fields textarea {
+ box-sizing: border-box;
+ width: 100%;
+ max-width: 100%;
+ min-width: 0;
+}
+
+.card, .panel, .entry {
+ min-width: 0;
+ max-width: 100%;
+}
+.drive-time-fields > * {
+ min-width: 0;
+}
+
+.drive-time-fields input {
+ width: 100%;
+ max-width: 100%;
+ min-width: 0;
+ box-sizing: border-box;
+}
+
+.drive-time-fields label {
+ display: block;
+}
+
+.card, .panel, .entry {
+ min-width: 0;
+ max-width: 100%;
+}
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 12px;
+ width: 100%;
+}
+
+.drive-time-fields > * {
+ min-width: 0;
+}
+
+.drive-time-fields label {
+ display: block;
+}
+
+.drive-entry-panel .primary {
+ width: 100%;
+ margin-top: 8px;
+}
+
+@media(max-width:480px) {
+ .drive-calendar-card {
+  padding: 14px;
+ }
+ .drive-calendar-grid {
+  gap: 4px;
+ }
+ .drive-day {
+  min-height: 39px;
+  font-size: 13px;
+ }
+  .row {
+ flex-wrap: wrap;
+}
+
+.row > * {
+ min-width: 0;
+ max-width: 100%;
+}
+
+.drive-time-fields > div {
+ min-width: 0;
+}
+
+.drive-time-fields input,
+.drive-time-fields select {
+ width: 100%;
+}
+}
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+ width: 100%;
+ min-height: 49px;
+ padding: 12px 14px;
+ border: 1px solid #e2e4e8;
+ border-radius: 13px;
+ background: #fafbfc;
+ color: #252525;
+ font-family: inherit;
+ font-size: 16px;
+ line-height: 23px;
+ box-sizing: border-box;
+}
+
+textarea {
+ min-height: 100px;
+ resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+ border-color: #c62828;
+ background: #fff;
+ box-shadow: 0 0 0 3px #c6282818;
+ outline: none;
+}
+
+.primary,
+.secondary,
+.danger {
+ min-height: 44px;
+ font-family: inherit;
+}
+
+.panel,
+.card,
+.drive-calendar-card {
+ box-shadow: 0 6px 22px rgba(30, 35, 45, 0.055);
+}
+  /* RENDEZETT ŰRLAPOK */
+
+label {
+ display: block;
+ margin: 15px 0 7px;
+ font-size: 13px;
+ font-weight: 650;
+ color: #555;
+}
+
+.panel input,
+.panel select,
+.panel textarea {
+ display: block;
+ margin-bottom: 12px;
+}
+
+.drive-time-fields input {
+ margin-bottom: 12px;
+}
+
+button {
+ font-family: inherit;
+}
+
+@media(max-width:480px) {
+ .drive-time-fields {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+ }
+}
+  /* MODERN KÁRTYÁK ÉS GOMBOK */
+
+.panel,
+.card,
+.drive-calendar-card {
+ border: 1px solid #eceef2;
+ border-radius: 20px;
+ background: #fff;
+ box-shadow: 0 7px 24px rgba(30,35,45,.06);
+}
+
+.primary {
+ border-radius: 14px;
+ background: linear-gradient(135deg,#b71c1c,#ef5350);
+ box-shadow: 0 5px 13px rgba(198,40,40,.2);
+ font-weight: 750;
+}
+
+.secondary {
+ border-radius: 13px;
+}
+
+.danger {
+ border-radius: 12px;
+}
+
+.entry {
+ padding: 16px 4px;
+ border-top: 1px solid #f0f1f3;
+}
+
+h2 {
+ font-weight: 800;
+ letter-spacing: -.3px;
+}
+
+h3 {
+ font-weight: 750;
+ letter-spacing: -.2px;
+}
+  /* MOBILOS ELRENDEZÉS */
+
+@media(max-width:520px) {
+ main {
+  padding: 12px;
+  padding-bottom: 40px;
+ }
+
+ .panel,
+ .card,
+ .drive-calendar-card {
+  padding: 16px;
+  margin-bottom: 15px;
+  border-radius: 18px;
+ }
+
+ nav {
+  gap: 7px;
+  padding: 10px;
+ }
+
+ nav button {
+  min-width: 78px;
+  padding: 12px 10px;
+  border-radius: 12px;
+ }
+
+ .grid {
+  gap: 10px;
+ }
+
+ .metric {
+  padding: 15px;
+  border-radius: 16px;
+ }
+
+ .metric strong {
+  font-size: 22px;
+ }
+}
+  /* DARK GLASS – FUTURISZTIKUS ALAPMEGJELENÉS */
+
+:root {
+ --bg: #090b12;
+ --surface: rgba(24, 27, 39, .82);
+ --surface2: #171a25;
+ --border: rgba(255,255,255,.09);
+ --red: #ff304f;
+ --red-glow: rgba(255,48,79,.25);
+ --text: #f4f5fa;
+ --muted: #9da3b5;
+}
+
+body {
+ background:
+  radial-gradient(ellipse at 15% 0%, rgba(150,15,45,.20), transparent 38%),
+  radial-gradient(ellipse at 90% 35%, rgba(70,35,100,.13), transparent 35%),
+  var(--bg);
+ color: var(--text);
+}
+
+header {
+ background: linear-gradient(135deg,#170b16,#35101f 55%,#8f1830);
+ border-bottom: 1px solid rgba(255,255,255,.12);
+ box-shadow: 0 12px 40px rgba(255,30,70,.12);
+}
+
+header h1 {
+ color: #fff;
+ text-shadow: 0 0 20px rgba(255,70,100,.35);
+}
+
+header p {
+ color: #e9cbd2;
+}
+
+nav {
+ background: rgba(12,14,22,.88);
+ backdrop-filter: blur(18px);
+ -webkit-backdrop-filter: blur(18px);
+ border-bottom: 1px solid var(--border);
+}
+
+nav button {
+ background: rgba(255,255,255,.045);
+ color: #aeb3c2;
+ border: 1px solid transparent;
+}
+
+nav button.active {
+ background: linear-gradient(135deg,#b31235,#ff3658);
+ color: white;
+ box-shadow: 0 0 20px var(--red-glow);
+}
+
+.panel,
+.card,
+.drive-calendar-card,
+.metric {
+ background: linear-gradient(145deg,rgba(31,35,49,.94),rgba(17,20,30,.94));
+ border: 1px solid var(--border);
+ color: var(--text);
+ box-shadow: 0 12px 35px rgba(0,0,0,.28);
+ backdrop-filter: blur(16px);
+ -webkit-backdrop-filter: blur(16px);
+}
+
+h2,h3,strong {
+ color: #f6f6fb;
+}
+
+label {
+ color: #b7bdcd;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+ background: rgba(8,11,19,.72);
+ color: #fff;
+ border: 1px solid rgba(255,255,255,.12);
+}
+
+input::placeholder,
+textarea::placeholder {
+ color: #737b90;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+ border-color: var(--red);
+ box-shadow: 0 0 0 3px var(--red-glow);
+ background: #111522;
+}
+
+.primary {
+ background: linear-gradient(135deg,#c20e37,#ff3658);
+ color: white;
+ box-shadow: 0 5px 22px var(--red-glow);
+}
+
+.secondary {
+ background: #252a39;
+ color: #f3f4fa;
+ border: 1px solid var(--border);
+}
+
+.danger {
+ background: rgba(255,48,79,.12);
+ color: #ff7188;
+ border: 1px solid rgba(255,48,79,.25);
+}
+
+.metric {
+ background: linear-gradient(145deg,rgba(43,30,48,.95),rgba(22,25,38,.95));
+ border-color: rgba(255,65,95,.18);
+}
+
+.metric small,
+.muted,
+.dayname {
+ color: var(--muted);
+}
+
+.metric strong {
+ color: #ff526f;
+ text-shadow: 0 0 16px var(--red-glow);
+}
+
+.entry {
+ border-color: rgba(255,255,255,.08);
+}
+
+.day {
+ background: #1c2030;
+ color: #e7e9f1;
+ border-color: rgba(255,255,255,.07);
+}
+
+.day.work {
+ background: rgba(255,48,79,.20);
+ color: #ff8095;
+ border-color: rgba(255,48,79,.3);
+}
+
+.day.vacation {
+ background: rgba(46,180,110,.17);
+ color: #75e2a3;
+ border-color: rgba(46,180,110,.25);
+}
+
+.day.sick {
+ background: rgba(255,170,55,.16);
+ color: #ffc477;
+ border-color: rgba(255,170,55,.25);
+}
+
+.day.selected {
+ outline-color: #ff3658;
+ box-shadow: 0 0 18px var(--red-glow);
+}
+
+.drive-calendar-head strong {
+ color: white;
+}
+
+.drive-calendar-nav button {
+ background: #252a39;
+ color: white;
+ border-color: var(--border);
+}
+
+.drive-day {
+ background: #202435;
+ color: #e9eaf2;
+}
+
+.drive-day.selected {
+ background: linear-gradient(135deg,#c20e37,#ff3658);
+ box-shadow: 0 0 17px var(--red-glow);
+}
+
+.drive-day.has-drive:not(.selected) {
+ background: rgba(255,48,79,.16);
+ color: #ff8196;
+}
+
+.drive-dot {
+ background: #ff526f;
+ box-shadow: 0 0 7px #ff3658;
+}
+
+.drive-selected-date {
+ color: var(--muted);
+}
+
+/* FINOM MOZGÁSOK */
+
+.panel,
+.card,
+.metric,
+.drive-calendar-card {
+ transition: transform .22s ease, box-shadow .22s ease;
+}
+
+.primary,
+.secondary,
+.danger,
+nav button,
+.drive-day {
+ transition: all .2s ease;
+}
+
+.primary:active,
+.secondary:active,
+.danger:active {
+ transform: scale(.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+ .panel,
+ .card,
+ .metric {
+  animation: glassAppear .4s ease both;
+ }
+
+ @keyframes glassAppear {
+  from {
+   opacity: 0;
+   transform: translateY(7px);
+  }
+  to {
+   opacity: 1;
+   transform: translateY(0);
+  }
+ }
+ }
+/* DARK GLASS NAVIGÁCIÓ */
+
+nav {
+ gap: 9px;
+ padding: 13px 14px;
+ background: rgba(9,11,18,.92);
+ border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+nav button {
+ min-height: 45px;
+ border-radius: 14px;
+ background: linear-gradient(145deg,#1b2030,#111521);
+ border: 1px solid rgba(255,255,255,.07);
+ color: #aeb5c8;
+ font-size: 12px;
+ font-weight: 700;
+ letter-spacing: .2px;
+}
+
+nav button.active {
+ background: linear-gradient(135deg,#a90e32,#ff3658);
+ color: #fff;
+ border-color: rgba(255,120,145,.45);
+ box-shadow:
+  0 0 12px rgba(255,48,79,.25),
+  inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+nav button:active {
+ transform: scale(.95);
+}
+
+header {
+ position: relative;
+}
+
+header::after {
+ content: "";
+ position: absolute;
+ width: 190px;
+ height: 190px;
+ right: -65px;
+ top: -85px;
+ border-radius: 50%;
+ background: rgba(255,55,90,.13);
+ filter: blur(35px);
+ pointer-events: none;
+}
+  /* IKONOS FUTURISZTIKUS MENÜ */
+
+.glass-nav {
+ display:flex;
+ gap:8px;
+ padding:9px;
+ border-radius:20px;
+ background:#0c1019;
+ border:1px solid rgba(255,255,255,.10);
+ box-shadow:0 8px 24px rgba(0,0,0,.30);
+ backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);
+}
+
+.glass-nav button{
+ flex:1;
+ min-height:62px;
+ border-radius:16px;
+ border:1px solid rgba(255,255,255,.07);
+ background:linear-gradient(145deg,#1b2232,#121824);
+ color:#aeb7ca;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ font-size:13px;
+ font-weight:700;
+ box-shadow:0 4px 12px rgba(0,0,0,.20);
+}
+
+
+A piros aktív men
+.glass-nav button.active{
+ background:linear-gradient(135deg,#e53950,#b91f3b);
+ color:#fff;
+ border-color:rgba(255,255,255,.35);
+ box-shadow:0 5px 16px rgba(198,40,60,.28);
+}
+
+.glass-nav .nav-icon{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ width:25px;
+ height:25px;
+ color:#ff4968;
+}
+
+.glass-nav .nav-icon svg{
+ width:23px;
+ height:23px;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:1.8;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
+
+.glass-nav button.active .nav-icon{
+ color:#ffffff;
+}
+.glass-nav button:active{
+ transform:scale(.95);
+}
+
+.glass-nav button {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ gap: 5px;
+ min-width: 76px;
+ min-height: 62px;
+ padding: 8px 9px;
+ font-size: 11px;
+}
+
+.nav-icon {
+ font-size: 20px;
+ line-height: 22px;
+ color: #ff526f;
+}
+
+.glass-nav button.active .nav-icon {
+ color: white;
+ text-shadow: 0 0 12px #ff8095;
+}
+  /* NAPTÁR ÚJ SZÍNEI */
+
+.day.work {
+ background:rgba(46,180,110,.22);
+ color:#75e2a3;
+ border-color:rgba(46,180,110,.4);
+}
+
+.day.vacation {
+ background:rgba(50,130,255,.22);
+ color:#82b5ff;
+ border-color:rgba(50,130,255,.4);
+}
+
+.day.sick {
+ background:rgba(255,48,79,.22);
+ color:#ff8095;
+ border-color:rgba(255,48,79,.4);
+}
+
+.day.overtime {
+ background:rgba(255,160,40,.22);
+ color:#ffc477;
+ border-color:rgba(255,160,40,.4);
+}
+
+.day:not(.work):not(.vacation):not(.sick):not(.overtime) {
+ background:#252a39;
+ color:#aeb5c8;
+}
+  #saveStatus{
+ display:inline-block;
+ margin-top:6px;
+ padding:6px 12px;
+ border-radius:20px;
+ background:rgba(46,157,80,.15);
+ color:#55d982;
+ font-size:13px;
+ font-weight:600;
+}
+  /* MODERN HAVI ÖSSZESÍTŐ */
+
+#monthlyResults .row.entry{
+ background:linear-gradient(135deg,#252d40,#1c2332);
+ border:1px solid rgba(130,155,200,.18);
+ border-radius:14px;
+ padding:15px;
+ margin:9px 0;
+ box-shadow:0 4px 12px rgba(0,0,0,.18);
+ gap:12px;
+}
+
+#monthlyResults .row.entry strong{
+ color:#ffffff;
+}
+
+#monthlyResults h3{
+ margin-top:25px;
+ margin-bottom:13px;
+ padding-left:11px;
+ border-left:4px solid #e53950;
+ font-size:18px;
+}
+
+#monthlyResults .row.entry:nth-of-type(even){
+ border-left:4px solid #3988e8;
+}
+
+#monthlyResults .row.entry:nth-of-type(odd){
+ border-left:4px solid #36b878;
+}
+#monthlyResults .final-total{
+ background:linear-gradient(135deg,#8e1830,#c62828)!important;
+ border:1px solid #ff657b!important;
+ box-shadow:0 5px 18px rgba(198,40,40,.25);
+}
+
+#monthlyResults .final-total strong{
+ color:#ffffff!important;
+ font-size:16px;
+}
+  /* MODERN KÁRTYACÍMEK */
+
+.panel h3,
+.card h3{
+ font-size:19px;
+ font-weight:800;
+ letter-spacing:.2px;
+ padding-bottom:12px;
+ margin-bottom:17px;
+ border-bottom:1px solid rgba(120,140,180,.22);
+}
+  button{
+ border-radius:13px;
+ font-weight:700;
+ transition:all .2s ease;
+ box-shadow:0 4px 12px rgba(0,0,0,.10);
+}
+
+button:active{
+ transform:scale(.97);
+}
+
+button.primary{
+ box-shadow:0 5px 15px rgba(198,40,40,.22);
+}
+
+button.secondary{
+ box-shadow:0 5px 15px rgba(60,100,160,.16);
+}
+.month-navigation{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:18px;
+ margin:18px 0 24px;
+}
+
+.month-navigation strong{
+ font-size:28px;
+ font-weight:900;
+ min-width:190px;
+ text-align:center;
+ text-transform:capitalize;
+ color:#00e5ff;
+ text-shadow:
+  0 0 5px #00e5ff,
+  0 0 12px #00d9ff,
+  0 0 25px rgba(0,217,255,.8),
+  0 0 40px rgba(0,150,255,.5);
+}
+
+.month-navigation button{
+ width:38px;
+ height:38px;
+ border:1px solid rgba(0,229,255,.8);
+ border-radius:50%;
+ background:linear-gradient(
+  145deg,
+  rgba(0,229,255,.25),
+  rgba(0,100,255,.12)
+ );
+ color:#00e5ff;
+ font-size:20px;
+ font-weight:bold;
+ cursor:pointer;
+ box-shadow:
+  0 0 10px rgba(0,229,255,.35),
+  inset 0 0 10px rgba(255,255,255,.12);
+ backdrop-filter:blur(8px);
+ transition:all .2s ease;
+}
+
+.month-navigation button:hover{
+ box-shadow:
+  0 0 15px rgba(0,229,255,.7),
+  inset 0 0 12px rgba(255,255,255,.2);
+ transform:scale(1.08);
+}
+
+.month-navigation button:active{
+ transform:scale(.92);
+}
 </style>
 </head>
 <body>
 <header>
-<h1>⚙ MŰHELY PRO</h1>
-<p>Intelligens műhely- és munkaidőkezelő</p>
+<h1 id="heading">Munkaidő-nyilvántartó</h1>
+<p id="subheading">Saját munkaidő és bérkimutatás</p>
+  <div id="saveStatus">● Adatok mentve</div>
 </header>
+<nav class="glass-nav">
+ <button class="active" data-page="home"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
+ <button data-page="timer"><span class="nav-icon">◷</span><span>Időmérő</span></button>
+ <button data-page="statistics"><span class="nav-icon">▥</span><span>Statisztika</span></button>
+ <button data-page="calendar">
+  <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <rect x="3" y="5" width="18" height="16" rx="2"/>
+  <path d="M16 3v4M8 3v4M3 10h18"/>
+  <path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>
+ </svg>
+</span>
+  <span>Naptár</span>
+ </button>
 
-<nav>
-<button class="active" data-page="home">Kezdőlap</button>
-<button data-page="timer">Munkaidő</button>
-<button data-page="stats">Statisztika</button>
-<button data-page="backup">Biztonság</button>
-<button data-page="settings">Beállítások</button>
+ <button data-page="driving">
+ <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <path d="M5 11l1.5-5h11L19 11"/>
+  <path d="M3 11h18v8H3z"/>
+  <path d="M5 19v2M19 19v2"/>
+  <path d="M3 15h3M18 15h3"/>
+  <circle cx="7.5" cy="15" r="1"/>
+  <circle cx="16.5" cy="15" r="1"/>
+ </svg>
+</span>
+  <span>Vezetés</span>
+ </button>
+
+ <button data-page="monthly">
+ <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <rect x="3" y="5" width="18" height="15" rx="2"/>
+  <path d="M3 9h18"/>
+  <path d="M16 14h5"/>
+  <circle cx="16" cy="14" r=".7"/>
+  <path d="M6 5V3h12v2"/>
+ </svg>
+</span>
+  <span>Havi bér</span>
+ </button>
+
+ <button data-page="yearly">
+ <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <path d="M4 20V10h4v10"/>
+  <path d="M10 20V4h4v16"/>
+  <path d="M16 20v-7h4v7"/>
+  <path d="M2 20h20"/>
+ </svg>
+</span>
+  <span>Éves</span>
+ </button>
+
+ <button data-page="settings">
+ <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="3"/>
+  <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/>
+ </svg>
+</span>
+  <span>Beállítások</span>
+ </button>
+
+ <button data-page="projects">
+  <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/>
+  <path d="M3 10h18"/>
+ </svg>
+</span>
+  <span>Projektek</span>
+ </button>
 </nav>
-
 <main>
-<section id="home" class="page active">
-<h2>Vezérlőpult</h2>
-<div class="grid">
-<div class="card metric"><small>Mai munkaidő</small><strong id="todayHours">0,00 óra</strong></div>
-<div class="card metric"><small>Eddigi munkanapok</small><strong id="daysCount">0</strong></div>
-<div class="card metric"><small>Összes ledolgozott idő</small><strong id="totalHours">0,00 óra</strong></div>
-<div class="card metric"><small>Aktuális hónap</small><strong id="monthHours">0,00 óra</strong></div>
-</div>
-<div class="panel">
-<h3>Gyors műveletek</h3>
-<button class="action" onclick="showPage('timer')">▶ Munka indítása</button>
-<button class="secondary" onclick="showPage('stats')">Statisztikák</button>
-</div>
-<div class="panel">
-<h3>Legutóbbi bejegyzések</h3>
-<div id="recentEntries" class="muted">Még nincs bejegyzés.</div>
-</div>
-<div class="panel">
-<h3>Mai emlékeztető</h3>
-<p id="reminderText" class="muted">Nincs aktív emlékeztető.</p>
-</div>
+<section id="home" class="page">
+ <h2>MŰHELY PRO – Áttekintés</h2>
+ <div class="panel"><h3>Aktuális hónap</h3><div id="homeMetrics" class="grid"></div>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+  <button class="primary" onclick="showPage('calendar')">Munkaidő rögzítése</button>
+  <button class="secondary" onclick="showPage('monthly')">Havi bérkimutatás</button>
+  <button class="secondary" onclick="showPage('driving')">Vezetési napló</button>
+ </div></div>
+ <div class="panel"><h3>Gyors emlékeztető</h3><p class="muted">A napi munkaidő rögzítéséről szóló értesítést a Beállítások oldalon tudod bekapcsolni.</p><button class="secondary" onclick="showPage('settings')">Emlékeztető beállítása</button></div>
 </section>
-
-<section id="timer" class="page">
-<h2>Munkaidő rögzítése</h2>
+<section id="timer" class="page hidden">
+ <h2>Munkaidőmérő</h2>
+ <div class="panel" style="text-align:center">
+  <p class="muted" id="timerStatus">Az időmérő jelenleg áll.</p>
+  <div id="timerDisplay" style="font-size:42px;font-weight:800;letter-spacing:1px;margin:18px 0">00:00:00</div>
+  <button class="primary" id="timerStartButton" onclick="startTimer()">▶ Időmérő indítása</button>
+  <button class="secondary" id="timerStopButton" onclick="stopTimer()" style="display:none">■ Időmérő leállítása</button>
+  <p class="muted">Leállítás után az időpontok bekerülnek a napi bejegyzés mezőibe. Ellenőrizd, majd mentsd el a bejegyzést a Munkaidő oldalon.</p>
+  <button class="secondary" onclick="showPage('calendar')">Napi bejegyzés megnyitása</button>
+ </div>
+</section>
+<section id="calendar" class="page hidden">
+<div class="grid" id="topMetrics"></div>
 <div class="panel">
-<h3>Munkaidőmérő</h3>
-<div class="bigtime" id="timerDisplay">00:00:00</div>
-<p class="muted" id="timerStatus" style="text-align:center">A mérő áll.</p>
-<button class="action" id="startTimer">▶ Indítás</button>
-<button class="secondary" id="stopTimer">■ Leállítás és mentés</button>
+<div class="row">
+<button class="secondary" onclick="changeMonth(-1)">‹</button>
+<h2 id="monthTitle"></h2>
+<button class="secondary" onclick="changeMonth(1)">›</button>
+</div>
+<div class="days" id="calendarGrid"></div>
+<button class="primary" onclick="newWork()">+ Új napi bejegyzés</button>
 </div>
 <div class="panel">
-<h3>Kézi bejegyzés</h3>
-<label>Dátum</label>
-<input type="date" id="workDate">
-<label>Kezdés</label>
-<input type="time" id="startTime" value="08:00">
-<label>Befejezés</label>
-<input type="time" id="endTime" value="16:00">
-<label>Szünet (perc – alapból 0)</label>
-<input type="number" id="breakTime" value="0" min="0">
-<label>Munkavégzés helye</label>
-<select id="workplace">
-<option>Műhely</option>
-<option>Iroda</option>
-<option>Külső munkavégzés</option>
-<option>Egyéb</option>
+<h3 id="editorTitle">Napi bejegyzés</h3>
+<label>Dátum</label><input type="date" id="workDate">
+<label>Nap típusa</label>
+<select id="category" onchange="toggleWorkFields()">
+<option>Munka</option><option>Szabadság</option><option>Betegszabadság</option><option>Nem dolgoztam</option>
 </select>
-<label>Feladat / megjegyzés</label>
-<textarea id="task" placeholder="Mit dolgoztál ma?"></textarea>
-<button class="action" id="saveWork">Bejegyzés mentése</button>
+<div id="workFields">
+<label>Kezdés</label>
+<input type="time" id="start" value="08:00">
+<button type="button"
+ style="background:linear-gradient(135deg,#35c96b,#16883e);
+ color:white;border:0;border-radius:14px;
+ padding:16px 22px;font-size:17px;font-weight:bold;
+ width:100%;min-height:58px;
+ box-shadow:0 4px 14px rgba(46,200,100,.35);
+ margin:8px 0 16px"
+ onclick="startWorkNow()">
+ ▶ MUNKA KEZDÉSE
+</button>
+
+
+<label>Befejezés</label>
+<input type="time" id="end" value="16:00">
+
+  <button type="button"
+ style="background:linear-gradient(135deg,#ff5252,#c62828);
+ color:white;border:0;border-radius:14px;
+ padding:16px 22px;font-size:17px;font-weight:bold;
+ width:100%;min-height:58px;
+ box-shadow:0 4px 14px rgba(220,40,40,.35);
+ margin:8px 0 16px"
+ onclick="endWorkNow()">
+ ■ MUNKA BEFEJEZÉSE
+</button>
+ <label>Szünet (perc)</label><input type="number" id="breakMinutes" min="0" value="0">
+<label>Tervezett órák</label><input type="number" id="planned" min="0" max="24" step="0.5" value="8">
+<label>Projekt / munkavégzés helye</label>
+<select id="workplace" onchange="handleWorkplaceChange()">
+ <option value="">Válassz projektet vagy helyszínt</option>
+</select>
+  <label for="dailyTask">Az aznapi feladatok</label>
+<textarea id="dailyTask" rows="3" placeholder="Írd le, milyen munkát végeztél ma..."></textarea>
+  <div id="commuteOptions" class="panel" style="display:none;">
+ <h3>Munkába járás</h3>
+
+ <label>
+  <input type="checkbox" id="commuteTo">
+  Munkába mentem
+ </label>
+
+ <label>
+  <input type="checkbox" id="commuteHome">
+  Hazamentem
+ </label>
+</div>
+<label>Napi bónusz (%)</label><input type="number" id="bonus" min="0" value="0">
+<p class="muted" id="workedPreview">Ledolgozott idő: 8,00 óra</p>
+</div>
+<div id="leaveFields" class="hidden">
+<label>Elszámolt órák</label><input type="number" id="leaveHours" min="0" max="24" step="0.5" value="8">
+</div>
+<button class="primary" onclick="saveWork()">Bejegyzés mentése</button>
+  <button class="secondary" onclick="copyPreviousWorkday()">
+ Előző munkanap adatainak átvétele
+</button>
+<button class="secondary" onclick="deleteWork()" id="deleteWorkButton">Bejegyzés törlése</button>
 </div>
 <div class="panel">
-<h3>Korábbi bejegyzések</h3>
-<div id="workList"></div>
-</div>
-</section>
-
-<section id="stats" class="page">
-<h2>Statisztikák</h2>
+<h3>Heti összesítés</h3>
 <div class="grid">
-<div class="card metric"><small>Összes munkaóra</small><strong id="statTotal">0</strong></div>
-<div class="card metric"><small>Átlagos napi idő</small><strong id="statAverage">0</strong></div>
-<div class="card metric"><small>Havi munkaóra</small><strong id="statMonth">0</strong></div>
+<div class="metric"><small>Normál órák</small><strong id="weekNormal">0,00</strong></div>
+<div class="metric"><small>Túlóra</small><strong id="weekExtra">0,00</strong></div>
+  <div class="metric"><small>Szabadság</small><strong id="weekVacation">0,00</strong></div>
+<div class="metric"><small>Összesen</small><strong id="weekTotal">0,00</strong></div>
 </div>
-<div class="panel">
-<h3>Havi teljesítmény</h3>
-<div id="monthProgressText" class="muted">0 óra</div>
-<div class="progress"><span id="monthProgress"></span></div>
-<p class="muted">A havi cél egyelőre 160 óra.</p>
 </div>
 </section>
 
-<section id="backup" class="page">
-<h2>Biztonsági mentés</h2>
+<section id="driving" class="page hidden">
+<h2>Vezetési napló</h2>
+
+<div class="drive-calendar-card">
+ <div class="drive-calendar-head">
+  <strong id="driveMonthTitle">Vezetési napok</strong>
+  <div class="drive-calendar-nav">
+   <button type="button" onclick="changeDriveMonth(-1)">‹</button>
+   <button type="button" onclick="changeDriveMonth(1)">›</button>
+  </div>
+ </div>
+ <div class="drive-weekdays">
+  <span>H</span><span>K</span><span>Sze</span>
+  <span>Cs</span><span>P</span><span>Szo</span><span>V</span>
+ </div>
+ <div id="driveCalendarGrid" class="drive-calendar-grid"></div>
+ <input type="hidden" id="driveDate">
+ <p id="driveSelectedDate" class="drive-selected-date"></p>
+</div>
+
+<div class="panel drive-entry-panel">
+ <h3>Új vezetési bejegyzés</h3>
+
+ <label>Megtett kilométer</label>
+ <input type="number" id="km" min="0" step="0.1" placeholder="Pl. 125">
+
+ <label>Hová mentél? / Útvonal</label>
+ <input id="driveNote" placeholder="Pl. Budapest – Győr">
+
+ <div class="drive-time-fields">
+  <div>
+   <label>Indulás</label>
+   <input type="time" id="departure" value="08:00">
+  </div>
+  <div>
+   <label>Érkezés</label>
+   <input type="time" id="arrival" value="16:00">
+  </div>
+ </div>
+
+ <button class="primary" onclick="saveDrive()">Vezetési bejegyzés mentése</button>
+</div>
+
 <div class="panel">
-<h3>Adatok mentése</h3>
-<p class="muted">Az összes rögzített adatot letöltheted egy biztonsági mentésbe.</p>
-<button class="action" id="exportBackup">⬇ Mentés letöltése</button>
+ <h3>Korábbi vezetési napok</h3>
+ <div id="driveList"></div>
+</div>
+</section>
+<section id="monthly" class="page hidden">
+<h2>Havi bérkimutatás</h2>
+<div class="panel">
+<label>Elszámolási hónap</label>
+<div class="month-navigation">
+ <button type="button" onclick="changeReportMonth(-1)">❮</button>
+ <strong id="reportMonthLabel"></strong>
+ <button type="button" onclick="changeReportMonth(1)">❯</button>
+</div>
+<input type="month" id="reportMonth" style="display:none">
+<div id="monthlyResults"></div>
 </div>
 <div class="panel">
-<h3>Adatok visszaállítása</h3>
-<p class="muted">Korábban letöltött MŰHELY PRO mentés betöltése.</p>
-<input type="file" id="importFile" accept=".json,application/json">
-<button class="action" id="importBackup">Mentés visszaállítása</button>
-</div>
-<div class="panel">
-<h3>Adatok törlése</h3>
-<p class="muted">Figyelem: ez végleg törli az ezen az eszközön tárolt bejegyzéseket.</p>
-<button class="secondary danger" id="clearData">Összes adat törlése</button>
+<h3>HTML-kimutatások letöltése</h3>
+<button class="primary" onclick="exportHTML()">Munkaidő-kimutatás letöltése (összegek nélkül)</button>
+<button class="primary" onclick="exportPayHTML()">Részletes bérkimutatás letöltése (bérekkel és számításokkal)</button>
 </div>
 </section>
 
-<section id="settings" class="page">
+<section id="statistics" class="page hidden">
+ <h2>Statisztika</h2>
+ <div class="panel"><label>Vizsgált hónap</label><input type="month" id="statsMonth" onchange="renderStatistics()"><div id="statisticsResults"></div></div>
+</section>
+<section id="yearly" class="page hidden">
+<h2>Éves összesítés</h2>
+<div class="panel">
+<label>Év</label><input type="number" id="reportYear" onchange="renderYearly()">
+<div id="yearlyResults"></div>
+</div>
+</section>
+
+<section id="settings" class="page hidden">
 <h2>Beállítások</h2>
 <div class="panel">
-<h3>Alapbeállítások</h3>
-<label>Műhely neve</label>
-<input id="workshopName" value="MŰHELY PRO">
-<label>Havi munkaóra cél</label>
-<input id="monthlyGoal" type="number" min="1" value="160">
-<label>Órabér (Ft)</label>
-<input id="hourlyRate" type="number" min="0" value="0">
-<label>Túlóra díjazása (%)</label>
-<input id="overtimeRate" type="number" min="100" value="150">
-<button class="action" id="saveSettings">Beállítások mentése</button>
+<h3>Dolgozó adatai</h3>
+<label>Dolgozó neve</label><input id="employeeName" value="Kiss János">
 </div>
 <div class="panel">
-<h3>Emlékeztetők</h3>
-<label>Napi emlékeztető szövege</label>
-<input id="reminderInput" placeholder="Például: Ne felejtsd el rögzíteni a munkaidőt!">
-<button class="action" id="saveReminder">Emlékeztető mentése</button>
-<p class="muted">Az emlékeztető itt jelenik meg a kezdőlapon. Böngészőértesítést később külön kapcsolunk hozzá.</p>
+<h3>Munkabér</h3>
+<label>Nettó órabér (Ft)</label><input type="number" id="hourlyRate" value="3000">
+<label>Túlóra díjazása (%)</label><input type="number" id="overtimePercent" value="150">
+<label>Betegszabadság díjazása (%)</label><input type="number" id="sickPercent" value="70">
+</div>
+<div class="panel">
+<h3>Szabadság</h3>
+<label>Éves szabadságkeret (nap)</label><input type="number" id="vacationAllowance" value="25">
+</div>
+  <div class="panel">
+ <h3>Munkába járás és kilométerdíjak</h3>
+
+ <label>Műhely távolsága egy irányba (km)</label>
+ <input type="number" id="commuteDistance" value="0" min="0" step="0.1">
+
+ <label>Munkába járás támogatása (Ft/km)</label>
+ <input type="number" id="commuteRate" value="30" min="0">
+
+ <label>Munkavégzés közbeni kilométerdíj (Ft/km)</label>
+ <input type="number" id="kmRate" value="7" min="0">
+</div>
+  <div class="panel">
+ <h3>Biztonsági mentés</h3>
+ <p class="muted">
+  Munkaidő, vezetés, projektek és beállítások mentése.
+ </p>
+
+ <button class="primary" onclick="exportBackup()">
+  Biztonsági mentés letöltése
+ </button>
+
+ <label>Korábbi mentés visszaállítása</label>
+ <input type="file" id="backupFile"
+  accept=".json,application/json"
+  onchange="importBackup(event)">
+</div>
+<div class="panel">
+ <h3>Napi emlékeztető</h3>
+ <label><input type="checkbox" id="reminderEnabled" style="width:auto"> Emlékeztető bekapcsolása</label>
+ <label>Értesítés időpontja</label><input type="time" id="reminderTime" value="18:00">
+ <button class="secondary" type="button" onclick="enableNotifications()">Értesítések engedélyezése</button>
+ <p class="muted">Az értesítés akkor jelenik meg, amikor az alkalmazás nyitva van. A böngésző értesítési engedélye szükséges.</p>
+</div>
+<button class="primary" onclick="saveSettings()">Beállítások mentése</button>
+</section>
+  <section id="projects" class="page hidden">
+<h2>Projektek</h2>
+<div class="panel">
+<label>Új projekt neve</label>
+<input id="newProject" placeholder="Projekt neve">
+<button class="primary" onclick="addProject()">Projekt hozzáadása</button>
+</div>
+<div class="panel">
+<h3>Felvett projektek</h3>
+<div id="projectList"></div>
 </div>
 </section>
 </main>
-<footer>MŰHELY PRO • Új alkalmazás • 1.0</footer>
 
 <script>
 const $=id=>document.getElementById(id);
-const today=()=>new Date().toISOString().slice(0,10);
-let works=JSON.parse(localStorage.getItem("mp_works")||"[]");
-let settings=JSON.parse(localStorage.getItem("mp_settings")||"{}");
-let reminder=localStorage.getItem("mp_reminder")||"";
-let timerStart=null,timerInterval=null;
+const today=()=>{
+ let d=new Date();
+ let y=d.getFullYear();
+ let m=String(d.getMonth()+1).padStart(2,"0");
+ let day=String(d.getDate()).padStart(2,"0");
+ return `${y}-${m}-${day}`;
+};
+let works=JSON.parse(localStorage.getItem("works")||localStorage.getItem("mp_works")||"[]");
+let drives=JSON.parse(localStorage.getItem("drives")||"[]");
+let settings={
+ commuteDistance:0,
+ commuteRate:30,
+ kmRate:7,
+ ...(()=>{const old=JSON.parse(localStorage.getItem("settings")||localStorage.getItem("mp_settings")||"{}");return {...old,rate:old.rate??old.hourlyRate,overtime:old.overtime??old.overtimePercent,sick:old.sick??old.sickPercent,vacation:old.vacation??old.vacationAllowance};})()
+};
+  let projects=JSON.parse(localStorage.getItem("projects")||"[]").map(p=>
+ typeof p==="string"?{name:p,hours:8}:p
+);
 
+let selectedDate = today();
+  let selectedDriveDate = today();
+let driveCalendarMonth = new Date();
 function persist(){
- localStorage.setItem("mp_works",JSON.stringify(works));
-}
-function showPage(id){
- document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- $(id).classList.add("active");
- document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
- render();
-}
-document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+ localStorage.setItem("works",JSON.stringify(works));
+ localStorage.setItem("drives",JSON.stringify(drives));
+ localStorage.setItem("projects",JSON.stringify(projects));
 
-function duration(e){
- let [sh,sm]=(e.start||"00:00").split(":").map(Number);
- let [eh,em]=(e.end||"00:00").split(":").map(Number);
- let minutes=eh*60+em-sh*60-sm;
- if(minutes<0)minutes+=1440;
- return Math.max(0,minutes-(Number(e.breakMinutes)||0))/60;
+ let status=$("saveStatus");
+ if(status){
+  status.textContent="● Adatok mentve";
+  status.style.color="#55d982";
+ }
 }
-function fmt(n){return n.toFixed(2).replace(".",",");}
-function render(){
- let total=works.reduce((s,e)=>s+duration(e),0);
- let month=works.filter(e=>e.date&&e.date.slice(0,7)===today().slice(0,7));
- let monthTotal=month.reduce((s,e)=>s+duration(e),0);
- let todayTotal=works.filter(e=>e.date===today()).reduce((s,e)=>s+duration(e),0);
- $("todayHours").textContent=fmt(todayTotal)+" óra";
- $("daysCount").textContent=works.length;
- $("totalHours").textContent=fmt(total)+" óra";
- $("monthHours").textContent=fmt(monthTotal)+" óra";
- $("statTotal").textContent=fmt(total)+" óra";
- $("statMonth").textContent=fmt(monthTotal)+" óra";
- $("statAverage").textContent=fmt(works.length?total/works.length:0)+" óra";
- $("monthProgressText").textContent=fmt(monthTotal)+" / "+(settings.goal||160)+" óra";
- $("monthProgress").style.width=Math.min(100,monthTotal/(settings.goal||160)*100)+"%";
- $("recentEntries").innerHTML=works.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=>`<div class="entry">${e.date} • ${fmt(duration(e))} óra • ${safe(e.workplace||"")}<br><span class="muted">${safe(e.task||"")}</span></div>`).join("")||"Még nincs bejegyzés.";
- $("workList").innerHTML=works.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="entry"><strong>${e.date}</strong> • ${fmt(duration(e))} óra<br><span class="muted">${safe(e.start)}–${safe(e.end)} • ${safe(e.workplace)} • ${safe(e.task||"")}</span><br><button class="secondary" onclick="deleteEntry('${e.id}')">Törlés</button></div>`).join("")||"Még nincs bejegyzés.";
- $("reminderText").textContent=reminder||"Nincs aktív emlékeztető.";
+  function fmt(n){return Number(n||0).toLocaleString("hu-HU",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function money(n){return Math.round(n||0).toLocaleString("hu-HU")+" Ft"}
+function hours(e){
+ if(!e || e.category!=="Munka")return 0;
+ if(!e.start || !e.end)return 0;
+
+ let [sh,sm]=e.start.split(":").map(Number);
+ let [eh,em]=e.end.split(":").map(Number);
+
+ if(!Number.isFinite(sh)||!Number.isFinite(sm)||
+    !Number.isFinite(eh)||!Number.isFinite(em))return 0;
+
+ let a=sh*60+sm;
+ let b=eh*60+em;
+
+ if(b<a)b+=1440;
+
+ return Math.max(0,(b-a-(Number(e.breakMinutes)||0))/60);
 }
-function safe(s){
- return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function overtime(e){return Math.max(0,hours(e)-(Number(e.planned)||0))}
+function monthEntries(m){return works.filter(e=>e.date.startsWith(m))}
+function currentMonth(){return selectedDate.slice(0,7)}
+function showPage(p){
+ document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
+ $(p).classList.remove("hidden");
+
+ if(p==="calendar")renderProjectOptions();
+ if(p==="home")renderHome();
+ if(p==="statistics")renderStatistics();
+ if(p==="timer")updateTimerDisplay();
+ if(p==="projects")renderProjects();
+
+ document.querySelectorAll("nav button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===p);
+ });
+
+ if(p==="monthly")renderMonthly();
+ if(p==="yearly")renderYearly();
+if(p==="driving"){
+ driveCalendarMonth=new Date(today()+"T12:00:00");
+ selectedDriveDate=today();
+ renderDrives();
 }
-function deleteEntry(id){
- if(!confirm("Biztosan törlöd ezt a bejegyzést?"))return;
- works=works.filter(e=>e.id!==id);persist();render();
+  
 }
-$("workDate").value=today();
-$("saveWork").onclick=()=>{
- let e={
- id:crypto.randomUUID(),date:$("workDate").value,
- start:$("startTime").value,end:$("endTime").value,
- breakMinutes:Number($("breakTime").value)||0,
- workplace:$("workplace").value,task:$("task").value
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+
+  
+function loadSettings(){
+ $("employeeName").value=settings.name||"Kiss János";
+ $("hourlyRate").value=settings.rate??3000;
+ $("overtimePercent").value=settings.overtime??150;
+ $("sickPercent").value=settings.sick??70;
+ $("vacationAllowance").value=settings.vacation??25;
+
+ $("commuteDistance").value=settings.commuteDistance??0;
+ $("commuteRate").value=settings.commuteRate??30;
+ $("kmRate").value=settings.kmRate??7;
+
+ $("reminderEnabled").checked=settings.reminderEnabled===true;
+ $("reminderTime").value=settings.reminderTime||"18:00";
+ updateHeader();
+}
+function updateHeader(){$("heading").textContent=settings.name||"Munkaidő-nyilvántartó"}
+function exportBackup(){
+ const backup={
+  app:"Munkaidő-nyilvántartó",
+  version:1,
+  createdAt:new Date().toISOString(),
+  works:works,
+  drives:drives,
+  projects:projects,
+  settings:settings
  };
- if(!e.date||!e.start||!e.end){alert("Kérlek, add meg a dátumot és az időpontokat!");return;}
- works.push(e);persist();render();
- alert("A munkaidő-bejegyzés elmentve!");
-};
-function timerDisplay(){
- if(!timerStart)return;
- let seconds=Math.floor((Date.now()-timerStart)/1000);
- $("timerDisplay").textContent=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
+
+ const blob=new Blob(
+  [JSON.stringify(backup,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="munkaido-mentes-"+new Date().toISOString().slice(0,10)+".json";
+
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+ alert("A biztonsági mentés letöltése elindult.");
 }
-$("startTimer").onclick=()=>{
- if(timerStart)return;
- timerStart=Date.now();
- $("timerStatus").textContent="A munkaidőmérő fut.";
- timerInterval=setInterval(timerDisplay,1000);
- timerDisplay();
-};
-$("stopTimer").onclick=()=>{
- if(!timerStart){alert("A mérő jelenleg nem fut.");return;}
- let elapsed=(Date.now()-timerStart)/60000;
- let start=new Date(timerStart);
- let end=new Date();
- const time=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
- works.push({id:crypto.randomUUID(),date:start.toISOString().slice(0,10),start:time(start),end:time(end),breakMinutes:0,workplace:"Műhely",task:"Időmérővel rögzítve"});
- timerStart=null;clearInterval(timerInterval);
- $("timerDisplay").textContent="00:00:00";
- $("timerStatus").textContent="A mérő áll.";
- persist();render();
- alert("A bejegyzés elmentve. Az időmérő mérése: "+fmt(elapsed/60)+" óra.");
-};
-$("exportBackup").onclick=()=>{
- let data={app:"MŰHELY PRO",version:1,works,settings,reminder};
- let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
- let url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="muhely-pro-mentes.json";a.click();URL.revokeObjectURL(url);
-};
-$("importBackup").onclick=()=>{
- let file=$("importFile").files[0];
- if(!file){alert("Először válassz ki egy mentésfájlt!");return;}
- let reader=new FileReader();
+
+function importBackup(event){
+ const file=event.target.files?.[0];
+ const input=event.target;
+
+ if(!file)return;
+
+ const reader=new FileReader();
+
  reader.onload=()=>{
   try{
-   let data=JSON.parse(reader.result);
-   if(data.app!=="MŰHELY PRO"||!Array.isArray(data.works))throw Error();
-   if(!confirm("A visszaállítás lecseréli a jelenlegi adatokat. Folytatod?"))return;
-   works=data.works;settings=data.settings||{};reminder=data.reminder||"";
-   persist();localStorage.setItem("mp_settings",JSON.stringify(settings));localStorage.setItem("mp_reminder",reminder);
-   loadSettings();render();alert("A visszaállítás sikerült!");
-  }catch(e){alert("Ez a fájl nem megfelelő MŰHELY PRO mentés.");}
+   const data=JSON.parse(reader.result);
+
+   if(
+    !data ||
+    !Array.isArray(data.works) ||
+    !Array.isArray(data.drives) ||
+    !Array.isArray(data.projects) ||
+    !data.settings ||
+    typeof data.settings!=="object" ||
+    Array.isArray(data.settings)
+   ){
+    throw new Error("Hibás mentés");
+   }
+
+   if(!confirm(
+    "A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat. Folytatod?"
+   )){
+    input.value="";
+    return;
+   }
+
+   works=data.works;
+   drives=data.drives;
+   projects=data.projects.map(p=>
+    typeof p==="string"?{name:p,hours:8}:p
+   );
+   settings=data.settings;
+
+   persist();
+   localStorage.setItem("settings",JSON.stringify(settings));
+
+   alert("A biztonsági mentés visszaállítása sikerült.");
+   location.reload();
+
+  }catch(error){
+   alert("A mentés nem olvasható vagy nem megfelelő formátumú.");
+  }
+
+  input.value="";
  };
+
+ reader.onerror=()=>{
+  alert("A fájl beolvasása nem sikerült.");
+  input.value="";
+ };
+
  reader.readAsText(file);
-};
-$("clearData").onclick=()=>{
- if(!confirm("Biztosan törlöd az összes munkaidő-bejegyzést?"))return;
- works=[];persist();render();
-};
-function loadSettings(){
- $("workshopName").value=settings.name||"MŰHELY PRO";
- $("monthlyGoal").value=settings.goal||160;
- $("hourlyRate").value=settings.rate||0;
- $("overtimeRate").value=settings.overtime||150;
- $("reminderInput").value=reminder;
 }
-$("saveSettings").onclick=()=>{
- settings={name:$("workshopName").value,goal:Number($("monthlyGoal").value)||160,rate:Number($("hourlyRate").value)||0,overtime:Number($("overtimeRate").value)||150};
- localStorage.setItem("mp_settings",JSON.stringify(settings));
- alert("Beállítások elmentve!");render();
+  function exportBackup(){
+ const backup={
+  app:"Munkaidő-nyilvántartó",
+  version:1,
+  createdAt:new Date().toISOString(),
+  works:works,
+  drives:drives,
+  projects:projects,
+  settings:settings
+ };
+
+ const blob=new Blob(
+  [JSON.stringify(backup,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="munkaido-mentes-"+today()+".json";
+
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+
+ URL.revokeObjectURL(url);
+
+ alert("A biztonsági mentés letöltése elindult.");
+}
+
+function importBackup(event){
+ const file=event.target.files?.[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+
+   if(
+    !data ||
+    !Array.isArray(data.works) ||
+    !Array.isArray(data.drives) ||
+    !Array.isArray(data.projects) ||
+    !data.settings ||
+    typeof data.settings!=="object"
+   ){
+    throw new Error("Hibás mentés");
+   }
+
+   if(!confirm(
+    "A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési-, projekt- és beállításadatokat. Folytatod?"
+   ))return;
+
+   works=data.works;
+   drives=data.drives;
+   projects=data.projects.map(p=>
+    typeof p==="string"?{name:p,hours:8}:p
+   );
+   settings=data.settings;
+
+   persist();
+   localStorage.setItem("settings",JSON.stringify(settings));
+
+   alert("A biztonsági mentés visszaállítása sikerült.");
+   location.reload();
+
+  }catch(error){
+   alert("A mentés nem olvasható vagy nem megfelelő formátumú.");
+  }
+ };
+
+ reader.onerror=()=>{
+  alert("A fájl beolvasása nem sikerült.");
+ };
+
+ reader.readAsText(file);
+ event.target.value="";
+}
+  function saveSettings(){
+ settings={
+  ...settings,
+  name:$("employeeName").value,
+  rate:Number($("hourlyRate").value)||0,
+  overtime:Number($("overtimePercent").value)||150,
+  sick:Number($("sickPercent").value)||70,
+  vacation:Number($("vacationAllowance").value)||0,
+  commuteDistance:Number($("commuteDistance").value)||0,
+  commuteRate:Number($("commuteRate").value)||30,
+  kmRate:Number($("kmRate").value)||7,
+  reminderEnabled:$("reminderEnabled").checked,
+  reminderTime:$("reminderTime").value||"18:00"
+ };
+
+ localStorage.setItem("settings",JSON.stringify(settings));
+ updateHeader();
+ renderAll();
+ alert("Beállítások elmentve.");
+}
+function changeMonth(delta){
+ let d=new Date(selectedDate+"T12:00:00");d.setMonth(d.getMonth()+delta);selectedDate=d.toISOString().slice(0,10);renderCalendar();
+}
+function renderCalendar(){
+ let d=new Date(selectedDate+"T12:00:00"),y=d.getFullYear(),m=d.getMonth();
+ $("monthTitle").textContent=d.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+ let first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ let html=["H","K","Sze","Cs","P","Szo","V"].map(x=>`<div class="dayname">${x}</div>`).join("");
+ for(let i=0;i<offset;i++)html+='<div></div>';
+ for(let day=1;day<=days;day++){
+  let date=`${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+  let e=works.find(x=>x.date===date);
+let cls="";
+
+if(e){
+ if(e.category==="Szabadság") cls="vacation";
+ else if(e.category==="Betegszabadság") cls="sick";
+ else if(e.category==="Munka"){
+  cls=overtime(e)>0?"overtime":"work";
+ }
+}
+   html+=`<button class="day ${cls} ${date===selectedDate?"selected":""}" onclick="selectDay('${date}')">${day}</button>`;
+ }
+ $("calendarGrid").innerHTML=html;
+ let month=monthEntries(selectedDate.slice(0,7)),normal=month.reduce((s,e)=>s+Math.max(0,hours(e)-overtime(e)),0),extra=month.reduce((s,e)=>s+overtime(e),0),pay=calculate(month).total;
+let workDays=month.filter(e=>e.category==="Munka").length;
+let vacationDays=month.filter(e=>e.category==="Szabadság").length;
+let sickDays=month.filter(e=>e.category==="Betegszabadság").length;
+
+$("topMetrics").innerHTML=
+ metricHTML("Ledolgozott idő",fmt(normal+extra)+" óra")+
+ metricHTML("Túlóra",fmt(extra)+" óra")+
+ metricHTML("Ledolgozott napok",workDays+" nap")+
+ metricHTML("Szabadság",vacationDays+" nap")+
+ metricHTML("Betegszabadság",sickDays+" nap");
+  renderWeek();
+}
+function metricHTML(t,v){return `<div class="metric"><small>${t}</small><strong>${v}</strong></div>`}
+function selectDay(date){selectedDate=date;let e=works.find(x=>x.date===date);loadWork(e);renderCalendar()}
+function newWork(){editDate=null;loadWork(null)}
+function loadWork(e){
+ let date=e?.date||selectedDate;
+ $("workDate").value=date;
+ $("category").value=e?.category||"Munka";
+ $("start").value=e?.start||"08:00";
+ $("end").value=e?.end||"16:00";
+ $("breakMinutes").value=e?.breakMinutes??0;
+ $("planned").value=e?.planned??8;
+
+ let oldPlace=e?.workplace||"Műhely";
+ renderProjectOptions(oldPlace);
+ $("workplace").value=oldPlace;
+$("dailyTask").value=e?.dailyTask||"";
+ $("bonus").value=e?.bonus??0;
+ $("leaveHours").value=e?.leaveHours??8;
+
+ $("commuteTo").checked=e?.commuteTo===true;
+ $("commuteHome").checked=e?.commuteHome===true;
+
+ $("commuteOptions").style.display=
+  ($("category").value==="Munka" && oldPlace && oldPlace!=="Műhely")
+  ?"block":"none";
+
+ editDate=e?date:null;
+ $("deleteWorkButton").classList.toggle("hidden",!e);
+ toggleWorkFields();
+ preview();
+}
+function toggleWorkFields(){
+ let c=$("category").value;
+
+ $("workFields").classList.toggle("hidden",c!=="Munka");
+
+ $("leaveFields").classList.toggle(
+  "hidden",
+  c!=="Szabadság" && c!=="Betegszabadság"
+ );
+
+ let place=$("workplace").value;
+ let showCommute=c==="Munka" && place!=="" && place!=="Műhely";
+
+ $("commuteOptions").style.display=showCommute?"block":"none";
+
+ if(!showCommute){
+  $("commuteTo").checked=false;
+  $("commuteHome").checked=false;
+ }
+}
+function preview(){
+ let e={category:"Munka",start:$("start").value,end:$("end").value,breakMinutes:$("breakMinutes").value};
+ $("workedPreview").textContent="Ledolgozott idő: "+fmt(hours(e))+" óra";
+}
+["start","end","breakMinutes"].forEach(id=>$(id).addEventListener("input",preview));
+function copyPreviousWorkday(){
+ let targetDate=$("workDate").value;
+
+ if(!targetDate){
+  alert("Először válassz ki egy napot!");
+  return;
+ }
+
+ let previous=works
+  .filter(e=>e.date<targetDate && e.category==="Munka")
+  .sort((a,b)=>b.date.localeCompare(a.date))[0];
+
+ if(!previous){
+  alert("Nem található korábbi munkanap!");
+  return;
+ }
+
+ $("category").value=previous.category;
+ $("start").value=previous.start||"08:00";
+ $("end").value=previous.end||"16:00";
+ $("breakMinutes").value=previous.breakMinutes??0;
+ $("planned").value=previous.planned??8;
+ $("bonus").value=previous.bonus??0;
+ $("leaveHours").value=previous.leaveHours??0;
+
+ renderProjectOptions(previous.workplace||"");
+ $("workplace").value=previous.workplace||"";
+
+ toggleWorkFields();
+ preview();
+
+ alert("Az előző munkanap adatai átvéve!");
+}
+  function startWorkNow(){
+ let now=new Date();
+ let time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+
+ $("start").value=time;
+ preview();
+}
+
+function endWorkNow(){
+ let now=new Date();
+ let time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+
+ $("end").value=time;
+ preview();
+}
+  function saveWork(){
+ let date=$("workDate").value;if(!date)return alert("Válassz dátumot!");
+ let e={
+ date,
+ category:$("category").value,
+ start:$("start").value,
+ end:$("end").value,
+ breakMinutes:Number($("breakMinutes").value)||0,
+ planned:Number($("planned").value)||0,
+ workplace:$("workplace").value||"Nincs megadva",
+   dailyTask:$("dailyTask").value,
+ bonus:Number($("bonus").value)||0,
+ leaveHours:Number($("leaveHours").value)||0,
+ commuteTo:$("commuteTo").checked,
+ commuteHome:$("commuteHome").checked
 };
-$("saveReminder").onclick=()=>{
- reminder=$("reminderInput").value;
- localStorage.setItem("mp_reminder",reminder);render();
- alert("Emlékeztető elmentve!");
+    works=works.filter(x=>x.date!==date);works.push(e);selectedDate=date;persist();renderAll();alert("Napi bejegyzés elmentve.");
+}
+function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
+function renderWeek(){
+ let d=new Date(selectedDate+"T12:00:00"),day=(d.getDay()+6)%7;
+ d.setDate(d.getDate()-day);
+
+ let dates=Array.from({length:7},(_,i)=>{
+   let x=new Date(d);
+   x.setDate(x.getDate()+i);
+   return x.toISOString().slice(0,10);
+ });
+
+ let es=works.filter(e=>dates.includes(e.date)&&e.category==="Munka");
+
+ let total=es.reduce((s,e)=>s+hours(e),0);
+ let extra=es.reduce((s,e)=>s+overtime(e),0);
+
+ let vacation=works
+   .filter(e=>dates.includes(e.date)&&e.category==="Szabadság")
+   .reduce((s,e)=>s+(Number(e.leaveHours)||0),0);
+
+ $("weekNormal").textContent=fmt(total-extra);
+ $("weekExtra").textContent=fmt(extra);
+ $("weekVacation").textContent=fmt(vacation);
+ $("weekTotal").textContent=fmt(total+vacation);
+}
+function calculate(es){
+ let normal=0,extra=0,vac=0,sick=0,bonus=0;
+ es.forEach(e=>{
+ if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;bonus+=h*(Number(e.bonus)||0)/100*(settings.rate||3000)}
+ if(e.category==="Szabadság")vac+=Number(e.leaveHours)||0;
+ if(e.category==="Betegszabadság")sick+=Number(e.leaveHours)||0;
+ });
+ let rate=Number(settings.rate??3000),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus;
+ return {normal,extra,vac,sick,bonus,total};
+}
+  function duration(a,b){
+ if(!a || !b)return 0;
+
+ let [sh,sm]=a.split(":").map(Number);
+ let [eh,em]=b.split(":").map(Number);
+
+ if(!Number.isFinite(sh)||!Number.isFinite(sm)||
+    !Number.isFinite(eh)||!Number.isFinite(em))return 0;
+
+ let start=sh*60+sm;
+ let end=eh*60+em;
+
+ if(end<start)end+=1440;
+
+ return Math.max(0,(end-start)/60);
+}
+ function changeReportMonth(direction){
+ let input=$("reportMonth");
+ let date=new Date(input.value+"-01T12:00:00");
+ date.setMonth(date.getMonth()+direction);
+ input.value=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+ renderMonthly();
+}
+function renderMonthly(){
+ let m=$("reportMonth").value||currentMonth();
+ $("reportMonth").value=m;
+$("reportMonthLabel").textContent=new Date(m+"-01T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+ let es=monthEntries(m);
+ let c=calculate(es);
+  let rate=Number(settings.rate??3000);
+let normalPay=c.normal*rate;
+let overtimePay=c.extra*rate*(Number(settings.overtime??150)/100);
+let vacationPay=c.vac*rate;
+let sickPay=c.sick*rate*(Number(settings.sick??70)/100);
+let bonusPay=c.bonus;
+
+ let workEntries=es.filter(e=>e.category==="Munka");
+ let totalHours=workEntries.reduce((s,e)=>s+hours(e),0);
+
+ let km=drives.filter(e=>e.date.startsWith(m))
+ .reduce((s,e)=>s+Number(e.km??Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
+
+let driving=drives.filter(e=>e.date.startsWith(m))
+ .reduce((s,e)=>s+duration(e.departure,e.arrival),0);
+
+let drivingPay=driving*rate;
+
+let kmPay=km*Number(settings.kmRate??7);
+
+// Munkába járás kilométereinek számítása
+let commuteTrips=workEntries.reduce((sum,e)=>{
+ if(e.workplace==="Műhely"){
+  return sum+2;
+ }
+
+ return sum+(e.commuteTo?1:0)+(e.commuteHome?1:0);
+},0);
+
+let commuteKm=commuteTrips*Number(settings.commuteDistance??0);
+let commutePay=commuteKm*Number(settings.commuteRate??30);
+
+let totalWithDriving=c.total+drivingPay+kmPay+commutePay;
+
+ // Heti munkaórák
+ let [year,month]=m.split("-").map(Number);
+ let first=new Date(year,month-1,1);
+ let last=new Date(year,month,0);
+ let weeks=[];
+ let weekStart=new Date(first);
+
+ const dateKey=d=>{
+   let y=d.getFullYear();
+   let mo=String(d.getMonth()+1).padStart(2,"0");
+   let day=String(d.getDate()).padStart(2,"0");
+   return `${y}-${mo}-${day}`;
+ };
+
+ while(weekStart<=last){
+   let weekEnd=new Date(weekStart);
+   weekEnd.setDate(weekEnd.getDate()+6);
+   if(weekEnd>last) weekEnd=new Date(last);
+
+   let startText=dateKey(weekStart);
+   let endText=dateKey(weekEnd);
+
+   let weekHours=workEntries
+     .filter(e=>e.date>=startText && e.date<=endText)
+     .reduce((s,e)=>s+hours(e),0);
+
+   weeks.push(
+     `<div class="row entry">
+       <span>${weekStart.getDate()}–${weekEnd.getDate()}.</span>
+       <strong>${fmt(weekHours)} óra</strong>
+     </div>`
+   );
+
+   weekStart=new Date(weekEnd);
+   weekStart.setDate(weekStart.getDate()+1);
+ }
+
+ // Munkahelyenkénti órák
+ let places={};
+
+ workEntries.forEach(e=>{
+   let place=e.workplace||"Nincs megadva";
+   places[place]=(places[place]||0)+hours(e);
+ });
+
+ let colors=["#c62828","#1976d2","#2e9d50","#f39c12","#8e44ad","#00897b"];
+let originalPlaces=Object.entries(places);
+let colorOrder=new Map(originalPlaces.map(([name],i)=>[name,i]));
+let sortedPlaces=[...originalPlaces].sort((a,b)=>b[1]-a[1]);
+let placeList=[];
+
+while(sortedPlaces.length){
+ placeList.push(sortedPlaces.shift());
+ if(sortedPlaces.length) placeList.push(sortedPlaces.pop());
+}
+ let current=0;
+
+ let gradient=placeList.map(([name,h],i)=>{
+   let start=current;
+   current+=totalHours>0?h/totalHours*100:0;
+  return `${colors[colorOrder.get(name)%colors.length]} ${start}% ${current}%`;
+ }).join(",");
+
+ let safeName=name=>String(name).replace(/[&<>"']/g,ch=>({
+   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[ch]);
+
+ let chart="";
+if(totalHours>0){
+ let circumference=2*Math.PI*68;
+ let offset=0;
+ let segments="";
+placeList.forEach(([name,h],i)=>{
+  let length=h/totalHours*circumference;
+  let percent=Math.round(h/totalHours*100);
+  let angle=(offset+length/2)/circumference*2*Math.PI;
+  let x=100+68*Math.cos(angle);
+  let y=100+68*Math.sin(angle);
+
+  segments+=`
+   <circle cx="100" cy="100" r="68"
+    fill="none"
+   stroke="${colors[colorOrder.get(name)%colors.length]}"
+    stroke-width="27"
+    stroke-linecap="butt"
+    stroke-dasharray="${Math.max(0,length-4)} ${circumference-length+4}"
+    stroke-dashoffset="${-offset}"
+    filter="url(#sliceGlow)"/>
+
+   <text x="${x}" y="${y+3}"
+    text-anchor="middle"
+    fill="#ffffff"
+    font-size="12"
+    font-weight="800"
+    stroke="#222631"
+    stroke-width="1.5"
+    paint-order="stroke"
+    transform="rotate(90 ${x} ${y})">
+    ${percent}%
+   </text>
+  `;
+  offset+=length;
+});
+
+ chart=`
+<div style="width:300px;height:300px;margin:20px auto;
+ filter:drop-shadow(0 8px 18px rgba(0,0,0,.4));">
+ <svg viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+   <filter id="sliceGlow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="4" result="blur"/>
+    <feMerge>
+     <feMergeNode in="blur"/>
+     <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+   </filter>
+   <filter id="centerGlow" x="-100%" y="-100%" width="300%" height="300%">
+    <feGaussianBlur stdDeviation="7" result="blur"/>
+    <feMerge>
+     <feMergeNode in="blur"/>
+     <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+   </filter>
+  </defs>
+
+  <circle cx="100" cy="100" r="68"
+   fill="none" stroke="#252a34" stroke-width="27"/>
+
+  <g transform="rotate(-90 100 100)">
+   ${segments}
+  </g>
+
+  <circle cx="100" cy="100" r="34"
+   fill="#ed1838" filter="url(#centerGlow)"/>
+
+  <circle cx="100" cy="100" r="29"
+   fill="#d90e30" stroke="#ff526f" stroke-width="1.5"/>
+
+  <text x="100" y="98" text-anchor="middle"
+  fill="#ffffff" font-size="15" font-weight="800"
+   style="filter:drop-shadow(0 0 5px white)">
+   ${fmt(totalHours)}
+  </text>
+
+  <text x="100" y="115" text-anchor="middle"
+   fill="#ffffff" font-size="8" opacity=".95">
+   összes óra
+  </text>
+ </svg>
+ </div>`;
+}else{
+ chart=`<p>Nincs ledolgozott munkaóra ebben a hónapban.</p>`;
+}
+  
+ let legend=placeList.map(([name,h],i)=>
+   `<div class="row entry">
+     <span>
+       <span style="
+         display:inline-block;
+         width:12px;
+         height:12px;
+         border-radius:50%;
+         background:${colors[colorOrder.get(name)%colors.length]};
+         box-shadow:0 0 6px ${colors[colorOrder.get(name)%colors.length]}, 0 0 12px ${colors[colorOrder.get(name)%colors.length]};
+         margin-right:9px;
+       "></span>
+       ${safeName(name)}
+     </span>
+     <strong>${fmt(h)} óra · ${totalHours>0?Math.round(h/totalHours*100):0}%</strong>
+   </div>`
+).join("");
+ $("monthlyResults").innerHTML=
+ `<h3>Havi munkaidő</h3>
+<div class="row entry"><span>Összes ledolgozott idő</span><strong>${fmt(totalHours)} óra</strong></div>
+ <div class="row entry"><span>Túlóra</span><strong>${fmt(c.extra)} óra</strong></div>
+
+ <h3>Havi bér részletezése</h3>
+ <div class="row entry"><span>Alap munkabér</span><strong>${money(normalPay)}</strong></div>
+ <div class="row entry"><span>Túlóra díja</span><strong>${money(overtimePay)}</strong></div>
+ <div class="row entry"><span>Szabadság díja</span><strong>${money(vacationPay)}</strong></div>
+ <div class="row entry"><span>Betegszabadság díja</span><strong>${money(sickPay)}</strong></div>
+ <div class="row entry"><span>Bónusz</span><strong>${money(bonusPay)}</strong></div>
+ <div class="row entry"><span>Vezetési idő díja</span><strong>${money(drivingPay)}</strong></div>
+<div class="row entry"><span>Munkavégzés közbeni kilométerpénz (${Number(settings.kmRate??7)} Ft/km)</span><strong>${money(kmPay)}</strong></div>
+<div class="row entry"><span>Munkába járás támogatása (${Number(settings.commuteRate??30)} Ft/km)</span><strong>${money(commutePay)}</strong></div>
+<div class="row entry"><strong>Nettó munkabér</strong><strong>${money(c.total)}</strong></div>
+<div class="row entry final-total"><strong>Összesen kifizetendő (vezetéssel és kilométerpénzzel)</strong><strong>${money(totalWithDriving)}</strong></div>
+<h3>Munkaórák projektenként</h3>
+ ${chart}
+ ${legend}
+
+ <h3>Heti munkaórák összesen</h3>
+<div class="row entry">
+  <span>Összes ledolgozott idő</span>
+  <strong>${fmt(totalHours)} óra</strong>
+</div>
+
+ <h3>Egyéb összesítés</h3>
+ <div class="row entry"><span>Szabadság</span><strong>${fmt(c.vac)} óra</strong></div>
+ <div class="row entry"><span>Betegszabadság</span><strong>${fmt(c.sick)} óra</strong></div>
+ <div class="row entry"><span>Vezetett kilométer</span><strong>${fmt(km)} km</strong></div>
+ <div class="row entry"><span>Munkába járás kilométere</span><strong>${fmt(commuteKm)} km</strong></div>
+<div class="row entry"><span>Munkába járások száma</span><strong>${commuteTrips} út</strong></div>
+ <div class="row entry"><span>Vezetési idő</span><strong>${fmt(driving)} óra</strong></div>`;
+}
+  function renderDriveCalendar(){
+ let y=driveCalendarMonth.getFullYear();
+ let m=driveCalendarMonth.getMonth();
+
+ let first=new Date(y,m,1);
+ let offset=(first.getDay()+6)%7;
+ let days=new Date(y,m+1,0).getDate();
+
+ let html="";
+
+ for(let i=0;i<offset;i++){
+  html+="<div></div>";
+ }
+
+ for(let day=1;day<=days;day++){
+  let date=
+   y+"-"+
+   String(m+1).padStart(2,"0")+"-"+
+   String(day).padStart(2,"0");
+
+  let hasDrive=drives.some(e=>e.date===date);
+  let selected=date===selectedDriveDate;
+
+  html+=`
+   <button type="button"
+    class="drive-day ${hasDrive?"has-drive":""} ${selected?"selected":""}"
+    onclick="selectDriveDate('${date}')">
+    ${day}
+    ${hasDrive?'<span class="drive-dot"></span>':""}
+   </button>
+  `;
+ }
+
+ $("driveCalendarGrid").innerHTML=html;
+
+ $("driveDate").value=selectedDriveDate;
+
+ let selectedDate=new Date(selectedDriveDate+"T12:00:00");
+
+ $("driveSelectedDate").textContent=
+  "Kiválasztott nap: "+
+  selectedDate.toLocaleDateString("hu-HU",{
+   year:"numeric",
+   month:"long",
+   day:"numeric"
+  });
+}
+
+function selectDriveDate(date){
+ selectedDriveDate=date;
+ renderDrives();
+}
+  function renderDrives(){
+ let selectedMonth=driveCalendarMonth.getFullYear()+"-"+String(driveCalendarMonth.getMonth()+1).padStart(2,"0");
+
+ let list=drives
+  .map((e,i)=>({...e,originalIndex:i}))
+  .filter(e=>e.date&&e.date.startsWith(selectedMonth))
+  .sort((a,b)=>b.date.localeCompare(a.date));
+
+ if($("driveMonthTitle")){
+  $("driveMonthTitle").textContent=driveCalendarMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+ }
+
+ $("driveList").innerHTML=list.length
+  ?list.map(e=>`
+   <div class="panel">
+    <strong>${e.date}</strong>
+    <p>Távolság: ${Number(e.km||0)} km</p>
+    <p>Indulás: ${e.departure||"-"} – Érkezés: ${e.arrival||"-"}</p>
+    <p>${e.note||""}</p>
+    <button class="danger" onclick="removeDrive(${e.originalIndex})">Törlés</button>
+   </div>
+  `).join("")
+  :"<p>Ebben a hónapban nincs rögzített vezetési adat.</p>";
+
+ if($("driveCalendarGrid")) renderDriveCalendar();
+}
+
+function changeDriveMonth(amount){
+ driveCalendarMonth=new Date(
+  driveCalendarMonth.getFullYear(),
+  driveCalendarMonth.getMonth()+amount,
+  1
+ );
+
+ let y=driveCalendarMonth.getFullYear();
+ let m=String(driveCalendarMonth.getMonth()+1).padStart(2,"0");
+ let selectedMonth=y+"-"+m;
+
+ if(selectedMonth===today().slice(0,7)){
+  selectedDriveDate=today();
+ }else{
+  selectedDriveDate=selectedMonth+"-01";
+ }
+
+ renderDrives();
+}
+function removeDrive(i){drives.splice(i,1);persist();renderDrives()}
+  
+function saveDrive(){
+ let km=Number($("km").value);
+ let departure=$("departure").value;
+ let arrival=$("arrival").value;
+ let note=$("driveNote").value.trim();
+
+ if($("km").value==="" || km<0 || !departure || !arrival){
+  alert("Kérlek, töltsd ki a kilométert, az indulást és az érkezést!");
+  return;
+ }
+
+ drives.push({
+  date:selectedDriveDate,
+  km:km,
+  departure:departure,
+  arrival:arrival,
+  note:note
+ });
+
+ persist();
+renderDrives();
+renderMonthly();
+
+ $("km").value="";
+ $("driveNote").value="";
+
+ alert("A vezetési bejegyzés elmentve!");
+}
+function renderYearly(){
+ let y=Number($("reportYear").value)||new Date().getFullYear();
+ $("reportYear").value=y;
+
+ let es=works.filter(e=>e.date.startsWith(String(y)));
+ let c=calculate(es);
+
+ let vacation=es.filter(e=>e.category==="Szabadság").length;
+ let sick=es.filter(e=>e.category==="Betegszabadság").length;
+
+ let summary=[
+  ["Ledolgozott órák",fmt(c.normal+c.extra)+" óra"],
+  ["Túlórák",fmt(c.extra)+" óra"],
+  ["Éves nettó bér",money(c.total)],
+  ["Szabadságkeret",String(settings.vacation??25)+" nap"],
+  ["Felhasznált szabadság",vacation+" nap"],
+  ["Betegszabadság",sick+" nap"]
+ ].map(x=>`<div class="row entry"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
+
+ let months=["Jan","Feb","Már","Ápr","Máj","Jún","Júl","Aug","Szep","Okt","Nov","Dec"];
+
+ let monthlyData=months.map((name,i)=>{
+  let monthNumber=String(i+1).padStart(2,"0");
+  let entries=es.filter(e=>e.date.startsWith(`${y}-${monthNumber}`));
+  let result=calculate(entries);
+
+  return {
+ name,
+ hours:result.normal+result.extra,
+ pay:result.total
 };
-loadSettings();render();
+ });
+
+ let maxHours=Math.max(1,...monthlyData.map(m=>m.hours));
+
+ 
+let chart=`
+ <div class="card" style="margin-top:22px;">
+  <h3>Havi ledolgozott órák</h3>
+  <div style="display:flex;align-items:flex-end;justify-content:space-around;gap:7px;height:180px;padding:15px 5px 5px;">
+   ${monthlyData.map(m=>{
+    let height=m.hours>0?Math.max(5,m.hours/maxHours*125):3;
+    return `
+     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;">
+      <div style="position:relative;width:100%;max-width:30px;height:${height}px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#ff4968,#b91f3b);overflow:visible;">
+       ${m.hours>0?`<span style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:10px;font-weight:800;color:#fff;text-shadow:0 0 4px #fff,0 0 8px #ff4968;white-space:nowrap;">${fmt(m.hours)}</span>`:""}
+      </div>
+      <span style="font-size:10px;color:#777;margin-top:7px;">${m.name}</span>
+     </div>
+    `;
+   }).join("")}
+  </div>
+  <div style="text-align:center;font-size:12px;color:#888;">Ledolgozott órák hónaponként</div>
+ </div>`;
+
+let maxPay=Math.max(1,...monthlyData.map(m=>m.pay));
+
+let payChart=`
+ <div class="card" style="margin-top:22px;">
+  <h3>Havi nettó bérek</h3>
+  <div style="display:flex;align-items:flex-end;justify-content:space-around;gap:7px;height:180px;padding:15px 5px 5px;">
+   ${monthlyData.map(m=>{
+    let height=m.pay>0?Math.max(5,m.pay/maxPay*125):3;
+    return `
+     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;">
+      <div style="position:relative;width:100%;max-width:30px;height:${height}px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#42d392,#168653);overflow:visible;">
+       ${m.pay>0?`<span style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:10px;font-weight:800;color:#fff;text-shadow:0 0 4px #fff,0 0 8px #00ffcc;white-space:nowrap;">${fmt(m.pay)}</span>`:""}
+      </div>
+      <span style="font-size:10px;color:#777;margin-top:7px;">${m.name}</span>
+     </div>
+    `;
+   }).join("")}
+  </div>
+  <div style="text-align:center;font-size:12px;color:#888;">Nettó bér hónaponként</div>
+ </div>`;
+  $("yearlyResults").innerHTML=summary+chart+payChart;
+}
+function renderProjectOptions(selectedValue=""){
+ let select=$("workplace");
+ if(!select)return;
+
+ let current=selectedValue||select.value;
+
+ select.innerHTML='<option value="">Válassz projektet vagy helyszínt</option>';
+
+ projects.forEach(p=>{
+  let option=document.createElement("option");
+  option.value=p.name;
+  option.textContent=p.name;
+  select.appendChild(option);
+ });
+
+ if(current && !projects.some(p=>p.name===current)){
+  let option=document.createElement("option");
+  option.value=current;
+  option.textContent=current;
+  select.appendChild(option);
+ }
+
+ let other=document.createElement("option");
+ other.value="__other__";
+ other.textContent="+ Egyéb helyszín megadása";
+ select.appendChild(other);
+
+ select.value=current;
+}
+
+function handleWorkplaceChange(){
+ let select=$("workplace");
+ if(!select)return;
+
+ if(select.value==="__other__"){
+  let place=prompt("Írd be az egyszeri munkavégzés helyét:");
+
+  if(place && place.trim()){
+   place=place.trim();
+
+   let option=document.createElement("option");
+   option.value=place;
+   option.textContent=place;
+
+   select.insertBefore(option,select.querySelector('option[value="__other__"]'));
+   select.value=place;
+  }else{
+   select.value="";
+  }
+
+  toggleWorkFields();
+  return;
+ }
+if(select.value==="Műhely"){
+ $("start").value="07:30";
+ $("end").value="16:00";
+ $("breakMinutes").value=30;
+}
+ setPlannedFromProject();
+ toggleWorkFields();
+}
+  function setPlannedFromProject(){
+ let selected=$("workplace").value;
+ let project=projects.find(p=>p.name===selected);
+
+ if(project){
+  $("planned").value=project.hours;
+  preview();
+ }
+}
+  
+function addProject(){
+ let name=$("newProject").value.trim();
+
+ if(!name){
+  alert("Írd be a projekt nevét!");
+  return;
+ }
+
+ if(projects.some(p=>p.name.toLowerCase()===name.toLowerCase())){
+  alert("Ez a projekt már létezik!");
+  return;
+ }
+
+ let hours=Number(prompt("Alapértelmezett munkaóra:", "8"));
+
+ if(!hours || hours<=0){
+  alert("Adj meg érvényes óraszámot!");
+  return;
+ }
+
+ projects.push({name:name,hours:hours});
+ persist();
+ $("newProject").value="";
+ renderProjects();
+}
+  function renderProjects(){
+ let list=$("projectList");
+ if(!list)return;
+
+ if(projects.length===0){
+  list.innerHTML='<p class="muted">Még nincs felvett projekt.</p>';
+  return;
+ }
+
+ list.innerHTML=projects.map((p,i)=>{
+  let name=String(p.name).replace(/[&<>"']/g,ch=>({
+   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+
+  return `
+   <div class="row entry">
+    <div>
+     <strong>${name}</strong>
+     <div class="muted">Alapértelmezett munkaidő: ${p.hours} óra</div>
+    </div>
+    <button class="secondary" onclick="setProjectHours(${i})">Óra beállítása</button>
+    <button class="danger" onclick="removeProject(${i})">Törlés</button>
+   </div>
+  `;
+ }).join("");
+}
+
+function removeProject(i){
+ projects.splice(i,1);
+ persist();
+ renderProjects();
+}
+
+function setProjectHours(i){
+ let hours=Number(prompt("Új alapértelmezett munkaóra:",projects[i].hours));
+
+ if(!hours || hours<=0){
+  alert("Adj meg érvényes óraszámot!");
+  return;
+ }
+
+ projects[i].hours=hours;
+ persist();
+ renderProjects();
+}
+  
+function downloadReportHTML(html,filename){
+ let blob=new Blob([html],{type:"text/html;charset=utf-8"});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement("a");
+ a.href=url;
+ a.download=filename;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function reportEscape(value){
+ return String(value??"").replace(/[&<>"']/g,ch=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[ch]);
+}
+
+function buildReportPage(title,m,body){
+ return `<!DOCTYPE html>
+ <html lang="hu">
+ <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>${reportEscape(title)} – ${reportEscape(m)}</title>
+ <style>
+ body{font-family:Arial,sans-serif;margin:24px;color:#222;line-height:1.4}
+ h1{color:#b71c1c;margin-bottom:5px}
+ h2{font-size:17px;margin:25px 0 8px;border-bottom:2px solid #ddd;padding-bottom:6px}
+ p{margin:6px 0}
+ table{border-collapse:collapse;width:100%;margin:10px 0 18px}
+ th,td{border:1px solid #ccc;padding:7px;text-align:left;font-size:13px}
+ th{background:#f1f1f1}
+ .right{text-align:right}
+ .total{font-weight:bold;background:#f3f3f3}
+ @media(max-width:600px){body{margin:12px}th,td{padding:5px;font-size:11px}}
+ </style></head><body>
+ <h1>${reportEscape(title)}</h1>
+ <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Kiss János")}</strong></p>
+ <p>Elszámolási hónap: <strong>${reportEscape(m)}</strong></p>
+ ${body}
+ </body></html>`;
+}
+
+function reportRows(es){
+ return es.map(e=>`<tr>
+ <td>${reportEscape(e.date)}</td>
+ <td>${reportEscape(e.category==="Munka"?(e.workplace||""):(e.category||""))}</td>
+ <td>${e.category==="Munka"?reportEscape(e.start||""):""}</td>
+ <td>${e.category==="Munka"?reportEscape(e.end||""):""}</td>
+ <td class="right">${e.category==="Munka"?fmt(hours(e))+" óra":(e.category==="Szabadság"||e.category==="Betegszabadság"?fmt(Number(e.leaveHours)||0)+" óra":"")}</td>
+ </tr>`).join("");
+}
+
+function reportSummary(m){
+ let es=monthEntries(m).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ let c=calculate(es);
+ let workEntries=es.filter(e=>e.category==="Munka");
+ let totalHours=workEntries.reduce((sum,e)=>sum+hours(e),0);
+ let avgHours=workEntries.length?totalHours/workEntries.length:0;
+ let vacationDays=es.filter(e=>e.category==="Szabadság").length;
+ let sickDays=es.filter(e=>e.category==="Betegszabadság").length;
+ let monthDrives=drives.filter(e=>e.date.startsWith(m));
+ let km=monthDrives.reduce((sum,e)=>sum+Number(e.km??Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
+ let driving=monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival),0);
+ let commuteTrips=workEntries.reduce((sum,e)=>{
+  if(e.workplace==="Műhely")return sum+2;
+  return sum+(e.commuteTo?1:0)+(e.commuteHome?1:0);
+ },0);
+ let commuteKm=commuteTrips*Number(settings.commuteDistance??0);
+ let places={};
+ workEntries.forEach(e=>{
+  let name=e.workplace||"Nincs megadva";
+  places[name]=(places[name]||0)+hours(e);
+ });
+ let placeRows=Object.entries(places).map(([name,h])=>
+  `<tr><td>${reportEscape(name)}</td><td class="right">${fmt(h)} óra</td><td class="right">${totalHours?Math.round(h/totalHours*100):0}%</td></tr>`
+ ).join("");
+ return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,commuteTrips,commuteKm,placeRows};
+}
+
+function exportHTML(){
+ let m=$("reportMonth").value||currentMonth();
+ let r=reportSummary(m);
+ let body=`
+ <h2>Napi munkaidő-bejegyzések</h2>
+ <table><tr><th>Dátum</th><th>Hely / nap típusa</th><th>Kezdés</th><th>Befejezés</th><th>Időtartam</th></tr>${reportRows(r.es)}</table>
+ <h2>Munkaidő összesítése</h2>
+ <table>
+ <tr><td>Normál munkaóra</td><td class="right">${fmt(r.c.normal)} óra</td></tr>
+ <tr><td>Túlóra</td><td class="right">${fmt(r.c.extra)} óra</td></tr>
+ <tr><td>Összes ledolgozott munkaidő</td><td class="right">${fmt(r.totalHours)} óra</td></tr>
+ <tr><td>Napi átlagos munkaidő</td><td class="right">${fmt(r.avgHours)} óra</td></tr>
+ <tr><td>Szabadság</td><td class="right">${r.vacationDays} nap, ${fmt(r.c.vac)} óra</td></tr>
+ <tr><td>Betegszabadság</td><td class="right">${r.sickDays} nap, ${fmt(r.c.sick)} óra</td></tr>
+ <tr><td>Vezetési idő</td><td class="right">${fmt(r.driving)} óra</td></tr>
+ <tr><td>Munkavégzés közbeni kilométer</td><td class="right">${fmt(r.km)} km</td></tr>
+ <tr><td>Munkába járás</td><td class="right">${fmt(r.commuteKm)} km (${r.commuteTrips} út)</td></tr>
+ </table>
+ <h2>Munkahelyenkénti munkaidő és arány</h2>
+ <table><tr><th>Munkahely / projekt</th><th>Ledolgozott idő</th><th>Arány</th></tr>${r.placeRows||"<tr><td colspan='3'>Nincs adat</td></tr>"}</table>`;
+ downloadReportHTML(buildReportPage("Havi munkaidő-kimutatás",m,body),"munkaido-kimutatas-"+m+".html");
+}
+
+function exportPayHTML(){
+ let m=$("reportMonth").value||currentMonth();
+ let r=reportSummary(m);
+ let rate=Number(settings.rate??3000);
+ let overtimeRate=Number(settings.overtime??150);
+ let sickRate=Number(settings.sick??70);
+ let normalPay=r.c.normal*rate;
+ let overtimePay=r.c.extra*rate*(overtimeRate/100);
+ let vacationPay=r.c.vac*rate;
+ let sickPay=r.c.sick*rate*(sickRate/100);
+ let drivingPay=r.driving*rate;
+ let kmPay=r.km*Number(settings.kmRate??7);
+ let commutePay=r.commuteKm*Number(settings.commuteRate??30);
+ let total=r.c.total+drivingPay+kmPay+commutePay;
+ let body=`
+ <h2>Napi munkaidő-bejegyzések</h2>
+ <table><tr><th>Dátum</th><th>Hely / nap típusa</th><th>Kezdés</th><th>Befejezés</th><th>Időtartam</th></tr>${reportRows(r.es)}</table>
+ <h2>Munkaidő összesítése</h2>
+ <table>
+ <tr><td>Normál munkaóra</td><td class="right">${fmt(r.c.normal)} óra</td></tr>
+ <tr><td>Túlóra</td><td class="right">${fmt(r.c.extra)} óra</td></tr>
+ <tr><td>Összes ledolgozott munkaidő</td><td class="right">${fmt(r.totalHours)} óra</td></tr>
+ <tr><td>Napi átlagos munkaidő</td><td class="right">${fmt(r.avgHours)} óra</td></tr>
+ <tr><td>Szabadság</td><td class="right">${r.vacationDays} nap, ${fmt(r.c.vac)} óra</td></tr>
+ <tr><td>Betegszabadság</td><td class="right">${r.sickDays} nap, ${fmt(r.c.sick)} óra</td></tr>
+ </table>
+ <h2>Bér és díjazások részletezése</h2>
+ <table>
+ <tr><td>Nettó órabér</td><td class="right">${money(rate)}</td></tr>
+ <tr><td>Normál munkabér (${fmt(r.c.normal)} óra × ${money(rate)})</td><td class="right">${money(normalPay)}</td></tr>
+ <tr><td>Túlóra (${fmt(r.c.extra)} óra, ${overtimeRate}%)</td><td class="right">${money(overtimePay)}</td></tr>
+ <tr><td>Szabadság (${r.vacationDays} nap, ${fmt(r.c.vac)} óra)</td><td class="right">${money(vacationPay)}</td></tr>
+ <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
+ <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
+ <tr><td>Vezetési idő (${fmt(r.driving)} óra × órabér)</td><td class="right">${money(drivingPay)}</td></tr>
+ <tr><td>Munkavégzés közbeni kilométer (${fmt(r.km)} km × ${Number(settings.kmRate??7)} Ft/km)</td><td class="right">${money(kmPay)}</td></tr>
+ <tr><td>Munkába járás (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
+ <tr class="total"><td>Összesen kifizetendő nettó</td><td class="right">${money(total)}</td></tr>
+ </table>
+ <h2>Munkahelyenkénti munkaidő és arány</h2>
+ <table><tr><th>Munkahely / projekt</th><th>Ledolgozott idő</th><th>Arány</th></tr>${r.placeRows||"<tr><td colspan='3'>Nincs adat</td></tr>"}</table>
+ <p><strong>Megjegyzés:</strong> A kimutatás az alkalmazásban rögzített adatokból és beállított díjakból készült.</p>`;
+ downloadReportHTML(buildReportPage("Havi részletes bérkimutatás",m,body),"reszletes-berkimutatas-"+m+".html");
+}
+
+let timerState=JSON.parse(localStorage.getItem("mp_timer")||"null");
+let timerInterval=null;
+let lastReminderDate=localStorage.getItem("mp_last_reminder_date")||"";
+function timeText(date){return String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0")}
+function startTimer(){
+ if(timerState){alert("Az időmérő már fut.");return;}
+ const now=new Date();
+ timerState={startedAt:now.toISOString(),date:today()};
+ localStorage.setItem("mp_timer",JSON.stringify(timerState));
+ selectedDate=today();
+ $("workDate").value=today();
+ $("category").value="Munka";
+ $("start").value=timeText(now);
+ if(!$("workplace").value){
+  renderProjectOptions("Műhely");
+  $("workplace").value=projects.some(p=>p.name==="Műhely")?"Műhely":"";
+ }
+ $("breakMinutes").value=0;
+ preview();updateTimerDisplay();
+}
+function stopTimer(){
+ if(!timerState)return;
+ const now=new Date();
+ $("workDate").value=timerState.date||today();
+ $("category").value="Munka";
+ $("start").value=timeText(new Date(timerState.startedAt));
+ $("end").value=timeText(now);
+ $("breakMinutes").value=0;
+ timerState=null;localStorage.removeItem("mp_timer");
+ preview();updateTimerDisplay();
+ alert("Az időmérő leállt. Ellenőrizd a napi bejegyzést, majd mentsd el.");
+ showPage("calendar");
+}
+function updateTimerDisplay(){
+ const running=!!timerState;
+ $("timerStartButton").style.display=running?"none":"inline-block";
+ $("timerStopButton").style.display=running?"inline-block":"none";
+ $("timerStatus").textContent=running?"Időmérés folyamatban – kezdés: "+new Date(timerState.startedAt).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"}):"Az időmérő jelenleg áll.";
+ let seconds=0;if(running)seconds=Math.max(0,Math.floor((Date.now()-new Date(timerState.startedAt).getTime())/1000));
+ const h=String(Math.floor(seconds/3600)).padStart(2,"0"),m=String(Math.floor(seconds%3600/60)).padStart(2,"0"),s=String(seconds%60).padStart(2,"0");
+ $("timerDisplay").textContent=`${h}:${m}:${s}`;
+ if(timerInterval)clearTimeout(timerInterval);
+ if(running)timerInterval=setTimeout(updateTimerDisplay,1000);
+}
+function renderHome(){
+ const m=today().slice(0,7),es=monthEntries(m),c=calculate(es);
+ const total=es.filter(e=>e.category==="Munka").reduce((a,e)=>a+hours(e),0);
+ const vacation=es.filter(e=>e.category==="Szabadság").length;
+ const sick=es.filter(e=>e.category==="Betegszabadság").length;
+ $("homeMetrics").innerHTML=metricHTML("Ledolgozott idő",fmt(total)+" óra")+metricHTML("Túlóra",fmt(c.extra)+" óra")+metricHTML("Szabadság",vacation+" nap")+metricHTML("Betegszabadság",sick+" nap")+metricHTML("Becsült nettó bér",money(c.total));
+}
+function renderStatistics(){
+ const input=$("statsMonth");if(!input.value)input.value=today().slice(0,7);
+ const es=monthEntries(input.value),c=calculate(es);
+ const work=es.filter(e=>e.category==="Munka"),total=work.reduce((a,e)=>a+hours(e),0);
+ const days=work.length,avg=days?total/days:0;
+ const byPlace={};work.forEach(e=>{const k=e.workplace||"Nincs megadva";byPlace[k]=(byPlace[k]||0)+hours(e)});
+ const placeHtml=Object.entries(byPlace).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row entry"><span>${String(k).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch])}</span><strong>${fmt(v)} óra (${total?Math.round(v/total*100):0}%)</strong></div>`).join("")||"<p class=muted>Nincs adat ebben a hónapban.</p>";
+ const drivesThis=drives.filter(e=>e.date.startsWith(input.value));
+ const km=drivesThis.reduce((a,e)=>a+Number(e.km||0),0);
+ const driveHours=drivesThis.reduce((a,e)=>a+duration(e.departure,e.arrival),0);
+ $("statisticsResults").innerHTML=`<h3>Munkaidő</h3><div class="row entry"><span>Ledolgozott órák</span><strong>${fmt(total)} óra</strong></div><div class="row entry"><span>Normál órák</span><strong>${fmt(c.normal)} óra</strong></div><div class="row entry"><span>Túlóra</span><strong>${fmt(c.extra)} óra</strong></div><div class="row entry"><span>Átlagos napi munkaidő</span><strong>${fmt(avg)} óra</strong></div><div class="row entry"><span>Munkanapok száma</span><strong>${days} nap</strong></div><h3>Távollétek</h3><div class="row entry"><span>Szabadság</span><strong>${fmt(c.vac)} óra</strong></div><div class="row entry"><span>Betegszabadság</span><strong>${fmt(c.sick)} óra</strong></div><h3>Helyszínek / projektek</h3>${placeHtml}<h3>Vezetés</h3><div class="row entry"><span>Vezetett kilométer</span><strong>${fmt(km)} km</strong></div><div class="row entry"><span>Vezetési idő</span><strong>${fmt(driveHours)} óra</strong></div><h3>Bér</h3><div class="row entry"><span>Becsült nettó összeg</span><strong>${money(c.total)}</strong></div>`;
+}
+function enableNotifications(){
+ if(!("Notification" in window)){alert("Ez a böngésző nem támogatja az értesítéseket.");return;}
+ Notification.requestPermission().then(permission=>{if(permission==="granted")alert("Az értesítések engedélyezve vannak.");else alert("Az értesítési engedélyt nem kaptuk meg.");});
+}
+function checkReminder(){
+ if(!settings.reminderEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
+ const now=new Date(),date=today();
+ if(timeText(now)===settings.reminderTime&&lastReminderDate!==date){
+  new Notification("MŰHELY PRO",{body:"Ne felejtsd el rögzíteni a mai munkaidődet!"});
+  lastReminderDate=date;localStorage.setItem("mp_last_reminder_date",date);
+ }
+}
+setInterval(checkReminder,15000);
+
+  function renderAll(){renderCalendar();renderMonthly();renderYearly();renderDrives();renderHome();renderStatistics()}
+$("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("reportYear").value=new Date().getFullYear();
+  driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
+selectedDriveDate=today();
+$("driveDate").value=today();loadSettings();loadWork(null);renderAll();updateTimerDisplay();showPage("home");
 </script>
 </body>
 </html>
