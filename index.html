@@ -2089,6 +2089,61 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:850px){.yearly-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.yearly-quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.yearly-month-chart{gap:3px}.yearly-month-track{height:86px}.yearly-month-value{font-size:8px}.yearly-month-label{font-size:8px}.yearly-section{padding:13px}.yearly-hero{padding:18px!important}}
 
+
+/* MYSHIFT CALENDAR — final desktop grid repair */
+@media (min-width:1051px){
+ #calendar{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:16px!important;
+  width:100%!important;
+  max-width:100%!important;
+  overflow:visible!important;
+ }
+ #calendar>h2,#calendar>#topMetrics,#calendar>.calendar-workspace,#calendar>#calendarWeekPanel{
+  grid-column:1/-1!important;
+  grid-row:auto!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+ }
+ #calendar>.calendar-workspace{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;
+  gap:18px!important;
+  align-items:start!important;
+  margin:0!important;
+ }
+ #calendar .calendar-workspace>#calendarMonthPanel,
+ #calendar .calendar-workspace>#calendarEditorPanel{
+  display:block!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+ }
+ #calendar>#topMetrics{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ #calendar>#calendarWeekPanel{grid-row:auto!important;margin:0!important}
+ #calendar #calendarGrid{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+}
+@media (min-width:761px) and (max-width:1050px){
+ #calendar>.calendar-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+ #calendar .calendar-workspace>#calendarMonthPanel,
+ #calendar .calendar-workspace>#calendarEditorPanel{grid-column:1!important;grid-row:auto!important;width:100%!important;min-width:0!important}
+}
+.home-vacation-remaining{position:relative;overflow:hidden;border-color:#37c88955!important;background:linear-gradient(145deg,#153b30,#111d1b)!important}
+.home-vacation-remaining:after{content:"";position:absolute;width:82px;height:82px;right:-24px;top:-28px;border:1px solid #68e4a344;border-radius:50%;box-shadow:0 0 0 12px #68e4a311,0 0 0 25px #68e4a308}
+.home-vacation-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.home-vacation-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#42d39222;color:#78e6b1;font-size:17px}
+.home-vacation-remaining small{color:#91c9ad!important}
+.home-vacation-remaining strong{color:#78e6b1!important}
+@media(min-width:1101px){#home .dashboard-metrics{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+@media(max-width:1100px){#home .dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:760px){#home .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
 </style>
 </head>
 <body>
@@ -3743,6 +3798,10 @@ function renderHome(){
  const total=work.reduce((a,e)=>a+hours(e),0);
  const vacation=es.filter(e=>e.category==="Szabadság").length;
  const sick=es.filter(e=>e.category==="Betegszabadság").length;
+ const year=now.slice(0,4);
+ const vacationUsed=works.filter(e=>e.date.startsWith(year)&&e.category==="Szabadság").length;
+ const vacationAllowance=Number(settings.vacation??25);
+ const vacationRemaining=Math.max(0,vacationAllowance-vacationUsed);
  const drivesThis=drives.filter(e=>e.date.startsWith(m));
  const km=drivesThis.reduce((a,e)=>a+Number(e.km||Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
  const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
@@ -3751,6 +3810,7 @@ function renderHome(){
   metricHTML("Túlóra",fmt(c.extra)+" óra")+
   metricHTML("Szabadság",vacation+" nap")+
   metricHTML("Betegszabadság",sick+" nap")+
+  '<div class="metric home-vacation-remaining"><div class="home-vacation-top"><small>Maradék szabadság</small><span class="home-vacation-icon">✿</span></div><strong>'+vacationRemaining+' nap</strong></div>'+
   metricHTML("Becsült nettó bér",money(c.total));
  const places={};
  work.forEach(e=>{const key=e.workplace||"Nincs megadva";places[key]=(places[key]||0)+hours(e)});
