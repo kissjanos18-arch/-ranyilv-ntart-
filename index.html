@@ -1801,6 +1801,56 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:900px){.cmd-main-grid{grid-template-columns:1fr 1fr}.cmd-trend-panel{grid-column:1/-1}}
 @media(max-width:620px){#home .dash-hero{min-height:240px;padding:24px!important}#home .hero-emblem{display:none}.cmd-main-grid{grid-template-columns:1fr}.cmd-trend-panel{grid-column:auto}.cmd-panel{padding:18px;border-radius:18px}.cmd-bottom-strip{grid-template-columns:1fr 1fr}.cmd-bottom-strip>div{padding:12px;gap:9px}.cmd-strip-icon{width:32px;height:32px}.cmd-bottom-strip strong{font-size:12px}}
 
+
+/* MYSHIFT MONEY CENTER */
+#monthly .panel:first-of-type{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#monthly .month-navigation{background:#151720;border:1px solid #ffffff14;border-radius:15px;padding:10px 14px;margin:12px 0 18px}
+#monthly .month-navigation strong{color:#fff;font-size:18px;text-transform:capitalize}
+#monthly .month-navigation button{background:#252833!important;color:#fff!important;border:1px solid #ffffff12!important;border-radius:10px!important}
+.money-hero{position:relative;overflow:hidden;padding:clamp(22px,4vw,36px);border-radius:24px;color:#fff;background:radial-gradient(circle at 85% 12%,#ff315b48,transparent 30%),linear-gradient(120deg,#090a0f,#1b1c27 62%,#390e1b);border:1px solid #ffffff16;box-shadow:0 22px 55px #00000028}
+.money-hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ff536833;border-radius:50%;right:-95px;bottom:-180px;box-shadow:0 0 0 24px #ff53680a,0 0 0 50px #ff536806;pointer-events:none}
+.money-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.money-eyebrow{font-size:10px;letter-spacing:1.6px;color:#ff8197;font-weight:850}
+.money-status{font-size:9px;letter-spacing:1px;color:#c5c6cf;display:flex;align-items:center;gap:7px}
+.money-status i{width:7px;height:7px;border-radius:50%;background:#56d99a;box-shadow:0 0 12px #56d99a;display:inline-block}
+.money-total-label{margin-top:30px;color:#b8bac5;font-size:13px}
+.money-total-value{font-size:clamp(38px,7vw,68px);font-weight:900;letter-spacing:-2.5px;margin:4px 0;font-variant-numeric:tabular-nums}
+.money-total-caption{font-size:12px;color:#9da0ae}
+.money-hero-bottom{display:flex;gap:34px;margin-top:27px;padding-top:18px;border-top:1px solid #ffffff1a;position:relative;z-index:1}
+.money-hero-bottom>div{display:flex;flex-direction:column;gap:5px}
+.money-hero-bottom span{font-size:11px;color:#aeb0bc}
+.money-hero-bottom strong{font-size:17px;color:#fff}
+.money-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:14px 0}
+.money-kpi{padding:18px;background:linear-gradient(145deg,#191b24,#101117);border:1px solid #ffffff12;border-radius:17px;min-width:0}
+.money-kpi>span{display:block;color:#aeb0bc;font-size:11px}
+.money-kpi>strong{display:block;color:#fff;font-size:clamp(17px,2.4vw,24px);margin:10px 0 4px;overflow-wrap:anywhere}
+.money-kpi>small{font-size:10px;color:#858998}
+.money-kpi-red{background:linear-gradient(145deg,#32131e,#171219);border-color:#ff536833}
+.money-kpi-red>strong{color:#ff8197}
+.money-detail-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:14px;margin:14px 0 20px}
+.money-detail-card{padding:22px;background:linear-gradient(145deg,#191b24,#101117);border:1px solid #ffffff12;border-radius:20px;color:#fff;min-width:0}
+.money-card-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.money-detail-card h3{color:#fff;font-size:19px;margin:7px 0 0}
+.money-card-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#ff365f1c;color:#ff7188;font-size:22px}
+.money-break-row{padding:11px 0;border-bottom:1px solid #ffffff0d}
+.money-break-row:last-child{border-bottom:0}
+.money-break-top{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.money-break-top span{color:#c2c3cc}.money-break-top strong{color:#fff;font-variant-numeric:tabular-nums}
+.money-break-track{height:5px;background:#ffffff0c;border-radius:10px;margin-top:8px;overflow:hidden}
+.money-fill{height:100%;display:block;border-radius:10px;background:linear-gradient(90deg,#c51f43,#ff6c86)}
+.money-fill.fill-1{background:linear-gradient(90deg,#ed284e,#ff9a76)}.money-fill.fill-2{background:#7d83e8}.money-fill.fill-3{background:#d69b58}.money-fill.fill-4{background:#5fc99a}.money-fill.fill-5{background:#b18be8}.money-fill.fill-6{background:#62b7d6}.money-fill.fill-7{background:#d0aa60}
+.money-side-stat{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #ffffff0d;font-size:12px}
+.money-side-stat span{color:#aeb0bc}.money-side-stat strong{color:#fff;text-align:right}
+.money-side-note{margin-top:17px;padding:13px;border-radius:12px;background:#ffffff08;color:#9296a4;font-size:10px;line-height:1.55}
+#monthly #monthlyResults{padding:20px;background:#151720;border:1px solid #ffffff12;border-radius:20px;color:#eee}
+#monthly #monthlyResults h3{color:#fff;margin-top:22px}
+#monthly #monthlyResults .entry{border-bottom:1px solid #ffffff12;padding:11px 0}
+#monthly #monthlyResults .entry span{color:#b9bbc6}
+#monthly #monthlyResults .entry strong{color:#fff}
+#monthly #monthlyResults .final-total{background:#32131e;border:1px solid #ff536844;border-radius:12px;padding:15px;margin-top:10px}
+#monthly .panel:has(>h3){background:#151720!important;border:1px solid #ffffff12!important;border-radius:18px!important;color:#fff}
+@media(max-width:700px){.money-kpi-grid{grid-template-columns:1fr}.money-detail-grid{grid-template-columns:1fr}.money-hero{border-radius:19px}.money-total-value{letter-spacing:-1.5px}.money-hero-bottom{gap:18px;flex-wrap:wrap}.money-hero-bottom strong{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -2069,6 +2119,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  <button type="button" onclick="changeReportMonth(1)">❯</button>
 </div>
 <input type="month" id="reportMonth" style="display:none">
+<div id="moneyCenter"></div>
 <div id="monthlyResults"></div>
 </div>
 <div class="panel">
@@ -2871,6 +2922,34 @@ placeList.forEach(([name,h],i)=>{
      <strong>${fmt(h)} óra · ${totalHours>0?Math.round(h/totalHours*100):0}%</strong>
    </div>`
 ).join("");
+ const reimbursements=drivingPay+kmPay+commutePay;
+ const earnings=[["Alap munkabér",normalPay],["Túlóra prémium",overtimePay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő",drivingPay],["Kilométerdíj",kmPay],["Munkába járás",commutePay]];
+ const positiveMax=Math.max(1,...earnings.map(x=>Math.max(0,x[1])));
+ const moneyRows=earnings.map(([label,value],i)=>`<div class="money-break-row"><div class="money-break-top"><span>${label}</span><strong>${money(value)}</strong></div><div class="money-break-track"><i class="money-fill fill-${i}" style="width:${Math.max(0,value)/positiveMax*100}%"></i></div></div>`).join("");
+ $("moneyCenter").innerHTML=`
+ <section class="money-hero">
+  <div class="money-hero-top"><span class="money-eyebrow">MYSHIFT / MONEY CENTER</span><span class="money-status"><i></i> HAVI ELSZÁMOLÁS</span></div>
+  <div class="money-total-label">Összes várható kifizetés</div>
+  <div class="money-total-value">${money(totalWithDriving)}</div>
+  <div class="money-total-caption">A rögzített munkaidő, vezetés és kilométeradatok alapján</div>
+  <div class="money-hero-bottom"><div><span>Nettó munkabér</span><strong>${money(c.total)}</strong></div><div><span>Út- és vezetési térítések</span><strong>${money(reimbursements)}</strong></div></div>
+ </section>
+ <div class="money-kpi-grid">
+  <article class="money-kpi"><span>Alapórák bére</span><strong>${money(normalPay)}</strong><small>${fmt(c.normal)} normál óra</small></article>
+  <article class="money-kpi money-kpi-red"><span>Túlóra díjazása</span><strong>${money(overtimePay)}</strong><small>${fmt(c.extra)} túlóra · ${Number(settings.overtime??150)}%</small></article>
+  <article class="money-kpi"><span>Vezetés és térítések</span><strong>${money(reimbursements)}</strong><small>${fmt(driving)} vezetési óra · ${fmt(km)} km</small></article>
+ </div>
+ <div class="money-detail-grid">
+  <article class="money-detail-card"><div class="money-card-heading"><div><span class="money-eyebrow">BEVÉTELI BONTÁS</span><h3>Honnan áll össze az összeg?</h3></div><span class="money-card-mark">₣</span></div>${moneyRows}</article>
+  <article class="money-detail-card money-side-card"><span class="money-eyebrow">ELSZÁMOLÁSI ADATOK</span><h3>Havi mutatók</h3>
+   <div class="money-side-stat"><span>Ledolgozott idő</span><strong>${fmt(totalHours)} óra</strong></div>
+   <div class="money-side-stat"><span>Túlóra</span><strong>${fmt(c.extra)} óra</strong></div>
+   <div class="money-side-stat"><span>Szabadság</span><strong>${fmt(c.vac)} óra</strong></div>
+   <div class="money-side-stat"><span>Betegszabadság</span><strong>${fmt(c.sick)} óra</strong></div>
+   <div class="money-side-stat"><span>Vezetett távolság</span><strong>${fmt(km)} km</strong></div>
+   <div class="money-side-note">A bérek a Beállításokban megadott nettó órabérrel és pótlékokkal számolódnak. Ez becslés, nem hivatalos bérjegyzék.</div>
+  </article>
+ </div>`;
  $("monthlyResults").innerHTML=
  `<h3>Havi munkaidő</h3>
 <div class="row entry"><span>Összes ledolgozott idő</span><strong>${fmt(totalHours)} óra</strong></div>
