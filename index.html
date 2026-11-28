@@ -1574,6 +1574,53 @@ main{width:100%!important;max-width:1600px!important;margin:0 auto!important;pad
   }
 }
 
+
+/* MYSHIFT BLACK LABEL — teljes felületi vizuális rendszer */
+:root{color-scheme:dark;--ms-bg:#090b10;--ms-surface:#11151e;--ms-surface2:#171d28;--ms-line:rgba(255,255,255,.085);--ms-text:#f4f6fb;--ms-muted:#8993a5;--ms-red:#ff334f;--ms-red2:#b9102b}
+html,body{background:radial-gradient(ellipse at 75% -15%,rgba(145,17,40,.22),transparent 38%),var(--ms-bg)!important;color:var(--ms-text)!important}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:-.12px}
+header{background:linear-gradient(112deg,#11151e 0%,#191e2a 56%,#32101b 100%)!important;border:1px solid var(--ms-line)!important;border-radius:0 0 30px 30px!important;box-shadow:0 22px 65px #0008,inset 0 -1px 0 #ff334f35!important}
+header:after{content:"";position:absolute;width:330px;height:330px;right:-90px;top:-190px;border:1px solid #ff334f38;border-radius:50%;box-shadow:0 0 0 32px #ff334f0b,0 0 0 68px #ff334f08;pointer-events:none}
+header h1{font-size:clamp(28px,3vw,40px)!important;letter-spacing:-1.7px!important;font-weight:900!important}
+header p{color:#aab2c2!important;font-size:13px!important;letter-spacing:.7px!important;text-transform:uppercase}
+#saveStatus{color:#a5f0c2!important}
+nav.glass-nav{background:#0d1119!important;border-color:var(--ms-line)!important;box-shadow:15px 0 45px #0005!important}
+nav.glass-nav button{background:transparent!important;color:#8993a5!important;border:1px solid transparent!important;border-radius:15px!important;transition:all .2s ease!important}
+nav.glass-nav button:hover{background:#ffffff0a!important;color:#fff!important}
+nav.glass-nav button.active{background:linear-gradient(110deg,#b90e2d,#f3314c)!important;color:white!important;box-shadow:0 8px 25px #e51d4038!important;border-color:#ff657733!important}
+nav .nav-icon{color:inherit!important}
+main{color:var(--ms-text)!important}
+.page:not(.hidden){animation:msPageIn .32s ease both}
+@keyframes msPageIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.page:not(#home)>h2{font-size:clamp(29px,3.2vw,42px)!important;font-weight:900!important;letter-spacing:-1.6px!important;line-height:1.05!important;margin:12px 0 26px!important;color:#fff!important}
+.page:not(#home)>h2:before{content:"";display:inline-block;width:7px;height:29px;margin:0 13px 0 0;border-radius:8px;background:linear-gradient(#ff5269,#a90c2b);vertical-align:-3px;box-shadow:0 0 22px #ff334f70}
+.panel,.card,.drive-calendar-card{background:linear-gradient(145deg,#171c27 0%,#10141d 100%)!important;border:1px solid var(--ms-line)!important;border-radius:23px!important;box-shadow:0 18px 48px #0004,inset 0 1px 0 #ffffff08!important;color:var(--ms-text)!important}
+.panel h3,.card h3{color:#f6f7fb!important;font-size:16px!important;font-weight:800!important;letter-spacing:-.3px!important}
+label{color:#9ba5b6!important;font-weight:700!important;letter-spacing:.2px!important}
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{background:#0c1018!important;border:1px solid #ffffff18!important;color:#f5f6fa!important;border-radius:13px!important}
+input::placeholder,textarea::placeholder{color:#687386!important}
+input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shadow:0 0 0 3px #ff334f20!important;background:#10151f!important}
+.primary{background:linear-gradient(115deg,#b70e2d,#fa3452)!important;border:1px solid #ff667b55!important;border-radius:14px!important;box-shadow:0 9px 24px #e51d4030!important;color:#fff!important}
+.secondary{background:#202735!important;color:#e5e9f1!important;border:1px solid #ffffff14!important;box-shadow:none!important}
+.danger{background:#35141d!important;color:#ff8797!important;border:1px solid #ff334f40!important}
+.metric{background:linear-gradient(145deg,#1d2431,#111620)!important;border:1px solid #ffffff12!important;border-radius:20px!important;box-shadow:0 15px 32px #0003!important}
+.metric small{color:#8994a7!important;text-transform:uppercase;letter-spacing:1px!important;font-size:10px!important}
+.metric strong{color:#ff526b!important;font-size:clamp(23px,2.4vw,32px)!important;font-weight:900!important;letter-spacing:-1px!important}
+.entry{border-color:#ffffff12!important;color:#dfe4ee!important}
+.muted{color:#8e99ac!important}
+.days .day,.drive-day{background:#1b2230!important;color:#dce2ec!important;border:1px solid #ffffff0b!important;border-radius:12px!important}
+.days .day.today,.days .day.selected,.drive-day.selected{background:linear-gradient(135deg,#bd1232,#f33351)!important;color:white!important;box-shadow:0 6px 18px #f32d4d35!important}
+.days .day.has-entry,.drive-day.has-drive:not(.selected){background:#351a25!important;color:#ff7186!important}
+.drive-calendar-head strong{color:#f4f6fb!important}
+.drive-calendar-nav button{background:#202735!important;color:#f3f5fa!important;border-color:#ffffff14!important}
+.drive-weekdays span{color:#7f8a9d!important}
+#calendarGrid,#driveList,#monthlyResults,#statisticsResults,#yearlyResults,#projectList{color:#e7ebf3!important}
+#monthlyResults .row,#statisticsResults .row,#yearlyResults .row,#driveList .row,#projectList .row{border-color:#ffffff12!important}
+#monthlyResults strong,#statisticsResults strong,#yearlyResults strong{color:#ff647b!important}
+.page .panel+ .panel{margin-top:17px}
+@media(min-width:761px){main{padding-top:38px!important;padding-bottom:70px!important}.page:not(#home)>h2{margin-top:8px!important}.page:not(#home) .panel{padding:27px!important}}
+@media(max-width:760px){header{border-radius:0 0 24px 24px!important}nav.glass-nav{background:#0d1119!important;border-top:1px solid #ffffff15!important}main{padding-top:18px!important}.page:not(#home)>h2{font-size:29px!important;margin-bottom:20px!important}.panel,.card,.drive-calendar-card{border-radius:18px!important}}
+
 </style>
 </head>
 <body>
