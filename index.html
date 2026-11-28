@@ -4004,3 +4004,9 @@ $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();
 </script>
 </body>
 </html>
+
+
+/* MYSHIFT PAGE NAVIGATION — hidden pages must always stay hidden.
+   Layout rules for individual sections may set display:grid/flex with !important;
+   this explicit state rule keeps showPage() in control of visibility. */
+#home.hidden,#calendar.hidden,#driving.hidden,#monthly.hidden,#statistics.hidden,#yearly.hidden,#settings.hidden,#projects.hidden{display:none!important}
