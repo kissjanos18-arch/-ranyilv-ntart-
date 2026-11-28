@@ -1900,6 +1900,34 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .insight-side-note strong{color:#fff}
 @media(max-width:720px){.insight-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-grid{grid-template-columns:1fr}.insight-wide{grid-column:auto}.insight-panel{padding:18px;border-radius:17px}}
 
+
+/* MYSHIFT PROJECT CENTER 2.0 */
+#projects>.panel:first-of-type{background:linear-gradient(145deg,#191b24,#101117)!important;border:1px solid #ffffff14!important;border-radius:20px!important;padding:22px!important}
+#projects>.panel:first-of-type label{color:#b9bbc6;font-size:12px}
+#projects #newProject{background:#0d0f15;color:#fff;border:1px solid #ffffff20;border-radius:12px;padding:13px 15px;min-height:48px}
+#projects>.panel:first-of-type button{margin-top:12px;min-height:46px}
+.project-center-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:18px 0}
+.project-center-head h3{margin:0;color:#fff;font-size:18px}
+.project-center-head span{font-size:11px;color:#9699a8}
+.project-center-tools{display:flex;gap:10px;margin-bottom:15px}
+#projectSearch{flex:1;min-width:0;background:#151720;color:#fff;border:1px solid #ffffff1a;border-radius:11px;padding:12px 14px}
+.project-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.project-card{position:relative;overflow:hidden;min-width:0;padding:19px;background:linear-gradient(145deg,#1b1d27,#111219);border:1px solid #ffffff12;border-radius:18px;color:#fff}
+.project-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(#ff7188,#bd1e42)}
+.project-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.project-card-name{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.project-card-sub{font-size:10px;color:#999cab;margin-top:5px}
+.project-card-hours{font-size:25px;font-weight:850;letter-spacing:-1px;margin-top:19px;font-variant-numeric:tabular-nums}
+.project-card-hours small{font-size:11px;color:#a7a9b5;font-weight:500;letter-spacing:0}
+.project-card-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px;padding-top:13px;border-top:1px solid #ffffff12}
+.project-card-metrics span{display:block;color:#9295a3;font-size:10px}
+.project-card-metrics strong{display:block;color:#fff;font-size:13px;margin-top:5px;font-variant-numeric:tabular-nums}
+.project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.project-card-actions button{flex:1;min-width:95px;min-height:40px}
+.project-center-empty{padding:30px 18px;text-align:center;border:1px dashed #ffffff25;border-radius:16px;color:#9da0ae}
+.project-center-empty strong{display:block;color:#fff;margin-bottom:7px}
+@media(max-width:720px){.project-center-grid{grid-template-columns:1fr}.project-center-tools{flex-direction:column}.project-card{padding:17px}.project-card-hours{font-size:23px}}
+
 </style>
 </head>
 <body>
@@ -2250,7 +2278,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <button class="primary" onclick="addProject()">Projekt hozzáadása</button>
 </div>
 <div class="panel">
-<h3>Felvett projektek</h3>
+<div class="project-center-head"><h3>Projektportfólió</h3><span id="projectCount">0 projekt</span></div>
+<div class="project-center-tools"><input id="projectSearch" type="search" placeholder="Projekt keresése…" oninput="renderProjects()"></div>
 <div id="projectList"></div>
 </div>
 </section>
@@ -3334,31 +3363,41 @@ function addProject(){
  $("newProject").value="";
  renderProjects();
 }
-  function renderProjects(){
+function renderProjects(){
  let list=$("projectList");
  if(!list)return;
-
- if(projects.length===0){
-  list.innerHTML='<p class="muted">Még nincs felvett projekt.</p>';
+ const query=($("projectSearch")?.value||"").trim().toLocaleLowerCase("hu-HU");
+ const count=$("projectCount");
+ if(count)count.textContent=projects.length+" projekt";
+ if(!projects.length){
+  list.innerHTML='<div class="project-center-empty"><strong>Még nincs projekted</strong>Adj hozzá egy projektet fent, és itt követheted a teljesítményét.</div>';
   return;
  }
-
- list.innerHTML=projects.map((p,i)=>{
-  let name=String(p.name).replace(/[&<>"']/g,ch=>({
-   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[ch]);
-
-  return `
-   <div class="row entry">
-    <div>
-     <strong>${name}</strong>
-     <div class="muted">Alapértelmezett munkaidő: ${p.hours} óra</div>
-    </div>
-    <button class="secondary" onclick="setProjectHours(${i})">Óra beállítása</button>
-    <button class="danger" onclick="removeProject(${i})">Törlés</button>
+ const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ const rows=projects.map((p,i)=>{
+  const entries=works.filter(e=>e.category==="Munka"&&(e.workplace||"")===p.name);
+  const total=entries.reduce((a,e)=>a+hours(e),0);
+  const extra=entries.reduce((a,e)=>a+overtime(e),0);
+  const days=entries.length;
+  const tasks=[...new Set(entries.map(e=>(e.dailyTask||"").trim()).filter(Boolean))].slice(0,2);
+  return {p,i,total,extra,days,tasks};
+ }).filter(x=>!query||x.p.name.toLocaleLowerCase("hu-HU").includes(query));
+ if(!rows.length){
+  list.innerHTML='<div class="project-center-empty"><strong>Nincs találat</strong>Próbálj másik projektnevet.</div>';
+  return;
+ }
+ list.innerHTML='<div class="project-center-grid">'+rows.map(({p,i,total,extra,days,tasks})=>`
+  <article class="project-card">
+   <div class="project-card-top"><div><div class="project-card-name">${safe(p.name)}</div><div class="project-card-sub">PROJEKT · ALAPÉRTELMEZETT NAP ${fmt(p.hours)} ÓRA</div></div><span class="insight-symbol">▱</span></div>
+   <div class="project-card-hours">${fmt(total)} <small>ledolgozott óra</small></div>
+   <div class="project-card-metrics">
+    <div><span>Munkanap</span><strong>${days}</strong></div>
+    <div><span>Túlóra</span><strong>${fmt(extra)} óra</strong></div>
+    <div><span>Átlag / nap</span><strong>${days?fmt(total/days):"0"} óra</strong></div>
    </div>
-  `;
- }).join("");
+   ${tasks.length?'<div class="project-card-sub" style="margin-top:13px">Legutóbbi feladatok: '+tasks.map(safe).join(" · ")+'</div>':""}
+   <div class="project-card-actions"><button class="secondary" onclick="setProjectHours(${i})">Munkaóra módosítása</button><button class="danger" onclick="removeProject(${i})">Projekt törlése</button></div>
+  </article>`).join("")+'</div>';
 }
 
 function removeProject(i){
