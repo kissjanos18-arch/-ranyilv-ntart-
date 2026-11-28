@@ -1946,6 +1946,67 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .vault-note strong{color:#fff}
 @media(max-width:720px){.vault-grid{grid-template-columns:1fr}.vault-hero{padding:20px}.vault-action p{min-height:0}}
 
+
+/* MYSHIFT WORKFLOW REDESIGN — CALENDAR / DRIVE / PAYROLL */
+.calendar-workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:16px;align-items:start}
+#calendarMonthPanel,#calendarEditorPanel,#calendarWeekPanel{min-width:0;margin:0}
+#calendarMonthPanel,#calendarEditorPanel{background:linear-gradient(150deg,#1c1e28,#11131a)!important;border:1px solid #ffffff12!important;border-radius:20px!important;padding:clamp(15px,2vw,22px)!important}
+#calendarMonthPanel>.row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;margin-bottom:18px}
+#calendarMonthPanel>.row h2{margin:0;text-align:center;text-transform:capitalize;font-size:clamp(17px,2vw,22px)}
+#calendarMonthPanel>.row button{min-width:44px;min-height:44px;border-radius:13px;font-size:24px}
+#calendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#calendarGrid .dayname{font-size:10px;color:#9296a5;font-weight:800;text-align:center;padding:7px 0}
+#calendarGrid .day{position:relative;min-width:0;min-height:clamp(39px,5vw,54px);border-radius:13px;border:1px solid #ffffff0b;background:#ffffff06;color:#e8e9ef;font-weight:750;font-size:13px}
+#calendarGrid .day.selected{outline:2px solid #ff536e;outline-offset:2px;background:#a91d38;color:#fff}
+#calendarGrid .day.today:not(.selected){border-color:#ff7186;box-shadow:inset 0 0 0 1px #ff718633}
+#calendarGrid .day.work{background:#183c30;color:#7ce0ae}#calendarGrid .day.overtime{background:#54202c;color:#ff8297}#calendarGrid .day.vacation{background:#173e32;color:#6fe0a4}#calendarGrid .day.sick{background:#50351d;color:#ffc078}#calendarGrid .day.off{background:#292c35;color:#aeb3c0}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:9px 13px;margin:17px 0;color:#aeb2c0;font-size:10px}
+.calendar-legend span{display:inline-flex;align-items:center;gap:6px}.calendar-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+#calendarEditorPanel h3{margin-top:0;font-size:18px}#calendarEditorPanel label{display:block;margin:12px 0 6px;color:#aeb2c0;font-size:11px;font-weight:700}
+#calendarEditorPanel input:not([type=checkbox]),#calendarEditorPanel select,#calendarEditorPanel textarea{width:100%;min-width:0;box-sizing:border-box;background:#0d1017;color:#f5f5f7;border:1px solid #ffffff18;border-radius:11px;padding:12px;font-size:14px}
+#calendarEditorPanel button{border-radius:12px}
+#calendarWeekPanel{grid-column:1/-1;background:linear-gradient(110deg,#1c202b,#14161d)!important;border:1px solid #ffffff12!important;border-radius:18px!important;padding:17px!important}
+#calendarWeekPanel h3{margin:0 0 12px}#calendarWeekPanel .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#calendarWeekPanel .metric{background:#ffffff07;border:1px solid #ffffff0b;border-radius:13px;padding:12px;min-width:0}
+.drive-workspace{display:grid;grid-template-columns:minmax(280px,.88fr) minmax(320px,1.12fr);gap:16px;align-items:start}
+.drive-calendar-card,.drive-entry-panel{min-width:0;padding:20px;border-radius:20px;background:linear-gradient(150deg,#1d202a,#11131a)!important;border:1px solid #ffffff12!important}
+.drive-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.drive-calendar-head strong{text-transform:capitalize;font-size:18px;color:#fff}.drive-calendar-nav{display:flex;gap:7px}.drive-calendar-nav button{width:40px;height:40px;border-radius:12px}
+.drive-weekdays,.drive-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.drive-weekdays span{font-size:10px;font-weight:800;color:#9296a5;padding:7px 0}
+.drive-day{position:relative;min-width:0;min-height:42px;border-radius:11px;background:#ffffff06;border:1px solid #ffffff0b;color:#e6e7ed;font-weight:700}
+.drive-day.has-drive{background:#183b32;color:#75e1b0;border-color:#286b50}.drive-day.selected{outline:2px solid #ff536e;outline-offset:1px;background:#9f1d37;color:#fff}
+.drive-dot{position:absolute;bottom:4px;left:50%;width:4px;height:4px;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+.drive-selected-date{margin:14px 0 0;color:#b9bdc9;font-size:12px}
+.drive-entry-panel h3{margin-top:0}.drive-entry-panel label{display:block;margin:13px 0 6px;color:#aeb2c0;font-size:11px;font-weight:700}
+.drive-entry-panel input{width:100%;min-width:0;box-sizing:border-box;background:#0d1017;color:#fff;border:1px solid #ffffff18;border-radius:11px;padding:13px}
+.drive-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.drive-history-panel{margin-top:16px}
+#driveList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#driveList>.panel{min-width:0;margin:0;padding:15px!important;border-radius:15px!important;background:#ffffff06!important;border:1px solid #ffffff10!important}
+.drive-record-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.drive-record-date{font-weight:800;color:#fff}.drive-record-km{font-size:21px;font-weight:850;color:#ff7188;white-space:nowrap}
+.drive-record-meta{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;color:#aeb2c0;font-size:11px}.drive-record-meta span{padding:6px 8px;border-radius:8px;background:#ffffff08}
+.drive-record-note{color:#c3c6d0;font-size:12px;overflow-wrap:anywhere}#driveList>.drive-record button{min-height:35px;padding:8px 12px;font-size:11px}
+.drive-month-summary{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:2px}
+.drive-month-summary>div{padding:13px;border-radius:13px;background:#ffffff07;border:1px solid #ffffff0c}.drive-month-summary span{display:block;color:#9da2b1;font-size:10px}.drive-month-summary strong{display:block;color:#fff;font-size:18px;margin-top:5px}
+.drive-empty{grid-column:1/-1;padding:25px;border:1px dashed #ffffff25;border-radius:15px;color:#9da2b1;text-align:center;font-size:12px}.drive-empty strong{display:block;color:#fff;margin-bottom:6px;font-size:14px}
+#monthlyResults{display:grid;gap:15px}.payroll-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.payroll-highlight{padding:17px;border-radius:16px;background:linear-gradient(145deg,#1c202a,#11131a);border:1px solid #ffffff12;min-width:0}
+.payroll-highlight span{display:block;color:#aeb2c0;font-size:10px}.payroll-highlight strong{display:block;color:#fff;font-size:clamp(17px,2vw,23px);font-weight:850;margin-top:8px;overflow-wrap:anywhere}
+.payroll-highlight.primary-total{background:radial-gradient(circle at 90% 0%,#a72a43 0,transparent 58%),linear-gradient(135deg,#3b1c29,#17151c);border-color:#ff5b751c}
+.payroll-section{padding:18px;border-radius:18px;background:linear-gradient(145deg,#1a1d26,#11131a);border:1px solid #ffffff10;min-width:0}.payroll-section h3{margin:0 0 13px;font-size:15px}
+.payroll-details{border:1px solid #ffffff12;border-radius:14px;background:#ffffff04;overflow:hidden}
+.payroll-details summary{cursor:pointer;list-style:none;padding:15px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center;color:#fff;font-weight:750;font-size:12px}
+.payroll-details summary::-webkit-details-marker{display:none}.payroll-details summary:after{content:"＋";color:#ff7188;font-size:17px}.payroll-details[open] summary:after{content:"−"}
+.payroll-details-body{padding:0 15px 14px}.payroll-line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff0d;font-size:12px}
+.payroll-line span{color:#aeb2c0;min-width:0}.payroll-line strong{color:#f3f4f7;text-align:right;white-space:nowrap}
+.payroll-secondary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.payroll-compact-list{display:grid;gap:0}
+.payroll-compact-item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff0d;font-size:11px}
+.payroll-compact-item:last-child{border-bottom:0}.payroll-compact-item span{color:#aeb2c0}.payroll-compact-item strong{color:#fff;text-align:right}
+.payroll-export-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}.payroll-export-panel h3{grid-column:1/-1;margin:0}
+.payroll-export-panel button{min-width:0;white-space:normal;line-height:1.35;min-height:48px}
+@media(max-width:900px){.calendar-workspace,.drive-workspace{grid-template-columns:1fr}#calendarWeekPanel{grid-column:auto}}
+@media(max-width:600px){#calendarWeekPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#driveList{grid-template-columns:1fr}.payroll-summary{grid-template-columns:1fr 1fr}.payroll-highlight.primary-total{grid-column:1/-1}.payroll-secondary-grid,.payroll-export-panel{grid-template-columns:1fr}.payroll-export-panel h3{grid-column:auto}#calendarGrid{gap:5px}#calendarGrid .day{min-height:40px;border-radius:10px}}
+
 </style>
 </head>
 <body>
@@ -2068,6 +2129,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <section id="calendar" class="page hidden">
 <h2>Munkaidő-naptár</h2>
 <div class="grid" id="topMetrics"></div>
+<div class="calendar-workspace">
 <div class="panel" id="calendarMonthPanel">
 <div class="row">
 <button class="secondary" onclick="changeMonth(-1)">‹</button>
@@ -2146,6 +2208,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 </button>
 <button class="secondary" onclick="deleteWork()" id="deleteWorkButton">Bejegyzés törlése</button>
 </div>
+</div>
 <div class="panel" id="calendarWeekPanel">
 <h3>Heti összesítés</h3>
 <div class="grid">
@@ -2160,6 +2223,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <section id="driving" class="page hidden">
 <h2>Vezetési napló</h2>
 
+<div class="drive-workspace">
 <div class="drive-calendar-card">
  <div class="drive-calendar-head">
   <strong id="driveMonthTitle">Vezetési napok</strong>
@@ -2200,7 +2264,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  <button class="primary" onclick="saveDrive()">Vezetési bejegyzés mentése</button>
 </div>
 
-<div class="panel">
+</div>
+<div class="panel drive-history-panel">
  <h3>Korábbi vezetési napok</h3>
  <div id="driveList"></div>
 </div>
@@ -2218,11 +2283,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <div id="moneyCenter"></div>
 <div id="monthlyResults"></div>
 </div>
-<div class="panel">
-<h3>HTML-kimutatások letöltése</h3>
-<button class="primary" onclick="exportHTML()">Munkaidő-kimutatás letöltése (összegek nélkül)</button>
-<button class="primary" onclick="exportPayHTML()">Részletes bérkimutatás letöltése (bérekkel és számításokkal)</button>
-</div>
+<div class="panel payroll-export-panel"><h3>Jelentések exportálása</h3><button class="secondary" onclick="exportHTML()">Munkaidő-kimutatás · HTML</button><button class="primary" onclick="exportPayHTML()">Részletes bérkimutatás · HTML</button></div>
 </section>
 
 <section id="statistics" class="page hidden">
@@ -3058,39 +3119,47 @@ placeList.forEach(([name,h],i)=>{
    <div class="money-side-note">A bérek a Beállításokban megadott nettó órabérrel és pótlékokkal számolódnak. Ez becslés, nem hivatalos bérjegyzék.</div>
   </article>
  </div>`;
- $("monthlyResults").innerHTML=
- `<h3>Havi munkaidő</h3>
-<div class="row entry"><span>Összes ledolgozott idő</span><strong>${fmt(totalHours)} óra</strong></div>
- <div class="row entry"><span>Túlóra</span><strong>${fmt(c.extra)} óra</strong></div>
+ $("monthlyResults").innerHTML=`
+ <div class="payroll-summary">
+  <article class="payroll-highlight primary-total"><span>ÖSSZES VÁRHATÓ KIFIZETÉS</span><strong>${money(totalWithDriving)}</strong></article>
+  <article class="payroll-highlight"><span>Nettó munkabér</span><strong>${money(c.total)}</strong></article>
+  <article class="payroll-highlight"><span>Ledolgozott idő</span><strong>${fmt(totalHours)} óra</strong></article>
+ </div>
+ <div class="payroll-section"><h3>Munkaidő és teljesítmény</h3><div class="payroll-secondary-grid">
+  <div class="payroll-compact-list">
+   <div class="payroll-compact-item"><span>Normál munkaóra</span><strong>${fmt(c.normal)} óra</strong></div>
+   <div class="payroll-compact-item"><span>Túlóra</span><strong>${fmt(c.extra)} óra</strong></div>
+   <div class="payroll-compact-item"><span>Szabadság</span><strong>${fmt(c.vac)} óra</strong></div>
+   <div class="payroll-compact-item"><span>Betegszabadság</span><strong>${fmt(c.sick)} óra</strong></div>
+  </div><div class="payroll-compact-list">
+   <div class="payroll-compact-item"><span>Munkanapok</span><strong>${workEntries.length} nap</strong></div>
+   <div class="payroll-compact-item"><span>Vezetési idő</span><strong>${fmt(driving)} óra</strong></div>
+   <div class="payroll-compact-item"><span>Vezetett távolság</span><strong>${fmt(km)} km</strong></div>
+   <div class="payroll-compact-item"><span>Munkába járás</span><strong>${fmt(commuteKm)} km · ${commuteTrips} út</strong></div>
+  </div></div></div>
+ <details class="payroll-details"><summary><span>Részletes bérbontás</span><strong>${money(totalWithDriving)}</strong></summary><div class="payroll-details-body">
+  <div class="payroll-line"><span>Alap munkabér</span><strong>${money(normalPay)}</strong></div>
+  <div class="payroll-line"><span>Túlóra díja</span><strong>${money(overtimePay)}</strong></div>
+  <div class="payroll-line"><span>Szabadság díja</span><strong>${money(vacationPay)}</strong></div>
+  <div class="payroll-line"><span>Betegszabadság díja</span><strong>${money(sickPay)}</strong></div>
+  <div class="payroll-line"><span>Bónusz</span><strong>${money(bonusPay)}</strong></div>
+  <div class="payroll-line"><span>Vezetési idő díja</span><strong>${money(drivingPay)}</strong></div>
+  <div class="payroll-line"><span>Munkavégzés közbeni kilométer</span><strong>${money(kmPay)}</strong></div>
+  <div class="payroll-line"><span>Munkába járás támogatása</span><strong>${money(commutePay)}</strong></div>
+  <div class="payroll-line"><span>Nettó munkabér</span><strong>${money(c.total)}</strong></div>
+  <div class="payroll-line"><span>Összesen kifizetendő</span><strong>${money(totalWithDriving)}</strong></div>
+ </div></details>
+ <div class="payroll-section"><h3>Munkaórák projektenként</h3>${chart}<div class="payroll-compact-list">${legend}</div></div>
+ <div class="payroll-secondary-grid">
+  <details class="payroll-details"><summary><span>Heti munkaórák</span><strong>${fmt(totalHours)} óra</strong></summary><div class="payroll-details-body">${weeks.join("")||'<p class="muted">Nincs heti adat.</p>'}</div></details>
+  <details class="payroll-details"><summary><span>Egyéb útadatok</span><strong>${fmt(km+commuteKm)} km</strong></summary><div class="payroll-details-body">
+   <div class="payroll-line"><span>Vezetett kilométer</span><strong>${fmt(km)} km</strong></div>
+   <div class="payroll-line"><span>Munkába járás kilométere</span><strong>${fmt(commuteKm)} km</strong></div>
+   <div class="payroll-line"><span>Munkába járások száma</span><strong>${commuteTrips} út</strong></div>
+   <div class="payroll-line"><span>Vezetési idő</span><strong>${fmt(driving)} óra</strong></div>
+  </div></details>
+ </div>`;
 
- <h3>Havi bér részletezése</h3>
- <div class="row entry"><span>Alap munkabér</span><strong>${money(normalPay)}</strong></div>
- <div class="row entry"><span>Túlóra díja</span><strong>${money(overtimePay)}</strong></div>
- <div class="row entry"><span>Szabadság díja</span><strong>${money(vacationPay)}</strong></div>
- <div class="row entry"><span>Betegszabadság díja</span><strong>${money(sickPay)}</strong></div>
- <div class="row entry"><span>Bónusz</span><strong>${money(bonusPay)}</strong></div>
- <div class="row entry"><span>Vezetési idő díja</span><strong>${money(drivingPay)}</strong></div>
-<div class="row entry"><span>Munkavégzés közbeni kilométerpénz (${Number(settings.kmRate??7)} Ft/km)</span><strong>${money(kmPay)}</strong></div>
-<div class="row entry"><span>Munkába járás támogatása (${Number(settings.commuteRate??30)} Ft/km)</span><strong>${money(commutePay)}</strong></div>
-<div class="row entry"><strong>Nettó munkabér</strong><strong>${money(c.total)}</strong></div>
-<div class="row entry final-total"><strong>Összesen kifizetendő (vezetéssel és kilométerpénzzel)</strong><strong>${money(totalWithDriving)}</strong></div>
-<h3>Munkaórák projektenként</h3>
- ${chart}
- ${legend}
-
- <h3>Heti munkaórák összesen</h3>
-<div class="row entry">
-  <span>Összes ledolgozott idő</span>
-  <strong>${fmt(totalHours)} óra</strong>
-</div>
-
- <h3>Egyéb összesítés</h3>
- <div class="row entry"><span>Szabadság</span><strong>${fmt(c.vac)} óra</strong></div>
- <div class="row entry"><span>Betegszabadság</span><strong>${fmt(c.sick)} óra</strong></div>
- <div class="row entry"><span>Vezetett kilométer</span><strong>${fmt(km)} km</strong></div>
- <div class="row entry"><span>Munkába járás kilométere</span><strong>${fmt(commuteKm)} km</strong></div>
-<div class="row entry"><span>Munkába járások száma</span><strong>${commuteTrips} út</strong></div>
- <div class="row entry"><span>Vezetési idő</span><strong>${fmt(driving)} óra</strong></div>`;
 }
   function renderDriveCalendar(){
  let y=driveCalendarMonth.getFullYear();
@@ -3156,17 +3225,15 @@ function selectDriveDate(date){
   $("driveMonthTitle").textContent=driveCalendarMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  }
 
+  const monthKm=list.reduce((sum,e)=>sum+Number(e.km||0),0);
+ const monthHours=list.reduce((sum,e)=>sum+duration(e.departure,e.arrival),0);
+ const safeDrive=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  $("driveList").innerHTML=list.length
-  ?list.map(e=>`
-   <div class="panel">
-    <strong>${e.date}</strong>
-    <p>Távolság: ${Number(e.km||0)} km</p>
-    <p>Indulás: ${e.departure||"-"} – Érkezés: ${e.arrival||"-"}</p>
-    <p>${e.note||""}</p>
-    <button class="danger" onclick="removeDrive(${e.originalIndex})">Törlés</button>
-   </div>
-  `).join("")
-  :"<p>Ebben a hónapban nincs rögzített vezetési adat.</p>";
+ ?'<div class="drive-month-summary"><div><span>Utak</span><strong>'+list.length+'</strong></div><div><span>Összes km</span><strong>'+fmt(monthKm)+'</strong></div><div><span>Vezetési idő</span><strong>'+fmt(monthHours)+' óra</strong></div></div>'+list.map(e=>`
+  <article class="panel drive-record"><div class="drive-record-head"><span class="drive-record-date">${safeDrive(new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU",{month:"short",day:"numeric",year:"numeric"}))}</span><strong class="drive-record-km">${fmt(e.km||0)} km</strong></div>
+  <div class="drive-record-meta"><span>${safeDrive(e.departure||"—")} → ${safeDrive(e.arrival||"—")}</span><span>${fmt(duration(e.departure,e.arrival))} óra</span></div>
+  ${e.note?'<p class="drive-record-note">'+safeDrive(e.note)+'</p>':""}<button class="danger" onclick="removeDrive(${e.originalIndex})">Bejegyzés törlése</button></article>`).join("")
+ :'<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>Válassz napot a naptárban, majd rögzítsd az utazás adatait.</div>';
 
  if($("driveCalendarGrid")) renderDriveCalendar();
 }
