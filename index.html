@@ -1746,6 +1746,61 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:1050px){#calendar{grid-template-columns:minmax(0,1fr)}#calendar>#topMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}#calendar>#calendarMonthPanel,#calendar>#calendarEditorPanel{grid-column:1;grid-row:auto}#calendar>#calendarWeekPanel{grid-row:auto}}
 @media(max-width:680px){#calendar>#topMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#calendar>#calendarMonthPanel,#calendar>#calendarEditorPanel,#calendar>#calendarWeekPanel{padding:17px!important}#calendarMonthPanel .day{min-height:48px;padding:7px 0;font-size:14px}#calendarMonthPanel .days{gap:5px}#calendarWeekPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-legend{gap:9px 12px}}
 
+
+/* MYSHIFT BLACK LABEL — COMMAND CENTER */
+#home .dash-hero{background:radial-gradient(circle at 82% 18%,#ff365044,transparent 31%),linear-gradient(118deg,#08090d 0%,#171923 58%,#360d18 100%);border:1px solid #ffffff12;box-shadow:0 24px 65px #08090d35;min-height:290px;position:relative;overflow:hidden}
+#home .dash-hero:after{content:"";position:absolute;inset:auto -5% -65% 35%;height:280px;border:1px solid #ff526533;border-radius:50%;transform:rotate(-18deg);pointer-events:none}
+#home .dash-hero h2{font-size:clamp(34px,5vw,58px);letter-spacing:-2px}
+#home .dash-hero h2 span{color:#ff405f}
+#home .hero-emblem .emblem-ring{border-color:#ff405f88;box-shadow:0 0 42px #ff244533,inset 0 0 28px #ff244522}
+#home .hero-emblem strong{color:#fff;text-shadow:0 0 22px #ff315b}
+#home .dashboard-metrics{gap:14px}
+#home .dashboard-metrics>*{background:linear-gradient(145deg,#191b24,#101117)!important;border:1px solid #ffffff12!important;border-radius:18px!important;box-shadow:0 12px 30px #00000012;color:#fff!important}
+#home .dashboard-metrics strong,#home .dashboard-metrics b{color:#fff}
+#homeCommandGrid{margin-top:22px}
+.cmd-main-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.85fr);gap:16px}
+.cmd-panel{min-width:0;background:linear-gradient(145deg,#191b24,#101117);border:1px solid #ffffff12;border-radius:22px;padding:22px;color:#f5f5f7;box-shadow:0 14px 35px #00000018;position:relative;overflow:hidden}
+.cmd-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cmd-panel h3{margin:7px 0 0;color:#fff;font-size:20px;letter-spacing:-.4px}
+.cmd-panel .eyebrow{font-size:10px;letter-spacing:1.6px;color:#ff7188;font-weight:800}
+.cmd-panel-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#ff365f18;color:#ff647f;font-size:20px}
+.cmd-trend-chart{height:170px;display:flex;align-items:stretch;justify-content:space-around;gap:10px;padding:18px 4px 0}
+.cmd-trend-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px}
+.cmd-trend-col>strong{font-size:10px;color:#d9d9e0;font-variant-numeric:tabular-nums}
+.cmd-trend-track{height:105px;width:min(34px,72%);display:flex;align-items:flex-end;background:#ffffff0b;border-radius:9px;overflow:hidden}
+.cmd-trend-track i{display:block;width:100%;min-height:3px;border-radius:8px;background:linear-gradient(180deg,#ff647f,#c51f43);box-shadow:0 0 18px #ff365f44;transition:height .35s ease}
+.cmd-trend-col>span{font-size:11px;color:#a8a9b5;text-transform:capitalize}
+.cmd-footnote{font-size:11px;color:#777b89;margin-top:12px}
+.cmd-focus-panel{background:radial-gradient(circle at 90% 5%,#ff315b30,transparent 42%),linear-gradient(145deg,#25131b,#121218)}
+.cmd-focus-panel h3{font-size:25px}
+.cmd-focus-number{font-size:clamp(42px,5vw,60px);font-weight:850;letter-spacing:-2px;margin:20px 0 0;color:#fff;font-variant-numeric:tabular-nums}
+.cmd-focus-number small{font-size:16px;color:#ff7188;letter-spacing:0;margin-left:8px}
+.cmd-focus-copy{font-size:13px;color:#a8a9b5;line-height:1.5;margin:2px 0 18px}
+.cmd-focus-stats{display:flex;gap:26px;padding:14px 0;border-top:1px solid #ffffff14;border-bottom:1px solid #ffffff14}
+.cmd-focus-stats div{display:flex;flex-direction:column;gap:3px}
+.cmd-focus-stats strong{font-size:20px;color:#fff}
+.cmd-focus-stats span{font-size:11px;color:#a8a9b5}
+.cmd-outline-btn{width:100%;margin-top:17px!important;border:1px solid #ff526566!important;background:#ff365f18!important;color:#fff!important;border-radius:12px!important;padding:12px 14px!important;text-align:left}
+.cmd-outline-btn b{float:right;color:#ff7188}
+.cmd-place-list,.cmd-recent-list{margin-top:17px}
+.cmd-place-row,.cmd-recent-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #ffffff0d;font-size:13px}
+.cmd-place-row:last-child,.cmd-recent-row:last-child{border-bottom:0}
+.cmd-place-row>span:nth-child(2),.cmd-recent-name{flex:1;min-width:0;color:#d8d9e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-place-row strong,.cmd-recent-row strong{color:#fff;font-variant-numeric:tabular-nums;font-size:12px}
+.cmd-place-dot{width:8px;height:8px;border-radius:50%;background:#ff526f;box-shadow:0 0 12px #ff526f88;flex:none}
+.cmd-place-dot.dot-1{background:#ffad5c}.cmd-place-dot.dot-2{background:#8c8dff}.cmd-place-dot.dot-3{background:#55d6b0}
+.cmd-recent-date{width:48px;color:#ff7188;font-size:11px;font-weight:800;text-transform:capitalize;flex:none}
+.cmd-empty{font-size:12px;color:#858895;padding:10px 0}
+.cmd-text-btn{padding:10px 0 0!important;background:transparent!important;color:#ff7188!important;font-size:12px!important}
+.cmd-bottom-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.cmd-bottom-strip>div{display:flex;align-items:center;gap:12px;padding:16px;background:#151720;border:1px solid #ffffff12;border-radius:16px;min-width:0}
+.cmd-strip-icon{width:38px;height:38px;border-radius:12px;background:#ff365f18;color:#ff7188;display:grid;place-items:center;font-size:19px;flex:none}
+.cmd-bottom-strip>div>span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cmd-bottom-strip small{font-size:10px;color:#9b9eaa;white-space:nowrap}
+.cmd-bottom-strip strong{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){.cmd-main-grid{grid-template-columns:1fr 1fr}.cmd-trend-panel{grid-column:1/-1}}
+@media(max-width:620px){#home .dash-hero{min-height:240px;padding:24px!important}#home .hero-emblem{display:none}.cmd-main-grid{grid-template-columns:1fr}.cmd-trend-panel{grid-column:auto}.cmd-panel{padding:18px;border-radius:18px}.cmd-bottom-strip{grid-template-columns:1fr 1fr}.cmd-bottom-strip>div{padding:12px;gap:9px}.cmd-strip-icon{width:32px;height:32px}.cmd-bottom-strip strong{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -1847,6 +1902,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
   <span class="live-pill"><i></i> ADATOK FRISSÍTVE</span>
  </div>
  <div id="homeMetrics" class="grid dashboard-metrics"></div>
+ <div id="homeCommandGrid"></div>
  <div class="dash-lower-grid">
   <div class="dash-action-card">
    <span class="eyebrow">GYORS ELÉRÉS</span><h3>Mit szeretnél<br>rögzíteni?</h3>
@@ -3346,11 +3402,72 @@ function exportPayHTML(){
 let lastReminderDate=localStorage.getItem("mp_last_reminder_date")||"";
 function timeText(date){return String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0")}
 function renderHome(){
- const m=today().slice(0,7),es=monthEntries(m),c=calculate(es);
- const total=es.filter(e=>e.category==="Munka").reduce((a,e)=>a+hours(e),0);
+ const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
+ const work=es.filter(e=>e.category==="Munka");
+ const total=work.reduce((a,e)=>a+hours(e),0);
  const vacation=es.filter(e=>e.category==="Szabadság").length;
  const sick=es.filter(e=>e.category==="Betegszabadság").length;
- $("homeMetrics").innerHTML=metricHTML("Ledolgozott idő",fmt(total)+" óra")+metricHTML("Túlóra",fmt(c.extra)+" óra")+metricHTML("Szabadság",vacation+" nap")+metricHTML("Betegszabadság",sick+" nap")+metricHTML("Becsült nettó bér",money(c.total));
+ const drivesThis=drives.filter(e=>e.date.startsWith(m));
+ const km=drivesThis.reduce((a,e)=>a+Number(e.km||Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
+ const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ $("homeMetrics").innerHTML=
+  metricHTML("Ledolgozott idő",fmt(total)+" óra")+
+  metricHTML("Túlóra",fmt(c.extra)+" óra")+
+  metricHTML("Szabadság",vacation+" nap")+
+  metricHTML("Betegszabadság",sick+" nap")+
+  metricHTML("Becsült nettó bér",money(c.total));
+ const places={};
+ work.forEach(e=>{const key=e.workplace||"Nincs megadva";places[key]=(places[key]||0)+hours(e)});
+ const placeRows=Object.entries(places).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ const placeHtml=placeRows.length?placeRows.map(([name,h],i)=>`<div class="cmd-place-row"><span class="cmd-place-dot dot-${i}"></span><span>${safe(name)}</span><strong>${fmt(h)} óra</strong></div>`).join(""):'<p class="cmd-empty">Ebben a hónapban még nincs rögzített munkanap.</p>';
+ const recent=work.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+ const recentHtml=recent.length?recent.map(e=>`<div class="cmd-recent-row"><span class="cmd-recent-date">${safe(new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU",{month:"short",day:"numeric"}))}</span><span class="cmd-recent-name">${safe(e.workplace||"Munka")}</span><strong>${fmt(hours(e))} óra</strong></div>`).join(""):'<p class="cmd-empty">A legutóbbi bejegyzések itt jelennek majd meg.</p>';
+ const trend=[];
+ for(let i=5;i>=0;i--){
+  const d=new Date(now+"T12:00:00");d.setDate(1);d.setMonth(d.getMonth()-i);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  const monthWork=monthEntries(key).filter(e=>e.category==="Munka");
+  trend.push({label:d.toLocaleDateString("hu-HU",{month:"short"}),hours:monthWork.reduce((a,e)=>a+hours(e),0)});
+ }
+ const maxTrend=Math.max(1,...trend.map(x=>x.hours));
+ const trendHtml=trend.map(x=>`<div class="cmd-trend-col"><strong>${x.hours?fmt(x.hours):"–"}</strong><div class="cmd-trend-track"><i style="height:${x.hours?Math.max(5,x.hours/maxTrend*100):3}%"></i></div><span>${safe(x.label)}</span></div>`).join("");
+ const avg=work.length?total/work.length:0;
+ const dayCount=work.length;
+ const projectCount=projects.length;
+ const driveHours=drivesThis.reduce((a,e)=>a+duration(e.departure,e.arrival),0);
+ const greeting=new Date().getHours()<12?"Jó reggelt":new Date().getHours()<18?"Szép napot":"Jó estét";
+ const host=$("homeCommandGrid");
+ if(host)host.innerHTML=`
+  <div class="cmd-main-grid">
+   <article class="cmd-panel cmd-trend-panel">
+    <div class="cmd-panel-head"><div><span class="eyebrow">TELJESÍTMÉNY / 06 HÓNAP</span><h3>Munkaórák alakulása</h3></div><span class="cmd-panel-icon">↗</span></div>
+    <div class="cmd-trend-chart">${trendHtml}</div>
+    <div class="cmd-footnote">Az ábra a rögzített munkanapokból számol.</div>
+   </article>
+   <article class="cmd-panel cmd-focus-panel">
+    <span class="eyebrow">HÓNAP / ÖSSZKÉP</span><h3>${greeting}!</h3>
+    <p class="cmd-focus-number">${fmt(total)}<small>óra</small></p>
+    <p class="cmd-focus-copy">Ennyi munkaidőt rögzítettél ebben a hónapban.</p>
+    <div class="cmd-focus-stats"><div><strong>${dayCount}</strong><span>munkanap</span></div><div><strong>${fmt(avg)}</strong><span>óra / nap</span></div></div>
+    <button class="cmd-outline-btn" onclick="showPage('monthly')">Részletes havi kimutatás <b>↗</b></button>
+   </article>
+   <article class="cmd-panel">
+    <div class="cmd-panel-head"><div><span class="eyebrow">MUNKAVÉGZÉS</span><h3>Helyszínek megoszlása</h3></div><span class="cmd-panel-icon">⌖</span></div>
+    <div class="cmd-place-list">${placeHtml}</div>
+    <button class="cmd-text-btn" onclick="showPage('projects')">Projektek megnyitása →</button>
+   </article>
+   <article class="cmd-panel">
+    <div class="cmd-panel-head"><div><span class="eyebrow">NAPLÓ</span><h3>Legutóbbi munkanapok</h3></div><span class="cmd-panel-icon">◷</span></div>
+    <div class="cmd-recent-list">${recentHtml}</div>
+    <button class="cmd-text-btn" onclick="showPage('calendar')">Naptár megnyitása →</button>
+   </article>
+  </div>
+  <div class="cmd-bottom-strip">
+   <div><span class="cmd-strip-icon">⌁</span><span><small>Vezetett távolság</small><strong>${fmt(km)} km</strong></span></div>
+   <div><span class="cmd-strip-icon">◴</span><span><small>Vezetési idő</small><strong>${fmt(driveHours)} óra</strong></span></div>
+   <div><span class="cmd-strip-icon">▱</span><span><small>Aktív projektek</small><strong>${projectCount} db</strong></span></div>
+   <div><span class="cmd-strip-icon">✳</span><span><small>Becsült nettó bér</small><strong>${money(c.total)}</strong></span></div>
+  </div>`;
 }
 function renderStatistics(){
  const input=$("statsMonth");if(!input.value)input.value=today().slice(0,7);
