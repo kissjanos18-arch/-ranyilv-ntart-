@@ -1201,6 +1201,86 @@ label{display:block;margin:12px 0 6px;color:#c1c6d2;font-size:13px;font-weight:7
 @media(max-width:700px){header{padding:22px 16px 19px;border-radius:0 0 20px 20px}nav{padding:9px 10px;gap:6px}nav button{min-width:76px;min-height:42px;padding:9px 10px;font-size:11px}main{width:calc(100% - 20px);padding-top:17px}.panel{padding:15px;border-radius:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:13px}}
 @media(prefers-reduced-motion:no-preference){.panel,.card,.metric{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.panel:hover,.card:hover{border-color:rgba(255,75,105,.18)}}
 
+
+/* MŰHELY PRO — CREATIVE CONTROL ROOM */
+:root{color-scheme:dark;--mp-bg:#08090d;--mp-panel:#11141c;--mp-panel2:#171b25;--mp-line:rgba(255,255,255,.085);--mp-red:#f12b4b;--mp-red2:#a80e2d;--mp-white:#f4f3f5;--mp-muted:#9297a5}
+html,body{background:var(--mp-bg)!important;color:var(--mp-white)!important}
+body{min-height:100vh;background:radial-gradient(ellipse at 82% 0%,rgba(113,14,39,.19),transparent 30%),radial-gradient(ellipse at 22% 70%,rgba(39,44,59,.13),transparent 35%),#08090d!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:relative;margin-left:252px;padding:24px 38px 20px;background:linear-gradient(105deg,#11141c 0%,#17131b 68%,#35101e 100%)!important;border:0;border-bottom:1px solid var(--mp-line);border-radius:0;box-shadow:none;overflow:hidden}
+header:after{content:"";position:absolute;right:7%;top:-90px;width:250px;height:250px;border:1px solid rgba(241,43,75,.18);border-radius:50%;box-shadow:0 0 0 22px rgba(241,43,75,.025),0 0 0 48px rgba(241,43,75,.018);pointer-events:none}
+header h1{font-size:19px!important;letter-spacing:2.4px!important;font-weight:900!important}
+header p{font-size:11px!important;letter-spacing:1.7px!important;text-transform:uppercase;color:#b9aab0!important}
+#saveStatus{font-size:11px;color:#8ce0b1!important;letter-spacing:.4px}
+nav.glass-nav{position:fixed;z-index:20;left:0;top:0;bottom:0;width:252px;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:28px 17px;background:linear-gradient(180deg,#11141c 0%,#0b0d13 100%)!important;border:0;border-right:1px solid var(--mp-line);box-shadow:18px 0 50px rgba(0,0,0,.24);backdrop-filter:blur(20px)}
+nav.glass-nav:before{content:"MŰHELY PRO";display:block;padding:5px 12px 25px;margin-bottom:12px;color:#fff;font-size:15px;font-weight:900;letter-spacing:2px;border-bottom:1px solid var(--mp-line)}
+nav.glass-nav:after{content:"MANAGEMENT SUITE  •  v1.0";display:block;margin:auto 9px 5px;padding-top:18px;color:#656b79;font-size:9px;letter-spacing:1.3px;border-top:1px solid var(--mp-line)}
+nav.glass-nav button{flex:none;width:100%;display:flex;align-items:center;justify-content:flex-start;gap:13px;min-height:48px;padding:0 13px;border:1px solid transparent;border-radius:12px;background:transparent!important;color:#9298a7!important;text-align:left;font-size:12px;font-weight:700;letter-spacing:.2px;box-shadow:none!important;transition:background .18s,border-color .18s,color .18s}
+nav.glass-nav button .nav-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;color:#777e8d;font-size:17px}
+nav.glass-nav button .nav-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav.glass-nav button.active{background:linear-gradient(100deg,rgba(241,43,75,.19),rgba(241,43,75,.045))!important;border-color:rgba(241,43,75,.18);color:#fff!important;box-shadow:inset 3px 0 0 var(--mp-red)!important}
+nav.glass-nav button.active .nav-icon{color:#ff526b}
+nav.glass-nav button:hover:not(.active){background:rgba(255,255,255,.045)!important;color:#fff!important}
+main{width:auto!important;max-width:1500px!important;margin:0 0 0 252px!important;padding:34px clamp(20px,4vw,58px) 60px!important}
+.page>h2{font-size:25px;color:#fff;letter-spacing:-.7px}
+.panel,.card,.drive-calendar-card{background:linear-gradient(145deg,#171b25,#10131a)!important;border:1px solid var(--mp-line)!important;border-radius:17px!important;color:var(--mp-white)!important;box-shadow:0 18px 45px rgba(0,0,0,.18)!important}
+.metric{position:relative;overflow:hidden;min-width:0;padding:20px!important;background:linear-gradient(145deg,#191d28,#10131a)!important;border:1px solid rgba(255,255,255,.075)!important;border-radius:16px!important;box-shadow:0 12px 32px rgba(0,0,0,.17)!important}
+.metric:after{content:"";position:absolute;right:-28px;top:-32px;width:90px;height:90px;border:1px solid rgba(241,43,75,.14);border-radius:50%;box-shadow:0 0 0 12px rgba(241,43,75,.025)}
+.metric small{color:#9298a7!important;font-size:10px!important;letter-spacing:1px;text-transform:uppercase;font-weight:750!important}
+.metric strong{position:relative;z-index:1;color:#fff!important;font-size:clamp(21px,2.1vw,29px)!important;font-weight:850!important;letter-spacing:-.8px}
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{background:#0b0e14!important;color:#f5f5f7!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important}
+label{color:#b6bac5!important}
+button{cursor:pointer}
+.primary,.secondary,.danger{border-radius:11px!important}
+.primary{background:linear-gradient(110deg,#b70f32,#f12b4b)!important;color:white!important}
+.secondary{background:#202531!important;color:#e8e9ed!important;border:1px solid var(--mp-line)!important}
+.muted{color:var(--mp-muted)!important}
+.day{background:#191e29!important;color:#d9dce4!important}
+.day.work{background:rgba(241,43,75,.16)!important;color:#ff8294!important}
+.dash-hero{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:270px;overflow:hidden;padding:38px clamp(22px,4vw,54px);margin:0 0 32px;border:1px solid rgba(241,43,75,.19);border-radius:22px;background:linear-gradient(112deg,#171923 0%,#20131d 58%,#3a1020 100%);box-shadow:0 24px 65px rgba(0,0,0,.24)}
+.dash-hero:before{content:"";position:absolute;right:13%;top:-190px;width:430px;height:430px;border:1px solid rgba(255,255,255,.075);border-radius:50%;box-shadow:0 0 0 35px rgba(255,255,255,.018),0 0 0 75px rgba(255,255,255,.014)}
+.dash-hero:after{content:"";position:absolute;right:0;bottom:0;width:38%;height:3px;background:linear-gradient(90deg,transparent,var(--mp-red),transparent)}
+.dash-hero-copy{position:relative;z-index:2;max-width:620px}
+.eyebrow{display:block;color:#ff647b;font-size:9px;font-weight:850;letter-spacing:2px}
+.eyebrow i{color:#656b78;font-style:normal;padding:0 5px}
+.dash-hero h2{margin:17px 0 9px;font-size:clamp(34px,4.2vw,55px);font-weight:900;letter-spacing:-2px;line-height:1.02;color:#fff}
+.dash-hero h2 span{color:var(--mp-red)}
+.dash-hero p{margin:0;color:#aeb1bc;font-size:13px;letter-spacing:.15px}
+.dash-hero-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:27px}
+.hero-cta{display:inline-flex;align-items:center;gap:10px;padding:13px 17px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:linear-gradient(110deg,#bd1237,#f12b4b);color:white;font-size:11px;font-weight:800;box-shadow:0 8px 25px rgba(241,43,75,.2)}
+.hero-cta span{font-size:18px;line-height:10px}
+.hero-link{padding:10px 0;background:none;border:0;color:#d8d8df;font-size:11px;font-weight:750}
+.hero-link span{padding-left:7px;color:#ff647b}
+.hero-emblem{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:13px;margin-right:8%;color:#9e8991;font-size:8px;font-weight:800;letter-spacing:2px;text-align:center;line-height:1.7}
+.emblem-ring{display:grid;place-items:center;width:124px;height:124px;border:1px solid rgba(255,90,116,.42);border-radius:50%;box-shadow:0 0 0 12px rgba(241,43,75,.035),inset 0 0 35px rgba(241,43,75,.12),0 0 45px rgba(241,43,75,.12)}
+.emblem-ring strong{font-size:37px;letter-spacing:-3px;color:#fff;text-shadow:0 0 24px rgba(241,43,75,.55)}
+.hero-index{position:absolute;right:22px;bottom:17px;color:#77717c;font-size:10px;letter-spacing:2px}
+.hero-index span{color:var(--mp-red)}
+.dash-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 15px}
+.dash-section-head h3{margin:7px 0 0;font-size:21px;font-weight:850;letter-spacing:-.5px}
+.live-pill{display:inline-flex;align-items:center;gap:8px;color:#8e96a4;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.live-pill i{width:6px;height:6px;border-radius:50%;background:#61d69a;box-shadow:0 0 12px #61d69a}
+.dashboard-metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.dash-lower-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:15px;margin-top:18px}
+.dash-action-card,.dash-note-card{position:relative;overflow:hidden;padding:23px;border:1px solid var(--mp-line);border-radius:17px;background:linear-gradient(145deg,#151923,#0f1219)}
+.dash-action-card h3,.dash-note-card h3{margin:10px 0 17px;font-size:21px;line-height:1.2;font-weight:850;letter-spacing:-.5px}
+.dash-action-card>button{display:flex;align-items:center;gap:13px;width:100%;padding:12px 4px;border:0;border-top:1px solid var(--mp-line);background:none;color:#f2f2f5;text-align:left}
+.action-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:rgba(241,43,75,.12);color:#ff6079;font-size:19px}
+.dash-action-card button span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}
+.dash-action-card button b{font-size:11px}
+.dash-action-card button small{color:#838998;font-size:9px}
+.dash-action-card button>i{color:#ff647b;font-style:normal}
+.dash-note-card{background:linear-gradient(135deg,#25131d,#151720 75%);border-color:rgba(241,43,75,.2)}
+.note-top{display:flex;align-items:center;justify-content:space-between}
+.note-symbol{color:#ff647b;font-size:24px}
+.dash-note-card h3{position:relative;z-index:1;margin-top:24px;font-size:25px}
+.dash-note-card p{position:relative;z-index:1;max-width:350px;color:#a9aab4;font-size:11px;line-height:1.7}
+.dash-note-card button{position:relative;z-index:1;margin-top:12px;padding:11px 14px;border:1px solid rgba(255,100,123,.25);border-radius:9px;background:rgba(241,43,75,.12);color:#ff8194;font-size:10px;font-weight:800}
+.dash-note-card button span{padding-left:10px}
+.note-watermark{position:absolute;right:4px;bottom:-38px;color:rgba(255,255,255,.025);font-size:150px;font-weight:950;letter-spacing:-15px}
+@media(max-width:1100px){.dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-emblem{margin-right:3%}}
+@media(max-width:760px){header{margin-left:0;padding:18px 18px 15px}header:after{right:-70px}header h1{font-size:16px!important}nav.glass-nav{top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:76px;overflow-x:auto;overflow-y:hidden;flex-direction:row;align-items:center;gap:5px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--mp-line);background:rgba(12,14,20,.97)!important;backdrop-filter:blur(20px)}nav.glass-nav:before,nav.glass-nav:after{display:none}nav.glass-nav button{min-width:66px;width:auto;min-height:49px;flex:1;flex-direction:column;justify-content:center;gap:3px;padding:5px 4px;border-radius:9px;font-size:9px}nav.glass-nav button .nav-icon{width:20px;height:20px;font-size:15px}nav.glass-nav button .nav-icon svg{width:17px;height:17px}main{margin:0!important;padding:20px 14px 100px!important}.dash-hero{min-height:235px;padding:25px 20px}.hero-emblem{position:absolute;right:12px;top:22px;opacity:.42;margin:0}.emblem-ring{width:82px;height:82px}.emblem-ring strong{font-size:26px}.dash-hero-copy{max-width:78%}.dash-hero h2{font-size:36px}.dash-hero p{max-width:250px;font-size:11px;line-height:1.6}.dash-hero-actions{gap:12px;margin-top:20px}.hero-cta{padding:11px 12px;font-size:10px}.hero-link{font-size:10px}.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:15px!important}.dash-lower-grid{grid-template-columns:1fr}.dash-action-card,.dash-note-card{padding:19px}.dash-section-head h3{font-size:18px}.live-pill{font-size:7px}}
+@media(max-width:390px){nav.glass-nav button{min-width:58px;font-size:8px}.dash-hero-copy{max-width:100%}.hero-emblem{opacity:.18}.dashboard-metrics{gap:7px}.metric strong{font-size:19px!important}}
+
 </style>
 </head>
 <body>
@@ -1284,14 +1364,39 @@ label{display:block;margin:12px 0 6px;color:#c1c6d2;font-size:13px;font-weight:7
 </nav>
 <main>
 <section id="home" class="page">
- <h2>MŰHELY PRO – Áttekintés</h2>
- <div class="panel"><h3>Aktuális hónap</h3><div id="homeMetrics" class="grid"></div>
- <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
-  <button class="primary" onclick="showPage('calendar')">Munkaidő rögzítése</button>
-  <button class="secondary" onclick="showPage('monthly')">Havi bérkimutatás</button>
-  <button class="secondary" onclick="showPage('driving')">Vezetési napló</button>
- </div></div>
- <div class="panel"><h3>Gyors emlékeztető</h3><p class="muted">A napi munkaidő rögzítéséről szóló értesítést a Beállítások oldalon tudod bekapcsolni.</p><button class="secondary" onclick="showPage('settings')">Emlékeztető beállítása</button></div>
+ <div class="dash-hero">
+  <div class="dash-hero-copy">
+   <span class="eyebrow">MŰHELY PRO <i> / </i> WORKSPACE 01</span>
+   <h2>Vezérlőpult<span>.</span></h2>
+   <p>Minden fontos adatod egy helyen. Munkaidő, projektek és teljesítmény.</p>
+   <div class="dash-hero-actions">
+    <button class="hero-cta" onclick="showPage('calendar')"><span>＋</span> Új munkanap rögzítése</button>
+    <button class="hero-link" onclick="showPage('monthly')">Havi kimutatás <span>↗</span></button>
+   </div>
+  </div>
+  <div class="hero-emblem"><div class="emblem-ring"><strong>MP</strong></div><span>PRECISION<br>WORKSPACE</span></div>
+  <div class="hero-index">01 <span>—</span> 08</div>
+ </div>
+ <div class="dash-section-head">
+  <div><span class="eyebrow">LIVE OVERVIEW</span><h3>Aktuális hónap</h3></div>
+  <span class="live-pill"><i></i> ADATOK FRISSÍTVE</span>
+ </div>
+ <div id="homeMetrics" class="grid dashboard-metrics"></div>
+ <div class="dash-lower-grid">
+  <div class="dash-action-card">
+   <span class="eyebrow">GYORS ELÉRÉS</span><h3>Mit szeretnél<br>rögzíteni?</h3>
+   <button onclick="showPage('calendar')"><span class="action-icon">◷</span><span><b>Munkaidő</b><small>Napi bejegyzés és jelenlét</small></span><i>↗</i></button>
+   <button onclick="showPage('driving')"><span class="action-icon">⌁</span><span><b>Vezetési napló</b><small>Utak, kilométerek és idő</small></span><i>↗</i></button>
+   <button onclick="showPage('projects')"><span class="action-icon">▱</span><span><b>Projektek</b><small>Munkák és helyszínek kezelése</small></span><i>↗</i></button>
+  </div>
+  <div class="dash-note-card">
+   <div class="note-top"><span class="eyebrow">PRO TIP</span><span class="note-symbol">✳</span></div>
+   <h3>Ne maradjon ki<br>egyetlen munkanap sem.</h3>
+   <p>A napi munkaidő rögzítéséről szóló értesítést a Beállítások oldalon tudod bekapcsolni.</p>
+   <button onclick="showPage('settings')">Emlékeztető beállítása <span>→</span></button>
+   <div class="note-watermark">MP</div>
+  </div>
+ </div>
 </section>
 <section id="calendar" class="page hidden">
 <div class="grid" id="topMetrics"></div>
