@@ -1621,6 +1621,66 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(min-width:761px){main{padding-top:38px!important;padding-bottom:70px!important}.page:not(#home)>h2{margin-top:8px!important}.page:not(#home) .panel{padding:27px!important}}
 @media(max-width:760px){header{border-radius:0 0 24px 24px!important}nav.glass-nav{background:#0d1119!important;border-top:1px solid #ffffff15!important}main{padding-top:18px!important}.page:not(#home)>h2{font-size:29px!important;margin-bottom:20px!important}.panel,.card,.drive-calendar-card{border-radius:18px!important}}
 
+
+/* MYSHIFT REAL REDESIGN — page-specific layouts */
+:root{--ms-red:#ff3655;--ms-ink:#090c12;--ms-panel:#121925;--ms-stroke:rgba(255,255,255,.09)}
+.page:not(#home){position:relative}
+.page:not(#home)>h2{display:flex;align-items:center;min-height:118px;padding:24px 30px 24px 34px;margin:0 0 24px!important;border:1px solid var(--ms-stroke);border-radius:26px 8px 26px 8px;background:linear-gradient(105deg,#171e2b 0%,#111722 58%,#35111d 100%);box-shadow:0 22px 55px #0005;position:relative;overflow:hidden}
+.page:not(#home)>h2:before{width:5px;height:60px;margin-right:22px;border-radius:4px;background:var(--ms-red);box-shadow:0 0 26px #ff365588}
+.page:not(#home)>h2:after{content:"MYSHIFT / WORKSPACE";margin-left:auto;align-self:flex-end;padding:7px 10px;border:1px solid #ff365544;border-radius:5px;color:#ff7187;font-size:9px;letter-spacing:2px;font-weight:800}
+#calendar>h2:after{content:"01 — TIME & ATTENDANCE"}
+#driving>h2:after{content:"02 — JOURNEY LOG"}
+#monthly>h2:after{content:"03 — PAYROLL"}
+#statistics>h2:after{content:"04 — ANALYTICS"}
+#yearly>h2:after{content:"05 — YEAR IN REVIEW"}
+#settings>h2:after{content:"06 — CONFIGURATION"}
+#projects>h2:after{content:"07 — WORKSPACES"}
+.page:not(#home) .panel{position:relative;overflow:hidden;padding:26px!important;border-radius:8px 22px 8px 22px!important;background:linear-gradient(145deg,#171f2c,#10151e 72%)!important;border:1px solid #ffffff12!important;box-shadow:0 18px 48px #0005,inset 0 1px #ffffff08!important}
+.page:not(#home) .panel h3{display:flex;align-items:center;gap:12px;margin:0 0 22px!important}
+.page:not(#home) .panel h3:before{content:"";width:8px;height:8px;display:inline-block;background:var(--ms-red);box-shadow:0 0 14px #ff3655;border-radius:2px;transform:rotate(45deg)}
+#calendar{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);gap:20px;align-items:start}
+#calendar>h2,#calendar>#topMetrics,#calendar>.panel:last-child{grid-column:1/-1}
+#calendar>#topMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#calendar>.panel:nth-of-type(1){grid-column:1;grid-row:3}
+#calendar>.panel:nth-of-type(2){grid-column:2;grid-row:3}
+#calendar>.panel:last-child{grid-row:4}
+#calendar .days{gap:9px!important}
+#calendar .day{min-height:74px!important;padding:12px!important;font-size:15px!important;border-radius:9px 18px 9px 18px!important}
+#calendar .panel:nth-of-type(2) label{display:block;margin-top:13px}
+#calendar .panel:nth-of-type(2) input,#calendar .panel:nth-of-type(2) select,#calendar .panel:nth-of-type(2) textarea{min-height:46px}
+#driving{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(380px,1.2fr);gap:20px;align-items:start}
+#driving>h2,#driving>.panel:last-child{grid-column:1/-1}
+#driving .drive-calendar-card{padding:25px!important;border-radius:8px 24px 8px 24px!important;background:linear-gradient(145deg,#171f2c,#10151e)!important}
+#driving .drive-entry-panel{grid-column:2;grid-row:2}
+#driving .drive-calendar-card{grid-column:1;grid-row:2}
+#driving .drive-calendar-grid{gap:9px!important}
+#driving .drive-day{min-height:56px!important;border-radius:8px 15px 8px 15px!important}
+#monthly>.panel:first-of-type{padding:34px!important}
+#monthly #monthlyResults{margin-top:24px}
+#monthly>.panel:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#monthly>.panel:last-child h3{width:100%}
+#monthly>.panel:last-child button{flex:1;min-width:240px;min-height:58px}
+#statistics>.panel,#yearly>.panel{padding:32px!important}
+#statisticsResults,#yearlyResults{margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#statisticsResults .metric,#yearlyResults .metric{min-height:132px;padding:22px!important}
+#settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#settings>h2,#settings>button{grid-column:1/-1}
+#settings>.panel{margin:0!important;min-width:0}
+#settings>.panel:nth-of-type(4),#settings>.panel:nth-of-type(5){grid-column:span 1}
+#settings>.panel:nth-of-type(5){grid-column:1/-1}
+#settings>button{min-height:58px}
+#projects{display:grid;grid-template-columns:minmax(300px,.72fr) minmax(400px,1.28fr);gap:20px;align-items:start}
+#projects>h2{grid-column:1/-1}
+#projects>.panel{margin:0!important}
+#projects>.panel:first-of-type{position:sticky;top:24px}
+#projects #projectList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#projects #projectList .row.entry{min-height:110px;padding:20px!important;border-radius:8px 20px 8px 8px!important;border:1px solid #ffffff12!important}
+#topMetrics .metric{min-height:120px;padding:22px!important}
+.page button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important}
+.page button:hover{filter:brightness(1.12);transform:translateY(-2px)}
+@media(max-width:1100px){#calendar{grid-template-columns:minmax(0,1fr)}#calendar>.panel:nth-of-type(1),#calendar>.panel:nth-of-type(2){grid-column:1;grid-row:auto}#calendar>#topMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#driving{grid-template-columns:minmax(0,1fr)}#driving .drive-calendar-card,#driving .drive-entry-panel{grid-column:1;grid-row:auto}#settings{grid-template-columns:1fr}#settings>h2,#settings>button{grid-column:1}#projects{grid-template-columns:1fr}#projects>.panel:first-of-type{position:static}#projects #projectList{grid-template-columns:1fr}}
+@media(max-width:760px){.page:not(#home)>h2{min-height:88px;padding:18px 16px!important;border-radius:18px 6px 18px 6px!important;font-size:26px!important}.page:not(#home)>h2:after{display:none}#calendar>#topMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#calendar>.panel{padding:18px!important}#statisticsResults,#yearlyResults{grid-template-columns:1fr}#monthly>.panel:last-child button{min-width:100%}#projects #projectList{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
