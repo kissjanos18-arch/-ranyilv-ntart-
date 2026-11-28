@@ -1459,6 +1459,90 @@ main{max-width:1440px!important;padding-left:clamp(15px,3vw,38px)!important;padd
 }
 @media(prefers-reduced-motion:reduce){.page:not(#home){animation:none}}
 
+
+/* MYSHIFT / BLACK LABEL — bold visual system */
+:root{--ms-ink:#090b10;--ms-panel:#141821;--ms-panel-hi:#1b202b;--ms-red:#ff334f;--ms-red-hot:#ff5368;--ms-line:rgba(255,255,255,.105);--ms-white:#f7f8fb;--ms-dim:#9299a8}
+html,body{width:100%;max-width:100%;overflow-x:hidden!important}
+body{background:#090b10!important;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px),radial-gradient(ellipse at 82% 0%,rgba(255,43,73,.14),transparent 36%)!important;background-size:42px 42px,42px 42px,auto!important;color:var(--ms-white)!important}
+header{min-height:84px!important;padding:20px clamp(18px,3vw,44px)!important;display:flex;align-items:center;gap:22px;flex-wrap:wrap;border-radius:0!important;background:linear-gradient(100deg,#0d1017 0%,#171a23 62%,#29131b 100%)!important;border-bottom:1px solid rgba(255,255,255,.1)!important;box-shadow:0 12px 40px rgba(0,0,0,.32)!important}
+header h1{font-size:23px!important;letter-spacing:3.5px!important;font-weight:950!important}
+header h1:before{content:"";display:inline-block;width:11px;height:11px;margin:0 12px 2px 0;background:var(--ms-red);transform:rotate(45deg);box-shadow:0 0 20px rgba(255,51,79,.8)}
+header p{margin:0!important;padding-left:20px;border-left:1px solid rgba(255,255,255,.17);font-size:11px!important;letter-spacing:1.2px;text-transform:uppercase;color:#aab0bc!important}
+#saveStatus{margin-left:auto;font-size:10px!important;letter-spacing:1px;text-transform:uppercase;color:#8ce4b5!important}
+nav.glass-nav{background:rgba(10,12,17,.94)!important;border-color:rgba(255,255,255,.09)!important;box-shadow:0 18px 48px rgba(0,0,0,.35)!important}
+nav.glass-nav:before{font-size:17px!important;letter-spacing:4px!important;color:#fff!important}
+nav.glass-nav button{min-height:48px!important;border-radius:12px!important;font-size:11px!important;font-weight:750!important;letter-spacing:.3px;transition:all .22s ease!important}
+nav.glass-nav button.active{background:linear-gradient(110deg,rgba(255,51,79,.23),rgba(255,51,79,.055))!important;border:1px solid rgba(255,75,97,.36)!important;box-shadow:inset 3px 0 var(--ms-red),0 8px 25px rgba(255,40,65,.09)!important;color:#ff8795!important}
+main{width:100%!important;max-width:1600px!important;margin:0 auto!important;padding:clamp(16px,3vw,42px)!important;min-width:0!important}
+.page{min-width:0!important;width:100%!important}
+#home{max-width:1500px!important}
+#home .dash-hero{width:100%;min-width:0;min-height:390px!important;padding:clamp(28px,5vw,76px)!important;display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(210px,.65fr)!important;align-items:center!important;gap:clamp(20px,4vw,70px)!important;border-radius:7px 30px 7px 30px!important;border:1px solid rgba(255,255,255,.13)!important;background:linear-gradient(115deg,rgba(12,15,22,.98) 0%,rgba(19,22,31,.96) 58%,rgba(48,17,27,.98) 100%)!important;box-shadow:0 30px 90px rgba(0,0,0,.42)!important}
+#home .dash-hero:before{width:min(54vw,650px);height:min(54vw,650px);right:-5%;top:-85%;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 36px rgba(255,255,255,.025),0 0 0 82px rgba(255,255,255,.018),0 0 0 132px rgba(255,255,255,.012)}
+#home .dash-hero:after{height:4px;background:linear-gradient(90deg,var(--ms-red),#ff8795 32%,transparent 85%)}
+#home .dash-hero-copy{max-width:780px;min-width:0;position:relative;z-index:1}
+#home .dash-hero .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:9px 13px;border:1px solid rgba(255,74,96,.3);background:rgba(255,51,79,.075);border-radius:4px;color:#ff7486!important;font-size:10px!important;letter-spacing:3px!important}
+#home .dash-hero h2{max-width:100%;font-size:clamp(43px,6.1vw,88px)!important;line-height:.98!important;letter-spacing:-.065em!important;margin:28px 0 20px!important;font-weight:950!important;overflow-wrap:anywhere}
+#home .dash-hero h2 span{color:var(--ms-red)!important}
+#home .dash-hero p{max-width:560px!important;font-size:clamp(14px,1.35vw,18px)!important;line-height:1.75!important;color:#b9bfca!important}
+#home .dash-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+#home .hero-cta,#home .hero-link{min-height:54px;padding:0 23px!important;border-radius:5px!important;font-size:12px!important;letter-spacing:.3px!important}
+#home .hero-cta{background:linear-gradient(110deg,#ff334f,#c91435)!important;box-shadow:0 12px 34px rgba(255,42,69,.28)!important}
+#home .hero-link{border:1px solid rgba(255,255,255,.19)!important;background:rgba(255,255,255,.035)!important}
+#home .hero-emblem{position:relative;z-index:1;justify-self:center;gap:18px!important}
+#home .emblem-ring{width:clamp(150px,17vw,235px)!important;height:clamp(150px,17vw,235px)!important;border-radius:50%!important;border:1px solid rgba(255,80,103,.72)!important;background:radial-gradient(circle at 50% 42%,#43202b 0%,#1b151d 52%,#10131a 75%)!important;box-shadow:0 0 0 14px rgba(255,51,79,.045),0 0 0 34px rgba(255,255,255,.025),0 0 85px rgba(255,51,79,.23),inset 0 0 50px rgba(255,51,79,.13)!important}
+#home .emblem-ring strong{font-size:clamp(56px,7vw,94px)!important;letter-spacing:-.1em!important;color:#fff!important;text-shadow:0 0 32px rgba(255,80,103,.4)!important}
+#home .hero-emblem>span{font-size:10px!important;letter-spacing:4px!important;color:#c0aeb4!important}
+#home .hero-index{font-size:10px!important;letter-spacing:4px!important;color:#9298a5!important}
+#home .dash-section-head{margin:44px 2px 18px!important}
+#home .dash-section-head h3{font-size:clamp(21px,2.4vw,30px)!important;letter-spacing:-1px!important}
+#home .live-pill{border-radius:4px!important;letter-spacing:2px!important}
+#home .dashboard-metrics{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important}
+#home .dashboard-metrics .metric{min-height:155px!important;padding:23px!important;border-radius:5px 18px 5px 18px!important;background:linear-gradient(145deg,#1b202b,#11151d)!important;border:1px solid rgba(255,255,255,.095)!important;box-shadow:0 16px 35px rgba(0,0,0,.24)!important}
+#home .dashboard-metrics .metric:before{content:"";position:absolute;top:0;left:0;width:38px;height:3px;background:var(--ms-red);box-shadow:0 0 15px rgba(255,51,79,.45)}
+#home .dashboard-metrics .metric:after{background:radial-gradient(circle,rgba(255,51,79,.13),transparent 70%)!important}
+#home .dashboard-metrics .metric small{font-size:10px!important;letter-spacing:1.5px!important;text-transform:uppercase!important;color:#9da5b3!important}
+#home .dashboard-metrics .metric strong{font-size:clamp(22px,2.2vw,32px)!important;font-weight:900!important}
+#home .dash-lower-grid{gap:14px!important;margin-top:14px!important}
+#home .dash-action-card,#home .dash-note-card{border-radius:5px 20px 5px 20px!important;padding:clamp(20px,3vw,34px)!important;background:linear-gradient(145deg,#1b202b,#11151d)!important;border:1px solid rgba(255,255,255,.1)!important}
+#home .dash-action-card button{border-radius:5px 12px 5px 12px!important;padding:16px!important}
+#home .dash-note-card{background:radial-gradient(circle at 100% 0%,rgba(255,51,79,.23),transparent 44%),linear-gradient(145deg,#291820,#15151d)!important}
+#home .note-watermark{font-size:clamp(70px,10vw,130px)!important;letter-spacing:-8px!important;color:rgba(255,255,255,.045)!important}
+.page:not(#home)>h2{font-size:clamp(28px,3vw,40px)!important;letter-spacing:-1.6px!important;margin:12px 0 28px!important;padding-bottom:20px!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+.page:not(#home)>h2:before{height:36px!important;width:5px!important;border-radius:0!important}
+.page:not(#home) .panel,.page:not(#home) .card,.page:not(#home) .drive-calendar-card{border-radius:5px 19px 5px 19px!important;background:linear-gradient(145deg,#1b202a,#12161e)!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 18px 42px rgba(0,0,0,.25)!important}
+.page:not(#home) .panel h3,.page:not(#home) .card h3{font-size:18px!important;letter-spacing:-.4px!important}
+.page:not(#home) input:not([type=checkbox]),.page:not(#home) select,.page:not(#home) textarea{border-radius:5px!important;background:#0d1118!important;border:1px solid rgba(255,255,255,.13)!important;min-height:47px}
+.page:not(#home) button.primary,.page:not(#home) button.secondary,.page:not(#home) button.danger{border-radius:5px!important;min-height:44px!important;letter-spacing:.25px}
+#calendar .day{border-radius:5px!important;min-height:58px!important;background:#1a202a!important;border-color:rgba(255,255,255,.08)!important}
+#calendar .day.work{background:linear-gradient(145deg,rgba(255,51,79,.28),rgba(150,18,42,.16))!important;color:#ff8b99!important}
+#calendar .day.selected{background:linear-gradient(130deg,#ff334f,#bd1737)!important;color:white!important}
+#driving .drive-day{border-radius:5px!important;background:#202631!important;color:#e8eaf0!important}
+#driving .drive-day.selected{background:#ed304d!important;color:white!important}
+#projects .row.entry{border-radius:5px 14px 5px 14px!important;background:linear-gradient(110deg,#202631,#151a22)!important}
+#settings .panel h3:before{border-radius:0!important;transform:rotate(45deg)}
+@media(max-width:1050px){#home .dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:760px){
+ header{gap:8px!important;padding:15px 16px!important;min-height:72px!important}
+ header h1{font-size:19px!important}
+ header p{display:none}
+ #saveStatus{font-size:9px!important}
+ main{padding:15px 13px 105px!important}
+ #home .dash-hero{grid-template-columns:minmax(0,1fr)!important;min-height:0!important;padding:30px 23px 42px!important;gap:28px!important;border-radius:5px 22px 5px 22px!important}
+ #home .dash-hero h2{font-size:clamp(42px,12vw,62px)!important;margin:24px 0 14px!important;letter-spacing:-.06em!important}
+ #home .dash-hero p{font-size:13px!important}
+ #home .hero-emblem{justify-self:start;flex-direction:row!important;align-items:center!important}
+ #home .emblem-ring{width:76px!important;height:76px!important;box-shadow:0 0 0 8px rgba(255,51,79,.05),0 0 32px rgba(255,51,79,.2)!important}
+ #home .emblem-ring strong{font-size:33px!important}
+ #home .hero-emblem>span{font-size:8px!important;letter-spacing:2px!important}
+ #home .hero-index{right:15px;bottom:15px}
+ #home .dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #home .dashboard-metrics .metric{min-height:112px!important;padding:16px!important}
+ #home .dash-section-head{margin-top:30px!important}
+ #home .dash-lower-grid{grid-template-columns:minmax(0,1fr)!important}
+ .page:not(#home)>h2{font-size:27px!important;margin-bottom:18px!important}
+}
+@media(prefers-reduced-motion:no-preference){#home .dash-hero,#home .dashboard-metrics .metric{animation:msRise .55s cubic-bezier(.2,.8,.2,1) both}#home .dashboard-metrics .metric:nth-child(2){animation-delay:.06s}#home .dashboard-metrics .metric:nth-child(3){animation-delay:.12s}#home .dashboard-metrics .metric:nth-child(4){animation-delay:.18s}#home .dashboard-metrics .metric:nth-child(5){animation-delay:.24s}@keyframes msRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}}
+
 </style>
 </head>
 <body>
@@ -1552,7 +1636,7 @@ main{max-width:1440px!important;padding-left:clamp(15px,3vw,38px)!important;padd
     <button class="hero-link" onclick="showPage('monthly')">Havi kimutatás <span>↗</span></button>
    </div>
   </div>
-  <div class="hero-emblem"><div class="emblem-ring"><strong>MP</strong></div><span>PRECISION<br>WORKSPACE</span></div>
+  <div class="hero-emblem"><div class="emblem-ring"><strong>MS</strong></div><span>PRECISION<br>WORKSPACE</span></div>
   <div class="hero-index">01 <span>—</span> 08</div>
  </div>
  <div class="dash-section-head">
@@ -1572,7 +1656,7 @@ main{max-width:1440px!important;padding-left:clamp(15px,3vw,38px)!important;padd
    <h3>Ne maradjon ki<br>egyetlen munkanap sem.</h3>
    <p>A napi munkaidő rögzítéséről szóló értesítést a Beállítások oldalon tudod bekapcsolni.</p>
    <button onclick="showPage('settings')">Emlékeztető beállítása <span>→</span></button>
-   <div class="note-watermark">MP</div>
+   <div class="note-watermark">MYSHIFT</div>
   </div>
  </div>
 </section>
