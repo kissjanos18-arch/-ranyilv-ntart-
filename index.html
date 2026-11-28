@@ -3785,7 +3785,15 @@ function buildReportPage(title,m,body){
  .right{text-align:right}
  .total{font-weight:bold;background:#f3f3f3}
  @media(max-width:600px){body{margin:12px}th,td{padding:5px;font-size:11px}}
- </style></head><body>
+ 
+/* YEAR IN REVIEW — vertical values inside monthly columns, read bottom-to-top */
+.yearly-month{height:100%;justify-content:flex-end;gap:8px}
+.yearly-month-track{height:142px;align-items:flex-end;overflow:visible;padding:0 1px}
+.yearly-month-bar{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:2px}
+.yearly-bar-value{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;line-height:1;font-weight:900;letter-spacing:.1px;color:#fff;text-shadow:0 1px 5px #000b;padding:7px 0;pointer-events:none}
+.yearly-pay-bar .yearly-bar-value{color:#08291b;text-shadow:0 1px 4px #ffffff66}
+@media(max-width:560px){.yearly-month-track{height:108px}.yearly-bar-value{font-size:8px;padding:5px 0}.yearly-month-chart{gap:4px}}
+</style></head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Kiss János")}</strong></p>
  <p>Elszámolási hónap: <strong>${reportEscape(m)}</strong></p>
@@ -4033,17 +4041,3 @@ $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();
 </script>
 </body>
 </html>
-
-
-/* MYSHIFT PAGE NAVIGATION — hidden pages must always stay hidden.
-   Layout rules for individual sections may set display:grid/flex with !important;
-   this explicit state rule keeps showPage() in control of visibility. */
-#home.hidden,#calendar.hidden,#driving.hidden,#monthly.hidden,#statistics.hidden,#yearly.hidden,#vault.hidden,#settings.hidden,#projects.hidden{display:none!important}
-
-/* YEAR IN REVIEW — values printed vertically inside each column */
-.yearly-month{height:100%;justify-content:flex-end;gap:8px}
-.yearly-month-track{height:142px;align-items:flex-end;overflow:visible;padding:0 1px}
-.yearly-month-bar{position:relative;display:flex;align-items:center;justify-content:center;overflow:visible;min-height:2px}
-.yearly-bar-value{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;line-height:1;font-weight:900;letter-spacing:.15px;color:#fff;text-shadow:0 1px 5px #000b;padding:7px 0;pointer-events:none}
-.yearly-pay-bar .yearly-bar-value{color:#08291b;text-shadow:0 1px 4px #ffffff66}
-@media(max-width:560px){.yearly-month-track{height:108px}.yearly-bar-value{font-size:8px;padding:5px 0}.yearly-month-chart{gap:4px}}
