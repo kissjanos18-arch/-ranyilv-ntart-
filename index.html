@@ -1172,7 +1172,6 @@ button.secondary{
 </header>
 <nav class="glass-nav">
  <button class="active" data-page="home"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
- <button data-page="timer"><span class="nav-icon">◷</span><span>Időmérő</span></button>
  <button data-page="statistics"><span class="nav-icon">▥</span><span>Statisztika</span></button>
  <button data-page="calendar">
   <span class="nav-icon">
@@ -1254,17 +1253,6 @@ button.secondary{
   <button class="secondary" onclick="showPage('driving')">Vezetési napló</button>
  </div></div>
  <div class="panel"><h3>Gyors emlékeztető</h3><p class="muted">A napi munkaidő rögzítéséről szóló értesítést a Beállítások oldalon tudod bekapcsolni.</p><button class="secondary" onclick="showPage('settings')">Emlékeztető beállítása</button></div>
-</section>
-<section id="timer" class="page hidden">
- <h2>Munkaidőmérő</h2>
- <div class="panel" style="text-align:center">
-  <p class="muted" id="timerStatus">Az időmérő jelenleg áll.</p>
-  <div id="timerDisplay" style="font-size:42px;font-weight:800;letter-spacing:1px;margin:18px 0">00:00:00</div>
-  <button class="primary" id="timerStartButton" onclick="startTimer()">▶ Időmérő indítása</button>
-  <button class="secondary" id="timerStopButton" onclick="stopTimer()" style="display:none">■ Időmérő leállítása</button>
-  <p class="muted">Leállítás után az időpontok bekerülnek a napi bejegyzés mezőibe. Ellenőrizd, majd mentsd el a bejegyzést a Munkaidő oldalon.</p>
-  <button class="secondary" onclick="showPage('calendar')">Napi bejegyzés megnyitása</button>
- </div>
 </section>
 <section id="calendar" class="page hidden">
 <div class="grid" id="topMetrics"></div>
@@ -1565,7 +1553,6 @@ function showPage(p){
  if(p==="calendar")renderProjectOptions();
  if(p==="home")renderHome();
  if(p==="statistics")renderStatistics();
- if(p==="timer")updateTimerDisplay();
  if(p==="projects")renderProjects();
 
  document.querySelectorAll("nav button").forEach(b=>{
@@ -2746,50 +2733,8 @@ function exportPayHTML(){
  downloadReportHTML(buildReportPage("Havi részletes bérkimutatás",m,body),"reszletes-berkimutatas-"+m+".html");
 }
 
-let timerState=JSON.parse(localStorage.getItem("mp_timer")||"null");
-let timerInterval=null;
 let lastReminderDate=localStorage.getItem("mp_last_reminder_date")||"";
 function timeText(date){return String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0")}
-function startTimer(){
- if(timerState){alert("Az időmérő már fut.");return;}
- const now=new Date();
- timerState={startedAt:now.toISOString(),date:today()};
- localStorage.setItem("mp_timer",JSON.stringify(timerState));
- selectedDate=today();
- $("workDate").value=today();
- $("category").value="Munka";
- $("start").value=timeText(now);
- if(!$("workplace").value){
-  renderProjectOptions("Műhely");
-  $("workplace").value=projects.some(p=>p.name==="Műhely")?"Műhely":"";
- }
- $("breakMinutes").value=0;
- preview();updateTimerDisplay();
-}
-function stopTimer(){
- if(!timerState)return;
- const now=new Date();
- $("workDate").value=timerState.date||today();
- $("category").value="Munka";
- $("start").value=timeText(new Date(timerState.startedAt));
- $("end").value=timeText(now);
- $("breakMinutes").value=0;
- timerState=null;localStorage.removeItem("mp_timer");
- preview();updateTimerDisplay();
- alert("Az időmérő leállt. Ellenőrizd a napi bejegyzést, majd mentsd el.");
- showPage("calendar");
-}
-function updateTimerDisplay(){
- const running=!!timerState;
- $("timerStartButton").style.display=running?"none":"inline-block";
- $("timerStopButton").style.display=running?"inline-block":"none";
- $("timerStatus").textContent=running?"Időmérés folyamatban – kezdés: "+new Date(timerState.startedAt).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"}):"Az időmérő jelenleg áll.";
- let seconds=0;if(running)seconds=Math.max(0,Math.floor((Date.now()-new Date(timerState.startedAt).getTime())/1000));
- const h=String(Math.floor(seconds/3600)).padStart(2,"0"),m=String(Math.floor(seconds%3600/60)).padStart(2,"0"),s=String(seconds%60).padStart(2,"0");
- $("timerDisplay").textContent=`${h}:${m}:${s}`;
- if(timerInterval)clearTimeout(timerInterval);
- if(running)timerInterval=setTimeout(updateTimerDisplay,1000);
-}
 function renderHome(){
  const m=today().slice(0,7),es=monthEntries(m),c=calculate(es);
  const total=es.filter(e=>e.category==="Munka").reduce((a,e)=>a+hours(e),0);
@@ -2827,7 +2772,7 @@ setInterval(checkReminder,15000);
 $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("reportYear").value=new Date().getFullYear();
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
 selectedDriveDate=today();
-$("driveDate").value=today();loadSettings();loadWork(null);renderAll();updateTimerDisplay();showPage("home");
+$("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(null);renderAll();showPage("home");
 </script>
 </body>
 </html>
