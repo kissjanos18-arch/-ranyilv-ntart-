@@ -2674,28 +2674,45 @@ function overtime(e){return Math.max(0,hours(e)-(Number(e.planned)||0))}
 function monthEntries(m){return works.filter(e=>e.date.startsWith(m))}
 function currentMonth(){return selectedDate.slice(0,7)}
 function showPage(p){
- document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
- $(p).classList.remove("hidden");
+ const target=$(p);
+ if(!target || !target.classList.contains("page")) return;
+
+ // Hide every page with an explicit priority so layout-specific grid/flex
+ // rules can never expose another section at the same time.
+ document.querySelectorAll("main .page").forEach(page=>{
+  page.classList.add("hidden");
+  page.style.setProperty("display","none","important");
+  page.setAttribute("aria-hidden","true");
+ });
+
+ target.classList.remove("hidden");
+ target.style.removeProperty("display");
+ target.setAttribute("aria-hidden","false");
+
+ document.querySelectorAll("nav button[data-page]").forEach(button=>{
+  const active=button.dataset.page===p;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-current",active?"page":"false");
+ });
 
  if(p==="calendar")renderProjectOptions();
  if(p==="home")renderHome();
  if(p==="statistics")renderStatistics();
  if(p==="projects")renderProjects();
-
- document.querySelectorAll("nav button").forEach(b=>{
-  b.classList.toggle("active",b.dataset.page===p);
- });
-
  if(p==="monthly")renderMonthly();
  if(p==="yearly")renderYearly();
-if(p==="driving"){
- driveCalendarMonth=new Date(today()+"T12:00:00");
- selectedDriveDate=today();
- renderDrives();
+ if(p==="driving"){
+  driveCalendarMonth=new Date(today()+"T12:00:00");
+  selectedDriveDate=today();
+  renderDrives();
+ }
 }
-  
-}
-  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+document.querySelector("nav.glass-nav")?.addEventListener("click",event=>{
+ const button=event.target.closest("button[data-page]");
+ if(!button || !event.currentTarget.contains(button))return;
+ event.preventDefault();
+ showPage(button.dataset.page);
+});
 
   
 function loadSettings(){
@@ -4009,4 +4026,4 @@ $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();
 /* MYSHIFT PAGE NAVIGATION — hidden pages must always stay hidden.
    Layout rules for individual sections may set display:grid/flex with !important;
    this explicit state rule keeps showPage() in control of visibility. */
-#home.hidden,#calendar.hidden,#driving.hidden,#monthly.hidden,#statistics.hidden,#yearly.hidden,#settings.hidden,#projects.hidden{display:none!important}
+#home.hidden,#calendar.hidden,#driving.hidden,#monthly.hidden,#statistics.hidden,#yearly.hidden,#vault.hidden,#settings.hidden,#projects.hidden{display:none!important}
