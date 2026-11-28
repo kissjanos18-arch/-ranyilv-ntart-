@@ -2048,6 +2048,47 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
   }
 }
 
+
+/* MYSHIFT YEARLY COMMAND CENTER */
+#yearly>h2{font-size:clamp(23px,3vw,32px);letter-spacing:-.7px;margin-bottom:7px}
+#yearly>.yearly-intro{color:#aeb2c0;font-size:12px;margin:0 0 18px}
+#yearly>.yearly-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 19px!important;border-radius:17px!important;background:linear-gradient(110deg,#28202b,#171820)!important;border:1px solid #ffffff12!important}
+#yearly .year-control-label{font-size:10px;font-weight:800;letter-spacing:1.4px;color:#aeb2c0;text-transform:uppercase}
+#yearly #reportYear{width:125px;max-width:45vw;font-size:20px;font-weight:850;padding:10px 12px;border-radius:11px;background:#0d1017;color:#fff;border:1px solid #ffffff20}
+#yearlyResults{display:grid;gap:15px;margin-top:16px}
+.yearly-hero{position:relative;overflow:hidden;padding:clamp(19px,3vw,28px)!important;border-radius:22px!important;background:radial-gradient(circle at 88% 0%,#a72a43 0,transparent 36%),linear-gradient(125deg,#2c1a25,#171820 72%)!important;border:1px solid #ff647b22!important}
+.yearly-hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff0b;border-radius:50%;right:-55px;bottom:-125px;box-shadow:0 0 0 22px #ffffff04,0 0 0 44px #ffffff03}
+.yearly-kicker{font-size:10px;letter-spacing:2px;color:#ff9aaa;font-weight:850;text-transform:uppercase}
+.yearly-hero-main{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:12px}
+.yearly-hero-main strong{font-size:clamp(28px,5vw,43px);line-height:1.05;letter-spacing:-1.5px;color:#fff}
+.yearly-hero-main span{font-size:11px;color:#c5aeb6}
+.yearly-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.yearly-kpi{padding:16px;border-radius:16px;background:linear-gradient(145deg,#20232e,#14161d);border:1px solid #ffffff10;min-width:0}
+.yearly-kpi span{display:block;color:#aeb2c0;font-size:10px;font-weight:700}
+.yearly-kpi strong{display:block;color:#fff;font-size:clamp(17px,2.1vw,24px);font-weight:850;margin-top:8px;overflow-wrap:anywhere}
+.yearly-kpi small{display:block;color:#858b9b;font-size:10px;margin-top:5px}
+.yearly-section{padding:18px;border-radius:19px;background:linear-gradient(145deg,#1b1e28,#12141b);border:1px solid #ffffff10;min-width:0}
+.yearly-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:15px;flex-wrap:wrap}
+.yearly-section-head h3{margin:0;color:#fff;font-size:15px}.yearly-section-head p{margin:0;color:#8f95a4;font-size:10px}
+.yearly-quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.yearly-quarter{padding:14px;border-radius:14px;background:#ffffff06;border:1px solid #ffffff0b;min-width:0}
+.yearly-quarter span{font-size:10px;color:#aeb2c0;font-weight:800;letter-spacing:.8px}
+.yearly-quarter strong{display:block;color:#fff;font-size:20px;margin-top:8px}
+.yearly-quarter small{display:block;color:#9298a7;font-size:10px;margin-top:5px}
+.yearly-month-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;align-items:end;min-width:0}
+.yearly-month{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.yearly-month-value{font-size:9px;color:#c7c9d2;white-space:nowrap;min-height:12px}
+.yearly-month-track{height:112px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:#ffffff04;border-radius:8px;overflow:hidden}
+.yearly-month-bar{width:min(72%,25px);min-height:2px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ff7188,#a51d3b);box-shadow:0 0 15px #f43e6022}
+.yearly-month-label{font-size:9px;color:#969baa;font-weight:700}
+.yearly-pay-bar{background:linear-gradient(180deg,#72e6b2,#168653);box-shadow:0 0 15px #31c88c22}
+.yearly-insight{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:15px;background:#ffffff06;border:1px solid #ffffff0c}
+.yearly-insight-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:11px;background:#a9203d25;color:#ff8297;font-size:17px;font-weight:900}
+.yearly-insight strong{display:block;color:#fff;font-size:12px}.yearly-insight span{display:block;color:#9da2b1;font-size:10px;margin-top:4px}
+.yearly-empty{padding:22px;text-align:center;border:1px dashed #ffffff20;border-radius:15px;color:#aeb2c0;font-size:12px}
+@media(max-width:850px){.yearly-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.yearly-quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.yearly-month-chart{gap:3px}.yearly-month-track{height:86px}.yearly-month-value{font-size:8px}.yearly-month-label{font-size:8px}.yearly-section{padding:13px}.yearly-hero{padding:18px!important}}
+
 </style>
 </head>
 <body>
@@ -2332,11 +2373,10 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  <div class="panel"><label>Vizsgált hónap</label><input type="month" id="statsMonth" onchange="renderStatistics()"><div id="statisticsResults"></div></div>
 </section>
 <section id="yearly" class="page hidden">
-<h2>Éves összesítés</h2>
-<div class="panel">
-<label>Év</label><input type="number" id="reportYear" onchange="renderYearly()">
+<h2>Éves teljesítményközpont</h2>
+<p class="yearly-intro">Egy év munkája, egyetlen áttekinthető nézetben.</p>
+<div class="panel yearly-controls"><div><div class="year-control-label">Kiválasztott év</div><div style="font-size:12px;color:#858b9b;margin-top:4px">Válts évet az eredmények frissítéséhez</div></div><input type="number" id="reportYear" onchange="renderYearly()" aria-label="Év"></div>
 <div id="yearlyResults"></div>
-</div>
 </section>
 
 <section id="settings" class="page hidden">
@@ -3331,79 +3371,48 @@ renderMonthly();
 function renderYearly(){
  let y=Number($("reportYear").value)||new Date().getFullYear();
  $("reportYear").value=y;
-
  let es=works.filter(e=>e.date.startsWith(String(y)));
  let c=calculate(es);
-
  let vacation=es.filter(e=>e.category==="Szabadság").length;
  let sick=es.filter(e=>e.category==="Betegszabadság").length;
-
- let summary=[
-  ["Ledolgozott órák",fmt(c.normal+c.extra)+" óra"],
-  ["Túlórák",fmt(c.extra)+" óra"],
-  ["Éves nettó bér",money(c.total)],
-  ["Szabadságkeret",String(settings.vacation??25)+" nap"],
-  ["Felhasznált szabadság",vacation+" nap"],
-  ["Betegszabadság",sick+" nap"]
- ].map(x=>`<div class="row entry"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
-
+ let totalHours=c.normal+c.extra;
+ let workDays=es.filter(e=>e.category!=="Szabadság"&&e.category!=="Betegszabadság"&&e.category!=="Nem dolgoztam").length;
+ let avgHours=totalHours/12;
  let months=["Jan","Feb","Már","Ápr","Máj","Jún","Júl","Aug","Szep","Okt","Nov","Dec"];
-
  let monthlyData=months.map((name,i)=>{
   let monthNumber=String(i+1).padStart(2,"0");
   let entries=es.filter(e=>e.date.startsWith(`${y}-${monthNumber}`));
   let result=calculate(entries);
-
-  return {
- name,
- hours:result.normal+result.extra,
- pay:result.total
-};
+  return {name,hours:result.normal+result.extra,pay:result.total,days:entries.length};
  });
-
+ let quarters=[0,1,2,3].map(q=>{
+  let rows=monthlyData.slice(q*3,q*3+3);
+  return {name:["I. negyedév","II. negyedév","III. negyedév","IV. negyedév"][q],hours:rows.reduce((n,m)=>n+m.hours,0),pay:rows.reduce((n,m)=>n+m.pay,0)};
+ });
+ let bestMonth=monthlyData.reduce((best,m)=>m.hours>best.hours?m:best,monthlyData[0]);
  let maxHours=Math.max(1,...monthlyData.map(m=>m.hours));
-
- 
-let chart=`
- <div class="card" style="margin-top:22px;">
-  <h3>Havi ledolgozott órák</h3>
-  <div style="display:flex;align-items:flex-end;justify-content:space-around;gap:7px;height:180px;padding:15px 5px 5px;">
-   ${monthlyData.map(m=>{
-    let height=m.hours>0?Math.max(5,m.hours/maxHours*125):3;
-    return `
-     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;">
-      <div style="position:relative;width:100%;max-width:30px;height:${height}px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#ff4968,#b91f3b);overflow:visible;">
-       ${m.hours>0?`<span style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:10px;font-weight:800;color:#fff;text-shadow:0 0 4px #fff,0 0 8px #ff4968;white-space:nowrap;">${fmt(m.hours)}</span>`:""}
-      </div>
-      <span style="font-size:10px;color:#777;margin-top:7px;">${m.name}</span>
-     </div>
-    `;
-   }).join("")}
-  </div>
-  <div style="text-align:center;font-size:12px;color:#888;">Ledolgozott órák hónaponként</div>
- </div>`;
-
-let maxPay=Math.max(1,...monthlyData.map(m=>m.pay));
-
-let payChart=`
- <div class="card" style="margin-top:22px;">
-  <h3>Havi nettó bérek</h3>
-  <div style="display:flex;align-items:flex-end;justify-content:space-around;gap:7px;height:180px;padding:15px 5px 5px;">
-   ${monthlyData.map(m=>{
-    let height=m.pay>0?Math.max(5,m.pay/maxPay*125):3;
-    return `
-     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;">
-      <div style="position:relative;width:100%;max-width:30px;height:${height}px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#42d392,#168653);overflow:visible;">
-       ${m.pay>0?`<span style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:10px;font-weight:800;color:#fff;text-shadow:0 0 4px #fff,0 0 8px #00ffcc;white-space:nowrap;">${fmt(m.pay)}</span>`:""}
-      </div>
-      <span style="font-size:10px;color:#777;margin-top:7px;">${m.name}</span>
-     </div>
-    `;
-   }).join("")}
-  </div>
-  <div style="text-align:center;font-size:12px;color:#888;">Nettó bér hónaponként</div>
- </div>`;
-  $("yearlyResults").innerHTML=summary+chart+payChart;
+ let maxPay=Math.max(1,...monthlyData.map(m=>m.pay));
+ const bars=(key,max,extraClass="")=>monthlyData.map(m=>{
+  let value=m[key],height=value>0?Math.max(4,value/max*100):2;
+  return `<div class="yearly-month"><div class="yearly-month-value">${value>0?(key==="hours"?fmt(value)+" ó":""):""}</div><div class="yearly-month-track"><div class="yearly-month-bar ${extraClass}" style="height:${height}%"></div></div><span class="yearly-month-label">${m.name}</span></div>`;
+ }).join("");
+ let quarterHtml=quarters.map(q=>`<article class="yearly-quarter"><span>${q.name}</span><strong>${fmt(q.hours)} óra</strong><small>${money(q.pay)} nettó</small></article>`).join("");
+ let insights=es.length
+ ?`<div class="yearly-insight"><div class="yearly-insight-icon">✦</div><div><strong>${bestMonth.hours>0?bestMonth.name+" volt a legerősebb hónapod": "Még nincs rögzített munkaidő ebben az évben"}</strong><span>${bestMonth.hours>0?fmt(bestMonth.hours)+" ledolgozott órával. Az éves átlag havi "+fmt(avgHours)+" óra.":"Rögzíts munkanapokat, és itt megjelenik az éves teljesítményed."}</span></div></div>`
+ :`<div class="yearly-empty">Ehhez az évhez még nincs rögzített adat. Amint felviszel munkanapokat, itt életre kel az éves áttekintés.</div>`;
+ $("yearlyResults").innerHTML=`
+ <div class="yearly-hero"><div class="yearly-kicker">MYSHIFT · YEAR IN REVIEW</div><div class="yearly-hero-main"><strong>${money(c.total)}</strong><span>${y} éves nettó munkabér</span></div></div>
+ <div class="yearly-kpis">
+  <article class="yearly-kpi"><span>LEDOLGOZOTT IDŐ</span><strong>${fmt(totalHours)} óra</strong><small>Normál + túlóra</small></article>
+  <article class="yearly-kpi"><span>TÚLÓRA</span><strong>${fmt(c.extra)} óra</strong><small>Éves többletmunka</small></article>
+  <article class="yearly-kpi"><span>SZABADSÁG</span><strong>${vacation} nap</strong><small>${Math.max(0,Number(settings.vacation??25)-vacation)} nap maradt a keretből</small></article>
+  <article class="yearly-kpi"><span>BETEGSZABADSÁG</span><strong>${sick} nap</strong><small>${workDays} rögzített munkanap</small></article>
+ </div>
+ <section class="yearly-section"><div class="yearly-section-head"><h3>Az év négy fejezete</h3><p>Negyedéves összesítés</p></div><div class="yearly-quarter-grid">${quarterHtml}</div></section>
+ <section class="yearly-section"><div class="yearly-section-head"><h3>Munkaórák hónapról hónapra</h3><p>Ledolgozott órák</p></div><div class="yearly-month-chart">${bars("hours",maxHours)}</div></section>
+ <section class="yearly-section"><div class="yearly-section-head"><h3>Nettó bér alakulása</h3><p>Havi munkabér</p></div><div class="yearly-month-chart">${bars("pay",maxPay,"yearly-pay-bar")}</div></section>
+ ${insights}
+ `;
 }
 function renderProjectOptions(selectedValue=""){
  let select=$("workplace");
