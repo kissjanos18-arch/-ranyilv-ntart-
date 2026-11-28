@@ -2338,7 +2338,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
    <h2>Vezérlőpult<span>.</span></h2>
    <p>Minden fontos adatod egy helyen. Munkaidő, projektek és teljesítmény.</p>
    <div class="dash-hero-actions">
-    <button class="hero-cta" onclick="showPage('calendar')"><span>＋</span> Új munkanap rögzítése</button>
+    <button class="hero-cta" onclick="quickNewWorkToday()"><span>＋</span> Mai munkanap rögzítése</button>
     <button class="hero-link" onclick="showPage('monthly')">Havi kimutatás <span>↗</span></button>
    </div>
   </div>
@@ -2960,6 +2960,18 @@ $("topMetrics").innerHTML=
 function metricHTML(t,v){return `<div class="metric"><small>${t}</small><strong>${v}</strong></div>`}
 function selectDay(date){selectedDate=date;let e=works.find(x=>x.date===date);loadWork(e);renderCalendar()}
 function newWork(){editDate=null;loadWork(null)}
+function quickNewWorkToday(){
+ const date=today();
+ showPage("calendar");
+ selectedDate=date;
+ renderCalendar();
+ selectDay(date);
+ requestAnimationFrame(()=>{
+  const panel=$("calendarEditorPanel");
+  if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
+  $("workDate")?.focus({preventScroll:true});
+ });
+}
 function loadWork(e){
  let date=e?.date||selectedDate;
  $("workDate").value=date;
