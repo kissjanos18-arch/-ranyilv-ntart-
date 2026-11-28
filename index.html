@@ -1716,6 +1716,36 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  #projects #projectList>.row.entry strong{font-size:15px}
 }
 
+
+/* MYSHIFT CALENDAR — cleaner split layout and category colors */
+#calendar{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);gap:20px;align-items:start}
+#calendar>h2,#calendar>#topMetrics,#calendar>#calendarWeekPanel{grid-column:1/-1}
+#calendar>#topMetrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#calendar>#calendarMonthPanel{grid-column:1;grid-row:3;margin:0!important;min-width:0}
+#calendar>#calendarEditorPanel{grid-column:2;grid-row:3;margin:0!important;min-width:0}
+#calendar>#calendarWeekPanel{grid-row:4;margin:0!important}
+#calendarMonthPanel>.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+#calendarMonthPanel #monthTitle{font-size:clamp(22px,2.4vw,30px);font-weight:900;letter-spacing:-1px;text-transform:capitalize;margin:0}
+#calendarMonthPanel .days{gap:8px}
+#calendarMonthPanel .dayname{color:#8792a4;font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:8px 0}
+#calendarMonthPanel .day{position:relative;min-width:0;min-height:66px;padding:10px 0;background:#1b2230!important;color:#dce3ee!important;border:1px solid #ffffff0d!important;border-radius:9px 16px 9px 9px!important;font-size:16px;box-shadow:none!important}
+#calendarMonthPanel .day.work,#calendarMonthPanel .day.overtime{background:linear-gradient(145deg,#702234,#391522)!important;color:#ff9aaa!important;border-color:#c92c4b88!important}
+#calendarMonthPanel .day.vacation{background:linear-gradient(145deg,#164b37,#123326)!important;color:#8ce5b2!important;border-color:#39b97888!important}
+#calendarMonthPanel .day.sick{background:linear-gradient(145deg,#67451c,#382812)!important;color:#ffd18a!important;border-color:#c58a3888!important}
+#calendarMonthPanel .day.off{background:linear-gradient(145deg,#303846,#202733)!important;color:#c0c8d4!important;border-color:#8792a433!important}
+#calendarMonthPanel .day.today:not(.selected){box-shadow:inset 0 0 0 2px #e5e9f2!important}
+#calendarMonthPanel .day.selected{outline:3px solid #fff!important;outline-offset:2px;background:linear-gradient(135deg,#d51d42,#ff4966)!important;color:#fff!important;z-index:1}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:11px 16px;margin:18px 0;padding:14px 0;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.calendar-legend span{display:inline-flex;align-items:center;gap:7px;color:#aab4c4;font-size:11px;font-weight:700}
+.calendar-legend i{width:10px;height:10px;flex:0 0 10px;border-radius:3px;display:inline-block}
+.legend-work{background:#e53b5c}.legend-vacation{background:#39b978}.legend-sick{background:#d99a43}.legend-off{background:#8792a4}.legend-empty{background:#1b2230;border:1px solid #8792a4}
+#calendarEditorPanel{border-top:2px solid #ff3655!important}
+#calendarEditorPanel label{display:block;margin:13px 0 7px}
+#calendarEditorPanel input:not([type=checkbox]),#calendarEditorPanel select,#calendarEditorPanel textarea{width:100%;min-height:44px;box-sizing:border-box}
+#calendarWeekPanel .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1050px){#calendar{grid-template-columns:minmax(0,1fr)}#calendar>#topMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}#calendar>#calendarMonthPanel,#calendar>#calendarEditorPanel{grid-column:1;grid-row:auto}#calendar>#calendarWeekPanel{grid-row:auto}}
+@media(max-width:680px){#calendar>#topMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#calendar>#calendarMonthPanel,#calendar>#calendarEditorPanel,#calendar>#calendarWeekPanel{padding:17px!important}#calendarMonthPanel .day{min-height:48px;padding:7px 0;font-size:14px}#calendarMonthPanel .days{gap:5px}#calendarWeekPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-legend{gap:9px 12px}}
+
 </style>
 </head>
 <body>
@@ -1834,17 +1864,19 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </div>
 </section>
 <section id="calendar" class="page hidden">
+<h2>Munkaidő-naptár</h2>
 <div class="grid" id="topMetrics"></div>
-<div class="panel">
+<div class="panel" id="calendarMonthPanel">
 <div class="row">
 <button class="secondary" onclick="changeMonth(-1)">‹</button>
 <h2 id="monthTitle"></h2>
 <button class="secondary" onclick="changeMonth(1)">›</button>
 </div>
 <div class="days" id="calendarGrid"></div>
+<div class="calendar-legend"><span><i class="legend-work"></i>Munka / túlóra</span><span><i class="legend-vacation"></i>Szabadság</span><span><i class="legend-sick"></i>Betegszabadság</span><span><i class="legend-off"></i>Nem dolgoztam</span><span><i class="legend-empty"></i>Nincs bejegyzés</span></div>
 <button class="primary" onclick="newWork()">+ Új napi bejegyzés</button>
 </div>
-<div class="panel">
+<div class="panel" id="calendarEditorPanel">
 <h3 id="editorTitle">Napi bejegyzés</h3>
 <label>Dátum</label><input type="date" id="workDate">
 <label>Nap típusa</label>
@@ -1912,7 +1944,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 </button>
 <button class="secondary" onclick="deleteWork()" id="deleteWorkButton">Bejegyzés törlése</button>
 </div>
-<div class="panel">
+<div class="panel" id="calendarWeekPanel">
 <h3>Heti összesítés</h3>
 <div class="grid">
 <div class="metric"><small>Normál órák</small><strong id="weekNormal">0,00</strong></div>
@@ -2369,15 +2401,14 @@ function renderCalendar(){
   let date=`${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
   let e=works.find(x=>x.date===date);
 let cls="";
-
 if(e){
  if(e.category==="Szabadság") cls="vacation";
  else if(e.category==="Betegszabadság") cls="sick";
- else if(e.category==="Munka"){
-  cls=overtime(e)>0?"overtime":"work";
- }
+ else if(e.category==="Nem dolgoztam") cls="off";
+ else if(e.category==="Munka") cls=overtime(e)>0?"overtime":"work";
 }
-   html+=`<button class="day ${cls} ${date===selectedDate?"selected":""}" onclick="selectDay('${date}')">${day}</button>`;
+const todayClass=date===new Date().toISOString().slice(0,10)?"today":"";
+html+=`<button type="button" class="day ${cls} ${todayClass} ${date===selectedDate?"selected":""}" title="${e?e.category:"Nincs bejegyzés"}" aria-label="${date} — ${e?e.category:"nincs bejegyzés"}" onclick="selectDay('${date}')">${day}</button>`;
  }
  $("calendarGrid").innerHTML=html;
  let month=monthEntries(selectedDate.slice(0,7)),normal=month.reduce((s,e)=>s+Math.max(0,hours(e)-overtime(e)),0),extra=month.reduce((s,e)=>s+overtime(e),0),pay=calculate(month).total;
