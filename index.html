@@ -2007,6 +2007,47 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:900px){.calendar-workspace,.drive-workspace{grid-template-columns:1fr}#calendarWeekPanel{grid-column:auto}}
 @media(max-width:600px){#calendarWeekPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#driveList{grid-template-columns:1fr}.payroll-summary{grid-template-columns:1fr 1fr}.payroll-highlight.primary-total{grid-column:1/-1}.payroll-secondary-grid,.payroll-export-panel{grid-template-columns:1fr}.payroll-export-panel h3{grid-column:auto}#calendarGrid{gap:5px}#calendarGrid .day{min-height:40px;border-radius:10px}}
 
+
+/* MYSHIFT CALENDAR — desktop alignment correction */
+@media (min-width: 761px) {
+  #calendar {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    overflow-x: clip;
+  }
+  #calendar .calendar-workspace {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 1240px !important;
+    margin: 0 auto 18px !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: clamp(14px, 1.5vw, 22px) !important;
+    align-items: start !important;
+  }
+  #calendar #calendarMonthPanel,
+  #calendar #calendarEditorPanel {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  #calendar #calendarGrid {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+  #calendar #calendarWeekPanel {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 1240px !important;
+    margin: 0 auto !important;
+  }
+}
+
 </style>
 </head>
 <body>
