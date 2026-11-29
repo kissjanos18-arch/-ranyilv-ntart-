@@ -2445,60 +2445,31 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 
 
 
-/* MYSHIFT typography + soft premium bubble finish */
-body{
- font-family:"Avenir Next","Segoe UI",system-ui,sans-serif!important;
- letter-spacing:.05px!important;
-}
-header h1,
-.page>h2,
-.panel h3,
-.card h3,
-.drive-calendar-card h3,
-.metric strong,
-.month-navigation strong{
- font-family:"Avenir Next Condensed","Arial Narrow","Segoe UI",sans-serif!important;
- font-stretch:condensed;
- font-weight:850!important;
- letter-spacing:.15px!important;
-}
-.page>h2{
- letter-spacing:.35px!important;
-}
-.panel h3,
-.card h3,
-.drive-calendar-card h3{
- font-size:18px!important;
- line-height:1.2!important;
-}
-.metric strong,
-#topMetrics .metric strong,
-.dashboard-metrics .metric strong{
- font-variant-numeric:tabular-nums;
- letter-spacing:-.55px!important;
-}
-.panel,
-.card,
-.drive-calendar-card,
-.metric{
- border-radius:24px!important;
- border:1px solid rgba(255,255,255,.105)!important;
- background:linear-gradient(145deg,#202633 0%,#171c27 58%,#121720 100%)!important;
+
+
+/* MYSHIFT bubble cards — applied at the end of the app stylesheet */
+.page .panel:not(#monthly .panel:first-of-type):not(#statistics .panel),
+.page .card,
+.page .drive-calendar-card,
+.page .metric{
+ border-radius:27px!important;
+ background:linear-gradient(145deg,#242b39 0%,#1b2230 54%,#151b26 100%)!important;
+ border:1px solid rgba(255,255,255,.12)!important;
  box-shadow:
-  0 15px 34px rgba(0,0,0,.26),
-  inset 0 1px 0 rgba(255,255,255,.055),
-  0 0 0 1px rgba(255,55,85,.025)!important;
+  0 16px 38px rgba(0,0,0,.30),
+  inset 0 1px 0 rgba(255,255,255,.075),
+  inset 0 -1px 0 rgba(255,255,255,.025),
+  0 0 22px rgba(255,51,79,.045)!important;
 }
-.panel h3,
-.card h3,
-.drive-calendar-card h3{
- border-bottom-color:rgba(255,255,255,.09)!important;
+.page .panel h3,
+.page .card h3,
+.page .drive-calendar-card h3{
+ border-bottom-color:rgba(255,255,255,.12)!important;
 }
-.entry{
- border-radius:17px!important;
-}
+.page .entry{border-radius:18px!important}
 @media(max-width:760px){
- .panel,.card,.drive-calendar-card,.metric{border-radius:20px!important}
+ .page .panel:not(#monthly .panel:first-of-type):not(#statistics .panel),
+ .page .card,.page .drive-calendar-card,.page .metric{border-radius:23px!important}
 }
 
 </style>
