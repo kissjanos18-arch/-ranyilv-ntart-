@@ -2322,6 +2322,14 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:600px){.timeline-page-head{align-items:stretch;flex-direction:column}.timeline-date-nav{align-self:flex-start;max-width:100%}.timeline-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.timeline-stat{padding:14px}.timeline-section-head{align-items:flex-start;flex-direction:column}.timeline-event{grid-template-columns:53px 18px minmax(0,1fr);gap:9px}.timeline-event-time{font-size:14px}.timeline-event-card{padding:12px}}
 
 
+
+/* FIX: driving calendar keeps the date prominent and only shows saved daily km */
+#driving .drive-day{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:66px!important;padding:7px 2px!important;box-sizing:border-box!important;overflow:visible!important}
+#driving .drive-day-number{display:block!important;position:relative!important;z-index:1!important;visibility:visible!important;opacity:1!important;color:inherit!important;font-size:14px!important;font-weight:900!important;line-height:1.15!important}
+#driving .drive-day-km{display:block!important;position:relative!important;z-index:1!important;color:#ff526f!important;font-size:9px!important;font-weight:900!important;line-height:1.1!important;white-space:nowrap!important}
+#driving .drive-day.has-drive{background:rgba(255,48,79,.12)!important;border:1px solid rgba(255,70,95,.48)!important}
+#driving .drive-day.selected .drive-day-number,#driving .drive-day.selected .drive-day-km{color:#fff!important}
+@media(max-width:760px){#driving .drive-day{min-height:58px!important;gap:3px!important}#driving .drive-day-number{font-size:13px!important}#driving .drive-day-km{font-size:8px!important}}
 </style>
 </head>
 <body>
@@ -3659,11 +3667,11 @@ placeList.forEach(([name,h],i)=>{
  for(let i=0;i<offset;i++) html+='<div class="drive-calendar-empty" aria-hidden="true"></div>';
  for(let day=1;day<=days;day++){
   let date=y+"-"+String(m+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
-  const dayDrives=drives.filter(e=>e.date===date);
+  const dayDrives=drives.filter(e=>e && e.date===date && Number.isFinite(Number(e.km)) && Number(e.km)>0);
   const hasDrive=dayDrives.length>0;
-  const dayKm=dayDrives.reduce((sum,e)=>sum+Number(e.km||0),0);
+  const dayKm=dayDrives.reduce((sum,e)=>sum+Number(e.km),0);
   let selected=date===selectedDriveDate;
-  const kmLabel=hasDrive?fmt(dayKm)+" km":"";
+  const kmLabel=hasDrive?Math.round(dayKm).toLocaleString("hu-HU")+" km":"";
   html+=`<button type="button" class="drive-day ${hasDrive?"has-drive":""} ${selected?"selected":""}" aria-label="${y}. ${m+1}. ${day}.${hasDrive?", vezetett nap, "+kmLabel:""}" aria-pressed="${selected}" onclick="selectDriveDate('${date}')"><span class="drive-day-number">${day}</span>${hasDrive?'<span class="drive-day-km">'+kmLabel+'</span>':""}</button>`;
  }
  $("driveCalendarGrid").innerHTML=html;
