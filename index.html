@@ -2532,6 +2532,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .drive-gps-indicator{white-space:nowrap;color:#c5c8cf;background:#292d34;border:1px solid #414650;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.5px}
 .drive-gps-indicator.active{color:#ff6874;border-color:#a92b38;background:#35151a}
 .drive-gps-map{height:320px;width:100%;border:1px solid #343840;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#30343b,#14161a 75%);z-index:0}
+.drive-gps-map .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(1.05) saturate(.65)}
 .drive-gps-map .leaflet-control-attribution{background:#111c!important;color:#aaa!important}
 .drive-gps-map .leaflet-control-attribution a{color:#e45a65!important}
 .drive-gps-map .leaflet-control-zoom a{background:#202329!important;color:#fff!important;border-color:#444!important}
@@ -4108,7 +4109,7 @@ function initDriveGpsMap(){
  const host=$("driveGpsMap");
  if(!host||driveGpsMap||!window.L)return;
  driveGpsMap=L.map(host,{zoomControl:true,scrollWheelZoom:false}).setView([47.4979,19.0402],11);
- L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',subdomains:"abcd",maxZoom:20}).addTo(driveGpsMap);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19}).addTo(driveGpsMap);
  driveGpsLine=L.polyline([],{color:"#ed3448",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(driveGpsMap);
  setTimeout(()=>driveGpsMap&&driveGpsMap.invalidateSize(),150);
 }
