@@ -2882,7 +2882,7 @@ function setupMobileGroupNavigation(){
     if(t){t.classList.toggle("active",other===group&&willOpen);t.setAttribute("aria-expanded",String(other===group&&willOpen));}
    });
   });
-  group.insertBefore(toggle,group.firstChild);
+  nav.insertBefore(toggle,group);
  });
  document.addEventListener("click",event=>{
   if(nav.contains(event.target))return;
