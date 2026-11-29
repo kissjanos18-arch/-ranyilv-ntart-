@@ -2078,8 +2078,11 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .yearly-month-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;align-items:end;min-width:0}
 .yearly-month{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
 .yearly-month-value{font-size:9px;color:#c7c9d2;white-space:nowrap;min-height:12px}
-.yearly-month-track{height:112px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:#ffffff04;border-radius:8px;overflow:hidden}
-.yearly-month-bar{width:min(72%,25px);min-height:2px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ff7188,#a51d3b);box-shadow:0 0 15px #f43e6022}
+.yearly-month-track{height:112px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:#ffffff04;border-radius:8px;overflow:visible}
+.yearly-month-bar{position:relative;width:min(88%,30px);min-height:2px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ff7188,#a51d3b);box-shadow:0 0 15px #f43e6022;display:flex;align-items:center;justify-content:center;overflow:visible}
+.yearly-bar-value{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:9px;line-height:1;font-weight:900;letter-spacing:0;color:#fff;text-shadow:0 1px 5px #000d;padding:4px 0;pointer-events:none;z-index:2}
+.yearly-month-bar:has(.yearly-bar-value){min-height:42px}
+.yearly-pay-bar .yearly-bar-value{color:#08291b;text-shadow:0 1px 4px #ffffff80}
 .yearly-month-label{font-size:9px;color:#969baa;font-weight:700}
 .yearly-pay-bar{background:linear-gradient(180deg,#72e6b2,#168653);box-shadow:0 0 15px #31c88c22}
 .yearly-insight{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:15px;background:#ffffff06;border:1px solid #ffffff0c}
@@ -2087,7 +2090,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .yearly-insight strong{display:block;color:#fff;font-size:12px}.yearly-insight span{display:block;color:#9da2b1;font-size:10px;margin-top:4px}
 .yearly-empty{padding:22px;text-align:center;border:1px dashed #ffffff20;border-radius:15px;color:#aeb2c0;font-size:12px}
 @media(max-width:850px){.yearly-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.yearly-quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.yearly-month-chart{gap:3px}.yearly-month-track{height:86px}.yearly-month-value{font-size:8px}.yearly-month-label{font-size:8px}.yearly-section{padding:13px}.yearly-hero{padding:18px!important}}
+@media(max-width:560px){.yearly-month-chart{gap:3px}.yearly-month-track{height:86px}.yearly-month-bar:has(.yearly-bar-value){min-height:36px}.yearly-bar-value{font-size:7px;padding:3px 0}.yearly-month-value{font-size:8px}.yearly-month-label{font-size:8px}.yearly-section{padding:13px}.yearly-hero{padding:18px!important}}
 
 
 /* MYSHIFT CALENDAR — final desktop grid repair */
@@ -2688,6 +2691,14 @@ function showPage(p){
  target.classList.remove("hidden");
  target.style.removeProperty("display");
  target.setAttribute("aria-hidden","false");
+
+ // Every menu change starts at the top of the newly opened page.
+ window.scrollTo({top:0,left:0,behavior:"instant"});
+ document.querySelector("main")?.scrollTo({top:0,left:0,behavior:"instant"});
+ requestAnimationFrame(()=>{
+  window.scrollTo({top:0,left:0,behavior:"smooth"});
+  document.querySelector("main")?.scrollTo({top:0,left:0,behavior:"smooth"});
+ });
 
  document.querySelectorAll("nav button[data-page]").forEach(button=>{
   const active=button.dataset.page===p;
