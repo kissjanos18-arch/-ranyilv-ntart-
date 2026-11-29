@@ -2965,13 +2965,11 @@ function showPage(p){
  target.setAttribute("aria-hidden","false");
  requestAnimationFrame(()=>{target.classList.add("page-enter");setTimeout(()=>target.classList.remove("page-enter"),360)});
 
- // Every menu change starts at the top of the newly opened page.
- window.scrollTo({top:0,left:0,behavior:"instant"});
- document.querySelector("main")?.scrollTo({top:0,left:0,behavior:"instant"});
- requestAnimationFrame(()=>{
-  window.scrollTo({top:0,left:0,behavior:"smooth"});
-  document.querySelector("main")?.scrollTo({top:0,left:0,behavior:"smooth"});
- });
+ // A single immediate reset prevents the viewport from moving twice
+ // when both the window and the main content area are scrollable.
+ window.scrollTo({top:0,left:0,behavior:"auto"});
+ const mainContent=document.querySelector("main");
+ if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 
  document.querySelectorAll("nav button[data-page]").forEach(button=>{
   const active=button.dataset.page===p;
