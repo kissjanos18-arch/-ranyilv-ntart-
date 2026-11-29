@@ -2377,15 +2377,12 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
 #calendarGrid .day.public-holiday::after,
-#calendarGrid .day.transferred-rest-day::after,
 #calendarGrid .day.makeup-workday::after{
  content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;
 }
 #calendarGrid .day.public-holiday::after{background:#ffbf69;box-shadow:0 0 0 2px #ffbf6922}
-#calendarGrid .day.transferred-rest-day::after{background:#9eabbd;box-shadow:0 0 0 2px #9eabbd22}
 #calendarGrid .day.makeup-workday::after{background:#62d6a0;box-shadow:0 0 0 2px #62d6a022}
 #calendarGrid .day.public-holiday{border-color:#ffbf6966}
-#calendarGrid .day.transferred-rest-day{border-color:#9eabbd66}
 #calendarGrid .day.makeup-workday{border-color:#62d6a066}
 </style>
 </head>
@@ -2510,7 +2507,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <button class="secondary" onclick="changeMonth(1)">›</button>
 </div>
 <div class="days" id="calendarGrid"></div>
-<div class="calendar-legend"><span><i class="legend-work"></i>Munka / túlóra</span><span><i class="legend-vacation"></i>Szabadság</span><span><i class="legend-sick"></i>Betegszabadság</span><span><i class="legend-off"></i>Nem dolgoztam</span><span><i class="legend-empty"></i>Nincs bejegyzés</span><span><i style="background:#ffbf69"></i>Ünnepnap</span><span><i style="background:#9eabbd"></i>Áthelyezett pihenőnap</span><span><i style="background:#62d6a0"></i>Áthelyezett munkanap</span></div>
+<div class="calendar-legend"><span><i class="legend-work"></i>Munka / túlóra</span><span><i class="legend-vacation"></i>Szabadság</span><span><i class="legend-sick"></i>Betegszabadság</span><span><i class="legend-off"></i>Nem dolgoztam</span><span><i class="legend-empty"></i>Nincs bejegyzés</span><span><i style="background:#ffbf69"></i>Ünnepnap</span><span><i style="background:#62d6a0"></i>Áthelyezett munkanap</span></div>
 <button class="primary" onclick="newWork()">+ Új napi bejegyzés</button>
 </div>
 <div class="panel" id="calendarEditorPanel">
