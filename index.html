@@ -2000,6 +2000,21 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 #calendarWeekPanel{grid-column:1/-1;background:linear-gradient(110deg,#1c202b,#14161d)!important;border:1px solid #ffffff12!important;border-radius:18px!important;padding:17px!important}
 #calendarWeekPanel h3{margin:0 0 12px}#calendarWeekPanel .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #calendarWeekPanel .metric{background:#ffffff07;border:1px solid #ffffff0b;border-radius:13px;padding:12px;min-width:0}
+.drive-motion-panel{position:relative;overflow:hidden;margin:0 0 17px;padding:clamp(17px,2.4vw,25px);border:1px solid #ff536e38;border-radius:20px;background:radial-gradient(ellipse at 82% 4%,#7d1e3540,transparent 42%),linear-gradient(125deg,#211720,#12141c 65%,#1b1118);box-shadow:inset 0 1px #ffffff0b,0 12px 35px #0003}
+.drive-motion-top{display:flex;justify-content:space-between;align-items:center;gap:18px}.drive-motion-kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:#ff7188}.drive-motion-top h3{margin:5px 0 3px;font-size:clamp(18px,2.2vw,24px);color:#fff}.drive-motion-top p{margin:0;color:#aeb2c0;font-size:11px}
+.drive-odometer{text-align:right;min-width:125px}.drive-odometer span,.drive-odometer small{display:block;color:#aeb2c0;font-size:10px}.drive-odometer strong{display:block;color:#fff;font-size:clamp(30px,5vw,47px);line-height:1.05;font-weight:900;letter-spacing:-1.5px;text-shadow:0 0 22px #ff536e55;font-variant-numeric:tabular-nums}.drive-odometer small{color:#ff8799;margin-top:3px}
+.drive-road{height:66px;position:relative;margin:15px 0 12px;overflow:hidden;border-radius:13px;background:linear-gradient(180deg,#0d1017,#17141c);border:1px solid #ffffff0c}
+.drive-road:before,.drive-road:after{content:"";position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#ff536e,transparent);opacity:.55}
+.drive-road:before{top:8px}.drive-road:after{bottom:8px}
+.drive-road-line{position:absolute;left:5%;right:5%;top:50%;height:2px;background:repeating-linear-gradient(90deg,#ffffff8a 0 18px,transparent 18px 34px);transform:translateY(-50%);opacity:.65}
+.drive-road-glow{position:absolute;left:0;top:50%;width:65%;height:20px;transform:translateY(-50%);background:linear-gradient(90deg,transparent,#ff304f55,transparent);filter:blur(8px);animation:driveGlow 3.2s ease-in-out infinite alternate}
+.drive-road-car{position:absolute;z-index:2;top:50%;left:12%;font-size:25px;filter:drop-shadow(0 0 8px #ff536e);transform:translateY(-55%);animation:driveCar 5.5s ease-in-out infinite alternate}
+.drive-road-start,.drive-road-end{position:absolute;top:4px;font-size:8px;font-weight:800;letter-spacing:1px;color:#aeb2c0}.drive-road-start{left:10px}.drive-road-end{right:10px}
+.drive-motion-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.drive-motion-stats>div{padding:10px 12px;border-radius:12px;background:#ffffff07;border:1px solid #ffffff0c;min-width:0}.drive-motion-stats span{display:block;color:#aeb2c0;font-size:10px}.drive-motion-stats strong{display:block;margin-top:5px;color:#fff;font-size:clamp(14px,1.8vw,19px);font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@keyframes driveCar{from{left:12%;transform:translateY(-55%) rotate(-1deg)}to{left:78%;transform:translateY(-55%) rotate(1deg)}}
+@keyframes driveGlow{from{opacity:.35;transform:translate(-12%,-50%)}to{opacity:1;transform:translate(22%,-50%)}}
+@media(max-width:600px){.drive-motion-top{align-items:flex-start}.drive-motion-stats{gap:6px}.drive-motion-stats>div{padding:9px 8px}.drive-motion-stats span{font-size:9px}.drive-road{height:56px}}
+@media(prefers-reduced-motion:reduce){.drive-road-car,.drive-road-glow{animation:none!important}}
 .drive-workspace{display:grid;grid-template-columns:minmax(280px,.88fr) minmax(320px,1.12fr);gap:16px;align-items:start}
 .drive-calendar-card,.drive-entry-panel{min-width:0;padding:20px;border-radius:20px;background:linear-gradient(150deg,#1d202a,#11131a)!important;border:1px solid #ffffff12!important}
 .drive-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
@@ -2709,6 +2724,19 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 </section>
 <section id="driving" class="page hidden">
 <h2>Vezetési napló</h2>
+
+<div class="drive-motion-panel" aria-label="Havi vezetési összesítő">
+ <div class="drive-motion-top">
+  <div><span class="drive-motion-kicker">MYSHIFT DRIVE</span><h3>Az útjaid, egy helyen.</h3><p>A rögzített utakból számolt havi összesítés.</p></div>
+  <div class="drive-odometer"><span>Megtett távolság</span><strong id="driveOdometer">0</strong><small>km ebben a hónapban</small></div>
+ </div>
+ <div class="drive-road" aria-hidden="true"><div class="drive-road-glow"></div><div class="drive-road-line"></div><div class="drive-road-car">🚘</div><span class="drive-road-start">START</span><span class="drive-road-end">CÉL</span></div>
+ <div class="drive-motion-stats">
+  <div><span>Rögzített utak</span><strong id="driveHeroTrips">0</strong></div>
+  <div><span>Vezetési idő</span><strong id="driveHeroTime">0 óra</strong></div>
+  <div><span>Napi átlag</span><strong id="driveHeroAverage">0 km</strong></div>
+ </div>
+</div>
 
 <div class="drive-workspace">
 <div class="drive-calendar-card">
@@ -4020,6 +4048,11 @@ function selectDriveDate(date){
 
   const monthKm=list.reduce((sum,e)=>sum+Number(e.km||0),0);
  const monthHours=list.reduce((sum,e)=>sum+duration(e.departure,e.arrival),0);
+ const heroKm=$("driveOdometer"),heroTrips=$("driveHeroTrips"),heroTime=$("driveHeroTime"),heroAverage=$("driveHeroAverage");
+ if(heroKm)heroKm.textContent=fmt(monthKm);
+ if(heroTrips)heroTrips.textContent=String(list.length);
+ if(heroTime)heroTime.textContent=fmt(monthHours)+" óra";
+ if(heroAverage)heroAverage.textContent=fmt(list.length?monthKm/list.length:0)+" km";
  const safeDrive=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  $("driveList").innerHTML=list.length
  ?'<div class="drive-month-summary"><div><span>Utak</span><strong>'+list.length+'</strong></div><div><span>Összes km</span><strong>'+fmt(monthKm)+'</strong></div><div><span>Vezetési idő</span><strong>'+fmt(monthHours)+' óra</strong></div></div>'+list.map(e=>`
