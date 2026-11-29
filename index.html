@@ -2290,6 +2290,39 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:850px){.timeline-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.timeline-page-head{align-items:stretch;flex-direction:column}.timeline-date-nav{align-self:flex-start;max-width:100%}.timeline-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.timeline-stat{padding:14px}.timeline-section-head{align-items:flex-start;flex-direction:column}.timeline-event{grid-template-columns:53px 18px minmax(0,1fr);gap:9px}.timeline-event-time{font-size:14px}.timeline-event-card{padding:12px}}
 
+
+/* MYSHIFT FORECAST – havi pénzügyi előrejelzés */
+.forecast-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin:4px 0 22px}
+.forecast-eyebrow{margin:0 0 8px;color:#ff607b;font-size:11px;font-weight:850;letter-spacing:2px}
+.forecast-head h2{font-size:clamp(25px,4vw,36px);margin:0 0 8px}
+.forecast-lead{margin:0;color:#aab1c2;font-size:14px;line-height:1.6;max-width:620px}
+.forecast-month-label{width:min(220px,100%);margin:0}
+.forecast-hero{position:relative;overflow:hidden;padding:clamp(22px,4vw,36px);border:1px solid rgba(255,73,104,.28);border-radius:24px;background:radial-gradient(circle at 90% 0%,rgba(255,48,79,.22),transparent 36%),linear-gradient(135deg,#251522,#141a29 72%);box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.forecast-hero:after{content:"";position:absolute;width:230px;height:230px;right:-95px;bottom:-145px;border:1px solid rgba(255,90,120,.2);border-radius:50%;box-shadow:0 0 0 22px rgba(255,90,120,.035),0 0 0 46px rgba(255,90,120,.025)}
+.forecast-hero-label{color:#c3b4bf;font-size:12px;font-weight:750;letter-spacing:1.2px;text-transform:uppercase}
+.forecast-hero-total{display:block;margin:10px 0 6px;color:#fff;font-size:clamp(34px,6vw,54px);font-weight:900;letter-spacing:-1.8px;line-height:1.1}
+.forecast-hero-sub{color:#aeb5c5;font-size:13px}
+.forecast-progress{height:9px;margin:24px 0 10px;border-radius:20px;background:#34303b;overflow:hidden}
+.forecast-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#c20e37,#ff6a83);box-shadow:0 0 18px rgba(255,48,79,.4)}
+.forecast-progress-caption{display:flex;justify-content:space-between;gap:10px;color:#aeb5c5;font-size:12px}
+.forecast-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.forecast-kpi{min-width:0;padding:18px;border:1px solid rgba(255,255,255,.09);border-radius:17px;background:linear-gradient(145deg,#202638,#151b29)}
+.forecast-kpi span{display:block;color:#aeb5c5;font-size:12px}
+.forecast-kpi strong{display:block;margin-top:8px;color:#fff;font-size:clamp(18px,2.4vw,25px);overflow-wrap:anywhere}
+.forecast-kpi small{display:block;margin-top:5px;color:#8f98ab;font-size:11px}
+.forecast-detail{margin-top:16px;padding:22px;border:1px solid rgba(255,255,255,.09);border-radius:20px;background:linear-gradient(145deg,#1d2433,#141a27)}
+.forecast-detail h3{margin:0 0 15px}
+.forecast-line{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.forecast-line:last-child{border-bottom:0}
+.forecast-line span{color:#aeb5c5}
+.forecast-line strong{color:#f5f6fb;text-align:right}
+.forecast-line.total{margin-top:5px;padding-top:17px;border-top:1px solid rgba(255,90,120,.35);font-size:15px}
+.forecast-line.total strong{color:#ff7189;font-size:19px}
+.forecast-note{margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.035);color:#aeb5c5;font-size:12px;line-height:1.6}
+.forecast-disclaimer{margin:14px 2px;color:#8f98ab;font-size:12px;line-height:1.65}
+@media(max-width:760px){.forecast-head{align-items:stretch;flex-direction:column}.forecast-month-label{width:100%}.forecast-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.forecast-hero{padding:20px}.forecast-kpi{padding:14px}.forecast-detail{padding:16px}.forecast-line{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -2313,6 +2346,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </button>
 
  <button data-page="timeline"><span class="nav-icon">◷</span><span>Napi idővonal</span></button>
+ <button data-page="forecast"><span class="nav-icon">↗</span><span>Előrejelzés</span></button>
 
  <button data-page="driving">
  <span class="nav-icon">
@@ -2513,6 +2547,15 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  <div id="timelineSummary" class="timeline-summary"></div>
  <div class="panel timeline-main-panel"><div class="timeline-section-head"><div><span class="timeline-eyebrow">A NAP MENETE</span><h3 id="timelineDateTitle">Mai nap</h3></div><button class="secondary" type="button" onclick="quickNewWorkToday()">+ Napi bejegyzés</button></div><div id="dailyTimelineContent"></div></div>
  <p class="timeline-footnote">Az idővonal automatikusan a Naptár és a Vezetés menüben rögzített adatokból készül. Itt nem kell külön adatokat megadnod.</p>
+</section>
+
+<section id="forecast" class="page hidden">
+ <div class="forecast-head">
+  <div><p class="forecast-eyebrow">MYSHIFT / FORECAST ENGINE</p><h2>Havi előrejelzés</h2><p class="forecast-lead">Becsült hónap végi eredmény a már rögzített munkaidőd és díjazásaid alapján.</p></div>
+  <label class="forecast-month-label">Vizsgált hónap<input type="month" id="forecastMonth" onchange="renderForecast()"></label>
+ </div>
+ <div id="forecastResults"></div>
+ <p class="forecast-disclaimer">Az előrejelzés tájékoztató becslés. A hátralévő hétköznapokra a már rögzített munkanapjaid átlaga alapján számol; a tényleges beosztás, szabadság és későbbi bejegyzések módosíthatják az összeget.</p>
 </section>
 
 <section id="driving" class="page hidden">
@@ -2820,6 +2863,7 @@ function showPage(p){
  });
 
  if(p==="timeline")renderDailyTimeline();
+ if(p==="forecast"){const forecastMonth=$("forecastMonth");if(forecastMonth&&!forecastMonth.value)forecastMonth.value=today().slice(0,7);renderForecast();}
  if(p==="calendar")renderProjectOptions();
  if(p==="home")renderHome();
  if(p==="statistics")renderStatistics();
@@ -4144,6 +4188,89 @@ function renderStatistics(){
  </div>
  <p class="insight-disclaimer">Az elemzések a kiválasztott hónapban rögzített adatokból készülnek. Az üres napok nem számítanak ledolgozott időnek.</p>`;
 }
+function renderForecast(){
+ const input=$("forecastMonth");
+ if(!input)return;
+ const todayKey=today();
+ const month=input.value||todayKey.slice(0,7);
+ input.value=month;
+ const [year,monthNumber]=month.split("-").map(Number);
+ const daysInMonth=new Date(year,monthNumber,0).getDate();
+ const isCurrent=month===todayKey.slice(0,7);
+ const isFuture=month>todayKey.slice(0,7);
+ const cutoff=isCurrent?todayKey:(isFuture?month+"-00":month+"-"+String(daysInMonth).padStart(2,"0"));
+ const actualEntries=monthEntries(month).filter(e=>e.date<=cutoff);
+ const workEntries=actualEntries.filter(e=>e.category==="Munka");
+ const workDays=workEntries.length;
+ const workHours=workEntries.reduce((sum,e)=>sum+hours(e),0);
+ const calc=calculate(actualEntries);
+ const rate=Number(settings.rate??3000);
+ const overtimeRate=Number(settings.overtime??150);
+ const actualDriving=drives.filter(e=>e.date.startsWith(month)&&e.date<=cutoff);
+ const driveHours=actualDriving.reduce((sum,e)=>sum+duration(e.departure,e.arrival),0);
+ const km=actualDriving.reduce((sum,e)=>sum+Number(e.km??Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
+ const commuteTrips=workEntries.reduce((sum,e)=>sum+(e.workplace==="Műhely"?2:(e.commuteTo?1:0)+(e.commuteHome?1:0)),0);
+ const commuteKm=commuteTrips*Number(settings.commuteDistance??0);
+ const actualDrivingPay=driveHours*rate;
+ const actualKmPay=km*Number(settings.kmRate??7);
+ const actualCommutePay=commuteKm*Number(settings.commuteRate??30);
+ const actualTotal=calc.total+actualDrivingPay+actualKmPay+actualCommutePay;
+ let remainingWeekdays=0;
+ if(isCurrent){
+  for(let day=new Date(year,monthNumber-1,new Date(todayKey+"T12:00:00").getDate()+1);day.getMonth()===monthNumber-1;day.setDate(day.getDate()+1)){
+   if(day.getDay()!==0&&day.getDay()!==6)remainingWeekdays++;
+  }
+ }
+ const avg=(value)=>workDays?value/workDays:0;
+ const projectedNormal=avg(calc.normal)*remainingWeekdays;
+ const projectedExtra=avg(calc.extra)*remainingWeekdays;
+ const projectedBonus=avg(calc.bonus)*remainingWeekdays;
+ const projectedDrive=avg(driveHours)*remainingWeekdays;
+ const projectedKm=avg(km)*remainingWeekdays;
+ const projectedCommuteKm=avg(commuteKm)*remainingWeekdays;
+ const projectedAdditional=projectedNormal*rate+projectedExtra*rate*(overtimeRate/100)+projectedBonus+projectedDrive*rate+projectedKm*Number(settings.kmRate??7)+projectedCommuteKm*Number(settings.commuteRate??30);
+ const estimate=isCurrent?actualTotal+projectedAdditional:actualTotal;
+ const totalMonthHours=workHours+(isCurrent?(avg(workHours)*remainingWeekdays):0);
+ const progress=isCurrent?Math.min(100,Math.round((daysInMonth-remainingWeekdays)/daysInMonth*100)):(isFuture?0:100);
+ const monthName=new Date(year,monthNumber-1,1).toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+ const status=isCurrent?"HÓNAP VÉGI BECSLÉS":(isFuture?"JÖVŐBELI HÓNAP":"LEZÁRT HÓNAP");
+ const projectedHours=projectedNormal+projectedExtra;
+ const safeMoney=money;
+ const lines=[
+  ["Tényleges nettó munkabér",calc.total],
+  ["Ebből normál órák",calc.normal*rate],
+  ["Ebből túlóra ("+overtimeRate+"%)",calc.extra*rate*(overtimeRate/100)],
+  ["Szabadság és betegszabadság",calc.vac*rate+calc.sick*rate*(Number(settings.sick??70)/100)],
+  ["Bónusz",calc.bonus],
+  ["Vezetési idő és útiköltség",actualDrivingPay+actualKmPay+actualCommutePay]
+ ];
+ const extraLines=[
+  ["Várható további normál munkabér",projectedNormal*rate],
+  ["Várható további túlóra",projectedExtra*rate*(overtimeRate/100)],
+  ["Várható további bónusz",projectedBonus],
+  ["Várható további vezetés és térítés",projectedDrive*rate+projectedKm*Number(settings.kmRate??7)+projectedCommuteKm*Number(settings.commuteRate??30)]
+ ];
+ const rows=arr=>arr.map(([label,value])=>'<div class="forecast-line"><span>'+label+'</span><strong>'+safeMoney(value)+'</strong></div>').join("");
+ $("forecastResults").innerHTML=`
+  <section class="forecast-hero">
+   <div class="forecast-hero-label">${status} · ${monthName}</div>
+   <strong class="forecast-hero-total">${safeMoney(estimate)}</strong>
+   <div class="forecast-hero-sub">Becsült nettó kifizetés a hónap végére</div>
+   <div class="forecast-progress"><i style="width:${progress}%"></i></div>
+   <div class="forecast-progress-caption"><span>A hónap ${progress}%-a eltelt</span><span>${isCurrent?remainingWeekdays+" hétköznap van hátra":"Tényleges adatok"}</span></div>
+  </section>
+  <div class="forecast-kpis">
+   <article class="forecast-kpi"><span>Eddigi nettó összeg</span><strong>${safeMoney(actualTotal)}</strong><small>Rögzített adatok alapján</small></article>
+   <article class="forecast-kpi"><span>Várható további összeg</span><strong>${safeMoney(projectedAdditional)}</strong><small>${remainingWeekdays} hátralévő hétköznap</small></article>
+   <article class="forecast-kpi"><span>Várható munkaóra</span><strong>${fmt(totalMonthHours)} óra</strong><small>${fmt(projectedHours)} óra becsült plusz</small></article>
+   <article class="forecast-kpi"><span>Rögzített munkanap</span><strong>${workDays} nap</strong><small>${fmt(workHours)} ledolgozott óra eddig</small></article>
+  </div>
+  <section class="forecast-detail"><h3>Jelenlegi elszámolás</h3>${rows(lines)}</section>
+  ${isCurrent?'<section class="forecast-detail"><h3>Várható hónap végi többlet</h3>'+rows(extraLines)+'</section>':""}
+  <div class="forecast-note">${isFuture?"Ehhez a hónaphoz még nincs előre rögzített adat.":(isCurrent?(workDays?"A becslés a már rögzített munkanapok napi átlagát vetíti ki a hátralévő hétköznapokra.":"Még nincs rögzített munkanap ebben a hónapban, ezért a rendszer nem találgatja meg a várható keresetet."):"A kiválasztott hónap lezárult; a kijelzett összeg a rögzített adatok tényleges összesítése.")} A becslés nem módosítja a havi bérszámítást vagy a mentett bejegyzéseidet.</div>
+ `;
+}
+
 function enableNotifications(){
  if(!("Notification" in window)){alert("Ez a böngésző nem támogatja az értesítéseket.");return;}
  Notification.requestPermission().then(permission=>{if(permission==="granted")alert("Az értesítések engedélyezve vannak.");else alert("Az értesítési engedélyt nem kaptuk meg.");});
