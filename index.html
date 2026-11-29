@@ -1215,6 +1215,21 @@ nav.glass-nav{position:fixed;z-index:20;left:0;top:0;bottom:0;width:252px;height
 nav.glass-nav:before{content:"MYSHIFT";display:block;padding:5px 12px 25px;margin-bottom:12px;color:#fff;font-size:15px;font-weight:900;letter-spacing:2px;border-bottom:1px solid var(--mp-line)}
 nav.glass-nav:after{content:"MANAGEMENT SUITE  •  v1.0";display:block;margin:auto 9px 5px;padding-top:18px;color:#656b79;font-size:9px;letter-spacing:1.3px;border-top:1px solid var(--mp-line)}
 
+
+/* Mobile navigation: compact group bar with expandable submenus */
+@media(max-width:760px){
+ nav.glass-nav{overflow:visible!important;max-height:none!important;height:auto!important;min-height:70px!important;justify-content:space-around!important;gap:3px!important;padding:7px 5px calc(7px + env(safe-area-inset-bottom))!important}
+ nav.glass-nav>button[data-page="home"]{display:flex!important;min-width:0!important;flex:1 1 0!important;margin:0!important}
+ nav.glass-nav .nav-group{display:none!important;position:absolute;left:9px;right:9px;bottom:calc(100% + 9px);z-index:30;max-height:min(55vh,390px);overflow-y:auto;gap:5px!important;padding:10px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;background:rgba(13,16,23,.98)!important;box-shadow:0 18px 48px rgba(0,0,0,.5)!important;backdrop-filter:blur(18px)}
+ nav.glass-nav .nav-group.mobile-open{display:flex!important}
+ nav.glass-nav .nav-group-label{display:block!important;padding:4px 10px 7px!important;color:#ff7185!important}
+ nav.glass-nav .nav-group button{width:100%!important;min-width:0!important;min-height:44px!important;flex:none!important;flex-direction:row!important;justify-content:flex-start!important;gap:11px!important;padding:8px 11px!important;font-size:12px!important}
+ nav.glass-nav .mobile-group-toggle{display:flex!important;min-width:0!important;min-height:49px!important;flex:1 1 0!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:3px!important;padding:4px 2px!important;border-radius:9px!important;color:#9298a7!important;font-size:8px!important;line-height:1.1!important;white-space:normal!important}
+ nav.glass-nav .mobile-group-toggle .nav-icon{width:20px!important;height:20px!important;font-size:16px!important;color:inherit!important}
+ nav.glass-nav .mobile-group-toggle.active{color:#ff647b!important;background:rgba(255,51,79,.12)!important;border-color:rgba(255,51,79,.22)!important}
+}
+@media(min-width:761px){nav.glass-nav .mobile-group-toggle{display:none!important}}
+
 nav.glass-nav .nav-group{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}
 nav.glass-nav .nav-group-label{padding:0 12px 3px;color:#626a7a;font-size:9px;font-weight:900;letter-spacing:1.6px}
 nav.glass-nav>button[data-page="home"]{margin-bottom:5px}
@@ -2844,6 +2859,52 @@ function showPage(p){
   renderDrives();
  }
 }
+function setupMobileGroupNavigation(){
+ const nav=document.querySelector("nav.glass-nav");
+ if(!nav||nav.dataset.mobileGroupsReady==="true")return;
+ nav.dataset.mobileGroupsReady="true";
+ const configs=[
+  ["Munkavégzés","▣"],["Pénzügyek","₣"],["Elemzések","▥"],["Projektek","▰"],["Rendszer","⚙"]
+ ];
+ const groups=[...nav.querySelectorAll(".nav-group")];
+ groups.forEach((group,index)=>{
+  const config=configs[index];if(!config)return;
+  const toggle=document.createElement("button");
+  toggle.type="button";toggle.className="mobile-group-toggle";
+  toggle.setAttribute("aria-expanded","false");
+  toggle.innerHTML='<span class="nav-icon">'+config[1]+'</span><span>'+config[0]+'</span>';
+  toggle.addEventListener("click",event=>{
+   event.stopPropagation();
+   const willOpen=!group.classList.contains("mobile-open");
+   groups.forEach((other,i)=>{
+    other.classList.toggle("mobile-open",other===group&&willOpen);
+    const t=other.querySelector(".mobile-group-toggle");
+    if(t){t.classList.toggle("active",other===group&&willOpen);t.setAttribute("aria-expanded",String(other===group&&willOpen));}
+   });
+  });
+  group.insertBefore(toggle,group.firstChild);
+ });
+ document.addEventListener("click",event=>{
+  if(nav.contains(event.target))return;
+  groups.forEach(group=>{
+   group.classList.remove("mobile-open");
+   const toggle=group.querySelector(".mobile-group-toggle");
+   if(toggle){toggle.classList.remove("active");toggle.setAttribute("aria-expanded","false");}
+  });
+ });
+ nav.addEventListener("click",event=>{
+  const pageButton=event.target.closest("button[data-page]");
+  if(!pageButton)return;
+  const group=pageButton.closest(".nav-group");
+  if(group){
+   group.classList.remove("mobile-open");
+   const toggle=group.querySelector(".mobile-group-toggle");
+   if(toggle){toggle.classList.remove("active");toggle.setAttribute("aria-expanded","false");}
+  }
+ });
+}
+
+setupMobileGroupNavigation();
 document.querySelector("nav.glass-nav")?.addEventListener("click",event=>{
  const button=event.target.closest("button[data-page]");
  if(!button || !event.currentTarget.contains(button))return;
