@@ -2418,32 +2418,46 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 #calendarGrid .day.makeup-workday{border-color:#62d6a066}
 </style>
 <style>
-/* MYSHIFT milestone celebration */
-#myshift-milestone{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(5,6,12,.86);backdrop-filter:blur(13px);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+/* MYSHIFT — cinematic gold milestone */
+#myshift-milestone{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;padding:20px;background:#050609;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility .55s ease}
 #myshift-milestone.visible{opacity:1;visibility:visible}
-#myshift-milestone .milestone-backdrop{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(255,157,24,.2),transparent 42%),radial-gradient(ellipse at 50% 80%,rgba(255,48,79,.16),transparent 48%)}
-#myshift-milestone .milestone-rays{position:absolute;left:50%;top:43%;width:min(88vw,760px);aspect-ratio:1;border:1px solid rgba(255,190,75,.18);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 24px rgba(255,190,75,.035),0 0 0 58px rgba(255,190,75,.025),0 0 90px rgba(255,153,30,.12);animation:msRays 12s linear infinite}
-#myshift-milestone .milestone-card{position:relative;width:min(100%,570px);padding:28px 24px 24px;text-align:center;border:1px solid rgba(255,194,88,.58);border-radius:28px;background:linear-gradient(145deg,rgba(34,24,31,.97),rgba(12,15,25,.97));box-shadow:0 0 0 1px rgba(255,255,255,.05) inset,0 0 55px rgba(255,157,24,.22),0 28px 90px rgba(0,0,0,.55);transform:translateY(30px) scale(.88);transition:transform .65s cubic-bezier(.16,1,.3,1);overflow:hidden}
-#myshift-milestone.visible .milestone-card{transform:translateY(0) scale(1)}
-#myshift-milestone .milestone-kicker{color:#ffb85b;font-size:11px;font-weight:900;letter-spacing:4px;text-transform:uppercase}
-#myshift-milestone .milestone-medal{position:relative;width:194px;height:194px;margin:17px auto 20px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#fff5b7 0,#ffce55 13%,#a84b08 42%,#32150b 72%);border:7px double #ffdc79;box-shadow:0 0 0 8px rgba(255,190,64,.10),0 0 42px rgba(255,171,38,.68),inset 0 0 25px rgba(255,255,255,.28);animation:msMedal 4.5s ease-in-out infinite}
-#myshift-milestone .milestone-medal:before,#myshift-milestone .milestone-medal:after{content:"";position:absolute;inset:10px;border:1px solid rgba(255,239,169,.62);border-radius:50%}
-#myshift-milestone .milestone-medal:after{inset:-16px;border:2px solid rgba(255,185,61,.38);box-shadow:0 0 22px rgba(255,184,55,.38)}
-#myshift-milestone .milestone-medal strong{display:block;color:#fff4c2;font-size:58px;line-height:1;font-weight:950;letter-spacing:-3px;text-shadow:0 3px 0 #8e3c08,0 0 22px #fff0a0}
-#myshift-milestone .milestone-medal small{display:block;margin-top:5px;color:#ffe7a0;font-size:19px;font-weight:850;letter-spacing:2px}
-#myshift-milestone .milestone-stars{color:#ffdb78;font-size:21px;letter-spacing:9px;margin:0 0 13px;text-shadow:0 0 15px #ffbd4a}
-#myshift-milestone h2{margin:0 0 9px;color:#fff;font-size:clamp(25px,5vw,36px);font-weight:950;letter-spacing:-1px}
-#myshift-milestone .milestone-copy{margin:0;color:#d8d9e2;font-size:16px;line-height:1.55}
-#myshift-milestone .milestone-copy b{color:#ff526f}
-#myshift-milestone .milestone-thanks{margin:12px 0 20px;color:#ffcf77;font-style:italic}
-#myshift-milestone .milestone-close{border:1px solid rgba(255,194,88,.55);border-radius:13px;padding:12px 24px;background:linear-gradient(135deg,#9e4a0b,#e6a52e);color:#241306;font-weight:900;box-shadow:0 5px 22px rgba(255,169,42,.25)}
-#myshift-milestone .milestone-confetti{position:absolute;inset:-15% 0 0;pointer-events:none;overflow:hidden}
-#myshift-milestone .milestone-confetti i{position:absolute;top:-12%;left:var(--x);width:var(--w);height:var(--h);background:var(--c);opacity:0;transform:rotate(var(--r));animation:msConfetti var(--d) linear var(--delay) infinite;box-shadow:0 0 9px rgba(255,190,75,.35)}
+#myshift-milestone .milestone-backdrop{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,rgba(255,176,48,.2),transparent 25%),radial-gradient(ellipse at 50% 50%,rgba(123,53,14,.2),transparent 55%),linear-gradient(145deg,#090b11,#171019 52%,#08090d)}
+#myshift-milestone .milestone-backdrop:before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 9deg,rgba(255,196,83,.07) 9.5deg 10deg,transparent 10.5deg 20deg);animation:msOrbit 48s linear infinite}
+#myshift-milestone .milestone-rays{position:absolute;left:50%;top:48%;width:min(95vw,850px);aspect-ratio:1;border:1px solid rgba(255,198,91,.25);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 18px rgba(255,190,75,.045),0 0 0 55px rgba(255,190,75,.025),0 0 0 110px rgba(255,190,75,.018),0 0 100px rgba(255,153,30,.2);animation:msOrbit 24s linear infinite}
+#myshift-milestone .milestone-card{position:relative;z-index:2;width:min(100%,600px);padding:30px 26px 26px;text-align:center;border:1px solid rgba(255,207,112,.42);border-radius:30px;background:linear-gradient(155deg,rgba(25,23,26,.94),rgba(8,11,17,.97) 72%);box-shadow:0 0 0 1px rgba(255,255,255,.035) inset,0 0 90px rgba(255,159,36,.16),0 35px 100px #000b;transform:translateY(38px) scale(.82);opacity:0;transition:transform .9s cubic-bezier(.16,1,.3,1),opacity .7s ease;overflow:hidden}
+#myshift-milestone.visible .milestone-card{transform:translateY(0) scale(1);opacity:1}
+#myshift-milestone .milestone-card:before{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.075),transparent);transform:skewX(-18deg);animation:msSweep 4.5s ease-in-out 1s infinite}
+#myshift-milestone .milestone-kicker{position:relative;color:#e8b95f;font-size:10px;font-weight:900;letter-spacing:5px;text-transform:uppercase}
+#myshift-milestone .milestone-stage{position:relative;width:250px;height:250px;margin:18px auto 16px;display:grid;place-items:center}
+#myshift-milestone .milestone-ring{position:absolute;inset:7px;border:1px solid rgba(255,204,103,.38);border-radius:50%;box-shadow:0 0 28px rgba(255,174,48,.18),inset 0 0 28px rgba(255,174,48,.1);animation:msRing 8s linear infinite}
+#myshift-milestone .milestone-ring:before,#myshift-milestone .milestone-ring:after{content:"";position:absolute;inset:14px;border:1px dashed rgba(255,218,141,.36);border-radius:50%}
+#myshift-milestone .milestone-ring:after{inset:-10px;border:1px solid rgba(255,188,70,.15);border-left-color:#ffe1a0;border-right-color:#ffe1a0}
+#myshift-milestone .milestone-medal{position:relative;width:172px;height:172px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 25%,#fffbd2 0,#ffe17b 9%,#d98a19 25%,#87400d 52%,#291307 75%);border:5px solid #f9d77d;box-shadow:0 0 0 5px rgba(255,203,94,.12),0 0 42px rgba(255,178,42,.75),0 0 100px rgba(255,143,25,.25),inset 0 0 28px rgba(255,255,255,.3);animation:msMedalReveal 1.25s cubic-bezier(.16,1,.3,1) .25s both,msMedalFloat 4s ease-in-out 1.5s infinite}
+#myshift-milestone .milestone-medal:before{content:"";position:absolute;inset:9px;border:2px solid rgba(255,245,190,.75);border-radius:50%;box-shadow:inset 0 0 18px rgba(255,255,255,.2)}
+#myshift-milestone .milestone-medal:after{content:"✦";position:absolute;top:18px;color:#fff4bf;font-size:23px;text-shadow:0 0 16px white}
+#myshift-milestone .milestone-medal strong{display:block;color:#fff7d1;font-size:52px;line-height:1;font-weight:950;letter-spacing:-3px;text-shadow:0 3px 0 #8e3c08,0 0 24px #fff0a0}
+#myshift-milestone .milestone-medal small{display:block;margin-top:7px;color:#ffe8a4;font-size:15px;font-weight:900;letter-spacing:4px;text-transform:uppercase}
+#myshift-milestone .milestone-ribbon{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px 17px;border:1px solid #ffe29a;border-radius:3px;background:linear-gradient(90deg,#8c4a0b,#f2c65d,#8c4a0b);color:#281706;font-size:9px;font-weight:1000;letter-spacing:3px;box-shadow:0 5px 20px #0009}
+#myshift-milestone .milestone-stars{color:#ffe09a;font-size:18px;letter-spacing:13px;margin:2px 0 12px;text-shadow:0 0 18px #ffbd4a}
+#myshift-milestone h2{margin:0 0 8px;color:#fff;font-size:clamp(27px,5vw,39px);font-weight:950;letter-spacing:-1.3px;text-shadow:0 0 25px rgba(255,205,119,.2)}
+#myshift-milestone .milestone-copy{margin:0;color:#d9dce4;font-size:15px;line-height:1.55}
+#myshift-milestone .milestone-copy b{color:#ffd47c}
+#myshift-milestone .milestone-thanks{margin:13px 0 21px;color:#d9b66e;font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+#myshift-milestone .milestone-close{position:relative;border:1px solid rgba(255,218,141,.7);border-radius:12px;padding:13px 27px;background:linear-gradient(135deg,#9b560f,#f4c65e 55%,#a65d13);color:#251606;font-weight:950;letter-spacing:.4px;box-shadow:0 5px 28px rgba(255,169,42,.28);cursor:pointer}
+#myshift-milestone .milestone-close:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#myshift-milestone .milestone-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#myshift-milestone .milestone-confetti i{position:absolute;top:-12%;left:var(--x);width:var(--w);height:var(--h);background:var(--c);opacity:0;transform:rotate(var(--r));animation:msConfetti var(--d) cubic-bezier(.2,.6,.35,1) var(--delay) infinite;box-shadow:0 0 12px rgba(255,207,94,.5)}
 #myshift-milestone .milestone-confetti i:nth-child(3n){border-radius:50%}
-@keyframes msRays{to{transform:translate(-50%,-50%) rotate(360deg)}}
-@keyframes msMedal{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-8px)}}
-@keyframes msConfetti{0%{opacity:0;translate:0 -10vh;rotate:0deg}8%{opacity:1}100%{opacity:0;translate:var(--drift) 115vh;rotate:720deg}}
-@media(max-width:520px){#myshift-milestone .milestone-card{padding:23px 17px 19px;border-radius:22px}#myshift-milestone .milestone-medal{width:160px;height:160px}#myshift-milestone .milestone-medal strong{font-size:48px}#myshift-milestone .milestone-copy{font-size:14px}}
+#myshift-milestone .milestone-sparks{position:absolute;inset:0;pointer-events:none}
+#myshift-milestone .milestone-sparks i{position:absolute;left:50%;top:48%;width:3px;height:3px;border-radius:50%;background:#fff1b7;box-shadow:0 0 9px 3px #ffc65b;opacity:0;animation:msSpark 2.4s ease-out var(--delay) infinite}
+@keyframes msOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes msRing{to{transform:rotate(-360deg)}}
+@keyframes msMedalReveal{0%{transform:scale(.15) rotate(-160deg);filter:brightness(3)}75%{transform:scale(1.12) rotate(12deg)}100%{transform:scale(1) rotate(0);filter:brightness(1)}}
+@keyframes msMedalFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes msSweep{0%,35%{left:-80%}70%,100%{left:140%}}
+@keyframes msConfetti{0%{opacity:0;translate:0 -10vh;rotate:0deg}8%{opacity:1}100%{opacity:0;translate:var(--drift) 115vh;rotate:780deg}}
+@keyframes msSpark{0%{opacity:0;transform:rotate(var(--angle)) translateX(0) scale(.3)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateX(var(--distance)) scale(0)}}
+@media(max-width:520px){#myshift-milestone{padding:12px}#myshift-milestone .milestone-card{padding:24px 15px 19px;border-radius:23px}#myshift-milestone .milestone-stage{width:218px;height:218px;margin:14px auto}#myshift-milestone .milestone-medal{width:150px;height:150px}#myshift-milestone .milestone-medal strong{font-size:45px}#myshift-milestone .milestone-copy{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#myshift-milestone *,#myshift-milestone *:before,#myshift-milestone *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -3550,17 +3564,21 @@ function getTotalWorkedHours(entries){
 }
 function showMilestoneCelebration(hoursReached){
  const existing=$("myshift-milestone");if(existing)existing.remove();
- const confetti=Array.from({length:54},(_,i)=>{
-  const colors=["#ffcf55","#ff9f32","#ff3658","#fff0b0","#e7a5ff"];
-  const x=(i*37)%100,w=5+(i%4)*2,h=9+(i%5)*3,delay=((i*13)%24)/10,duration=4.2+((i*7)%28)/10,drift=((i*19)%180)-90;
-  return '<i style="--x:'+x+'%;--w:'+w+'px;--h:'+h+'px;--c:'+colors[i%colors.length]+';--r:'+(i*29%360)+'deg;--delay:'+delay+'s;--d:'+duration+'s;--drift:'+drift+'px"></i>';
+ const colors=["#ffe7a1","#f4bd4e","#fff7d8","#d88a26","#fff"];
+ const confetti=Array.from({length:86},(_,i)=>{
+  const x=(i*47)%100,w=3+(i%4)*2,h=7+(i%5)*3,delay=((i*17)%30)/10,duration=4.5+((i*11)%30)/10,drift=((i*23)%240)-120;
+  return '<i style="--x:'+x+'%;--w:'+w+'px;--h:'+h+'px;--c:'+colors[i%colors.length]+';--r:'+(i*31%360)+'deg;--delay:'+delay+'s;--d:'+duration+'s;--drift:'+drift+'px"></i>';
  }).join("");
+ const sparks=Array.from({length:28},(_,i)=>'<i style="--delay:'+((i%9)*.13)+'s;--angle:'+(i*47)+'deg;--distance:'+(110+(i%6)*24)+'px"></i>').join("");
  const overlay=document.createElement("div");
  overlay.id="myshift-milestone";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","MYSHIFT mérföldkő elérése");
- overlay.innerHTML='<div class="milestone-backdrop"><div class="milestone-rays"></div></div><div class="milestone-confetti">'+confetti+'</div><section class="milestone-card"><div class="milestone-kicker">MYSHIFT · ACHIEVEMENT UNLOCKED</div><div class="milestone-medal"><div><strong>'+hoursReached.toLocaleString("hu-HU")+'</strong><small>óra</small></div></div><div class="milestone-stars">★ ★ ★</div><h2>Mérföldkő elérve!</h2><p class="milestone-copy"><b>Gratulálunk!</b><br>Elérted az <b>'+hoursReached.toLocaleString("hu-HU")+'</b> ledolgozott órát!</p><p class="milestone-thanks">Köszönjük a kitartásodat!</p><button class="milestone-close" type="button" onclick="closeMilestoneCelebration()">Tovább a MYSHIFT-hez</button></section>';
+ overlay.innerHTML='<div class="milestone-backdrop"><div class="milestone-rays"></div></div><div class="milestone-confetti">'+confetti+'</div><div class="milestone-sparks">'+sparks+'</div><section class="milestone-card"><div class="milestone-kicker">MYSHIFT / PERSONAL BEST UNLOCKED</div><div class="milestone-stage"><div class="milestone-ring"></div><div class="milestone-medal"><div><strong data-target="'+hoursReached+'">0</strong><small>óra</small></div></div><div class="milestone-ribbon">ELÉRTED A CÉLT</div></div><div class="milestone-stars">✦ ✦ ✦</div><h2>Mérföldkő elérve!</h2><p class="milestone-copy"><b>EZ MÁR TELJESÍTMÉNY!</b><br>Elérted az <b>'+hoursReached.toLocaleString("hu-HU")+'</b> ledolgozott órát.</p><p class="milestone-thanks">A kitartásodnak nyoma van.</p><button class="milestone-close" type="button" onclick="closeMilestoneCelebration()">Tovább a MYSHIFT-hez</button></section>';
  document.body.appendChild(overlay);requestAnimationFrame(()=>overlay.classList.add("visible"));
+ const counter=overlay.querySelector("[data-target]"),target=Number(hoursReached)||0,start=performance.now()+450,duration=1700;
+ function countFrame(now){const progress=Math.min(1,Math.max(0,(now-start)/duration)),ease=1-Math.pow(1-progress,4);counter.textContent=Math.round(target*ease).toLocaleString("hu-HU");if(progress<1&&overlay.isConnected)requestAnimationFrame(countFrame)}
+ requestAnimationFrame(countFrame);
  overlay.addEventListener("click",event=>{if(event.target===overlay)closeMilestoneCelebration()});
- document.addEventListener("keydown",handleMilestoneEscape);clearTimeout(showMilestoneCelebration.timer);showMilestoneCelebration.timer=setTimeout(closeMilestoneCelebration,9000);
+ document.addEventListener("keydown",handleMilestoneEscape);clearTimeout(showMilestoneCelebration.timer);showMilestoneCelebration.timer=setTimeout(closeMilestoneCelebration,14000);
 }
 function handleMilestoneEscape(event){if(event.key==="Escape")closeMilestoneCelebration()}
 function closeMilestoneCelebration(){
