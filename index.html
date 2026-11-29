@@ -1214,6 +1214,22 @@ header p{font-size:11px!important;letter-spacing:1.7px!important;text-transform:
 nav.glass-nav{position:fixed;z-index:20;left:0;top:0;bottom:0;width:252px;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:28px 17px;background:linear-gradient(180deg,#11141c 0%,#0b0d13 100%)!important;border:0;border-right:1px solid var(--mp-line);box-shadow:18px 0 50px rgba(0,0,0,.24);backdrop-filter:blur(20px)}
 nav.glass-nav:before{content:"MYSHIFT";display:block;padding:5px 12px 25px;margin-bottom:12px;color:#fff;font-size:15px;font-weight:900;letter-spacing:2px;border-bottom:1px solid var(--mp-line)}
 nav.glass-nav:after{content:"MANAGEMENT SUITE  •  v1.0";display:block;margin:auto 9px 5px;padding-top:18px;color:#656b79;font-size:9px;letter-spacing:1.3px;border-top:1px solid var(--mp-line)}
+
+nav.glass-nav .nav-group{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}
+nav.glass-nav .nav-group-label{padding:0 12px 3px;color:#626a7a;font-size:9px;font-weight:900;letter-spacing:1.6px}
+nav.glass-nav>button[data-page="home"]{margin-bottom:5px}
+.smart-flow-card{margin:0 0 20px;padding:17px;border:1px solid rgba(239,68,88,.28);border-radius:16px;background:linear-gradient(135deg,rgba(239,42,72,.12),rgba(17,21,30,.96));}
+.smart-flow-heading{display:flex;align-items:center;gap:11px}
+.smart-flow-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(239,42,72,.18);color:#ff536d;font-size:20px}
+.smart-flow-heading strong{display:block;color:#fff;font-size:12px;letter-spacing:1.5px}
+.smart-flow-heading small{display:block;margin-top:3px;color:#9da4b2;font-size:11px}
+.smart-flow-card p{margin:12px 0;color:#aab1bf;font-size:12px;line-height:1.55}
+.smart-flow-actions{display:flex;flex-wrap:wrap;gap:8px}
+.smart-flow-actions button{flex:1;min-width:150px}
+.smart-flow-status{margin-top:11px;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.045);color:#aab1bf;font-size:11px;line-height:1.45}
+.smart-flow-status.is-warning{color:#ffbd75;background:rgba(255,160,50,.09)}
+.smart-flow-status.is-good{color:#78dfa0;background:rgba(50,200,110,.09)}
+@media(max-width:800px){nav.glass-nav .nav-group{display:contents}nav.glass-nav .nav-group-label{display:none}}
 nav.glass-nav button{flex:none;width:100%;display:flex;align-items:center;justify-content:flex-start;gap:13px;min-height:48px;padding:0 13px;border:1px solid transparent;border-radius:12px;background:transparent!important;color:#9298a7!important;text-align:left;font-size:12px;font-weight:700;letter-spacing:.2px;box-shadow:none!important;transition:background .18s,border-color .18s,color .18s}
 nav.glass-nav button .nav-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;color:#777e8d;font-size:17px}
 nav.glass-nav button .nav-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -2300,9 +2316,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
   <div id="saveStatus">● Adatok mentve</div>
 </header>
 <nav class="glass-nav">
- <button class="active" data-page="home"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
- <button data-page="statistics"><span class="nav-icon">▥</span><span>Statisztika</span></button>
- <button data-page="calendar">
+  <button class="active" data-page="home"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
+  <div class="nav-group"><div class="nav-group-label">MUNKAVÉGZÉS</div><button data-page="calendar">
   <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <rect x="3" y="5" width="18" height="16" rx="2"/>
@@ -2311,11 +2326,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </svg>
 </span>
   <span>Naptár</span>
- </button>
-
- <button data-page="timeline"><span class="nav-icon">◷</span><span>Napi idővonal</span></button>
-
- <button data-page="driving">
+ </button><button data-page="timeline"><span class="nav-icon">◷</span><span>Napi idővonal</span></button><button data-page="driving">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <path d="M5 11l1.5-5h11L19 11"/>
@@ -2327,9 +2338,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </svg>
 </span>
   <span>Vezetés</span>
- </button>
-
- <button data-page="monthly">
+ </button></div>
+  <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <rect x="3" y="5" width="18" height="15" rx="2"/>
@@ -2340,9 +2350,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </svg>
 </span>
   <span>Havi bér</span>
- </button>
-
- <button data-page="yearly">
+ </button></div>
+  <div class="nav-group"><div class="nav-group-label">ELEMZÉSEK</div><button data-page="statistics"><span class="nav-icon">▥</span><span>Statisztika</span></button><button data-page="yearly">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <path d="M4 20V10h4v10"/>
@@ -2352,20 +2361,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </svg>
 </span>
   <span>Éves</span>
- </button>
-
- <button data-page="vault"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button>
- <button data-page="settings">
- <span class="nav-icon">
- <svg viewBox="0 0 24 24">
-  <circle cx="12" cy="12" r="3"/>
-  <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/>
- </svg>
-</span>
-  <span>Beállítások</span>
- </button>
-
- <button data-page="projects">
+ </button></div>
+  <div class="nav-group"><div class="nav-group-label">PROJEKTEK</div><button data-page="projects">
   <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/>
@@ -2373,7 +2370,16 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  </svg>
 </span>
   <span>Projektek</span>
- </button>
+ </button></div>
+  <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button data-page="vault"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings">
+ <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="3"/>
+  <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/>
+ </svg>
+</span>
+  <span>Beállítások</span>
+ </button></div>
 </nav>
 <main>
 <section id="home" class="page">
@@ -2428,6 +2434,15 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 </div>
 <div class="panel" id="calendarEditorPanel">
 <h3 id="editorTitle">Napi bejegyzés</h3>
+<div class="smart-flow-card">
+ <div class="smart-flow-heading"><span class="smart-flow-mark">✦</span><div><strong>SMART FLOW</strong><small>Gyors napi rögzítés</small></div></div>
+ <p>Vedd át az előző munkanap adatait, majd ellenőrizd a mai bejegyzést mentés előtt.</p>
+ <div class="smart-flow-actions">
+  <button class="secondary" type="button" onclick="copyPreviousWorkday()">Előző munkanap átvétele</button>
+  <button class="secondary" type="button" onclick="checkSmartFlow()">Adatok ellenőrzése</button>
+ </div>
+ <div id="smartFlowStatus" class="smart-flow-status" aria-live="polite">A napi adatok ellenőrzésre készen állnak.</div>
+</div>
 <label>Dátum</label><input type="date" id="workDate">
 <label>Nap típusa</label>
 <select id="category" onchange="toggleWorkFields()">
@@ -2489,10 +2504,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <label>Elszámolt órák</label><input type="number" id="leaveHours" min="0" max="24" step="0.5" value="8">
 </div>
 <button class="primary" onclick="saveWork()">Bejegyzés mentése</button>
-  <button class="secondary" onclick="copyPreviousWorkday()">
- Előző munkanap adatainak átvétele
-</button>
-<button class="secondary" onclick="deleteWork()" id="deleteWorkButton">Bejegyzés törlése</button>
+  <button class="secondary" onclick="deleteWork()" id="deleteWorkButton">Bejegyzés törlése</button>
 </div>
 </div>
 <div class="panel" id="calendarWeekPanel">
@@ -3198,7 +3210,28 @@ function endWorkNow(){
  $("end").value=time;
  preview();
 }
-  function saveWork(){
+  function checkSmartFlow(){
+ const status=$("smartFlowStatus");
+ if(!status)return;
+ const issues=[];
+ if(!$("workDate").value)issues.push("nincs kiválasztva dátum");
+ if($("category").value==="Munka"){
+  const start=$("start").value,end=$("end").value;
+  if(!start||!end)issues.push("hiányzik a kezdés vagy a befejezés");
+  if(Number($("breakMinutes").value)<0)issues.push("a szünet nem lehet negatív");
+  if(Number($("breakMinutes").value)>1440)issues.push("a szünet túl hosszú");
+  if(!$("workplace").value)issues.push("nincs megadva munkavégzési hely");
+ }
+ status.classList.remove("is-warning","is-good");
+ if(issues.length){
+  status.classList.add("is-warning");
+  status.textContent="Ellenőrizendő: "+issues.join("; ")+".";
+ }else{
+  status.classList.add("is-good");
+  status.textContent="Az alapadatok rendben vannak, a bejegyzés menthető.";
+ }
+}
+function saveWork(){
  let date=$("workDate").value;if(!date)return alert("Válassz dátumot!");
  let e={
  date,
