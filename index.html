@@ -3251,10 +3251,8 @@ function getHungarianCalendarDayInfo(date){
  // Officially ordered changes for 2026. The December change was repealed
  // by 4/2026. (XI. 13.) SZCSM, effective 2026-11-14.
  const shifted={
-  "2026-01-02":{className:"transferred-rest-day",label:"Áthelyezett pihenőnap"},
   "2026-01-10":{className:"makeup-workday",label:"Áthelyezett munkanap"},
   "2026-08-08":{className:"makeup-workday",label:"Áthelyezett munkanap"},
-  "2026-08-21":{className:"transferred-rest-day",label:"Áthelyezett pihenőnap"}
  };
  return shifted[date]||null;
 }
