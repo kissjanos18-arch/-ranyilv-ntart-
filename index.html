@@ -2697,6 +2697,8 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <label>Nettó órabér (Ft)</label><input type="number" id="hourlyRate" value="3000">
 <label>Túlóra díjazása (%)</label><input type="number" id="overtimePercent" value="150">
 <label>Betegszabadság díjazása (%)</label><input type="number" id="sickPercent" value="70">
+<label>Ünnepnapi munkavégzés pótléka (%)</label><input type="number" id="holidayPercent" value="100" min="0" step="1">
+<p class="muted">Csak a naptárban sárgával jelölt munkaszüneti napon rögzített munkaórákra számolódik, alapértelmezésben +100% pótlékként.</p>
 </div>
 <div class="panel">
 <h3>Szabadság</h3>
@@ -3009,6 +3011,7 @@ function loadSettings(){
  $("hourlyRate").value=settings.rate??3000;
  $("overtimePercent").value=settings.overtime??150;
  $("sickPercent").value=settings.sick??70;
+ $("holidayPercent").value=settings.holiday??100;
  $("vacationAllowance").value=settings.vacation??25;
 
  $("commuteDistance").value=settings.commuteDistance??0;
@@ -3199,6 +3202,7 @@ function importBackup(event){
   rate:Number($("hourlyRate").value)||0,
   overtime:Number($("overtimePercent").value)||150,
   sick:Number($("sickPercent").value)||70,
+  holiday:Math.max(0,Number($("holidayPercent").value)||0),
   vacation:Number($("vacationAllowance").value)||0,
   commuteDistance:Number($("commuteDistance").value)||0,
   commuteRate:Number($("commuteRate").value)||30,
@@ -3472,14 +3476,14 @@ function renderWeek(){
  $("weekTotal").textContent=fmt(total+vacation);
 }
 function calculate(es){
- let normal=0,extra=0,vac=0,sick=0,bonus=0;
+ let normal=0,extra=0,vac=0,sick=0,bonus=0,holidayHours=0;
  es.forEach(e=>{
- if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;bonus+=h*(Number(e.bonus)||0)/100*(settings.rate||3000)}
+ if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday")holidayHours+=h;bonus+=h*(Number(e.bonus)||0)/100*(settings.rate||3000)}
  if(e.category==="Szabadság")vac+=Number(e.leaveHours)||0;
  if(e.category==="Betegszabadság")sick+=Number(e.leaveHours)||0;
  });
- let rate=Number(settings.rate??3000),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus;
- return {normal,extra,vac,sick,bonus,total};
+ let rate=Number(settings.rate??3000),holidayPremium=holidayHours*rate*(Number(settings.holiday??100)/100),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus+holidayPremium;
+ return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,total};
 }
   function duration(a,b){
  if(!a || !b)return 0;
@@ -3516,6 +3520,7 @@ let overtimePay=c.extra*rate*(Number(settings.overtime??150)/100);
 let vacationPay=c.vac*rate;
 let sickPay=c.sick*rate*(Number(settings.sick??70)/100);
 let bonusPay=c.bonus;
+let holidayPay=c.holidayPremium;
 
  let workEntries=es.filter(e=>e.category==="Munka");
  let totalHours=workEntries.reduce((s,e)=>s+hours(e),0);
@@ -3716,7 +3721,7 @@ placeList.forEach(([name,h],i)=>{
    </div>`
 ).join("");
  const reimbursements=drivingPay+kmPay+commutePay;
- const earnings=[["Alap munkabér",normalPay],["Túlóra prémium",overtimePay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő",drivingPay],["Kilométerdíj",kmPay],["Munkába járás",commutePay]];
+ const earnings=[["Alap munkabér",normalPay],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő",drivingPay],["Kilométerdíj",kmPay],["Munkába járás",commutePay]];
  const positiveMax=Math.max(1,...earnings.map(x=>Math.max(0,x[1])));
  const moneyRows=earnings.map(([label,value],i)=>`<div class="money-break-row"><div class="money-break-top"><span>${label}</span><strong>${money(value)}</strong></div><div class="money-break-track"><i class="money-fill fill-${i}" style="width:${Math.max(0,value)/positiveMax*100}%"></i></div></div>`).join("");
  $("moneyCenter").innerHTML=`
@@ -4096,13 +4101,13 @@ function restoreVaultBackup(){
 function exportVaultPDF(withPay){
  const month=$("vaultReportMonth").value||currentMonth();
  const r=reportSummary(month);
- const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70);
- const normalPay=r.c.normal*rate,extraPay=r.c.extra*rate*otRate/100;
+ const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70); const holidayRate=Number(settings.holiday??100);
+ const normalPay=r.c.normal*rate,extraPay=r.c.extra*rate*otRate/100; const holidayPay=r.c.holidayPremium;
  const vacationPay=r.c.vac*rate,sickPay=r.c.sick*rate*sickRate/100;
  const drivePay=r.driving*rate,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
- const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Vezetési idő</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett km</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes nettó kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table>':"";
+ const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Vezetési idő</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett km</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes nettó kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table>':"";
  const html='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – '+(withPay?"Bérjelentés":"Munkaidő-jelentés")+' '+month+'</title><style>body{font:14px Arial,sans-serif;color:#20232b;margin:28px;line-height:1.45}h1{color:#b51e39;margin-bottom:4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:2px solid #ddd;padding-bottom:7px}.muted{color:#666;font-size:12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.tile{border:1px solid #ddd;border-radius:10px;padding:12px}.tile b{display:block;font-size:20px;margin-top:5px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border:1px solid #ccc;padding:8px;text-align:left;font-size:12px}.num{text-align:right}.total{font-weight:bold;background:#eee}.actions{margin-bottom:20px}@media print{.actions{display:none}body{margin:12mm}}@media(max-width:600px){body{margin:12px}.summary{grid-template-columns:1fr 1fr}td,th{font-size:10px;padding:5px}}</style></head><body><div class="actions"><button onclick="window.print()">Nyomtatás / Mentés PDF-ként</button> <button onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close()}else{window.location.href=location.origin+location.pathname}">Vissza a MYSHIFT-hez</button></div><h1>MYSHIFT</h1><div class="muted">'+(withPay?"Részletes nettó bérjelentés":"Havi munkaidő-jelentés")+' · '+month+' · '+reportEscape(settings.name||"Dolgozó")+'</div><div class="summary"><div class="tile">Ledolgozott idő<b>'+fmt(r.totalHours)+' óra</b></div><div class="tile">Túlóra<b>'+fmt(r.c.extra)+' óra</b></div><div class="tile">Munkanapok<b>'+r.workEntries.length+'</b></div><div class="tile">Szabadság<b>'+r.vacationDays+' nap</b></div><div class="tile">Betegszabadság<b>'+r.sickDays+' nap</b></div><div class="tile">Vezetett út<b>'+fmt(r.km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><tr><th>Dátum</th><th>Hely / típus</th><th>Idő</th><th>Időtartam</th></tr>'+(rows||'<tr><td colspan="4">Nincs rögzített adat.</td></tr>')+'</table><h2>Munkaidő összesítése</h2><table><tr><td>Normál órák</td><td class="num">'+fmt(r.c.normal)+' óra</td></tr><tr><td>Túlóra</td><td class="num">'+fmt(r.c.extra)+' óra</td></tr><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Munkába járás</td><td class="num">'+fmt(r.commuteKm)+' km</td></tr></table>'+moneyRows+'<p class="muted">A jelentés a MYSHIFT alkalmazásban rögzített adatokból és beállításokból készült.</p><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
  const win=window.open("","_blank");
  if(!win){alert("A böngésző blokkolta az új ablakot. Engedélyezd az előugró ablakokat a MYSHIFT számára, majd próbáld újra.");return;}
@@ -4259,6 +4264,7 @@ function exportPayHTML(){
  <tr><td>Nettó órabér</td><td class="right">${money(rate)}</td></tr>
  <tr><td>Normál munkabér (${fmt(r.c.normal)} óra × ${money(rate)})</td><td class="right">${money(normalPay)}</td></tr>
  <tr><td>Túlóra (${fmt(r.c.extra)} óra, ${overtimeRate}%)</td><td class="right">${money(overtimePay)}</td></tr>
+ <tr><td>Ünnepnapi pótlék (${fmt(r.c.holidayHours)} óra, ${Number(settings.holiday??100)}%)</td><td class="right">${money(r.c.holidayPremium)}</td></tr>
  <tr><td>Szabadság (${r.vacationDays} nap, ${fmt(r.c.vac)} óra)</td><td class="right">${money(vacationPay)}</td></tr>
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
