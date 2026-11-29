@@ -2903,12 +2903,11 @@ function setupMobileGroupNavigation(){
  nav.addEventListener("click",event=>{
   const pageButton=event.target.closest("button[data-page]");
   if(!pageButton)return;
-  const group=pageButton.closest(".nav-group");
-  if(group){
+  groups.forEach(group=>{
    group.classList.remove("mobile-open");
    const toggle=group.querySelector(".mobile-group-toggle");
    if(toggle){toggle.classList.remove("active");toggle.setAttribute("aria-expanded","false");}
-  }
+  });
  });
 }
 
