@@ -2392,6 +2392,16 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .goal-summary small{display:block;color:#9299a8;font-size:11px;margin-top:5px}
 @media(max-width:520px){.cmd-goal-panel{padding:17px;gap:10px}.goal-ring{width:70px;height:70px;flex-basis:70px}.goal-ring>div{width:56px;height:56px}.goal-summary strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Jól látható mentési visszajelzés */
+#myshift-save-toast{position:fixed;z-index:99999;left:50%;bottom:28px;transform:translate(-50%,18px) scale(.96);display:flex;align-items:center;gap:12px;min-width:250px;max-width:calc(100vw - 32px);padding:14px 19px;border:1px solid rgba(112,224,164,.35);border-radius:16px;background:rgba(17,25,34,.97);box-shadow:0 14px 42px rgba(0,0,0,.38),0 0 24px rgba(87,213,147,.12);color:#f4fff8;font-size:14px;font-weight:700;letter-spacing:.1px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility .24s}
+#myshift-save-toast.visible{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1)}
+#myshift-save-toast .save-check{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:rgba(75,210,137,.16);color:#70e0a4}
+#myshift-save-toast svg{width:19px;height:19px;overflow:visible}
+#myshift-save-toast path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:28;stroke-dashoffset:28}
+#myshift-save-toast.visible path{animation:save-check-draw .42s .08s ease forwards}
+@keyframes save-check-draw{to{stroke-dashoffset:0}}
+@media(max-width:520px){#myshift-save-toast{bottom:22px;min-width:0;width:max-content;max-width:calc(100vw - 28px);padding:12px 16px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){#myshift-save-toast{transition:none}#myshift-save-toast.visible path{animation:none;stroke-dashoffset:0}}
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -3483,13 +3493,28 @@ function endWorkNow(){
 }
 function showSaveFeedback(message){
  const status=$("saveStatus");
- if(!status)return;
- status.textContent="✓ "+message;
- status.classList.remove("save-feedback");
- void status.offsetWidth;
- status.classList.add("save-feedback");
+ if(status){
+  status.textContent="✓ Adatok mentve";
+  status.classList.add("save-feedback");
+ }
+ let toast=$("myshift-save-toast");
+ if(!toast){
+  toast=document.createElement("div");
+  toast.id="myshift-save-toast";
+  toast.setAttribute("role","status");
+  toast.setAttribute("aria-live","polite");
+  toast.innerHTML='<span class="save-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="save-message"></span>';
+  document.body.appendChild(toast);
+ }
+ toast.querySelector(".save-message").textContent=message;
+ toast.classList.remove("visible");
+ void toast.offsetWidth;
+ toast.classList.add("visible");
  clearTimeout(showSaveFeedback.timer);
- showSaveFeedback.timer=setTimeout(()=>{status.textContent="● Adatok mentve";status.classList.remove("save-feedback")},2200);
+ showSaveFeedback.timer=setTimeout(()=>{
+  toast.classList.remove("visible");
+  if(status){status.textContent="● Adatok mentve";status.classList.remove("save-feedback")}
+ },2600);
 }
 function saveWork(){
  let date=$("workDate").value;if(!date)return alert("Válassz dátumot!");
@@ -3948,7 +3973,7 @@ renderMonthly();
  $("km").value="";
  $("driveNote").value="";
 
- alert("A vezetési bejegyzés elmentve!");
+ showSaveFeedback("Vezetési bejegyzés elmentve");
 }
 function renderYearly(){
  let y=Number($("reportYear").value)||new Date().getFullYear();
