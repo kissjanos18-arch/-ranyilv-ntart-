@@ -2400,7 +2400,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 #myshift-save-toast path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:28;stroke-dashoffset:28}
 #myshift-save-toast.visible path{animation:save-check-draw .42s .08s ease forwards}
 @keyframes save-check-draw{to{stroke-dashoffset:0}}
-@media(max-width:520px){#myshift-save-toast{bottom:22px;min-width:0;width:max-content;max-width:calc(100vw - 28px);padding:12px 16px;font-size:13px}}
+@media(max-width:520px){#myshift-save-toast{bottom:88px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);left:50%;min-width:0;width:max-content;max-width:calc(100vw - 28px);padding:12px 16px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#myshift-save-toast{transition:none}#myshift-save-toast.visible path{animation:none;stroke-dashoffset:0}}
 </style>
 <style>
