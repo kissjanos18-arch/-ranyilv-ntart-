@@ -202,6 +202,7 @@ button:active{
  outline-offset:2px;
  font-weight:850;
  box-shadow:0 4px 12px #c6282830;
+ animation:calendar-pulse .34s ease both;
 }
 .dayname{
  text-align:center;
@@ -2373,6 +2374,24 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .achievement-card small{display:block;color:#9299a6;font-size:11px}.achievement-card strong{display:block;margin-top:7px;color:#f0f1f3;font-size:17px}
 @media(max-width:760px){.year-heatmap{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.heatmap-section{padding:14px}.report-studio-panel{align-items:stretch;flex-direction:column}.report-studio-panel button{width:100%}.achievement-cards{grid-template-columns:1fr}}
 @media print{.watchdog-hint,.heatmap-section,.report-studio-panel{display:none!important}}
+/* MYSHIFT – finom, visszafogott animációk */
+@keyframes calendar-pulse{0%{transform:scale(.94)}65%{transform:scale(1.045)}100%{transform:scale(1)}}
+@keyframes page-enter{from{opacity:.55;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes save-pop{0%{transform:scale(.92);opacity:.5}65%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes goal-pop{0%{transform:scale(.88);opacity:.55}100%{transform:scale(1);opacity:1}}
+.page.page-enter{animation:page-enter .28s ease both}
+#saveStatus.save-feedback{animation:save-pop .32s ease both;color:#8ce4b5!important}
+.metric strong{font-variant-numeric:tabular-nums}
+.goal-ring{width:82px;height:82px;flex:0 0 82px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ff6079 calc(var(--goal-progress)*1%),rgba(255,255,255,.10) 0);box-shadow:0 0 22px rgba(255,96,121,.12);animation:goal-pop .65s ease both}
+.goal-ring>div{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:#151923;color:#fff}
+.goal-ring strong{font-size:17px;font-weight:850}
+.cmd-goal-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:15px}
+.cmd-goal-panel h3{margin:6px 0 0;font-size:18px}
+.goal-summary{display:flex;align-items:center;gap:15px}
+.goal-summary strong{display:block;color:#f5f5f7;font-size:19px;font-weight:850}
+.goal-summary small{display:block;color:#9299a8;font-size:11px;margin-top:5px}
+@media(max-width:520px){.cmd-goal-panel{padding:17px;gap:10px}.goal-ring{width:70px;height:70px;flex-basis:70px}.goal-ring>div{width:56px;height:56px}.goal-summary strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -2478,6 +2497,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
   <span class="live-pill"><i></i> ADATOK FRISSÍTVE</span>
  </div>
  <div id="homeMetrics" class="grid dashboard-metrics"></div>
+ <div id="homeMonthlyGoal"></div>
  <div id="watchdogHint" class="watchdog-hint" aria-live="polite"></div>
  <div id="homeCommandGrid"></div>
  <div class="dash-lower-grid">
@@ -2701,6 +2721,11 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 <h3>Szabadság</h3>
 <label>Éves szabadságkeret (nap)</label><input type="number" id="vacationAllowance" value="25">
 </div>
+<div class="panel">
+<h3>Havi munkaóra-cél</h3>
+<label>Tervezett munkaórák havonta</label><input type="number" id="monthlyGoalHours" value="168" min="1" step="1">
+<p class="muted">A kezdőlapon megjelenő kör alakú céljelző ehhez az óraszámhoz viszonyítja az adott hónapban rögzített munkaidőt. Alapértelmezés: 168 óra.</p>
+</div>
   <div class="panel">
  <h3>Munkába járás és kilométerdíjak</h3>
 
@@ -2896,8 +2921,10 @@ function showPage(p){
  });
 
  target.classList.remove("hidden");
+ target.classList.remove("page-enter");
  target.style.removeProperty("display");
  target.setAttribute("aria-hidden","false");
+ requestAnimationFrame(()=>{target.classList.add("page-enter");setTimeout(()=>target.classList.remove("page-enter"),360)});
 
  // Every menu change starts at the top of the newly opened page.
  window.scrollTo({top:0,left:0,behavior:"instant"});
@@ -3010,6 +3037,7 @@ function loadSettings(){
  $("sickPercent").value=settings.sick??70;
  $("holidayPercent").value=settings.holiday??100;
  $("vacationAllowance").value=settings.vacation??25;
+ $("monthlyGoalHours").value=settings.monthlyGoal??168;
 
  $("commuteDistance").value=settings.commuteDistance??0;
  $("commuteRate").value=settings.commuteRate??30;
@@ -3201,6 +3229,7 @@ function importBackup(event){
   sick:Number($("sickPercent").value)||70,
   holiday:Math.max(0,Number($("holidayPercent").value)||0),
   vacation:Number($("vacationAllowance").value)||0,
+  monthlyGoal:Math.max(1,Number($("monthlyGoalHours").value)||168),
   commuteDistance:Number($("commuteDistance").value)||0,
   commuteRate:Number($("commuteRate").value)||30,
   kmRate:Number($("kmRate").value)||7,
@@ -3212,7 +3241,7 @@ function importBackup(event){
  localStorage.setItem("settings",JSON.stringify(settings));
  updateHeader();
  renderAll();
- alert("Beállítások elmentve.");
+ showSaveFeedback("Beállítások elmentve");
 }
 function changeMonth(delta){
  let d=new Date(selectedDate+"T12:00:00");d.setMonth(d.getMonth()+delta);selectedDate=d.toISOString().slice(0,10);renderCalendar();
@@ -3288,9 +3317,34 @@ $("topMetrics").innerHTML=
  metricHTML("Ledolgozott napok",workDays+" nap")+
  metricHTML("Szabadság",vacationDays+" nap")+
  metricHTML("Betegszabadság",sickDays+" nap");
+ animateCountUps($("topMetrics"));
   renderWeek();
 }
-function metricHTML(t,v){return `<div class="metric"><small>${t}</small><strong>${v}</strong></div>`}
+function metricHTML(t,v){return `<div class="metric"><small>${t}</small><strong data-countup>${v}</strong></div>`}
+function animateCountUps(root){
+ if(!root||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ root.querySelectorAll("[data-countup]").forEach(node=>{
+  if(node.dataset.counted==="true")return;
+  const original=node.textContent||"";
+  const match=original.match(/[-+]?\d[\d\s\u00a0]*(?:[,.]\d+)?/);
+  if(!match)return;
+  const raw=match[0].replace(/[\s\u00a0]/g,"").replace(",",".");
+  const target=Number(raw);
+  if(!Number.isFinite(target))return;
+  const decimals=(raw.split(".")[1]||"").length;
+  const before=original.slice(0,match.index),after=original.slice(match.index+match[0].length);
+  node.dataset.counted="true";
+  const start=performance.now(),duration=620;
+  const tick=now=>{
+   const progress=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-progress,3);
+   const value=target*eased;
+   node.textContent=before+value.toLocaleString("hu-HU",{minimumFractionDigits:decimals,maximumFractionDigits:decimals})+after;
+   if(progress<1)requestAnimationFrame(tick);
+  };
+  node.textContent=before+(0).toLocaleString("hu-HU",{minimumFractionDigits:decimals,maximumFractionDigits:decimals})+after;
+  requestAnimationFrame(tick);
+ });
+}
 function selectDay(date){selectedDate=date;let e=works.find(x=>x.date===date);loadWork(e);renderCalendar()}
 function newWork(){editDate=null;loadWork(null)}
 function quickNewWorkToday(){
@@ -3427,6 +3481,16 @@ function endWorkNow(){
   status.textContent="Az alapadatok rendben vannak, a bejegyzés menthető.";
  }
 }
+function showSaveFeedback(message){
+ const status=$("saveStatus");
+ if(!status)return;
+ status.textContent="✓ "+message;
+ status.classList.remove("save-feedback");
+ void status.offsetWidth;
+ status.classList.add("save-feedback");
+ clearTimeout(showSaveFeedback.timer);
+ showSaveFeedback.timer=setTimeout(()=>{status.textContent="● Adatok mentve";status.classList.remove("save-feedback")},2200);
+}
 function saveWork(){
  let date=$("workDate").value;if(!date)return alert("Válassz dátumot!");
  let e={
@@ -3443,7 +3507,7 @@ function saveWork(){
  commuteTo:$("commuteTo").checked,
  commuteHome:$("commuteHome").checked
 };
-    works=works.filter(x=>x.date!==date);works.push(e);selectedDate=date;persist();renderAll();alert("Napi bejegyzés elmentve.");
+    works=works.filter(x=>x.date!==date);works.push(e);selectedDate=date;persist();renderAll();showSaveFeedback("Napi bejegyzés elmentve");
 }
 function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
 function renderWeek(){
@@ -4296,6 +4360,11 @@ function renderHome(){
   metricHTML("Betegszabadság",sick+" nap")+
   '<div class="metric home-vacation-remaining"><div class="home-vacation-top"><small>Maradék szabadság</small><span class="home-vacation-icon">✿</span></div><strong>'+vacationRemaining+' nap</strong></div>'+
   metricHTML("Becsült nettó bér",money(c.total));
+ animateCountUps($("homeMetrics"));
+ const monthlyGoal=Math.max(1,Number(settings.monthlyGoal??168));
+ const goalPercent=Math.min(100,total/monthlyGoal*100);
+ const goalHost=$("homeMonthlyGoal");
+ if(goalHost)goalHost.innerHTML=`<article class="cmd-panel cmd-goal-panel"><div><span class="eyebrow">HAVI CÉL / TELJESÍTÉS</span><h3>Munkaóra-cél</h3><div class="goal-summary"><div><strong>${fmt(total)} / ${fmt(monthlyGoal)} óra</strong><small>${total>=monthlyGoal?"Havi cél teljesítve!":"Még "+fmt(Math.max(0,monthlyGoal-total))+" óra a cél eléréséig"}</small></div></div></div><div class="goal-ring" style="--goal-progress:${goalPercent}"><div><strong>${Math.round(total/monthlyGoal*100)}%</strong></div></div></article>`;
  const places={};
  work.forEach(e=>{const key=e.workplace||"Nincs megadva";places[key]=(places[key]||0)+hours(e)});
  const placeRows=Object.entries(places).sort((a,b)=>b[1]-a[1]).slice(0,4);
