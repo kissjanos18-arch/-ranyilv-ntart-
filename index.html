@@ -3659,9 +3659,12 @@ placeList.forEach(([name,h],i)=>{
  for(let i=0;i<offset;i++) html+='<div class="drive-calendar-empty" aria-hidden="true"></div>';
  for(let day=1;day<=days;day++){
   let date=y+"-"+String(m+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
-  let hasDrive=drives.some(e=>e.date===date);
+  const dayDrives=drives.filter(e=>e.date===date);
+  const hasDrive=dayDrives.length>0;
+  const dayKm=dayDrives.reduce((sum,e)=>sum+Number(e.km||0),0);
   let selected=date===selectedDriveDate;
-  html+=`<button type="button" class="drive-day ${hasDrive?"has-drive":""} ${selected?"selected":""}" aria-label="${y}. ${m+1}. ${day}.${hasDrive?", rögzített vezetés":""}" aria-pressed="${selected}" onclick="selectDriveDate('${date}')"><span class="drive-day-number">${day}</span>${hasDrive?'<span class="drive-dot"></span>':""}</button>`;
+  const kmLabel=hasDrive?fmt(dayKm)+" km":"";
+  html+=`<button type="button" class="drive-day ${hasDrive?"has-drive":""} ${selected?"selected":""}" aria-label="${y}. ${m+1}. ${day}.${hasDrive?", vezetett nap, "+kmLabel:""}" aria-pressed="${selected}" onclick="selectDriveDate('${date}')"><span class="drive-day-number">${day}</span>${hasDrive?'<span class="drive-day-km">'+kmLabel+'</span>':""}</button>`;
  }
  $("driveCalendarGrid").innerHTML=html;
  $("driveDate").value=selectedDriveDate;
@@ -4012,6 +4015,15 @@ function buildReportPage(title,m,body){
 .yearly-bar-value{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:10px;line-height:1;font-weight:900;letter-spacing:.1px;color:#fff;text-shadow:0 1px 5px #000b;padding:7px 0;pointer-events:none}
 .yearly-pay-bar .yearly-bar-value{color:#08291b;text-shadow:0 1px 4px #ffffff66}
 @media(max-width:560px){.yearly-month-track{height:108px}.yearly-bar-value{font-size:8px;padding:5px 0}.yearly-month-chart{gap:4px}}
+
+/* MYSHIFT — highlight driving days and daily kilometres in calendar */
+#driving .drive-day{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:5px 2px!important;min-height:62px!important;line-height:1.05!important}
+#driving .drive-day-number{display:block;font-size:13px;font-weight:800}
+#driving .drive-day-km{display:block;color:#ff526f!important;font-size:9px!important;font-weight:900!important;letter-spacing:-.2px;white-space:nowrap;line-height:1.15}
+#driving .drive-day.has-drive{border-color:rgba(255,60,91,.38)!important;background:linear-gradient(180deg,rgba(255,48,79,.14),rgba(255,48,79,.045))!important;box-shadow:inset 0 0 0 1px rgba(255,48,79,.08)}
+#driving .drive-day.selected .drive-day-km{color:#fff!important}
+#driving .drive-day.selected{background:linear-gradient(145deg,#b91636,#f33a59)!important;border-color:#ff647b!important;box-shadow:0 0 16px rgba(255,51,79,.28)!important}
+@media(max-width:760px){#driving .drive-day{min-height:56px!important}#driving .drive-day-km{font-size:8px!important}}
 </style></head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Kiss János")}</strong></p>
