@@ -2524,7 +2524,30 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @keyframes msSpark{0%{opacity:0;transform:rotate(var(--angle)) translateX(0) scale(.3)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateX(var(--distance)) scale(0)}}
 @media(max-width:520px){#myshift-milestone{padding:12px}#myshift-milestone .milestone-card{padding:24px 15px 19px;border-radius:23px}#myshift-milestone .milestone-stage{width:218px;height:218px;margin:14px auto}#myshift-milestone .milestone-medal{width:150px;height:150px}#myshift-milestone .milestone-medal strong{font-size:45px}#myshift-milestone .milestone-copy{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#myshift-milestone *,#myshift-milestone *:before,#myshift-milestone *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* MYSHIFT DRIVE — dark graphite GPS map */
+.drive-gps-card{background:linear-gradient(145deg,#17191e,#0c0d10);border:1px solid #343840;border-radius:22px;padding:20px;margin:0 0 18px;color:#f4f5f8;box-shadow:0 12px 30px #0003}
+.drive-gps-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.drive-gps-heading h3{margin:5px 0;color:#fff;font-size:19px}
+.drive-gps-heading p{margin:0;color:#a6aab3;font-size:13px}
+.drive-gps-indicator{white-space:nowrap;color:#c5c8cf;background:#292d34;border:1px solid #414650;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.5px}
+.drive-gps-indicator.active{color:#ff6874;border-color:#a92b38;background:#35151a}
+.drive-gps-map{height:320px;width:100%;border:1px solid #343840;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#30343b,#14161a 75%);z-index:0}
+.drive-gps-map .leaflet-control-attribution{background:#111c!important;color:#aaa!important}
+.drive-gps-map .leaflet-control-attribution a{color:#e45a65!important}
+.drive-gps-map .leaflet-control-zoom a{background:#202329!important;color:#fff!important;border-color:#444!important}
+.drive-gps-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+.drive-gps-stats>div{background:#22252b;border:1px solid #353941;border-radius:12px;padding:11px}
+.drive-gps-stats small{display:block;color:#9da3ad;font-size:9px;font-weight:800;letter-spacing:.6px}
+.drive-gps-stats strong{display:block;color:#fff;font-size:17px;margin-top:6px;font-variant-numeric:tabular-nums}
+.drive-gps-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drive-gps-actions .primary,.drive-gps-actions .danger{margin:0;min-height:48px}
+.drive-gps-actions .danger:disabled{opacity:.35;cursor:not-allowed}
+.drive-gps-note{color:#9298a3;font-size:11px;line-height:1.5;margin:12px 2px 0}
+.drive-gps-marker{width:14px;height:14px;background:#ed3448;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #ed34484d,0 0 18px #ed3448}
+@media(max-width:520px){.drive-gps-card{padding:14px;border-radius:17px}.drive-gps-map{height:270px}.drive-gps-heading{flex-direction:column}.drive-gps-stats strong{font-size:14px}.drive-gps-stats>div{padding:9px 7px}.drive-gps-actions{grid-template-columns:1fr}.drive-gps-actions .primary,.drive-gps-actions .danger{width:100%}}
+
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
 <header>
@@ -2760,6 +2783,15 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
   <div><span>Vezetési idő</span><strong id="driveHeroTime">0 óra</strong></div>
   <div><span>Napi átlag</span><strong id="driveHeroAverage">0 km</strong></div>
  </div>
+</div>
+
+
+<div class="drive-gps-card">
+ <div class="drive-gps-heading"><div><span class="drive-motion-kicker">MYSHIFT DRIVE / GPS</span><h3>Élő útvonalkövetés</h3><p id="driveGpsStatus">A GPS-rögzítés indításra kész.</p></div><span class="drive-gps-indicator" id="driveGpsIndicator">● KÉSZENLÉT</span></div>
+ <div id="driveGpsMap" class="drive-gps-map" role="img" aria-label="GPS útvonaltérkép"></div>
+ <div class="drive-gps-stats"><div><small>MEGTETT ÚT</small><strong id="driveGpsKm">0,00 km</strong></div><div><small>ELTELT IDŐ</small><strong id="driveGpsElapsed">00:00:00</strong></div><div><small>GPS PONTOK</small><strong id="driveGpsPoints">0</strong></div></div>
+ <div class="drive-gps-actions"><button type="button" class="primary" id="driveGpsStart" onclick="startDriveTracking()">▶ ÚTVONAL INDÍTÁSA</button><button type="button" class="danger" id="driveGpsStop" onclick="stopDriveTracking()" disabled>■ ÚT BEFEJEZÉSE</button></div>
+ <p class="drive-gps-note">A követéshez engedélyezd a helymeghatározást. A GPS-követés a böngésző előtérben tartásakor a legmegbízhatóbb.</p>
 </div>
 
 <div class="drive-workspace">
@@ -3083,6 +3115,7 @@ function showPage(p){
   driveCalendarMonth=new Date(today()+"T12:00:00");
   selectedDriveDate=today();
   renderDrives();
+  renderDriveGps();
  }
 }
 function setupMobileGroupNavigation(){
@@ -4054,7 +4087,96 @@ function selectDriveDate(date){
  selectedDriveDate=date;
  renderDrives();
 }
-  function renderDrives(){
+  
+let driveGpsMap=null,driveGpsLine=null,driveGpsMarker=null,driveGpsWatch=null;
+let driveGpsSession=null,driveGpsElapsedTimer=null;
+const driveGpsStoreKey="myshift_drive_active_v1";
+function driveGpsDistance(a,b){
+ const rad=v=>v*Math.PI/180,R=6371000;
+ const dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng);
+ const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function driveGpsClock(ms){
+ const sec=Math.max(0,Math.floor(ms/1000)),h=String(Math.floor(sec/3600)).padStart(2,"0"),m=String(Math.floor(sec%3600/60)).padStart(2,"0"),s=String(sec%60).padStart(2,"0");
+ return h+":"+m+":"+s;
+}
+function driveGpsSaveSession(){
+ if(driveGpsSession)localStorage.setItem(driveGpsStoreKey,JSON.stringify(driveGpsSession));
+}
+function initDriveGpsMap(){
+ const host=$("driveGpsMap");
+ if(!host||driveGpsMap||!window.L)return;
+ driveGpsMap=L.map(host,{zoomControl:true,scrollWheelZoom:false}).setView([47.4979,19.0402],11);
+ L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',subdomains:"abcd",maxZoom:20}).addTo(driveGpsMap);
+ driveGpsLine=L.polyline([],{color:"#ed3448",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(driveGpsMap);
+ setTimeout(()=>driveGpsMap&&driveGpsMap.invalidateSize(),150);
+}
+function renderDriveGps(){
+ initDriveGpsMap();
+ const active=!!driveGpsSession;
+ const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop");
+ if(status)status.textContent=active?"Útvonal rögzítése folyamatban. Ne zárd be az oldalt.":"A GPS-rögzítés indításra kész.";
+ if(indicator){indicator.textContent=active?"● RÖGZÍTÉS":"● KÉSZENLÉT";indicator.classList.toggle("active",active);}
+ if(start)start.disabled=active;
+ if(stop)stop.disabled=!active;
+ if($("driveGpsKm"))$("driveGpsKm").textContent=fmt(active?driveGpsSession.km:0)+" km";
+ if($("driveGpsPoints"))$("driveGpsPoints").textContent=String(active?driveGpsSession.route.length:0);
+ if($("driveGpsElapsed"))$("driveGpsElapsed").textContent=active?driveGpsClock(Date.now()-driveGpsSession.startedAt):"00:00:00";
+ if(driveGpsLine&&active)driveGpsLine.setLatLngs(driveGpsSession.route.map(p=>[p.lat,p.lng]));
+ if(driveGpsMap&&active&&driveGpsSession.route.length){const p=driveGpsSession.route[driveGpsSession.route.length-1];driveGpsMap.setView([p.lat,p.lng],Math.max(driveGpsMap.getZoom(),15));}
+ if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
+ if(active)driveGpsElapsedTimer=setInterval(()=>{if($("driveGpsElapsed"))$("driveGpsElapsed").textContent=driveGpsClock(Date.now()-driveGpsSession.startedAt);},1000);
+}
+function startDriveTracking(){
+ if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
+ if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
+ if(driveGpsSession)return;
+ driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null};
+ driveGpsSaveSession();renderDriveGps();
+ driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
+  const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
+  if(driveGpsSession.lastPoint){
+   const distance=driveGpsDistance(driveGpsSession.lastPoint,point);
+   if(distance>=3&&distance<1000)driveGpsSession.km+=distance/1000;
+   else if(distance>=1000){return;}
+  }
+  driveGpsSession.lastPoint=point;
+  driveGpsSession.route.push(point);
+  driveGpsSaveSession();
+  if(driveGpsLine)driveGpsLine.addLatLng([point.lat,point.lng]);
+  if(driveGpsMap){driveGpsMap.setView([point.lat,point.lng],Math.max(driveGpsMap.getZoom(),15));}
+  if($("driveGpsKm"))$("driveGpsKm").textContent=fmt(driveGpsSession.km)+" km";
+  if($("driveGpsPoints"))$("driveGpsPoints").textContent=String(driveGpsSession.route.length);
+  if(driveGpsSession.route.length===1&&driveGpsMap){driveGpsMarker=L.circleMarker([point.lat,point.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(driveGpsMap);}
+  if(driveGpsMarker)driveGpsMarker.setLatLng([point.lat,point.lng]);
+ },err=>{
+  const messages={1:"A helymeghatározási engedélyt megtagadtad.",2:"A GPS-helyzet most nem érhető el.",3:"A GPS-helyzet lekérése időtúllépés miatt megszakadt."};
+  if($("driveGpsStatus"))$("driveGpsStatus").textContent=messages[err.code]||"GPS-hiba történt.";
+  if(err.code===1){stopDriveTracking(true);}
+ },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+}
+function stopDriveTracking(cancelled=false){
+ if(driveGpsWatch!==null){navigator.geolocation.clearWatch(driveGpsWatch);driveGpsWatch=null;}
+ if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
+ if(!driveGpsSession){renderDriveGps();return;}
+ const session=driveGpsSession;driveGpsSession=null;localStorage.removeItem(driveGpsStoreKey);
+ if(!cancelled&&session.route.length>=2){
+  const start=new Date(session.startedAt),end=new Date();
+  const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  drives.push({date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route});
+  persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
+ }else if(!cancelled){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}
+ if(driveGpsLine)driveGpsLine.setLatLngs([]);
+ if(driveGpsMarker){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
+ renderDriveGps();
+ if($("driveGpsStatus")&&!cancelled)$("driveGpsStatus").textContent="Az útvonal mentése befejeződött.";
+}
+function restoreDriveGpsSession(){
+ try{const saved=JSON.parse(localStorage.getItem(driveGpsStoreKey)||"null");if(saved&&saved.startedAt&&Array.isArray(saved.route)){driveGpsSession=saved;renderDriveGps();}}catch(e){localStorage.removeItem(driveGpsStoreKey);}
+}
+
+function renderDrives(){
  let selectedMonth=driveCalendarMonth.getFullYear()+"-"+String(driveCalendarMonth.getMonth()+1).padStart(2,"0");
 
  let list=drives
@@ -4728,6 +4850,7 @@ function checkReminder(){
 setInterval(checkReminder,15000);
 
   function renderAll(){renderCalendar();renderMonthly();renderYearly();renderDrives();renderHome();renderStatistics()}
+restoreDriveGpsSession();
 $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("reportYear").value=new Date().getFullYear();
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
 selectedDriveDate=today();
