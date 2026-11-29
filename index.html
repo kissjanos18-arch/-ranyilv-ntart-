@@ -2323,6 +2323,10 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @media(max-width:760px){.forecast-head{align-items:stretch;flex-direction:column}.forecast-month-label{width:100%}.forecast-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.forecast-hero{padding:20px}.forecast-kpi{padding:14px}.forecast-detail{padding:16px}.forecast-line{font-size:12px}}
 
+
+/* FORECAST 2.0 – valódi munkaterv és szimulátor */
+.forecast-planner-heading{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px}.forecast-planner-heading h3,.forecast-detail h3{margin:5px 0 8px;font-size:19px}.forecast-planner-heading p,.forecast-tool-copy{color:#aab1c2;font-size:13px;line-height:1.6;margin:0 0 14px}.forecast-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.forecast-form-grid label{min-width:0}.forecast-plan-list{margin-top:18px}.forecast-plan-row{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;align-items:center;gap:12px;padding:13px 0;border-top:1px solid rgba(255,255,255,.09)}.forecast-plan-row>div{min-width:0}.forecast-plan-row strong,.forecast-plan-row small{display:block}.forecast-plan-row strong{font-size:14px;color:#fff}.forecast-plan-row small{font-size:11px;color:#aab1c2;margin-top:4px}.forecast-plan-money strong{color:#ff7189}.forecast-empty{color:#aab1c2;font-size:13px;padding:12px 0}.forecast-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.forecast-sim-result{margin-top:18px;padding:17px;border-radius:15px;background:rgba(255,48,79,.09);border:1px solid rgba(255,80,110,.2)}.forecast-sim-result span,.forecast-sim-result strong{display:block}.forecast-sim-result span{font-size:12px;color:#aab1c2}.forecast-sim-result strong{font-size:25px;color:#ff7189;margin-top:7px}.forecast-disclaimer{color:#8f97a9;font-size:12px;line-height:1.6;margin:18px 2px}@media(max-width:700px){.forecast-head{align-items:stretch;flex-direction:column}.forecast-month-label{width:100%}.forecast-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.forecast-tools-grid{grid-template-columns:1fr}.forecast-plan-row{grid-template-columns:1fr 1fr;gap:8px}.forecast-plan-row .danger{grid-column:2;justify-self:end}.forecast-plan-money{grid-column:1}}
+
 </style>
 </head>
 <body>
@@ -2551,11 +2555,38 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 
 <section id="forecast" class="page hidden">
  <div class="forecast-head">
-  <div><p class="forecast-eyebrow">MYSHIFT / FORECAST ENGINE</p><h2>Havi előrejelzés</h2><p class="forecast-lead">Becsült hónap végi eredmény a már rögzített munkaidőd és díjazásaid alapján.</p></div>
-  <label class="forecast-month-label">Vizsgált hónap<input type="month" id="forecastMonth" onchange="renderForecast()"></label>
+  <div><p class="forecast-eyebrow">MYSHIFT / FORECAST 2.0</p><h2>Tervező és szimulátor</h2><p class="forecast-lead">Tervezd meg előre a munkanapjaidat, számold ki a várható nettó béredet, és nézd meg, hogyan változtat rajta néhány plusz óra.</p></div>
+  <label class="forecast-month-label">Tervezett hónap<input type="month" id="forecastMonth" onchange="renderForecast()"></label>
  </div>
  <div id="forecastResults"></div>
- <p class="forecast-disclaimer">Az előrejelzés tájékoztató becslés. A hátralévő hétköznapokra a már rögzített munkanapjaid átlaga alapján számol; a tényleges beosztás, szabadság és későbbi bejegyzések módosíthatják az összeget.</p>
+ <section class="forecast-detail forecast-planner">
+  <div class="forecast-planner-heading"><div><span class="forecast-eyebrow">01 / BEOSZTÁS</span><h3>Új munkanap tervezése</h3><p>Ez csak terv, nem hoz létre tényleges munkaidő-bejegyzést.</p></div></div>
+  <div class="forecast-form-grid">
+   <label>Dátum<input type="date" id="forecastPlanDate"></label>
+   <label>Munkavégzés helye<input type="text" id="forecastPlanPlace" placeholder="Pl. Műhely"></label>
+   <label>Kezdés<input type="time" id="forecastPlanStart" value="08:00"></label>
+   <label>Befejezés<input type="time" id="forecastPlanEnd" value="16:00"></label>
+   <label>Szünet (perc)<input type="number" id="forecastPlanBreak" min="0" value="0"></label>
+   <label>Normál napi órakeret<input type="number" id="forecastPlanBase" min="0" max="24" step="0.5" value="8"></label>
+  </div>
+  <button class="primary" type="button" onclick="addForecastPlan()">＋ Munkanap hozzáadása a tervhez</button>
+  <div id="forecastPlanList" class="forecast-plan-list"></div>
+ </section>
+ <div class="forecast-tools-grid">
+  <section class="forecast-detail">
+   <span class="forecast-eyebrow">02 / MI LENNE, HA?</span><h3>Túlóra-szimulátor</h3>
+   <p class="forecast-tool-copy">Próbáld ki, mennyivel növelné a várható nettó béredet néhány extra túlóra.</p>
+   <label>Plusz túlóra (óra)<input type="number" id="forecastExtraHours" min="0" max="300" step="0.5" value="0" oninput="renderForecastSimulator()"></label>
+   <div class="forecast-sim-result"><span>Ennyivel nőne a béred</span><strong id="forecastExtraPay">0 Ft</strong></div>
+  </section>
+  <section class="forecast-detail">
+   <span class="forecast-eyebrow">03 / KERESETI CÉL</span><h3>Nettó célösszeg</h3>
+   <p class="forecast-tool-copy">Add meg, mennyi nettót szeretnél elérni ebben a hónapban.</p>
+   <label>Célösszeg (Ft)<input type="number" id="forecastGoal" min="0" step="10000" placeholder="Pl. 500000" oninput="renderForecastSimulator()"></label>
+   <div class="forecast-sim-result"><span>A célhoz még szükséges normál munkaóra</span><strong id="forecastGoalHours">—</strong></div>
+  </section>
+ </div>
+ <p class="forecast-disclaimer">A tervezés a Beállításokban megadott órabérrel és túlóradíjjal számol. A nettó összeget az alkalmazás jelenlegi bérszámítási logikája szerint becsüli. A terv külön tárolódik, és nem módosítja a naptárad tényleges bejegyzéseit.</p>
 </section>
 
 <section id="driving" class="page hidden">
@@ -4188,87 +4219,85 @@ function renderStatistics(){
  </div>
  <p class="insight-disclaimer">Az elemzések a kiválasztott hónapban rögzített adatokból készülnek. Az üres napok nem számítanak ledolgozott időnek.</p>`;
 }
+let forecastPlans=(()=>{try{return JSON.parse(localStorage.getItem("myshift_forecast_plans")||"[]").filter(p=>p&&p.date);}catch(e){return [];}})();
+function forecastPlanHours(p){
+ if(!p.start||!p.end)return 0;
+ const a=timeMinutes(p.start),b0=timeMinutes(p.end),b=b0<a?b0+1440:b0;
+ return Math.max(0,(b-a-Math.max(0,Number(p.breakMinutes)||0))/60);
+}
+function forecastPlanPay(p){
+ const h=forecastPlanHours(p),base=Math.max(0,Number(p.baseHours)||8),extra=Math.max(0,h-base),normal=h-extra;
+ const rate=Number(settings.rate??3000),ot=Number(settings.overtime??150);
+ return normal*rate+extra*rate*ot/100;
+}
+function persistForecastPlans(){
+ localStorage.setItem("myshift_forecast_plans",JSON.stringify(forecastPlans));
+}
+function addForecastPlan(){
+ const date=$("forecastPlanDate")?.value;
+ const start=$("forecastPlanStart")?.value||"08:00";
+ const end=$("forecastPlanEnd")?.value||"16:00";
+ const breakMinutes=Math.max(0,Number($("forecastPlanBreak")?.value)||0);
+ const baseHours=Math.max(0,Number($("forecastPlanBase")?.value)||8);
+ if(!date){alert("Válassz dátumot a tervezett munkanaphoz.");return;}
+ if(forecastPlanHours({start,end,breakMinutes})<=0){alert("A befejezésnek későbbinek kell lennie a kezdésnél (éjszakai műszak is megadható).");return;}
+ if(works.some(e=>e.date===date)){if(!confirm("Erre a napra már van tényleges bejegyzésed. A terv ettől függetlenül hozzáadható. Folytatod?"))return;}
+ const plan={id:"fp-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),date,start,end,breakMinutes,baseHours,place:($("forecastPlanPlace")?.value||"").trim()};
+ forecastPlans.push(plan);persistForecastPlans();
+ const month=$("forecastMonth");if(month)month.value=date.slice(0,7);
+ renderForecast();
+}
+function deleteForecastPlan(id){
+ forecastPlans=forecastPlans.filter(p=>p.id!==id);persistForecastPlans();renderForecast();
+}
+function renderForecastSimulator(){
+ const month=$("forecastMonth")?.value||today().slice(0,7);
+ const plans=forecastPlans.filter(p=>p.date.startsWith(month)&&!works.some(e=>e.date===p.date));
+ const plannedPay=plans.reduce((sum,p)=>sum+forecastPlanPay(p),0);
+ const actual=calculate(monthEntries(month)).total;
+ const extra=Math.max(0,Number($("forecastExtraHours")?.value)||0);
+ const rate=Number(settings.rate??3000),ot=Number(settings.overtime??150);
+ if($("forecastExtraPay"))$("forecastExtraPay").textContent=money(extra*rate*ot/100);
+ const goal=Math.max(0,Number($("forecastGoal")?.value)||0);
+ const remaining=Math.max(0,goal-actual-plannedPay);
+ if($("forecastGoalHours"))$("forecastGoalHours").textContent=goal?fmt(remaining/Math.max(1,rate))+" óra":"—";
+}
 function renderForecast(){
- const input=$("forecastMonth");
- if(!input)return;
- const todayKey=today();
- const month=input.value||todayKey.slice(0,7);
- input.value=month;
- const [year,monthNumber]=month.split("-").map(Number);
- const daysInMonth=new Date(year,monthNumber,0).getDate();
- const isCurrent=month===todayKey.slice(0,7);
- const isFuture=month>todayKey.slice(0,7);
- const cutoff=isCurrent?todayKey:(isFuture?month+"-00":month+"-"+String(daysInMonth).padStart(2,"0"));
+ const input=$("forecastMonth");if(!input)return;
+ const current=today(),month=input.value||current.slice(0,7);input.value=month;
+ const [year,monthNumber]=month.split("-").map(Number),daysInMonth=new Date(year,monthNumber,0).getDate();
+ const isCurrent=month===current.slice(0,7),isFuture=month>current.slice(0,7);
+ const cutoff=isCurrent?current:(isFuture?"0000-00-00":month+"-"+String(daysInMonth).padStart(2,"0"));
  const actualEntries=monthEntries(month).filter(e=>e.date<=cutoff);
- const workEntries=actualEntries.filter(e=>e.category==="Munka");
- const workDays=workEntries.length;
- const workHours=workEntries.reduce((sum,e)=>sum+hours(e),0);
- const calc=calculate(actualEntries);
- const rate=Number(settings.rate??3000);
- const overtimeRate=Number(settings.overtime??150);
+ const actualCalc=calculate(actualEntries);
+ const actualWork=actualEntries.filter(e=>e.category==="Munka");
  const actualDriving=drives.filter(e=>e.date.startsWith(month)&&e.date<=cutoff);
+ const rate=Number(settings.rate??3000),ot=Number(settings.overtime??150);
  const driveHours=actualDriving.reduce((sum,e)=>sum+duration(e.departure,e.arrival),0);
  const km=actualDriving.reduce((sum,e)=>sum+Number(e.km??Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
- const commuteTrips=workEntries.reduce((sum,e)=>sum+(e.workplace==="Műhely"?2:(e.commuteTo?1:0)+(e.commuteHome?1:0)),0);
+ const commuteTrips=actualWork.reduce((sum,e)=>sum+(e.workplace==="Műhely"?2:(e.commuteTo?1:0)+(e.commuteHome?1:0)),0);
  const commuteKm=commuteTrips*Number(settings.commuteDistance??0);
- const actualDrivingPay=driveHours*rate;
- const actualKmPay=km*Number(settings.kmRate??7);
- const actualCommutePay=commuteKm*Number(settings.commuteRate??30);
- const actualTotal=calc.total+actualDrivingPay+actualKmPay+actualCommutePay;
- let remainingWeekdays=0;
- if(isCurrent){
-  for(let day=new Date(year,monthNumber-1,new Date(todayKey+"T12:00:00").getDate()+1);day.getMonth()===monthNumber-1;day.setDate(day.getDate()+1)){
-   if(day.getDay()!==0&&day.getDay()!==6)remainingWeekdays++;
-  }
- }
- const avg=(value)=>workDays?value/workDays:0;
- const projectedNormal=avg(calc.normal)*remainingWeekdays;
- const projectedExtra=avg(calc.extra)*remainingWeekdays;
- const projectedBonus=avg(calc.bonus)*remainingWeekdays;
- const projectedDrive=avg(driveHours)*remainingWeekdays;
- const projectedKm=avg(km)*remainingWeekdays;
- const projectedCommuteKm=avg(commuteKm)*remainingWeekdays;
- const projectedAdditional=projectedNormal*rate+projectedExtra*rate*(overtimeRate/100)+projectedBonus+projectedDrive*rate+projectedKm*Number(settings.kmRate??7)+projectedCommuteKm*Number(settings.commuteRate??30);
- const estimate=isCurrent?actualTotal+projectedAdditional:actualTotal;
- const totalMonthHours=workHours+(isCurrent?(avg(workHours)*remainingWeekdays):0);
- const progress=isCurrent?Math.min(100,Math.round((daysInMonth-remainingWeekdays)/daysInMonth*100)):(isFuture?0:100);
- const monthName=new Date(year,monthNumber-1,1).toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
- const status=isCurrent?"HÓNAP VÉGI BECSLÉS":(isFuture?"JÖVŐBELI HÓNAP":"LEZÁRT HÓNAP");
- const projectedHours=projectedNormal+projectedExtra;
- const safeMoney=money;
- const lines=[
-  ["Tényleges nettó munkabér",calc.total],
-  ["Ebből normál órák",calc.normal*rate],
-  ["Ebből túlóra ("+overtimeRate+"%)",calc.extra*rate*(overtimeRate/100)],
-  ["Szabadság és betegszabadság",calc.vac*rate+calc.sick*rate*(Number(settings.sick??70)/100)],
-  ["Bónusz",calc.bonus],
-  ["Vezetési idő és útiköltség",actualDrivingPay+actualKmPay+actualCommutePay]
- ];
- const extraLines=[
-  ["Várható további normál munkabér",projectedNormal*rate],
-  ["Várható további túlóra",projectedExtra*rate*(overtimeRate/100)],
-  ["Várható további bónusz",projectedBonus],
-  ["Várható további vezetés és térítés",projectedDrive*rate+projectedKm*Number(settings.kmRate??7)+projectedCommuteKm*Number(settings.commuteRate??30)]
- ];
- const rows=arr=>arr.map(([label,value])=>'<div class="forecast-line"><span>'+label+'</span><strong>'+safeMoney(value)+'</strong></div>').join("");
- $("forecastResults").innerHTML=`
-  <section class="forecast-hero">
-   <div class="forecast-hero-label">${status} · ${monthName}</div>
-   <strong class="forecast-hero-total">${safeMoney(estimate)}</strong>
-   <div class="forecast-hero-sub">Becsült nettó kifizetés a hónap végére</div>
-   <div class="forecast-progress"><i style="width:${progress}%"></i></div>
-   <div class="forecast-progress-caption"><span>A hónap ${progress}%-a eltelt</span><span>${isCurrent?remainingWeekdays+" hétköznap van hátra":"Tényleges adatok"}</span></div>
-  </section>
-  <div class="forecast-kpis">
-   <article class="forecast-kpi"><span>Eddigi nettó összeg</span><strong>${safeMoney(actualTotal)}</strong><small>Rögzített adatok alapján</small></article>
-   <article class="forecast-kpi"><span>Várható további összeg</span><strong>${safeMoney(projectedAdditional)}</strong><small>${remainingWeekdays} hátralévő hétköznap</small></article>
-   <article class="forecast-kpi"><span>Várható munkaóra</span><strong>${fmt(totalMonthHours)} óra</strong><small>${fmt(projectedHours)} óra becsült plusz</small></article>
-   <article class="forecast-kpi"><span>Rögzített munkanap</span><strong>${workDays} nap</strong><small>${fmt(workHours)} ledolgozott óra eddig</small></article>
-  </div>
-  <section class="forecast-detail"><h3>Jelenlegi elszámolás</h3>${rows(lines)}</section>
-  ${isCurrent?'<section class="forecast-detail"><h3>Várható hónap végi többlet</h3>'+rows(extraLines)+'</section>':""}
-  <div class="forecast-note">${isFuture?"Ehhez a hónaphoz még nincs előre rögzített adat.":(isCurrent?(workDays?"A becslés a már rögzített munkanapok napi átlagát vetíti ki a hátralévő hétköznapokra.":"Még nincs rögzített munkanap ebben a hónapban, ezért a rendszer nem találgatja meg a várható keresetet."):"A kiválasztott hónap lezárult; a kijelzett összeg a rögzített adatok tényleges összesítése.")} A becslés nem módosítja a havi bérszámítást vagy a mentett bejegyzéseidet.</div>
- `;
+ const actualTotal=actualCalc.total+driveHours*rate+km*Number(settings.kmRate??7)+commuteKm*Number(settings.commuteRate??30);
+ const plans=forecastPlans.filter(p=>p.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+ const applicablePlans=plans.filter(p=>!works.some(e=>e.date===p.date));
+ const plannedPay=applicablePlans.reduce((sum,p)=>sum+forecastPlanPay(p),0);
+ const plannedHours=applicablePlans.reduce((sum,p)=>sum+forecastPlanHours(p),0);
+ const combined=actualTotal+plannedPay;
+ const goal=Math.max(0,Number($("forecastGoal")?.value)||0);
+ const progress=goal?Math.min(100,Math.round(combined/goal*100)):0;
+ const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const planHtml=plans.length?plans.map(p=>{
+  const already=works.some(e=>e.date===p.date),h=forecastPlanHours(p),pay=forecastPlanPay(p);
+  const label=new Date(p.date+"T12:00:00").toLocaleDateString("hu-HU",{month:"short",day:"numeric",weekday:"short"});
+  return '<article class="forecast-plan-row"><div class="forecast-plan-date"><strong>'+safe(label)+'</strong><small>'+safe(p.place||"Helyszín nincs megadva")+'</small></div><div class="forecast-plan-time"><strong>'+safe(p.start)+'–'+safe(p.end)+'</strong><small>'+fmt(h)+' óra'+(p.breakMinutes?' · '+p.breakMinutes+' perc szünet':'')+'</small></div><div class="forecast-plan-money"><strong>'+money(pay)+'</strong><small>'+(already?'Van tényleges bejegyzés':'Tervezett összeg')+'</small></div><button class="danger" type="button" onclick="deleteForecastPlan(\''+safe(p.id)+'\')">Törlés</button></article>';
+ }).join(""):'<p class="forecast-empty">Még nincs munkanap a tervben. Adj hozzá egyet fent.</p>';
+ const remainingDays=applicablePlans.length;
+ $("forecastResults").innerHTML=
+  '<section class="forecast-hero"><div class="forecast-hero-label">TERV + TÉNYLEGES ADATOK · '+safe(new Date(year,monthNumber-1,1).toLocaleDateString("hu-HU",{year:"numeric",month:"long"}))+'</div><strong class="forecast-hero-total">'+money(combined)+'</strong><div class="forecast-hero-sub">Várható nettó összeg a rögzített tényadatok és a külön felvitt terv alapján</div><div class="forecast-progress"><i style="width:'+progress+'%"></i></div><div class="forecast-progress-caption"><span>'+(goal?'A kereseti cél '+progress+'%-a':'A célösszeg megadásával követheted az előrehaladást')+'</span><span>'+remainingDays+' tervezett nap</span></div></section>'+
+  '<div class="forecast-kpis"><article class="forecast-kpi"><span>Tényleges elszámolás</span><strong>'+money(actualTotal)+'</strong><small>'+actualWork.length+' rögzített munkanap</small></article><article class="forecast-kpi"><span>Tervezett munkabér</span><strong>'+money(plannedPay)+'</strong><small>'+fmt(plannedHours)+' tervezett óra</small></article><article class="forecast-kpi"><span>Összes munkaóra</span><strong>'+fmt(actualWork.reduce((a,e)=>a+hours(e),0)+plannedHours)+' óra</strong><small>Tényadat + terv</small></article><article class="forecast-kpi"><span>Túlóradíj</span><strong>'+ot+'%</strong><small>Beállított pótlék</small></article></div>'+
+  '<section class="forecast-detail"><h3>Terv és valóság</h3><div class="forecast-line"><span>Tényleges nettó összeg</span><strong>'+money(actualTotal)+'</strong></div><div class="forecast-line"><span>Tervezett napok becsült bére</span><strong>'+money(plannedPay)+'</strong></div><div class="forecast-line"><span>Várható összesen</span><strong>'+money(combined)+'</strong></div><p class="forecast-tool-copy">Ha egy tervezett dátumra már tényleges naptárbejegyzés került, a rendszer azt a napot nem számolja hozzá még egyszer a tervből.</p></section>';
+ $("forecastPlanList").innerHTML=planHtml;
+ renderForecastSimulator();
 }
 
 function enableNotifications(){
