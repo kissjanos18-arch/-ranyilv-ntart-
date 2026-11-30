@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#c62828">
+<meta name="theme-color" content="#090b12">
 <meta namea="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MYSHIFT">
 <title>MYSHIFT</title>
+<link rel="icon" type="image/svg+xml" href="myshift-icon.svg">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f5f7;color:#222;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -2606,12 +2607,23 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 .drive-gps-marker{width:14px;height:14px;background:#ed3448;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #ed34484d,0 0 18px #ed3448}
 @media(max-width:520px){.drive-gps-card{padding:14px;border-radius:17px}.drive-gps-map{height:270px}.drive-gps-heading{flex-direction:column}.drive-gps-stats strong{font-size:14px}.drive-gps-stats>div{padding:9px 7px}.drive-gps-actions{grid-template-columns:1fr}.drive-gps-actions .primary,.drive-gps-actions .danger{width:100%}}
 
+
+/* MYSHIFT approved logo integration */
+header{background:radial-gradient(ellipse at 82% 0%,rgba(240,24,62,.18),transparent 42%),linear-gradient(135deg,#080a10 0%,#151923 100%)!important;border-bottom:1px solid rgba(255,255,255,.09);box-shadow:0 12px 32px rgba(0,0,0,.2)!important}
+.brand-lockup{display:flex;align-items:center;min-height:62px}
+.brand-lockup img{display:block;width:min(224px,72vw);height:auto;max-height:68px;object-fit:contain;object-position:left center}
+header h1.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+header p{color:#d7dbe4!important;opacity:.82!important}
+#saveStatus{border-color:rgba(255,255,255,.12)!important;background:rgba(255,255,255,.055)!important}
+#home .hero-logo-mark{display:block;width:94px;height:94px;filter:drop-shadow(0 8px 20px rgba(240,24,62,.18))}
+#home .hero-emblem{gap:12px}
+@media(max-width:600px){header{padding:22px 18px 22px!important;padding-top:max(22px,env(safe-area-inset-top))!important}.brand-lockup img{width:min(190px,68vw);max-height:58px}#home .hero-logo-mark{width:76px;height:76px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
 <header>
-<h1 id="heading">MYSHIFT</h1>
+<div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><h1 id="heading" class="sr-only">MYSHIFT</h1></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
 </header>
@@ -2693,7 +2705,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
     <button class="hero-link" onclick="showPage('monthly')">Havi kimutatás <span>↗</span></button>
    </div>
   </div>
-  <div class="hero-emblem" aria-label="MYSHIFT időgazdálkodás"><div class="emblem-ring"><span class="ms-mark"><i></i><i></i><i></i></span></div><span>TIME<br>WORKSPACE</span></div>
+  <div class="hero-emblem" aria-label="MYSHIFT időgazdálkodás"><img class="hero-logo-mark" src="myshift-icon.svg" alt=""><span>TIME<br>WORKSPACE</span></div>
   <div class="hero-index">01 <span>—</span> 08</div>
  </div>
  <div class="dash-section-head">
