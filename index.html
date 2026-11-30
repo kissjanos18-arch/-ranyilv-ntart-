@@ -4473,8 +4473,8 @@ function loadSettings(){
 function updateHeader(){$("heading").textContent=settings.name||"Munkaidő-nyilvántartó"}
 function exportBackup(){
  const backup={
-  app:"Munkaidő-nyilvántartó",
-  version:1,
+  app:"MYSHIFT",
+  version:2,
   createdAt:new Date().toISOString(),
   works:works,
   drives:drives,
@@ -4482,168 +4482,85 @@ function exportBackup(){
   settings:settings,
   garageVehicles:garageVehicles
  };
-
- const blob=new Blob(
-  [JSON.stringify(backup,null,2)],
-  {type:"application/json"}
- );
-
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
-
  a.href=url;
- a.download="munkaido-mentes-"+new Date().toISOString().slice(0,10)+".json";
-
+ a.download="myshift-mentes-"+today()+".json";
  document.body.appendChild(a);
  a.click();
  a.remove();
-
  setTimeout(()=>URL.revokeObjectURL(url),1000);
-
- alert("A biztonsági mentés letöltése elindult.");
+ alert("A MYSHIFT biztonsági mentés letöltése elindult.");
 }
 
 function importBackup(event){
- const file=event.target.files?.[0];
- const input=event.target;
-
+ const input=event?.target;
+ const file=input?.files?.[0];
  if(!file)return;
-
  const reader=new FileReader();
-
  reader.onload=()=>{
+  let applied=false;
+  const previousState={works,drives,projects,settings,garageVehicles};
+  const storageKeys=["works","drives","myshift_garage_vehicles_v1","projects","settings"];
+  const previousStorage={};
+  storageKeys.forEach(key=>{previousStorage[key]=localStorage.getItem(key);});
   try{
    const data=JSON.parse(reader.result);
-
-   if(
-    !data ||
-    !Array.isArray(data.works) ||
-    !Array.isArray(data.drives) ||
-    !Array.isArray(data.projects) ||
-    !data.settings ||
-    typeof data.settings!=="object" ||
-    Array.isArray(data.settings)
-   ){
-    throw new Error("Hibás mentés");
+   if(!data||!Array.isArray(data.works)||!Array.isArray(data.drives)||
+      !Array.isArray(data.projects)||!data.settings||
+      typeof data.settings!=="object"||Array.isArray(data.settings)||
+      (data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles))){
+    throw new Error("Hibás vagy nem támogatott mentés");
    }
-
-   if(!confirm(
-    "A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat. Folytatod?"
-   )){
+   if(data.garageVehicles!==undefined&&
+      !data.garageVehicles.every(v=>v&&typeof v==="object"&&!Array.isArray(v))){
+    throw new Error("Hibás GARAGE-adatok");
+   }
+   if(!confirm("A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat."+
+      (data.garageVehicles!==undefined?" A GARAGE járműveit is lecseréli.":" A régi mentés nem tartalmaz GARAGE-adatokat, ezért a jelenlegi járműveid megmaradnak.")+
+      " Folytatod?")){
     input.value="";
     return;
    }
-
    works=data.works;
    drives=data.drives;
-   projects=data.projects.map(p=>
-    typeof p==="string"?{name:p,hours:8}:p
-   );
+   projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);
    settings=data.settings;
-   garageVehicles=Array.isArray(data.garageVehicles)?data.garageVehicles:[];
-
+   // Régi mentésből hiányzó GARAGE mező esetén megőrizzük a jelenlegi járműveket.
+   if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;
+   applied=true;
    persist();
    localStorage.setItem("settings",JSON.stringify(settings));
-
-   alert("A biztonsági mentés visszaállítása sikerült.");
+   alert("A MYSHIFT biztonsági mentés visszaállítása sikerült.");
    location.reload();
-
   }catch(error){
-   alert("A mentés nem olvasható vagy nem megfelelő formátumú.");
-  }
-
-  input.value="";
- };
-
- reader.onerror=()=>{
-  alert("A fájl beolvasása nem sikerült.");
-  input.value="";
- };
-
- reader.readAsText(file);
-}
-  function exportBackup(){
- const backup={
-  app:"Munkaidő-nyilvántartó",
-  version:1,
-  createdAt:new Date().toISOString(),
-  works:works,
-  drives:drives,
-  projects:projects,
-  settings:settings
- };
-
- const blob=new Blob(
-  [JSON.stringify(backup,null,2)],
-  {type:"application/json"}
- );
-
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
-
- a.href=url;
- a.download="munkaido-mentes-"+today()+".json";
-
- document.body.appendChild(a);
- a.click();
- a.remove();
-
- URL.revokeObjectURL(url);
-
- alert("A biztonsági mentés letöltése elindult.");
-}
-
-function importBackup(event){
- const file=event.target.files?.[0];
- if(!file)return;
-
- const reader=new FileReader();
-
- reader.onload=()=>{
-  try{
-   const data=JSON.parse(reader.result);
-
-   if(
-    !data ||
-    !Array.isArray(data.works) ||
-    !Array.isArray(data.drives) ||
-    !Array.isArray(data.projects) ||
-    !data.settings ||
-    typeof data.settings!=="object"
-   ){
-    throw new Error("Hibás mentés");
+   if(applied){
+    works=previousState.works;
+    drives=previousState.drives;
+    projects=previousState.projects;
+    settings=previousState.settings;
+    garageVehicles=previousState.garageVehicles;
+    storageKeys.forEach(key=>{
+     try{
+      if(previousStorage[key]===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previousStorage[key]);
+     }catch(rollbackError){}
+    });
    }
-
-   if(!confirm(
-    "A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési-, projekt- és beállításadatokat. Folytatod?"
-   ))return;
-
-   works=data.works;
-   drives=data.drives;
-   projects=data.projects.map(p=>
-    typeof p==="string"?{name:p,hours:8}:p
-   );
-   settings=data.settings;
-
-   persist();
-   localStorage.setItem("settings",JSON.stringify(settings));
-
-   alert("A biztonsági mentés visszaállítása sikerült.");
-   location.reload();
-
-  }catch(error){
-   alert("A mentés nem olvasható vagy nem megfelelő formátumú.");
+   alert("A mentés hibás, sérült vagy nem állítható vissza. A korábbi adataidat változatlanul hagytuk.");
+  }finally{
+   input.value="";
   }
  };
-
  reader.onerror=()=>{
-  alert("A fájl beolvasása nem sikerült.");
+  alert("A biztonsági mentés fájlja nem olvasható.");
+  input.value="";
  };
-
  reader.readAsText(file);
- event.target.value="";
 }
-  function saveSettings(){
+
+function saveSettings(){
  settings={
   ...settings,
   name:$("employeeName").value,
