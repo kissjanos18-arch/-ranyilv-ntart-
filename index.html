@@ -2715,28 +2715,52 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
  font-variant-numeric:tabular-nums;
 }
 
-/* HOME DESKTOP — give estimated net pay enough room */
+/* HOME DESKTOP — balanced six-card dashboard */
 @media(min-width:1101px){
  #home #homeMetrics{
-  grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.4fr)!important;
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:12px!important;
   align-items:stretch!important;
  }
- #home #homeMetrics .metric:last-child{
-  padding:20px 17px!important;
+ #home #homeMetrics .metric{
+  box-sizing:border-box!important;
+  min-width:0!important;
+  width:100%!important;
+  padding:18px 14px!important;
+  min-height:190px!important;
+  display:flex!important;
+  flex-direction:column!important;
   justify-content:space-between!important;
  }
- #home #homeMetrics .metric:last-child small{
-  font-size:clamp(10px,.82vw,12px)!important;
+ #home #homeMetrics .metric small{
+  display:block!important;
+  max-width:100%!important;
+  font-size:clamp(9px,.68vw,11px)!important;
   line-height:1.35!important;
-  letter-spacing:.8px!important;
- }
- #home #homeMetrics .metric:last-child strong{
-  font-size:clamp(16px,1.45vw,22px)!important;
-  line-height:1.2!important;
-  white-space:nowrap!important;
+  letter-spacing:.75px!important;
+  white-space:normal!important;
+  word-break:keep-all!important;
   overflow-wrap:normal!important;
-  letter-spacing:-.65px!important;
  }
+ #home #homeMetrics .metric strong{
+  display:block!important;
+  max-width:100%!important;
+  font-size:clamp(19px,1.65vw,27px)!important;
+  line-height:1.2!important;
+  letter-spacing:-.7px!important;
+  white-space:nowrap!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+  font-variant-numeric:tabular-nums!important;
+ }
+ #home #homeMetrics .metric:last-child{
+  padding:18px 14px!important;
+  border-color:rgba(255,105,130,.42)!important;
+  background:linear-gradient(145deg,#321923,#19151d)!important;
+ }
+ #home #homeMetrics .metric:last-child small{font-size:clamp(9px,.68vw,11px)!important;letter-spacing:.65px!important}
+ #home #homeMetrics .metric:last-child strong{font-size:clamp(16px,1.28vw,21px)!important;letter-spacing:-.55px!important}
 }
 
 /* Kiemelt javítás: becsült nettó bér a kezdőlapon */
