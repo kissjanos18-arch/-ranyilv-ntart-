@@ -7072,12 +7072,80 @@ function exportStatisticsReport(){
  const totalHours=work.reduce((sum,e)=>sum+hours(e),0);
  const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  const rows=entries.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(e=>'<tr><td>'+safe(e.date)+'</td><td>'+safe(e.category)+'</td><td>'+safe(e.workplace||"—")+'</td><td>'+(e.category==="Munka"?fmt(hours(e))+" óra":"—")+'</td></tr>').join("");
- const popup=window.open("","_blank");
- if(!popup){alert("A böngésző letiltotta a jelentés ablakát. Engedélyezd az előugró ablakokat a MYSHIFT számára.");return;}
- popup.document.open();
- popup.document.write('<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>MYSHIFT jelentés · '+safe(month)+'</title><style>body{font:14px Arial,sans-serif;color:#20242b;padding:32px;max-width:900px;margin:auto}h1{color:#b91c32;margin-bottom:4px}.muted{color:#687080}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.card{border:1px solid #ddd;border-radius:10px;padding:14px}.card b{display:block;font-size:21px;margin-top:8px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#f1f2f4}@media print{body{padding:0}.no-print{display:none}}\n\n</style></head><body><h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+safe(month)+' · '+safe(settings.name||"")+'</p><div class="cards"><div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra)+' óra</b></div><div class="card">Becsült nettó bér<b>'+money(summary.total)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div><div class="card">Vezetett utak<b>'+kmRows.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p><button class="no-print" onclick="window.print()">Nyomtatás / Mentés PDF-ként</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
- popup.document.close();
+
+ // A jelentés a MYSHIFT alkalmazáson belül nyílik meg, külön ablak nélkül.
+ const oldViewer=document.getElementById("myshiftStatisticsReport");
+ if(oldViewer)oldViewer.remove();
+ const oldStyle=document.getElementById("myshiftStatisticsReportStyle");
+ if(oldStyle)oldStyle.remove();
+ const oldPrintStyle=document.getElementById("myshiftStatisticsPrintStyle");
+ if(oldPrintStyle)oldPrintStyle.remove();
+ const previousBodyOverflow=document.body.style.overflow;
+
+ const reportStyle=document.createElement("style");
+ reportStyle.id="myshiftStatisticsReportStyle";
+ reportStyle.textContent=[
+  "#myshiftStatisticsContent{box-sizing:border-box;width:100%;max-width:960px;margin:0 auto;padding:24px;font:14px/1.4 Arial,sans-serif;color:#20242b;background:#fff}",
+  "#myshiftStatisticsContent h1{color:#b91c32;margin:0 0 4px;font-size:26px}",
+  "#myshiftStatisticsContent h2{margin:24px 0 8px;font-size:18px}",
+  "#myshiftStatisticsContent .muted{color:#687080;margin:0 0 18px}",
+  "#myshiftStatisticsContent .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}",
+  "#myshiftStatisticsContent .card{border:1px solid #d9dce2;border-radius:10px;padding:14px;background:#fff;min-width:0}",
+  "#myshiftStatisticsContent .card b{display:block;font-size:21px;margin-top:8px;overflow-wrap:anywhere}",
+  "#myshiftStatisticsContent table{width:100%;border-collapse:collapse;margin-top:12px}",
+  "#myshiftStatisticsContent th,#myshiftStatisticsContent td{text-align:left;padding:9px;border-bottom:1px solid #ddd;font-size:13px}",
+  "#myshiftStatisticsContent th{background:#f1f2f4}",
+  "@media(max-width:600px){#myshiftStatisticsContent{padding:16px}#myshiftStatisticsContent .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#myshiftStatisticsContent .card{padding:10px}#myshiftStatisticsContent .card b{font-size:17px}#myshiftStatisticsContent th,#myshiftStatisticsContent td{padding:7px 5px;font-size:11px}}"
+ ].join("");
+ document.head.appendChild(reportStyle);
+
+ const printStyle=document.createElement("style");
+ printStyle.id="myshiftStatisticsPrintStyle";
+ printStyle.textContent="@media print{html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}body>*:not(#myshiftStatisticsReport){display:none!important}#myshiftStatisticsReport{display:block!important;position:static!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important}#myshiftStatisticsToolbar{display:none!important}#myshiftStatisticsContent{display:block!important;overflow:visible!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;background:#fff!important;color:#20242b!important}#myshiftStatisticsContent .card,#myshiftStatisticsContent tr{break-inside:avoid;page-break-inside:avoid}}";
+ document.head.appendChild(printStyle);
+
+ const overlay=document.createElement("div");
+ overlay.id="myshiftStatisticsReport";
+ overlay.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important;overflow:hidden!important;background:#090b12!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;";
+ const toolbar=document.createElement("div");
+ toolbar.id="myshiftStatisticsToolbar";
+ toolbar.style.cssText="position:relative!important;z-index:2147483647!important;display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:8px!important;box-sizing:border-box!important;width:100%!important;min-height:72px!important;padding:10px!important;background:#151821!important;border-bottom:1px solid #555!important;";
+ const backButton=document.createElement("button");
+ backButton.type="button";
+ backButton.textContent="← VISSZA A MYSHIFT-HEZ";
+ backButton.style.cssText="display:flex!important;flex:1 1 0!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:50px!important;padding:8px!important;border:2px solid #ff304f!important;border-radius:10px!important;background:#b51e39!important;color:#fff!important;font:800 13px -apple-system,BlinkMacSystemFont,Arial,sans-serif!important;";
+ const printButton=document.createElement("button");
+ printButton.type="button";
+ printButton.textContent="PDF / NYOMTATÁS";
+ printButton.style.cssText="display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:50px!important;max-width:42%!important;padding:8px 11px!important;border:1px solid #aaa!important;border-radius:10px!important;background:#292d38!important;color:#fff!important;font:800 12px -apple-system,BlinkMacSystemFont,Arial,sans-serif!important;";
+ const reportContent=document.createElement("div");
+ reportContent.id="myshiftStatisticsContent";
+ reportContent.style.cssText="flex:1 1 auto!important;min-height:0!important;overflow:auto!important;box-sizing:border-box!important;background:#fff!important;color:#20242b!important;";
+ reportContent.innerHTML='<h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+safe(month)+' · '+safe(settings.name||"")+'</p><div class="cards"><div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra)+' óra</b></div><div class="card">Becsült nettó bér<b>'+money(summary.total)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div><div class="card">Vezetett utak<b>'+kmRows.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Nincs rögzített adat.</td></tr>')+'</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p>';
+
+ const closeReport=()=>{
+  overlay.remove();
+  reportStyle.remove();
+  printStyle.remove();
+  document.body.style.overflow=previousBodyOverflow;
+ };
+ backButton.addEventListener("click",closeReport);
+ printButton.addEventListener("click",()=>{
+  try{
+   window.focus();
+   window.print();
+  }catch(error){
+   alert("A nyomtatás ezen az eszközön most nem indítható el. A vissza gombbal visszatérhetsz a MYSHIFT-hez.");
+  }
+ });
+ toolbar.appendChild(backButton);
+ toolbar.appendChild(printButton);
+ overlay.appendChild(toolbar);
+ overlay.appendChild(reportContent);
+ document.body.appendChild(overlay);
+ document.body.style.overflow="hidden";
 }
+
 function getWatchdogIssues(){
  const issues=[];
  const seen=new Set();
