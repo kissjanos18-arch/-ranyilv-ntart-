@@ -5466,6 +5466,13 @@ function checkMilestoneCrossing(previousHours,currentHours){
  localStorage.setItem(storageKey,JSON.stringify(unlocked));showMilestoneCelebration(highest);
 }
 function saveWork(){
+ const breakInput=$("breakMinutes");
+ const breakRaw=String(breakInput?.value??"").trim();
+ if(breakRaw!==""&&(!Number.isFinite(Number(breakRaw))||Number(breakRaw)<0)){
+  alert("A szünet nem lehet negatív. Adj meg 0 vagy annál nagyobb percet.");
+  breakInput?.focus();
+  return;
+ }
  const date=$("workDate").value,category=$("category").value;
  if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
  if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
