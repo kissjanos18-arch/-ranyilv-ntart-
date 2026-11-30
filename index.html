@@ -3970,7 +3970,14 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  --ms-red:#ed3d5b;
  --ms-red-bright:#ff7188;
  --ms-radius:17px;
+ --ms-radius-mobile:15px;
  --ms-radius-sm:12px;
+ --ms-card-border:1px solid var(--ms-border);
+ --ms-card-background:linear-gradient(145deg,rgba(27,33,45,.98),rgba(17,22,32,.98));
+ --ms-card-shadow:0 10px 28px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.035);
+ --ms-card-shadow-raised:0 12px 28px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035);
+ --ms-gap-desktop:14px;
+ --ms-gap-mobile:10px;
  --ms-shadow:0 12px 30px rgba(0,0,0,.2);
 }
 html{scroll-behavior:smooth}
@@ -4033,10 +4040,10 @@ nav.glass-nav{border-bottom:1px solid var(--ms-border)!important;box-shadow:0 8p
 nav.glass-nav .nav-group-label{color:#7f899a!important;letter-spacing:1.45px!important;font-weight:850!important}
 nav.glass-nav button{border-radius:11px!important;transition:background .18s ease,color .18s ease,border-color .18s ease!important}
 nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!important;color:#f5f6fa!important}
-#home .cmd-main-grid{align-items:stretch!important;grid-auto-rows:1fr!important;gap:14px!important}
-#home .cmd-main-grid>.cmd-panel{height:100%!important;min-width:0!important;border-radius:18px!important;border:1px solid var(--ms-border)!important;background:linear-gradient(145deg,#1b2230,#121822)!important;box-shadow:0 12px 28px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035)!important}
+#home .cmd-main-grid{align-items:stretch!important;grid-auto-rows:1fr!important;gap:var(--ms-gap-desktop)!important}
+#home .cmd-main-grid>.cmd-panel{height:100%!important;min-width:0!important;border-radius:18px!important;border:1px solid var(--ms-border)!important;background:linear-gradient(145deg,#1b2230,#121822)!important;box-shadow:var(--ms-card-shadow-raised)!important}
 #home .cmd-main-grid>.cmd-panel h3{letter-spacing:-.55px!important}
-#home .dash-lower-grid{align-items:stretch!important;gap:14px!important}
+#home .dash-lower-grid{align-items:stretch!important;gap:var(--ms-gap-desktop)!important}
 #home .dash-action-card,#home .dash-note-card{height:100%!important;border-radius:18px!important;border-color:var(--ms-border)!important;box-shadow:0 10px 26px rgba(0,0,0,.17)!important}
 #home .cmd-panel-icon{border:1px solid rgba(255,113,136,.13)!important}
 #home .cmd-place-row,#home .cmd-recent-row{border-bottom-color:rgba(190,202,224,.11)!important}
@@ -4048,7 +4055,7 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
  .page .panel,.page .card,.page .drive-calendar-card,.page .drive-entry-panel{border-radius:15px!important}
  #home .cmd-main-grid{grid-auto-rows:auto!important;gap:10px!important}
  #home .cmd-main-grid>.cmd-panel{height:auto!important}
- #home .dash-lower-grid{gap:10px!important}
+ #home .dash-lower-grid{gap:var(--ms-gap-mobile)!important}
  #home .dash-action-card,#home .dash-note-card{height:auto!important}
 }
 @media(max-width:380px){
