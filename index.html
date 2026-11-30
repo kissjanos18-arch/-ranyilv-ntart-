@@ -4943,12 +4943,10 @@ header .brand-user h1::before{
 </section>
   <section id="vault" class="page hidden">
 <h2>MYSHIFT VAULT</h2>
-<div class="vault-hero"><span class="eyebrow">DATA SECURITY / REPORTING</span><h3>Az adataid biztonságban.</h3><p>Készíts teljes biztonsági mentést, állítsd vissza korábbi adataidat, vagy készíts nyomtatható havi jelentést PDF-ként.</p></div>
+<div class="vault-hero"><span class="eyebrow">DATA SECURITY / REPORTING</span><h3>Az adataid biztonságban.</h3><p>Készíts teljes biztonsági mentést, vagy állítsd vissza korábbi adataidat.</p></div>
 <div class="vault-grid">
  <article class="vault-action"><div class="vault-action-icon">⬇</div><h3>Biztonsági mentés</h3><p>Munkaidő, vezetési napló, projektek és beállítások egyetlen mentésben.</p><button class="primary" onclick="exportBackup()">Teljes mentés letöltése</button></article>
  <article class="vault-action"><div class="vault-action-icon">↻</div><h3>Visszaállítás</h3><p>Korábban elmentett MYSHIFT JSON-fájl betöltése. A jelenlegi adatok lecserélődnek.</p><input id="vaultBackupFile" type="file" accept=".json,application/json" class="vault-month"><button class="secondary" onclick="restoreVaultBackup()">Mentés visszaállítása</button></article>
- <article class="vault-action"><div class="vault-action-icon">▤</div><h3>Munkaidő-jelentés PDF</h3><p>Részletes havi munkaidő, túlóra, távollét, vezetés és helyszínek.</p><input id="vaultReportMonth" type="month" class="vault-month"><button class="primary" onclick="exportVaultPDF(false)">Munkaidő PDF készítése</button></article>
- <article class="vault-action"><div class="vault-action-icon">₣</div><h3>Bérjelentés PDF</h3><p>Nettó bér, túlóra, pótlékok, útiköltség és havi kifizetési összesítő.</p><button class="primary" onclick="exportVaultPDF(true)">Részletes bér PDF készítése</button></article>
 </div>
 <div class="vault-note"><strong>Fontos:</strong> A biztonsági mentést időnként töltsd le és őrizd meg külön helyen is. A visszaállítás felülírja az alkalmazásban jelenleg tárolt adatokat. A PDF-jelentéseket a Statisztika menüpontban találod.</div>
 </section>
