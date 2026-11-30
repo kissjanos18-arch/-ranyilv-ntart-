@@ -2472,6 +2472,37 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
  .page .card,.page .drive-calendar-card,.page .metric{border-radius:23px!important}
 }
 
+
+/* MYSHIFT IDENTITY — modern time-tracking visual system */
+:root{--ms-accent:#ff3658;--ms-accent-soft:rgba(255,54,88,.16);--ms-ink:#090b12;--ms-panel:#151923}
+#home .dash-hero{background:radial-gradient(ellipse at 82% 18%,rgba(255,54,88,.17),transparent 34%),linear-gradient(125deg,#0b0d13 0%,#171b27 62%,#21121b 100%)!important;border:1px solid rgba(255,255,255,.1)!important}
+#home .dash-hero:after{inset:auto -4% -76% 34%;height:250px;border:1px solid rgba(255,75,105,.24);border-radius:48%;transform:rotate(-8deg)}
+#home .dash-hero h2{font-weight:850;letter-spacing:-1.8px}
+#home .dash-hero-copy>p{max-width:560px}
+#home .hero-emblem .emblem-ring{display:grid;place-items:center;border:1px solid rgba(255,70,100,.42);background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,54,88,.07));box-shadow:0 0 34px rgba(255,54,88,.13),inset 0 0 24px rgba(255,255,255,.035)}
+#home .hero-emblem .emblem-ring:before{content:none!important}
+#home .ms-mark{width:58px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
+#home .ms-mark:before{content:"";position:absolute;left:2px;right:2px;top:50%;height:1px;background:rgba(255,255,255,.18)}
+#home .ms-mark i{display:block;width:10px;border-radius:5px;background:linear-gradient(180deg,#fff,#ff3658);box-shadow:0 0 13px rgba(255,54,88,.28);z-index:1}
+#home .ms-mark i:nth-child(1){height:19px;opacity:.78}#home .ms-mark i:nth-child(2){height:34px}#home .ms-mark i:nth-child(3){height:25px;opacity:.9}
+#home .hero-emblem>span{letter-spacing:2px;font-size:9px;color:#c5cad6}
+#home .dashboard-metrics>*{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(31,35,48,.96),rgba(13,16,24,.98))!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.045)!important}
+#home .dashboard-metrics>*:after{content:"";position:absolute;inset:auto 12% 0;height:1px;background:linear-gradient(90deg,transparent,#ff3658aa,transparent);opacity:.65}
+#home .dashboard-metrics strong{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:-.7px;text-shadow:0 0 18px rgba(255,54,88,.14)}
+#home .dashboard-metrics>*:hover{transform:translateY(-3px);box-shadow:0 18px 38px rgba(0,0,0,.3),0 0 22px rgba(255,54,88,.08)!important}
+#home .dash-section-head .eyebrow,#home .cmd-panel .eyebrow{letter-spacing:1.5px}
+#home .live-pill{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:999px;padding:8px 12px}
+#home .cmd-panel{border-radius:20px;background:linear-gradient(145deg,#191d28,#10131c);border-color:rgba(255,255,255,.085)}
+#home .cmd-trend-track i{background:linear-gradient(180deg,#ff7188,#c91e43)}
+#home .cmd-focus-panel{background:radial-gradient(circle at 88% 8%,rgba(255,54,88,.17),transparent 40%),linear-gradient(145deg,#211720,#11131b)}
+#home .dash-action-card,#home .dash-note-card{border-radius:20px}
+#home .dash-note-card{background:linear-gradient(145deg,#191d28,#10131c)}
+#home .dash-hero,#home .dashboard-metrics>*,#home .cmd-panel{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+#saveStatus{transition:background .25s ease,box-shadow .25s ease,transform .25s ease}
+#saveStatus.saved-pulse{animation:msSavedPulse .65s ease}
+@keyframes msSavedPulse{0%{transform:scale(.97);box-shadow:0 0 0 rgba(64,220,130,0)}45%{transform:scale(1.025);box-shadow:0 0 22px rgba(64,220,130,.22)}100%{transform:scale(1);box-shadow:0 0 0 rgba(64,220,130,0)}}
+@media(prefers-reduced-motion:reduce){#home .dash-hero,#home .dashboard-metrics>*,#home .cmd-panel,#saveStatus{transition:none!important;animation:none!important}}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -2662,7 +2693,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
     <button class="hero-link" onclick="showPage('monthly')">Havi kimutatás <span>↗</span></button>
    </div>
   </div>
-  <div class="hero-emblem"><div class="emblem-ring"><strong>MS</strong></div><span>PRECISION<br>WORKSPACE</span></div>
+  <div class="hero-emblem" aria-label="MYSHIFT időgazdálkodás"><div class="emblem-ring"><span class="ms-mark"><i></i><i></i><i></i></span></div><span>TIME<br>WORKSPACE</span></div>
   <div class="hero-index">01 <span>—</span> 08</div>
  </div>
  <div class="dash-section-head">
