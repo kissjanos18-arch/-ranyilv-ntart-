@@ -4592,6 +4592,55 @@ nav.glass-nav .nav-group-label{
  }
 }
 </style>
+<style id="myshift-icon-button-polish">
+/* MYSHIFT ICON + BUTTON POLISH — consistent controls without changing feature-specific sizing */
+:root{
+ --ms-button-radius:11px;
+ --ms-button-height:42px;
+ --ms-button-press:scale(.985);
+}
+.page button.primary,.page button.secondary,.page button.danger{
+ min-height:var(--ms-button-height)!important;
+ border-radius:var(--ms-button-radius)!important;
+ font-weight:750!important;
+ letter-spacing:.05px!important;
+ -webkit-tap-highlight-color:transparent;
+}
+.page button.primary:active,.page button.secondary:active,.page button.danger:active{
+ transform:var(--ms-button-press)!important;
+ filter:brightness(.97)!important;
+}
+.page button.primary:disabled,.page button.secondary:disabled,.page button.danger:disabled{
+ opacity:.48!important;
+ cursor:not-allowed!important;
+ transform:none!important;
+ filter:none!important;
+ box-shadow:none!important;
+}
+.page button:focus-visible,nav.glass-nav button:focus-visible{
+ outline:2px solid var(--ms-red-bright)!important;
+ outline-offset:3px!important;
+}
+.page button>svg{
+ width:17px;
+ height:17px;
+ flex:0 0 auto;
+ stroke-width:2;
+}
+.glass-nav .nav-icon svg{
+ stroke-width:2!important;
+}
+.glass-nav button:active .nav-icon{
+ transform:scale(.96)!important;
+}
+@media(hover:none){
+ .glass-nav button:hover .nav-icon{transform:none!important}
+ .page button.primary:active,.page button.secondary:active,.page button.danger:active{transform:var(--ms-button-press)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .glass-nav .nav-icon{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header>
