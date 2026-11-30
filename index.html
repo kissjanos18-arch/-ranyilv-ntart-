@@ -3435,6 +3435,151 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 }
 </style>
 
+
+<style id="myshift-calendar-signature-v3">
+/* MYSHIFT SIGNATURE CALENDAR — kiemelt ledolgozott idő, új vizuális hierarchia */
+#calendar>#topMetrics{
+ display:grid!important;
+ grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:13px!important
+}
+#calendar>#topMetrics>.metric{
+ min-height:116px!important;padding:18px 19px 16px!important;
+ border-radius:19px!important;
+ background:linear-gradient(145deg,rgba(39,47,62,.98),rgba(22,27,38,.98) 72%,rgba(35,25,34,.98))!important;
+ border:1px solid rgba(183,195,216,.13)!important;
+ box-shadow:0 12px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07)!important
+}
+#calendar>#topMetrics>.metric:nth-child(1){
+ grid-column:span 2!important;min-height:132px!important;justify-content:center!important;gap:14px!important;
+ padding:20px 24px!important;
+ background:
+  radial-gradient(ellipse at 92% 8%,rgba(255,89,119,.24),transparent 42%),
+  linear-gradient(115deg,#342431 0%,#252331 48%,#1b202d 100%)!important;
+ border-color:rgba(255,105,133,.4)!important;
+ box-shadow:0 14px 34px rgba(125,26,54,.2),inset 0 1px 0 rgba(255,255,255,.1),inset 4px 0 0 #f34c6b!important
+}
+#calendar>#topMetrics>.metric:nth-child(1):before{
+ width:125px!important;height:125px!important;right:-28px!important;top:-62px!important;
+ border:1px solid rgba(255,111,140,.34)!important;
+ box-shadow:0 0 0 13px rgba(255,111,140,.045),0 0 0 28px rgba(255,111,140,.025)!important
+}
+#calendar>#topMetrics>.metric:nth-child(1) small{
+ color:#ffb2c0!important;font-size:11px!important;letter-spacing:1.55px!important
+}
+#calendar>#topMetrics>.metric:nth-child(1) strong{
+ color:#fff!important;font-size:clamp(27px,2.7vw,37px)!important;
+ letter-spacing:-1.3px!important;text-shadow:0 3px 22px rgba(255,92,123,.2)!important
+}
+#calendar>#topMetrics>.metric:nth-child(2) strong{color:#ffb0bd!important}
+#calendar>#topMetrics>.metric:nth-child(3) strong{color:#e6edf9!important}
+#calendar>#topMetrics>.metric:nth-child(4) strong{color:#91e4b7!important}
+#calendar>#topMetrics>.metric:nth-child(5) strong{color:#ffd18d!important}
+
+/* Calendar panel gains a distinct top rail and deeper layered surface */
+#calendar #calendarMonthPanel{
+ position:relative!important;overflow:hidden!important;
+ background:
+  radial-gradient(ellipse at 85% 0%,rgba(229,53,88,.13),transparent 34%),
+  linear-gradient(155deg,#202938 0%,#151b26 54%,#201720 100%)!important;
+ border-color:rgba(255,255,255,.105)!important;
+ box-shadow:0 22px 50px rgba(0,0,0,.27),inset 0 1px 0 rgba(255,255,255,.065)!important
+}
+#calendar #calendarMonthPanel:before{
+ content:"";position:absolute;left:24px;right:24px;top:0;height:2px;
+ background:linear-gradient(90deg,transparent,rgba(255,91,120,.8),rgba(255,91,120,.12),transparent);
+ pointer-events:none
+}
+#calendar #calendarMonthPanel>.row{position:relative!important}
+#calendar #calendarMonthPanel>.row h2{
+ font-size:clamp(21px,2.2vw,29px)!important;letter-spacing:-1px!important;
+ text-shadow:0 4px 22px rgba(255,255,255,.09)!important
+}
+#calendar #calendarGrid>.day{
+ position:relative!important;overflow:hidden!important;
+ border-radius:13px!important;
+ background:linear-gradient(155deg,#293342,#1a202c)!important;
+ border-color:rgba(191,205,225,.12)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 7px 17px rgba(0,0,0,.17)!important
+}
+#calendar #calendarGrid>.day.work,#calendar #calendarGrid>.day.overtime{
+ background:linear-gradient(145deg,#743047,#3a202e)!important;
+ border-color:rgba(255,105,137,.42)!important;color:#ffb1c0!important
+}
+#calendar #calendarGrid>.day.vacation{
+ background:linear-gradient(145deg,#225b43,#18372e)!important;
+ border-color:rgba(105,225,164,.36)!important;color:#a6f0c5!important
+}
+#calendar #calendarGrid>.day.sick{
+ background:linear-gradient(145deg,#70512a,#3a2c1e)!important;
+ border-color:rgba(244,194,112,.38)!important;color:#ffdda5!important
+}
+#calendar #calendarGrid>.day.off{
+ background:linear-gradient(145deg,#3b4658,#252e3c)!important;
+ border-color:rgba(188,202,225,.23)!important;color:#d0d9e8!important
+}
+#calendar #calendarGrid>.day.selected{
+ background:linear-gradient(145deg,#f05a78,#a91e41)!important;
+ border-color:#ffb0bf!important;
+ box-shadow:0 0 0 5px rgba(255,78,111,.15),0 12px 24px rgba(170,25,60,.35),inset 0 1px 0 rgba(255,255,255,.28)!important
+}
+#calendar #calendarGrid>.day.today:not(.selected){
+ border-color:#ff8199!important;
+ box-shadow:inset 0 0 0 1px rgba(255,129,153,.65),0 0 0 3px rgba(255,80,113,.08),0 0 20px rgba(255,70,105,.17)!important
+}
+#calendar #calendarMonthPanel .calendar-legend span{
+ background:rgba(255,255,255,.045)!important;
+ border-color:rgba(255,255,255,.095)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important
+}
+
+/* Phone: worked time is the hero; all other four metrics stay equal */
+@media(max-width:760px){
+ #calendar>#topMetrics{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:9px!important
+ }
+ #calendar>#topMetrics>.metric{
+  grid-column:auto!important;min-height:84px!important;
+  padding:12px 13px!important;border-radius:15px!important;
+  justify-content:space-between!important;gap:8px!important
+ }
+ #calendar>#topMetrics>.metric:nth-child(1){
+  grid-column:1/-1!important;min-height:104px!important;
+  flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;padding:17px 19px!important;gap:12px!important;
+  border-radius:17px!important
+ }
+ #calendar>#topMetrics>.metric:nth-child(1) small{
+  max-width:42%;font-size:10px!important;line-height:1.5!important
+ }
+ #calendar>#topMetrics>.metric:nth-child(1) strong{
+  font-size:clamp(27px,7vw,36px)!important;text-align:right!important;
+  white-space:nowrap!important
+ }
+ #calendar>#topMetrics>.metric:nth-child(n+2) small{
+  font-size:9px!important;letter-spacing:.7px!important
+ }
+ #calendar>#topMetrics>.metric:nth-child(n+2) strong{
+  font-size:clamp(18px,4.7vw,23px)!important
+ }
+ #calendar>#topMetrics>.metric:nth-child(5){
+  grid-column:auto!important;min-height:84px!important;
+  flex-direction:column!important;align-items:stretch!important
+ }
+ #calendar #calendarMonthPanel{
+  border-radius:20px!important;
+  box-shadow:0 16px 36px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06)!important
+ }
+ #calendar #calendarMonthPanel:before{left:16px;right:16px}
+ #calendar #calendarGrid>.day{border-radius:11px!important}
+}
+@media(max-width:380px){
+ #calendar>#topMetrics>.metric:nth-child(1){padding:14px!important;min-height:94px!important}
+ #calendar>#topMetrics>.metric:nth-child(1) strong{font-size:25px!important}
+}
+</style>
+
 </head>
 <body>
 <header>
