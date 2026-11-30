@@ -3656,7 +3656,55 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 #driveRouteMap .leaflet-control-attribution{background:rgba(12,15,20,.78);color:#aab1bd}
 #projectOverviewMap .leaflet-control-attribution a,
 #driveRouteMap .leaflet-control-attribution a{color:#d5d9e0}
-</style></head>
+</style><style id="myshift-compact-home-v1">
+/* Compact MYSHIFT home hero: preserve content, reclaim vertical space. */
+#home .dash-hero{
+  min-height:0!important;
+  height:auto!important;
+  padding:26px clamp(24px,3.2vw,48px)!important;
+  margin-bottom:22px!important;
+  grid-template-columns:minmax(0,1.45fr) minmax(150px,.55fr)!important;
+  gap:24px!important;
+  border-radius:7px 24px 7px 24px!important;
+}
+#home .dash-hero-copy{max-width:760px!important}
+#home .dash-hero .eyebrow{padding:7px 11px!important;font-size:9px!important;letter-spacing:2.4px!important}
+#home .dash-hero h2{font-size:clamp(38px,4.2vw,58px)!important;line-height:1!important;margin:15px 0 9px!important;letter-spacing:-.055em!important}
+#home .dash-hero p{font-size:14px!important;line-height:1.55!important;max-width:520px!important}
+#home .dash-hero-actions{margin-top:17px!important;gap:10px!important}
+#home .hero-cta,#home .hero-link{min-height:44px!important;padding:0 16px!important;font-size:11px!important}
+#home .hero-emblem{gap:8px!important;margin:0!important}
+#home .hero-logo-mark{width:66px!important;height:66px!important}
+#home .hero-emblem>span{font-size:8px!important;letter-spacing:2.5px!important}
+#home .hero-index{right:17px!important;bottom:11px!important;font-size:9px!important}
+@media(max-width:760px){
+  #home .dash-hero{
+    min-height:0!important;
+    padding:19px 18px 22px!important;
+    margin-bottom:16px!important;
+    display:block!important;
+    border-radius:6px 18px 6px 18px!important;
+  }
+  #home .dash-hero-copy{max-width:100%!important}
+  #home .dash-hero .eyebrow{padding:6px 9px!important;font-size:8px!important;letter-spacing:2px!important}
+  #home .dash-hero h2{font-size:clamp(32px,8vw,42px)!important;margin:12px 0 7px!important;letter-spacing:-.05em!important}
+  #home .dash-hero p{font-size:12px!important;line-height:1.45!important;max-width:100%!important}
+  #home .dash-hero-actions{margin-top:13px!important;gap:8px!important}
+  #home .hero-cta,#home .hero-link{min-height:40px!important;padding:0 12px!important;font-size:10px!important}
+  #home .hero-emblem{display:flex!important;position:absolute!important;right:13px!important;top:13px!important;z-index:3!important;opacity:.78!important;margin:0!important;gap:0!important}
+  #home .hero-logo-mark{width:44px!important;height:44px!important}
+  #home .hero-emblem>span{display:none!important}
+  #home .dash-hero-copy{padding-right:48px!important}
+  #home .hero-index{right:12px!important;bottom:8px!important;font-size:8px!important}
+}
+@media(max-width:390px){
+  #home .dash-hero{padding:17px 15px 21px!important}
+  #home .dash-hero-actions{gap:7px!important}
+  #home .hero-cta,#home .hero-link{font-size:9px!important;padding:0 9px!important}
+}
+@media(prefers-reduced-motion:reduce){#home .dash-hero{animation:none!important}}
+</style>
+</head>
 <body>
 <header>
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Kiss János</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
