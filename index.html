@@ -3502,6 +3502,117 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 }
 <style id="smart-flow-desktop-fit"></style>
 </style>
+<style id="myshift-calendar-signature-v1">
+/* MYSHIFT signature calendar: precision dashboard / luminous red accents */
+#calendar #calendarMonthPanel{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid rgba(255,255,255,.105)!important;
+ background:
+  radial-gradient(ellipse at 92% 3%,rgba(242,61,91,.13),transparent 34%),
+  linear-gradient(145deg,#171d28 0%,#111722 58%,#171923 100%)!important;
+ box-shadow:0 22px 54px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035)!important
+}
+#calendar #calendarMonthPanel:after{
+ content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.16;
+ background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+ background-size:28px 28px;
+ mask-image:linear-gradient(135deg,#000,transparent 72%)
+}
+#calendar #calendarMonthPanel>.row h2{
+ font-size:clamp(21px,2vw,27px)!important;font-weight:900!important;
+ letter-spacing:-.8px!important;text-shadow:0 3px 18px rgba(0,0,0,.3)
+}
+#calendar #calendarMonthPanel>.row button{
+ border:1px solid rgba(255,255,255,.11)!important;
+ background:linear-gradient(145deg,#252d3b,#171e29)!important;
+ box-shadow:0 5px 13px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)!important;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important
+}
+#calendar #calendarMonthPanel>.row button:hover{
+ transform:translateY(-2px)!important;border-color:rgba(242,61,91,.55)!important;
+ box-shadow:0 7px 18px rgba(242,61,91,.13)!important
+}
+#calendar #calendarGrid .dayname{
+ color:#8793a7!important;font-size:10px!important;font-weight:900!important;
+ letter-spacing:1.35px!important;text-shadow:0 1px 6px rgba(0,0,0,.3)
+}
+#calendar #calendarGrid>.day{
+ border-radius:12px!important;
+ background:linear-gradient(155deg,#202938 0%,#171e29 100%)!important;
+ border:1px solid rgba(163,180,205,.12)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 12px rgba(0,0,0,.13)!important;
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s ease,border-color .22s ease,box-shadow .22s ease!important
+}
+#calendar #calendarGrid>.day:before{
+ content:"";position:absolute;top:0;left:11px;right:11px;height:2px;
+ border-radius:0 0 4px 4px;background:rgba(151,166,190,.18);
+ transition:opacity .2s ease,box-shadow .2s ease
+}
+#calendar #calendarGrid>.day.work{
+ background:linear-gradient(150deg,rgba(242,61,91,.19),rgba(35,34,47,.98) 66%)!important;
+ border-color:rgba(242,61,91,.31)!important
+}
+#calendar #calendarGrid>.day.work:before,
+#calendar #calendarGrid>.day.overtime:before{
+ background:linear-gradient(90deg,#ff7188,#e83252)!important;
+ box-shadow:0 0 11px rgba(242,61,91,.48)
+}
+#calendar #calendarGrid>.day.vacation{
+ background:linear-gradient(150deg,rgba(69,189,131,.17),#1a2828 72%)!important;
+ border-color:rgba(69,189,131,.3)!important
+}
+#calendar #calendarGrid>.day.vacation:before{background:#45bd83!important;box-shadow:0 0 10px rgba(69,189,131,.35)}
+#calendar #calendarGrid>.day.sick{
+ background:linear-gradient(150deg,rgba(214,163,84,.17),#29251f 72%)!important;
+ border-color:rgba(214,163,84,.3)!important
+}
+#calendar #calendarGrid>.day.sick:before{background:#d6a354!important;box-shadow:0 0 10px rgba(214,163,84,.3)}
+#calendar #calendarGrid>.day.off{background:linear-gradient(145deg,#222c3a,#1a222e)!important}
+#calendar #calendarGrid>.day.today:not(.selected){
+ border-color:rgba(255,113,136,.75)!important;
+ box-shadow:0 0 0 1px rgba(242,61,91,.13),0 0 22px rgba(242,61,91,.12),inset 0 0 16px rgba(242,61,91,.055)!important
+}
+#calendar #calendarGrid>.day.today:not(.selected):before{
+ background:#ff7188!important;box-shadow:0 0 13px #ff536e
+}
+#calendar #calendarGrid>.day.selected{
+ background:radial-gradient(circle at 50% 0%,#ff8195 0%,#ed3d5c 42%,#b91f3b 100%)!important;
+ border-color:#ff9aaa!important;
+ box-shadow:0 0 0 2px rgba(255,91,119,.18),0 10px 24px rgba(196,31,61,.35),inset 0 1px 0 rgba(255,255,255,.22)!important
+}
+#calendar #calendarGrid>.day.selected:before{background:rgba(255,255,255,.85)!important;box-shadow:0 0 12px rgba(255,255,255,.6)}
+#calendar #calendarGrid>.day:not(.selected):hover{
+ transform:translateY(-3px) scale(1.015)!important;
+ border-color:rgba(255,113,136,.58)!important;
+ box-shadow:0 10px 20px rgba(0,0,0,.25),0 0 15px rgba(242,61,91,.1)!important
+}
+#calendar #calendarGrid .calendar-day-number{letter-spacing:-.35px!important}
+#calendar #calendarGrid .calendar-day-hours{font-variant-numeric:tabular-nums!important;letter-spacing:-.15px!important}
+#calendar #calendarMonthPanel .calendar-legend{
+ border-color:rgba(255,255,255,.075)!important
+}
+#calendar #calendarMonthPanel .calendar-legend i{
+ width:8px!important;height:8px!important;border-radius:3px!important;
+ box-shadow:0 0 9px currentColor!important
+}
+#calendar #calendarEditorPanel,#calendar #calendarWeekPanel{
+ border-color:rgba(255,255,255,.11)!important;
+ background:linear-gradient(145deg,#1b2330,#141a24)!important;
+ box-shadow:0 18px 38px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035)!important
+}
+@media(max-width:760px){
+ #calendar #calendarMonthPanel{
+  background:radial-gradient(ellipse at 90% 0%,rgba(242,61,91,.12),transparent 38%),linear-gradient(145deg,#171d28,#111722 72%,#171923)!important
+ }
+ #calendar #calendarGrid>.day{border-radius:9px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 3px 8px rgba(0,0,0,.13)!important}
+ #calendar #calendarGrid>.day:before{left:5px;right:5px;height:2px}
+ #calendar #calendarGrid>.day:not(.selected):hover{transform:none!important}
+ #calendar #calendarGrid>.day.selected{box-shadow:0 0 0 2px rgba(255,91,119,.16),0 5px 14px rgba(196,31,61,.28),inset 0 1px 0 rgba(255,255,255,.2)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #calendar #calendarGrid>.day,#calendar #calendarMonthPanel>.row button{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header>
