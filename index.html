@@ -4493,6 +4493,14 @@ header .connection-status-icon{
 }
 </style>
 
+<style>
+/* MYSHIFT – subtle white edge around status glyphs for contrast */
+header .connection-status-icon{
+  filter:
+    drop-shadow(0 0 1px rgba(255,255,255,.95))
+    drop-shadow(0 0 3px currentColor)!important;
+}
+</style>
 </head>
 <body>
 <header>
