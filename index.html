@@ -5548,9 +5548,9 @@ function importBackup(event){
   try{
    const data=validateBackupData(JSON.parse(reader.result));
    const hasGarage=Array.isArray(data.garageVehicles);
-   const confirmation="A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat."+\
-    (hasGarage?" A GARAGE járműveit is lecseréli.":" A régi mentés nem tartalmaz GARAGE-adatokat, ezért a jelenlegi járműveid megmaradnak.")+\
-    "\\n\\nFONTOS – FELHŐSZINKRON: ha be vagy jelentkezve a MYSHIFT-fiókodba, a visszaállított helyi adatok a következő szinkron során a felhőbe is feltöltődhetnek, és lecserélhetik az ottani adatokat. Ha közben másik eszközön újabb módosítás történt, a MYSHIFT ütközést jelezhet; ilyenkor ne válassz automatikusan felülírást, előbb ellenőrizd, melyik adatverziót szeretnéd megtartani."+\
+   const confirmation="A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat."+
+    (hasGarage?" A GARAGE járműveit is lecseréli.":" A régi mentés nem tartalmaz GARAGE-adatokat, ezért a jelenlegi járműveid megmaradnak.")+
+    "\\n\\nFONTOS – FELHŐSZINKRON: ha be vagy jelentkezve a MYSHIFT-fiókodba, a visszaállított helyi adatok a következő szinkron során a felhőbe is feltöltődhetnek, és lecserélhetik az ottani adatokat. Ha közben másik eszközön újabb módosítás történt, a MYSHIFT ütközést jelezhet; ilyenkor ne válassz automatikusan felülírást, előbb ellenőrizd, melyik adatverziót szeretnéd megtartani."+
     "\\n\\nA folytatás előtt a jelenlegi állapotról külön biztonsági mentést is letöltünk. Folytatod?";
    if(!confirm(confirmation)){
     input.value="";
