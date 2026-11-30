@@ -4227,6 +4227,17 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 .timeline-absence-state small{margin-left:auto;color:#9eb8aa;font-size:11px;text-align:right}
 @media(max-width:600px){.timeline-main-panel{padding:15px!important;border-radius:14px!important}.timeline-section-head{margin-bottom:14px!important}.timeline-absence-state{align-items:flex-start;flex-wrap:wrap}.timeline-absence-state small{width:100%;margin-left:39px;text-align:left}}
 </style>
+
+<style id="myshift-desktop-content-alignment">
+@media(min-width:761px){
+ html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+ body{min-width:0!important}
+ header{box-sizing:border-box!important;margin-left:150px!important;width:calc(100vw - 150px)!important;max-width:calc(100vw - 150px)!important;left:0!important;right:auto!important;padding-left:clamp(18px,2.4vw,36px)!important;padding-right:clamp(18px,2.4vw,36px)!important}
+ main{box-sizing:border-box!important;position:relative!important;margin-left:150px!important;margin-right:0!important;width:calc(100vw - 150px)!important;max-width:none!important;min-width:0!important;padding-left:clamp(16px,2vw,30px)!important;padding-right:clamp(16px,2vw,30px)!important}
+ main>.page,main>.page.active{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important}
+ main .panel,main .card,main .grid,main .dashboard-metrics,main .dash-lower-grid{min-width:0!important;max-width:100%!important}
+}
+</style>
 </head>
 <body>
 <header>
@@ -5785,9 +5796,11 @@ function renderDriveGps(){
  initDriveGpsMap();
  const active=!!driveGpsSession;
  const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop");
- if(status)status.textContent=active?"Útvonal rögzítése folyamatban. Ne zárd be az oldalt.":"A GPS-rögzítés indításra kész.";
- if(indicator){indicator.textContent=active?"● RÖGZÍTÉS":"● KÉSZENLÉT";indicator.classList.toggle("active",active);}
- if(start)start.disabled=active;
+ const todayEntry=works.find(e=>e.date===today());
+ const gpsBlockedByLeave=!!todayEntry&&["Szabadság","Betegszabadság"].includes(todayEntry.category);
+ if(status)status.textContent=active?"Útvonal rögzítése folyamatban. Ne zárd be az oldalt.":gpsBlockedByLeave?"Szabadság vagy betegszabadság napján a GPS nem indítható.":"A GPS-rögzítés indításra kész.";
+ if(indicator){indicator.textContent=active?"● RÖGZÍTÉS":gpsBlockedByLeave?"● TILTOTT":"● KÉSZENLÉT";indicator.classList.toggle("active",active||gpsBlockedByLeave);}
+ if(start){start.disabled=active||gpsBlockedByLeave;start.title=gpsBlockedByLeave?"Szabadság vagy betegszabadság napján nem indítható GPS-rögzítés":"";}
  if(stop)stop.disabled=!active;
  if($("driveGpsKm"))$("driveGpsKm").textContent=fmt(active?driveGpsSession.km:0)+" km";
  if($("driveGpsPoints"))$("driveGpsPoints").textContent=String(active?driveGpsSession.route.length:0);
@@ -5798,6 +5811,12 @@ function renderDriveGps(){
  if(active)driveGpsElapsedTimer=setInterval(()=>{if($("driveGpsElapsed"))$("driveGpsElapsed").textContent=driveGpsClock(Date.now()-driveGpsSession.startedAt);},1000);
 }
 function startDriveTracking(){
+ const todayEntry=works.find(e=>e.date===today());
+ if(todayEntry&&["Szabadság","Betegszabadság"].includes(todayEntry.category)){
+  alert("Szabadság vagy betegszabadság napján a GPS-rögzítés nem indítható.");
+  renderDriveGps();
+  return;
+ }
  if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
  if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
  if(driveGpsSession)return;
