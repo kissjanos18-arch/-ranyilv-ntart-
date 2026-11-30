@@ -4244,12 +4244,21 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+.connection-status{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 11px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(0,0,0,.2);color:#e8f7ed;font-size:12px;font-weight:650;letter-spacing:.15px;transition:background .2s,border-color .2s,color .2s}
+.connection-status-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#67e39a;box-shadow:0 0 9px rgba(103,227,154,.75)}
+.connection-status.is-offline{background:rgba(95,12,22,.48);border-color:rgba(255,110,125,.42);color:#ffe5e8}
+.connection-status.is-offline .connection-status-dot{background:#ff6577;box-shadow:0 0 9px rgba(255,101,119,.75)}
+@media(prefers-reduced-motion:reduce){.connection-status{transition:none}}
+</style>
 </head>
 <body>
 <header>
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Kiss János</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
+  <div id="connectionStatus" class="connection-status" role="status" aria-live="polite"><span class="connection-status-dot"></span><span id="connectionStatusText">Kapcsolat ellenőrzése…</span></div>
 </header>
 <nav class="glass-nav">
   <button class="active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
@@ -6761,6 +6770,19 @@ $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("re
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
 selectedDriveDate=today();
 $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");initializeMyshiftCloud();
+
+function updateConnectionStatus(restored=false){
+ const badge=document.getElementById("connectionStatus");
+ const label=document.getElementById("connectionStatusText");
+ if(!badge||!label)return;
+ const online=navigator.onLine;
+ badge.classList.toggle("is-offline",!online);
+ label.textContent=online?(restored?"Internetkapcsolat helyreállt":"Online · internetkapcsolat elérhető"):"Nincs internetkapcsolat · offline mód";
+}
+window.addEventListener("online",()=>updateConnectionStatus(true));
+window.addEventListener("offline",()=>updateConnectionStatus(false));
+updateConnectionStatus();
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
