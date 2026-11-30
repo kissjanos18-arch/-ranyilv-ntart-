@@ -2531,6 +2531,76 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @keyframes msSavedPulse{0%{transform:scale(.97);box-shadow:0 0 0 rgba(64,220,130,0)}45%{transform:scale(1.025);box-shadow:0 0 22px rgba(64,220,130,.22)}100%{transform:scale(1);box-shadow:0 0 0 rgba(64,220,130,0)}}
 @media(prefers-reduced-motion:reduce){#home .dash-hero,#home .dashboard-metrics>*,#home .cmd-panel,#saveStatus{transition:none!important;animation:none!important}}
 
+
+
+/* MYSHIFT COMMAND CENTER + NAPTÁR — KÉKMENTES, VISSZAVONHATÓ FINOMÍTÁS
+   Eltávolítható egyetlen blokkban; az alapadatokat és számításokat nem módosítja. */
+:root{
+ --mp-accent:#f12b4b;
+ --mp-accent-soft:rgba(241,43,75,.16);
+ --mp-accent-line:rgba(241,43,75,.34);
+}
+button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
+#monthlyResults .row.entry:nth-of-type(even){border-left:4px solid rgba(241,43,75,.72)!important}
+#monthlyResults .row.entry:nth-of-type(odd){border-left:4px solid rgba(54,184,120,.72)!important}
+
+/* A kezdőlap egységes vörös–grafit–pezsgőarany színvilága */
+#home .dash-hero{
+ background:linear-gradient(112deg,#17151b 0%,#21151b 58%,#35101e 100%)!important;
+ border-color:rgba(241,43,75,.25)!important;
+}
+#home .dash-hero:after{background:linear-gradient(90deg,transparent,#f12b4b,transparent)!important}
+#home .metric,
+#home .dash-action-card,
+#home .dash-note-card{
+ border-color:rgba(255,255,255,.09)!important;
+}
+#home .metric strong{color:#fff!important}
+#home .live-pill i{background:#62d6a0!important;box-shadow:0 0 9px rgba(98,214,160,.55)!important}
+
+/* Havi naptár: piros munkanap, zöld szabadság, arany túlóra, visszafogott grafit üres nap */
+#calendar .month-navigation strong,
+#calendar #monthTitle{color:#ff7188!important;text-shadow:0 0 16px rgba(241,43,75,.22)!important}
+#calendar .month-navigation button{
+ border-color:rgba(241,43,75,.48)!important;
+ background:linear-gradient(145deg,rgba(241,43,75,.20),rgba(168,14,45,.10))!important;
+ color:#ff8295!important;
+ box-shadow:0 0 10px rgba(241,43,75,.14),inset 0 0 10px rgba(255,255,255,.06)!important;
+}
+#calendar .month-navigation button:hover{box-shadow:0 0 15px rgba(241,43,75,.30)!important}
+#calendar .day.vacation{
+ background:rgba(54,184,120,.16)!important;
+ color:#78dfa0!important;
+ border-color:rgba(54,184,120,.34)!important;
+}
+#calendar .day.sick{
+ background:rgba(241,43,75,.18)!important;
+ color:#ff8295!important;
+ border-color:rgba(241,43,75,.36)!important;
+}
+#calendar .day.overtime{
+ background:rgba(255,176,72,.17)!important;
+ color:#ffc477!important;
+ border-color:rgba(255,176,72,.34)!important;
+}
+#calendar .day.work{
+ background:rgba(241,43,75,.15)!important;
+ color:#ff8295!important;
+ border-color:rgba(241,43,75,.32)!important;
+}
+#calendar .day.selected{
+ outline-color:#ff526f!important;
+ box-shadow:0 0 0 3px rgba(241,43,75,.14),0 5px 16px rgba(241,43,75,.20)!important;
+}
+#calendar .calendar-legend .legend-vacation{background:#36b878!important}
+#calendar .calendar-legend .legend-work{background:#f12b4b!important}
+#calendar .calendar-legend .legend-sick{background:#ff526f!important}
+@media(max-width:760px){
+ #home .dash-hero{min-height:220px!important;padding:25px 20px!important}
+ #calendar .calendar-workspace{gap:14px!important}
+ #calendar #calendarMonthPanel{overflow:hidden}
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
