@@ -2948,6 +2948,69 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
  #home .cmd-bottom-strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
+
+/* MYSHIFT HOME — desktop finomhangolás; a mobilos helyszín/napló panelek változatlanok */
+@media(min-width:761px){
+ #home .cmd-main-grid{align-items:start!important;grid-auto-rows:auto!important}
+ #home .cmd-main-grid>.cmd-panel:nth-child(3),
+ #home .cmd-main-grid>.cmd-panel:nth-child(4){
+  align-self:start!important;min-height:0!important;
+  padding:15px 17px!important;border-radius:15px!important;
+ }
+ #home .cmd-main-grid>.cmd-panel:nth-child(3) .cmd-place-list,
+ #home .cmd-main-grid>.cmd-panel:nth-child(4) .cmd-recent-list{margin-top:8px!important}
+ #home .cmd-main-grid>.cmd-panel:nth-child(3) .cmd-place-row,
+ #home .cmd-main-grid>.cmd-panel:nth-child(4) .cmd-recent-row{padding:7px 0!important}
+ #home .cmd-main-grid>.cmd-panel:nth-child(3) .cmd-text-btn,
+ #home .cmd-main-grid>.cmd-panel:nth-child(4) .cmd-text-btn{
+  display:inline-flex!important;align-items:center;width:auto!important;
+  margin-top:7px!important;padding:7px 0 0!important;border:0!important;
+  background:transparent!important;box-shadow:none!important;border-radius:0!important;
+ }
+ #home .dash-lower-grid{
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+  gap:12px!important;margin-top:14px!important;align-items:stretch!important;
+ }
+ #home .dash-action-card,#home .dash-note-card{
+  min-width:0!important;padding:17px 19px!important;border-radius:16px!important;
+  box-shadow:0 9px 24px rgba(0,0,0,.18)!important;
+ }
+ #home .dash-action-card h3{font-size:18px!important;line-height:1.15!important;margin:6px 0 10px!important}
+ #home .dash-action-card>button{
+  gap:10px!important;padding:8px 2px!important;min-height:54px!important;
+  border-top:1px solid rgba(255,255,255,.07)!important;
+  transition:background .18s ease,padding .18s ease!important;
+ }
+ #home .dash-action-card>button:hover{background:rgba(255,255,255,.025)!important;padding-left:7px!important;padding-right:7px!important}
+ #home .dash-action-card .action-icon{width:32px!important;height:32px!important;border-radius:9px!important;font-size:16px!important}
+ #home .dash-action-card button b{font-size:12px!important}
+ #home .dash-action-card button small{font-size:10px!important}
+ #home .dash-action-card button>i{font-size:18px!important}
+ #home .dash-note-card{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+  grid-template-rows:auto auto 1fr auto!important;column-gap:12px!important;align-content:center!important;
+ }
+ #home .dash-note-card .note-top{grid-column:1/-1!important}
+ #home .dash-note-card .note-symbol{
+  width:32px!important;height:32px!important;display:grid!important;place-items:center!important;
+  border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important;font-size:17px!important
+ }
+ #home .dash-note-card h3{
+  grid-column:1!important;grid-row:2!important;margin:12px 0 5px!important;
+  font-size:clamp(20px,2vw,27px)!important;line-height:1.08!important;
+  letter-spacing:-.8px!important;max-width:440px!important
+ }
+ #home .dash-note-card p{
+  grid-column:1!important;grid-row:3!important;margin:4px 0 10px!important;
+  max-width:480px!important;font-size:11px!important;line-height:1.5!important
+ }
+ #home .dash-note-card>button{
+  grid-column:1!important;grid-row:4!important;justify-self:start!important;
+  margin:4px 0 0!important;padding:9px 12px!important;border-radius:9px!important;font-size:10px!important
+ }
+ #home .dash-note-card .note-watermark{font-size:76px!important;letter-spacing:-6px!important;right:5px!important;bottom:-24px!important}
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
