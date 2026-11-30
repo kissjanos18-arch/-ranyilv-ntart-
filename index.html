@@ -6633,7 +6633,7 @@ restoreDriveGpsSession();
 $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("reportYear").value=new Date().getFullYear();
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
 selectedDriveDate=today();
-$("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(null);renderAll();showPage("home");
+$("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");
 </script>
 </body>
 </html>
