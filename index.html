@@ -4522,6 +4522,26 @@ header #connectionStatus .connection-status-icon{
   filter:drop-shadow(0 0 .65px rgba(255,255,255,.96)) drop-shadow(0 0 1.5px currentColor)!important;
 }
 </style>
+<style>
+/* MYSHIFT – replace the red diamond beside the user name with a minimal outline avatar */
+header .brand-user h1::before{
+  content:""!important;
+  display:inline-block!important;
+  width:20px!important;
+  height:20px!important;
+  margin:0 8px 0 0!important;
+  vertical-align:-4px!important;
+  border:0!important;
+  border-radius:0!important;
+  background-color:transparent!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e7e9ef' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.2'/%3E%3Cpath d='M5 20c.7-3.3 3.2-5 7-5s6.3 1.7 7 5'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:center!important;
+  background-size:contain!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+</style>
 </head>
 <body>
 <header>
