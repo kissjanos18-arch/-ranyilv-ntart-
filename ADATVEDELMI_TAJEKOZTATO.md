@@ -87,7 +87,10 @@ A felhasználó engedélyezhet böngészőértesítéseket munkaidő-rögzítés
 - A helyi adatok addig maradnak a böngésző tárolójában, amíg a felhasználó vagy a böngésző azokat nem törli.
 - A felhőben tárolt adatok a MYSHIFT-fiókhoz kapcsolódnak.
 - A szolgáltatás jelenlegi felületén elérhető kijelentkezés nem azonos a fiók vagy a felhőadatok törlésével.
-- A felhőfiók és a kapcsolódó adatok törlésére vonatkozó végleges ügyintézési eljárást, határidőt és kapcsolattartási címet az adatkezelőnek közzététel előtt meg kell határoznia: **[KITÖLTENDŐ TÖRLÉSI ELJÁRÁS ÉS ELÉRHETŐSÉG]**.
+- A bejelentkezett felhasználó a Beállítások / MYSHIFT CLOUD résznél kezdeményezheti fiókja végleges törlését. A művelet külön megerősítést kér, majd szerveroldali funkció törli a Supabase-hitelesítési fiókot; az adatbázis idegen kulcsának kaszkád törlése eltávolítja a hozzá tartozó MYSHIFT-felhőrekordot is.
+- A törlési felületen külön választható, hogy az aktuális eszköz helyi adatai is törlődjenek-e. Más eszközök böngészőjében tárolt helyi adatok nem törlődnek automatikusan; azokat külön kell eltávolítani.
+- A fióktörlés végleges és nem visszavonható. A művelet előtt javasolt JSON biztonsági mentést készíteni, ha az adatok később még szükségesek lehetnek.
+- A fióktörlési funkció csak a Supabase Edge Function telepítése és ellenőrzése után használható.
 
 A felhasználó a helyi adatairól biztonsági mentést készíthet. A mentésfájl saját eszközön történő tárolásáért és védelméért a felhasználó felel.
 
@@ -119,4 +122,4 @@ Az adatkezelő a tájékoztatót a szolgáltatás működésének vagy az adatke
 
 ---
 
-**Közzététel előtt kötelezően kitöltendő:** az adatkezelő magánszemély teljes neve és levelezési címe; a külön MYSHIFT e-mail-cím létrehozása és feltüntetése; a felhőfiók és felhőadatok törlésének tényleges menete és határideje; a szolgáltatói/adatfeldolgozói feltételek és a jogalapok végleges ellenőrzése.
+**Közzététel előtt kötelezően kitöltendő / ellenőrizendő:** az adatkezelő magánszemély teljes neve és levelezési címe; a külön MYSHIFT e-mail-cím létrehozása és feltüntetése; a fióktörlési Edge Function telepítése és tényleges tesztelése; a szolgáltatói/adatfeldolgozói feltételek és a jogalapok végleges ellenőrzése.
