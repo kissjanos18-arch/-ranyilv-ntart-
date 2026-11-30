@@ -7,12 +7,13 @@ Verzió: 0.1 · Utolsó frissítés: 2026. november 30.</small>
 
 ## 1. Az adatkezelő
 
-- Adatkezelő neve: **[KITÖLTENDŐ – magánszemély vagy vállalkozás hivatalos neve]**
-- Székhely / lakcím: **[KITÖLTENDŐ]**
-- Kapcsolattartási e-mail-cím: **[KITÖLTENDŐ]**
+- Adatkezelő típusa: **magánszemély**
+- Adatkezelő teljes neve: **[KITÖLTENDŐ – a közzététel előtt megadandó teljes név]**
+- Levelezési cím: **[KITÖLTENDŐ – a közzététel előtt megadandó cím]**
+- Kapcsolattartási e-mail-cím: **[KÉSŐBB LÉTREHOZANDÓ – külön MYSHIFT e-mail-cím]**
 - Egyéb elérhetőség: **[OPCIONÁLIS]**
 
-Az adatkezelő személyét és elérhetőségét a szolgáltatás végleges közzététele előtt egyértelműen meg kell adni.
+Az adatkezelő magánszemély. A teljes nevet, a kapcsolattartásra alkalmas címet és a külön MYSHIFT e-mail-címet a szolgáltatás végleges közzététele előtt kell megadni.
 
 ## 2. A tájékoztató hatálya
 
@@ -118,4 +119,4 @@ Az adatkezelő a tájékoztatót a szolgáltatás működésének vagy az adatke
 
 ---
 
-**Közzététel előtt kötelezően kitöltendő:** adatkezelő neve, címe, kapcsolattartási e-mail-címe; a felhőfiók és felhőadatok törlésének tényleges menete és határideje; a szolgáltatói/adatfeldolgozói feltételek és a jogalapok végleges ellenőrzése.
+**Közzététel előtt kötelezően kitöltendő:** az adatkezelő magánszemély teljes neve és levelezési címe; a külön MYSHIFT e-mail-cím létrehozása és feltüntetése; a felhőfiók és felhőadatok törlésének tényleges menete és határideje; a szolgáltatói/adatfeldolgozói feltételek és a jogalapok végleges ellenőrzése.
