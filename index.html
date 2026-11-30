@@ -4510,6 +4510,18 @@ header #connectionStatus .connection-status-icon circle{fill:currentColor!import
 header #cloudConnectionStatus .connection-status-icon path{fill:currentColor!important;stroke:rgba(255,255,255,.96)!important;stroke-width:1.15px!important;stroke-linejoin:round!important}
 @media(max-width:760px){header .brand-lockup img{width:min(224px,68vw)!important;max-width:calc(100vw - 100px)!important;max-height:60px!important}}
 </style>
+<style>
+/* MYSHIFT – restore Wi-Fi state color with a fine white edge */
+header #connectionStatus.is-online{color:#55e99a!important}
+header #connectionStatus.is-offline{color:#ff5268!important}
+header #connectionStatus .connection-status-icon path{
+  stroke:currentColor!important;
+  stroke-width:2.65px!important;
+}
+header #connectionStatus .connection-status-icon{
+  filter:drop-shadow(0 0 .65px rgba(255,255,255,.96)) drop-shadow(0 0 1.5px currentColor)!important;
+}
+</style>
 </head>
 <body>
 <header>
