@@ -4247,10 +4247,8 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 
 <style>
 .connection-status{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 11px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(0,0,0,.2);color:#e8f7ed;font-size:12px;font-weight:650;letter-spacing:.15px;transition:background .2s,border-color .2s,color .2s}
-.connection-status-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#67e39a;box-shadow:0 0 9px rgba(103,227,154,.75)}
-.connection-status.is-offline{background:rgba(95,12,22,.48);border-color:rgba(255,110,125,.42);color:#ffe5e8}
-.connection-status.is-offline .connection-status-dot{background:#ff6577;box-shadow:0 0 9px rgba(255,101,119,.75)}
-.cloud-connection-status{margin-top:7px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.16);color:#d7d9e0}.cloud-connection-status.is-synced{background:rgba(18,92,55,.25);border-color:rgba(103,227,154,.38);color:#dff8e9}.cloud-connection-status.is-synced .connection-status-dot{background:#67e39a;box-shadow:0 0 9px rgba(103,227,154,.75)}.cloud-connection-status.is-pending{background:rgba(120,79,14,.22);border-color:rgba(255,190,75,.38);color:#ffedc7}.cloud-connection-status.is-pending .connection-status-dot{background:#ffc45c;box-shadow:0 0 9px rgba(255,196,92,.7)}.cloud-connection-status.is-error{background:rgba(95,12,22,.38);border-color:rgba(255,110,125,.42);color:#ffe5e8}.cloud-connection-status.is-error .connection-status-dot{background:#ff6577;box-shadow:0 0 9px rgba(255,101,119,.75)}.cloud-connection-status.is-idle{color:#c3c5ce}@media(prefers-reduced-motion:reduce){.connection-status{transition:none}}
+.connection-status-icon{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.connection-status.is-online{color:#dff8e9;border-color:rgba(103,227,154,.38);background:rgba(18,92,55,.25)}.connection-status.is-offline{background:rgba(95,12,22,.48);border-color:rgba(255,110,125,.42);color:#ffe5e8}
+.cloud-connection-status{margin-top:7px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.16);color:#d7d9e0}.cloud-connection-status.is-synced{background:rgba(18,92,55,.25);border-color:rgba(103,227,154,.38);color:#dff8e9}.cloud-connection-status.is-synced .connection-status-dot{background:#67e39a;box-shadow:0 0 9px rgba(103,227,154,.75)}.cloud-connection-status.is-pending{background:rgba(120,79,14,.22);border-color:rgba(255,190,75,.38);color:#ffedc7}.cloud-connection-status.is-pending .connection-status-dot{background:#ffc45c;box-shadow:0 0 9px rgba(255,196,92,.7)}.cloud-connection-status.is-error{background:rgba(95,12,22,.38);border-color:rgba(255,110,125,.42);color:#ffe5e8}.cloud-connection-status.is-error .connection-status-dot{background:#ff6577;box-shadow:0 0 9px rgba(255,101,119,.75)}.cloud-connection-status.is-idle{background:rgba(95,12,22,.38);border-color:rgba(255,110,125,.42);color:#ffe5e8}.cloud-connection-status.is-idle .connection-status-icon{filter:drop-shadow(0 0 5px rgba(255,101,119,.45))}@media(prefers-reduced-motion:reduce){.connection-status{transition:none}}
 </style>
 </head>
 <body>
@@ -4258,8 +4256,8 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Kiss János</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
-  <div id="connectionStatus" class="connection-status" role="status" aria-live="polite"><span class="connection-status-dot"></span><span id="connectionStatusText">Kapcsolat ellenőrzése…</span></div>
-  <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite"><span class="connection-status-dot"></span><span id="cloudConnectionStatusText">Felhőszinkron: bejelentkezés szükséges</span></div>
+  <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText">Kapcsolat ellenőrzése…</span></div>
+  <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText">Felhőszinkron: bejelentkezés szükséges</span></div>
 </header>
 <nav class="glass-nav">
   <button class="active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
@@ -6778,6 +6776,7 @@ function updateConnectionStatus(restored=false){
  if(!badge||!label)return;
  const online=navigator.onLine;
  badge.classList.toggle("is-offline",!online);
+ badge.classList.toggle("is-online",online);
  label.textContent=online?(restored?"Internetkapcsolat helyreállt":"Online · internetkapcsolat elérhető"):"Nincs internetkapcsolat · offline mód";
 }
 window.addEventListener("online",()=>updateConnectionStatus(true));
