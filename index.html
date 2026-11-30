@@ -5778,6 +5778,14 @@ function loadWork(e){
  let oldPlace=e?.workplace||"Műhely";
  renderProjectOptions(oldPlace);
  $("workplace").value=oldPlace;
+
+ // Új műhelynapnál a korábban rögzített alapértelmezett műszakot töltsük be.
+ // Meglévő bejegyzés megnyitásakor a felhasználó által mentett időpontokat őrizzük meg.
+ if(!e && $("category").value==="Munka" && oldPlace==="Műhely"){
+  $("start").value="07:30";
+  $("end").value="16:00";
+  $("breakMinutes").value=30;
+ }
 $("dailyTask").value=e?.dailyTask||"";
  $("bonus").value=e?.bonus??0;
  $("leaveHours").value=e?.leaveHours??8;
