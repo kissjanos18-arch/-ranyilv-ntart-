@@ -2470,6 +2470,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 @keyframes goal-ring-draw{from{stroke-dashoffset:264}to{stroke-dashoffset:var(--goal-offset)}}
 .page.page-enter{animation:page-enter .28s ease both}
 #saveStatus.save-feedback{animation:save-pop .32s ease both;color:#8ce4b5!important}
+#cloudSyncStatus.cloud-feedback{animation:save-pop .32s ease both;color:#8ce4b5!important}
 .metric strong{font-variant-numeric:tabular-nums}
 .cmd-goal-panel{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 164px;align-items:center;gap:28px;min-height:188px;margin-bottom:15px;padding:26px 30px;background:radial-gradient(ellipse at 86% 48%,rgba(239,48,88,.22),transparent 38%),linear-gradient(115deg,#191b24,#11121a 58%,#21121b);border-color:rgba(255,91,122,.24);box-shadow:0 18px 42px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.04)}
 .cmd-goal-panel h3{margin:9px 0 0;font-size:23px;letter-spacing:-.5px}.goal-copy{min-width:0}.goal-heading{display:flex;align-items:center;gap:10px}.goal-live-dot{width:7px;height:7px;border-radius:50%;background:#ff6079;box-shadow:0 0 12px #ff6079;animation:goal-live-pulse 1.8s ease-in-out infinite}
@@ -4678,7 +4679,7 @@ const $=id=>document.getElementById(id);
 const MYSHIFT_SUPABASE_URL="https://xhyhubjhpcnhnolbeguj.supabase.co";
 const MYSHIFT_SUPABASE_KEY="sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ";
 let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null,myshiftCloudPollTimer=null,myshiftCloudLastRemoteUpdatedAt=null,myshiftCloudBaseline=null,myshiftCloudChecking=false;
-function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";}}
+function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/betöltve|betöltve erre az eszközre|Új felhőadatok betöltve/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}}
 function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
 function myshiftCloudSnapshot(){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works,drives,projects,settings,garageVehicles};}
 function myshiftCloudHasLocalData(){return works.length>0||drives.length>0||projects.length>0||garageVehicles.length>0||["works","drives","projects","settings","myshift_garage_vehicles_v1"].some(key=>localStorage.getItem(key)!==null);}
