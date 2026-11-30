@@ -3075,6 +3075,9 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  }
 }
 
+
+/* MYSHIFT PROJECT MAP + SAVED ROUTE VIEWER */
+.project-map-panel{margin:18px 0 22px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(145deg,#191c24,#101218)}.project-map-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.project-map-kicker{display:block;color:#ff526f;font-size:9px;font-weight:850;letter-spacing:1.3px}.project-map-heading h3,.ms-map-dialog-head h3{margin:5px 0;color:#f5f6f8}.project-map-heading p,.ms-map-dialog-head p{margin:0;color:#9299a6;font-size:12px}.project-map-heading>span{color:#aab0bb;font-size:9px;font-weight:800;white-space:nowrap}.project-overview-map{height:300px;border-radius:13px;overflow:hidden;background:#171b23}.project-card-actions{display:flex;flex-wrap:wrap;gap:8px}.project-card-actions button{flex:1}.ms-map-modal{display:none;position:fixed;inset:0;z-index:10000;background:rgba(4,6,10,.82);backdrop-filter:blur(8px);padding:18px;align-items:center;justify-content:center}.ms-map-modal.open{display:flex}.ms-map-dialog{width:min(900px,100%);max-height:92vh;overflow:auto;padding:17px;border:1px solid #3b414d;border-radius:19px;background:#151820;box-shadow:0 24px 80px #0009}.ms-map-dialog-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:13px}.ms-map-dialog-head h3{font-size:20px}.project-picker-map{height:min(58vh,540px);min-height:300px;border-radius:13px;overflow:hidden;background:#1a1e27}.ms-map-dialog-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px;color:#aab0bb;font-size:11px}.ms-map-dialog-actions>div{display:flex;gap:8px}.drive-record .drive-record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.drive-record .drive-record-actions button{flex:1}.route-view-button{background:linear-gradient(135deg,#a51f3b,#e44760)!important;color:white!important}@media(max-width:760px){.project-overview-map{height:250px}.ms-map-modal{padding:8px}.ms-map-dialog{padding:12px}.project-picker-map{height:55vh;min-height:260px}.ms-map-dialog-actions{align-items:stretch;flex-direction:column}.ms-map-dialog-actions>div{display:grid;grid-template-columns:1fr 1fr}.project-map-heading h3{font-size:16px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
@@ -3856,7 +3859,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  <div class="drive-gps-heading"><div><span class="drive-motion-kicker">MYSHIFT DRIVE / GPS</span><h3>Élő útvonalkövetés</h3><p id="driveGpsStatus">A GPS-rögzítés indításra kész.</p></div><span class="drive-gps-indicator" id="driveGpsIndicator">● KÉSZENLÉT</span></div>
  <div id="driveGpsMap" class="drive-gps-map" role="img" aria-label="GPS útvonaltérkép"></div>
  <div class="drive-gps-stats"><div><small>MEGTETT ÚT</small><strong id="driveGpsKm">0,00 km</strong></div><div><small>ELTELT IDŐ</small><strong id="driveGpsElapsed">00:00:00</strong></div><div><small>GPS PONTOK</small><strong id="driveGpsPoints">0</strong></div></div>
- <label class="garage-gps-select-label" for="driveGpsVehicle">Jármű a GPS-úthoz</label><select id="driveGpsVehicle" class="garage-gps-select"></select>
+ <label class="garage-gps-select-label" for="driveGpsProject">Projekt hozzárendelése</label><select id="driveGpsProject" class="garage-gps-select"></select><label class="garage-gps-select-label" for="driveGpsVehicle">Jármű a GPS-úthoz</label><select id="driveGpsVehicle" class="garage-gps-select"></select>
  <div class="drive-gps-actions"><button type="button" class="primary" id="driveGpsStart" onclick="startDriveTracking()">▶ ÚTVONAL INDÍTÁSA</button><button type="button" class="danger" id="driveGpsStop" onclick="stopDriveTracking()" disabled>■ ÚT BEFEJEZÉSE</button></div>
  <p class="drive-gps-note">A követéshez engedélyezd a helymeghatározást. Háttérbe kerüléskor a böngésző szüneteltetheti a GPS-t. Visszatéréskor a mentett útvonal megmarad, és a követés újraindul. Lezárt képernyőn a folyamatos rögzítés nem garantálható.</p>
 </div>
@@ -3883,6 +3886,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  <h3>Új vezetési bejegyzés</h3>
 
  <label>Használt jármű</label><select id="driveVehicle"></select>
+ <label>Kapcsolódó projekt (nem kötelező)</label><select id="driveProject" class="garage-gps-select"></select>
  <label>Megtett kilométer</label>
  <input type="number" id="km" min="0" step="0.1" placeholder="Pl. 125">
 
@@ -4025,7 +4029,9 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 <div class="panel">
 <div class="project-center-head"><h3>Projektportfólió</h3><span id="projectCount">0 projekt</span></div>
 <div class="project-center-tools"><input id="projectSearch" type="search" placeholder="Projekt keresése…" oninput="renderProjects()"></div>
-<div id="projectList"></div>
+<div class="project-map-panel"><div class="project-map-heading"><div><span class="project-map-kicker">MYSHIFT PROJECT MAP</span><h3>Projekthelyszínek</h3><p>Minden projekt saját jelölőt kap a térképen.</p></div><span id="projectMapCount">0 HELYSZÍN</span></div><div id="projectOverviewMap" class="project-overview-map"></div></div><div id="projectList"></div>
+<div id="projectLocationModal" class="ms-map-modal" aria-hidden="true"><div class="ms-map-dialog"><div class="ms-map-dialog-head"><div><span class="project-map-kicker">HELYSZÍN KIJELÖLÉSE</span><h3 id="projectLocationTitle">Projekt helyszíne</h3><p>Kattints a térképre, vagy használd a jelenlegi helyzetedet.</p></div><button type="button" class="secondary" onclick="closeProjectLocation()">✕</button></div><div id="projectPickerMap" class="project-picker-map"></div><div class="ms-map-dialog-actions"><span id="projectLocationCoords">Nincs kijelölt pont</span><div><button type="button" class="secondary" onclick="useCurrentProjectLocation()">Jelenlegi helyzetem</button><button type="button" class="primary" onclick="saveProjectLocation()">Helyszín mentése</button></div></div></div></div>
+<div id="driveRouteModal" class="ms-map-modal" aria-hidden="true"><div class="ms-map-dialog"><div class="ms-map-dialog-head"><div><span class="project-map-kicker">MYSHIFT DRIVE / ROUTE</span><h3 id="driveRouteTitle">Rögzített útvonal</h3><p id="driveRouteMeta">GPS-útvonal</p></div><button type="button" class="secondary" onclick="closeDriveRoute()">✕</button></div><div id="driveRouteMap" class="project-picker-map"></div></div></div>
 </div>
 </section>
 </main>
@@ -5233,6 +5239,7 @@ function initDriveGpsMap(){
  setTimeout(()=>driveGpsMap&&driveGpsMap.invalidateSize(),150);
 }
 function renderDriveGps(){
+ renderProjectOptions();
  initDriveGpsMap();
  const active=!!driveGpsSession;
  const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop");
@@ -5284,7 +5291,7 @@ function stopDriveTracking(cancelled=false){
  if(!cancelled&&session.route.length>=2){
   const start=new Date(session.startedAt),end=new Date();
   const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  drives.push({date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||""});
+  drives.push({date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
   persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
  }else if(!cancelled){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
@@ -5304,6 +5311,7 @@ function renderDrives(){
   .filter(e=>e.date&&e.date.startsWith(selectedMonth))
   .sort((a,b)=>b.date.localeCompare(a.date));
 
+ renderProjectOptions();
  if($("driveMonthTitle")){
   $("driveMonthTitle").textContent=driveCalendarMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  }
@@ -5320,7 +5328,7 @@ function renderDrives(){
  ?'<div class="drive-month-summary"><div><span>Utak</span><strong>'+list.length+'</strong></div><div><span>Összes km</span><strong>'+fmt(monthKm)+'</strong></div><div><span>Vezetési idő</span><strong>'+fmt(monthHours)+' óra</strong></div></div>'+list.map(e=>`
   <article class="panel drive-record"><div class="drive-record-head"><span class="drive-record-date">${safeDrive(new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU",{month:"short",day:"numeric",year:"numeric"}))}</span><strong class="drive-record-km">${fmt(e.km||0)} km</strong></div>
   <div class="drive-record-meta"><span>${safeDrive(e.departure||"—")} → ${safeDrive(e.arrival||"—")}</span><span>${fmt(duration(e.departure,e.arrival))} óra</span></div>
-  ${e.note?'<p class="drive-record-note">'+safeDrive(e.note)+'</p>':""}<button class="danger" onclick="removeDrive(${e.originalIndex})">Bejegyzés törlése</button></article>`).join("")
+  ${e.projectName?'<p class="drive-record-note">Projekt: '+safeDrive(e.projectName)+'</p>':""}${e.note?'<p class="drive-record-note">'+safeDrive(e.note)+'</p>':""}<div class="drive-record-actions">${Array.isArray(e.route)&&e.route.length>1?'<button type="button" class="secondary route-view-button" onclick="openDriveRoute('+e.originalIndex+')">Útvonal megtekintése</button>':""}<button class="danger" onclick="removeDrive(${e.originalIndex})">Bejegyzés törlése</button></div></article>`).join("")
  :'<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>Válassz napot a naptárban, majd rögzítsd az utazás adatait.</div>';
 
  if($("driveCalendarGrid")) renderDriveCalendar();
@@ -5352,6 +5360,7 @@ function saveDrive(){
  let departure=$("departure").value;
  let arrival=$("arrival").value;
  let note=$("driveNote").value.trim();
+ let projectName=$("driveProject")?.value||"";
 
  if($("km").value==="" || km<0 || !departure || !arrival){
   alert("Kérlek, töltsd ki a kilométert, az indulást és az érkezést!");
@@ -5364,7 +5373,8 @@ function saveDrive(){
   vehicleId:$("driveVehicle")?$("driveVehicle").value:"",
   departure:departure,
   arrival:arrival,
-  note:note
+  note:note,
+  projectName:projectName
  });
 
  persist();
@@ -5373,6 +5383,7 @@ renderMonthly();
 
  $("km").value="";
  $("driveNote").value="";
+ if($("driveProject"))$("driveProject").value="";
 
  showSaveFeedback("Vezetési bejegyzés elmentve");
 }
@@ -5531,6 +5542,20 @@ function addProject(){
  $("newProject").value="";
  renderProjects();
 }
+
+let projectOverviewMap=null,projectPickerMap=null,projectPickerMarker=null,projectPickerIndex=-1,projectPickerPoint=null,driveRouteMap=null,driveRouteLine=null;
+function initProjectOverviewMap(){const host=$("projectOverviewMap");if(!host||projectOverviewMap||!window.L)return;projectOverviewMap=L.map(host,{scrollWheelZoom:false}).setView([47.1625,19.5033],7);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(projectOverviewMap);}
+function renderProjectMap(){initProjectOverviewMap();if(!projectOverviewMap)return;projectOverviewMap.eachLayer(layer=>{if(layer instanceof L.Marker)projectOverviewMap.removeLayer(layer)});let located=0;projects.forEach(p=>{if(!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))return;located++;L.marker([Number(p.lat),Number(p.lng)]).addTo(projectOverviewMap).bindPopup('<strong>'+garageSafe(p.name)+'</strong><br><span>Projekt helyszín</span>');});const count=$("projectMapCount");if(count)count.textContent=located+" / "+projects.length+" HELYSZÍN";if(!located)projectOverviewMap.setView([47.1625,19.5033],7);else if(located===1){const p=projects.find(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lng)));projectOverviewMap.setView([p.lat,p.lng],13);}}
+function openProjectLocation(i){projectPickerIndex=i;const p=projects[i];projectPickerPoint=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))?{lat:Number(p.lat),lng:Number(p.lng)}:null;$("projectLocationTitle").textContent=p.name+" · helyszín";$("projectLocationModal").classList.add("open");$("projectLocationModal").setAttribute("aria-hidden","false");if(!projectPickerMap){projectPickerMap=L.map("projectPickerMap",{scrollWheelZoom:false}).setView(projectPickerPoint?[projectPickerPoint.lat,projectPickerPoint.lng]:[47.1625,19.5033],projectPickerPoint?14:7);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(projectPickerMap);projectPickerMap.on("click",e=>setProjectPickerPoint(e.latlng));}setTimeout(()=>{projectPickerMap.invalidateSize();if(projectPickerPoint){projectPickerMap.setView([projectPickerPoint.lat,projectPickerPoint.lng],14);setProjectPickerPoint(projectPickerPoint);}else projectPickerMap.setView([47.1625,19.5033],7);},120);updateProjectPickerLabel();}
+function setProjectPickerPoint(point){projectPickerPoint={lat:Number(point.lat),lng:Number(point.lng)};if(projectPickerMarker)projectPickerMarker.setLatLng([point.lat,point.lng]);else projectPickerMarker=L.marker([point.lat,point.lng]).addTo(projectPickerMap);updateProjectPickerLabel();}
+function updateProjectPickerLabel(){const el=$("projectLocationCoords");if(el)el.textContent=projectPickerPoint?projectPickerPoint.lat.toFixed(5)+", "+projectPickerPoint.lng.toFixed(5):"Nincs kijelölt pont";}
+function useCurrentProjectLocation(){if(!navigator.geolocation){alert("A böngésző nem támogatja a helymeghatározást.");return;}navigator.geolocation.getCurrentPosition(pos=>{const point={lat:pos.coords.latitude,lng:pos.coords.longitude};projectPickerMap.setView([point.lat,point.lng],16);setProjectPickerPoint(point);},()=>alert("Nem sikerült lekérni a helyzeted. Ellenőrizd a helymeghatározási engedélyt."),{enableHighAccuracy:true,timeout:12000});}
+function saveProjectLocation(){if(projectPickerIndex<0||!projectPickerPoint){alert("Először jelölj ki egy pontot a térképen.");return;}Object.assign(projects[projectPickerIndex],projectPickerPoint);persist();renderProjects();closeProjectLocation();}
+function closeProjectLocation(){$("projectLocationModal").classList.remove("open");$("projectLocationModal").setAttribute("aria-hidden","true");}
+function closeDriveRoute(){$("driveRouteModal").classList.remove("open");$("driveRouteModal").setAttribute("aria-hidden","true");}
+function openDriveRoute(index){const e=drives[index];if(!e||!Array.isArray(e.route)||e.route.length<2)return;$("driveRouteTitle").textContent="Rögzített útvonal · "+new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU");$("driveRouteMeta").textContent=(e.projectName?e.projectName+" · ":"")+fmt(e.km||0)+" km · "+(e.departure||"—")+"–"+(e.arrival||"—");$("driveRouteModal").classList.add("open");$("driveRouteModal").setAttribute("aria-hidden","false");if(!driveRouteMap){driveRouteMap=L.map("driveRouteMap",{scrollWheelZoom:false}).setView([47.1625,19.5033],7);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(driveRouteMap);driveRouteLine=L.polyline([],{color:"#ed3448",weight:5,opacity:.95}).addTo(driveRouteMap);}setTimeout(()=>{driveRouteMap.invalidateSize();const pts=e.route.map(p=>[Number(p.lat),Number(p.lng)]);driveRouteLine.setLatLngs(pts);driveRouteMap.fitBounds(driveRouteLine.getBounds(),{padding:[24,24]});},120);}
+function renderProjectOptions(){const opts='<option value="">Nincs hozzárendelve</option>'+projects.map(p=>'<option value="'+garageSafe(p.name)+'">'+garageSafe(p.name)+'</option>').join("");["driveGpsProject","driveProject"].forEach(id=>{const el=$(id);if(el){const old=el.value;el.innerHTML=opts;if(projects.some(p=>p.name===old))el.value=old;}});}
+
 function renderProjects(){
  let list=$("projectList");
  if(!list)return;
@@ -5554,6 +5579,7 @@ function renderProjects(){
   list.innerHTML='<div class="project-center-empty"><strong>Nincs találat</strong>Próbálj másik projektnevet.</div>';
   return;
  }
+ renderProjectMap();
  list.innerHTML='<div class="project-center-grid">'+rows.map(({p,i,total,extra,days,tasks})=>`
   <article class="project-card">
    <div class="project-card-top"><div><div class="project-card-name">${safe(p.name)}</div><div class="project-card-sub">PROJEKT · ALAPÉRTELMEZETT NAP ${fmt(p.hours)} ÓRA</div></div><span class="insight-symbol">▱</span></div>
@@ -5564,7 +5590,7 @@ function renderProjects(){
     <div><span>Átlag / nap</span><strong>${days?fmt(total/days):"0"} óra</strong></div>
    </div>
    ${tasks.length?'<div class="project-card-sub" style="margin-top:13px">Legutóbbi feladatok: '+tasks.map(safe).join(" · ")+'</div>':""}
-   <div class="project-card-actions"><button class="secondary" onclick="setProjectHours(${i})">Munkaóra módosítása</button><button class="danger" onclick="removeProject(${i})">Projekt törlése</button></div>
+   <div class="project-card-actions"><button class="secondary" onclick="openProjectLocation(${i})">${Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))?"Helyszín módosítása":"Helyszín kijelölése"}</button><button class="secondary" onclick="setProjectHours(${i})">Munkaóra módosítása</button><button class="danger" onclick="removeProject(${i})">Projekt törlése</button></div>
   </article>`).join("")+'</div>';
 }
 
@@ -5984,7 +6010,7 @@ function checkReminder(){
 }
 setInterval(checkReminder,15000);
 
-  function renderAll(){renderCalendar();renderMonthly();renderYearly();renderDrives();renderHome();renderStatistics()}
+  function renderAll(){renderCalendar();renderMonthly();renderYearly();renderDrives();renderProjects();renderHome();renderStatistics()}
 restoreDriveGpsSession();
 $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("reportYear").value=new Date().getFullYear();
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
