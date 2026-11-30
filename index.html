@@ -2610,14 +2610,17 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 
 /* MYSHIFT approved logo integration */
 header{background:radial-gradient(ellipse at 82% 0%,rgba(240,24,62,.18),transparent 42%),linear-gradient(135deg,#080a10 0%,#151923 100%)!important;border-bottom:1px solid rgba(255,255,255,.09);box-shadow:0 12px 32px rgba(0,0,0,.2)!important}
-.brand-lockup{display:flex;align-items:center;min-height:62px}
+.brand-lockup{display:flex;align-items:center;gap:18px;min-height:62px;flex-wrap:wrap}
+.brand-user{display:flex;flex-direction:column;gap:3px;min-width:0}
+.brand-user h1{margin:0;color:#f2f4f8;font-size:clamp(16px,2vw,21px);font-weight:800;letter-spacing:.1px;line-height:1.15}
+.brand-user span{color:#a2a9b7;font-size:9px;font-weight:800;letter-spacing:1.5px}
 .brand-lockup img{display:block;width:min(224px,72vw);height:auto;max-height:68px;object-fit:contain;object-position:left center}
 header h1.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 header p{color:#d7dbe4!important;opacity:.82!important}
 #saveStatus{border-color:rgba(255,255,255,.12)!important;background:rgba(255,255,255,.055)!important}
 #home .hero-logo-mark{display:block;width:94px;height:94px;filter:drop-shadow(0 8px 20px rgba(240,24,62,.18))}
 #home .hero-emblem{gap:12px}
-@media(max-width:600px){header{padding:22px 18px 22px!important;padding-top:max(22px,env(safe-area-inset-top))!important}.brand-lockup img{width:min(190px,68vw);max-height:58px}#home .hero-logo-mark{width:76px;height:76px}}
+@media(max-width:600px){header{padding:22px 18px 22px!important;padding-top:max(22px,env(safe-area-inset-top))!important}.brand-lockup img{width:min(190px,58vw);max-height:58px}.brand-lockup{gap:12px}.brand-user h1{font-size:16px}.brand-user span{font-size:8px}#home .hero-logo-mark{width:76px;height:76px}}
 
 /* MYSHIFT VISUAL SYSTEM — aligned with the approved logo */
 :root{
@@ -2686,7 +2689,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 </head>
 <body>
 <header>
-<div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><h1 id="heading" class="sr-only">MYSHIFT</h1></div>
+<div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Kiss János</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
 </header>
