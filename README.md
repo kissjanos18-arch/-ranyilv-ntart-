@@ -28,6 +28,7 @@ iPhone-on vagy más támogatott eszközön a böngésző „Hozzáadás a főké
 
 - Bejelentkezés nélkül a bejegyzések az adott böngészőben/eszközön tárolódnak.
 - A felhőszinkron használatához MYSHIFT-fiók szükséges.
+- A fiók a Beállítások / MYSHIFT CLOUD résznél véglegesen törölhető; a felhőadatok törlése a szerveroldali fióktörlési funkció telepítését igényli.
 - Bejelentkezés után a munkaidő-, vezetési, projekt-, beállítás- és járműadatok a felhasználói fiókhoz tartozó felhőrekordba kerülhetnek.
 - A helyi és felhőadatok közötti eltérésnél az alkalmazás konfliktuskezelést kérhet.
 - Az offline használat nem jelenti azt, hogy a felhőszinkron vagy a térképszolgáltatások internet nélkül is működnek.
