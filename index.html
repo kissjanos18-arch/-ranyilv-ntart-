@@ -4966,10 +4966,10 @@ function loadSettings(){
  updateHeader();
 }
 function updateHeader(){$("heading").textContent=settings.name||"Munkaidő-nyilvántartó"}
-function exportBackup(){
- const backup={
+function buildBackupSnapshot(){
+ return {
   app:"MYSHIFT",
-  version:2,
+  version:3,
   createdAt:new Date().toISOString(),
   works:works,
   drives:drives,
@@ -4977,57 +4977,106 @@ function exportBackup(){
   settings:settings,
   garageVehicles:garageVehicles
  };
- const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+}
+function downloadBackupSnapshot(backup,filePrefix){
+ const json=JSON.stringify(backup,null,2);
+ if(!json)throw new Error("A mentés nem alakítható JSON-fájllá.");
+ // Letöltés előtt visszaolvassuk a létrehozott JSON-t, hogy a fájl valóban érvényes legyen.
+ const verified=JSON.parse(json);
+ if(!verified||verified.app!=="MYSHIFT"||!Array.isArray(verified.works)||
+    !Array.isArray(verified.drives)||!Array.isArray(verified.projects)||
+    !verified.settings||typeof verified.settings!=="object"){
+  throw new Error("A létrehozott biztonsági mentés ellenőrzése sikertelen.");
+ }
+ const blob=new Blob([json],{type:"application/json;charset=utf-8"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
+ const stamp=new Date().toISOString().replace(/[:.]/g,"-");
  a.href=url;
- a.download="myshift-mentes-"+today()+".json";
+ a.download=filePrefix+"-"+stamp+".json";
+ a.style.display="none";
  document.body.appendChild(a);
  a.click();
  a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
- alert("A MYSHIFT biztonsági mentés letöltése elindult.");
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+ return {bytes:blob.size,name:a.download};
 }
-
+function exportBackup(){
+ try{
+  const result=downloadBackupSnapshot(buildBackupSnapshot(),"myshift-mentes");
+  alert("A MYSHIFT biztonsági mentése elkészült és letöltése elindult.\nFájl: "+result.name);
+ }catch(error){
+  console.error("MYSHIFT backup export error:",error);
+  alert("A biztonsági mentés nem készült el. Ellenőrizd, hogy van-e elegendő szabad tárhely, majd próbáld újra.");
+ }
+}
+function validateBackupData(data){
+ if(!data||typeof data!=="object"||Array.isArray(data)||data.app!=="MYSHIFT"){
+  throw new Error("Ez nem érvényes MYSHIFT biztonsági mentés.");
+ }
+ if(!Number.isInteger(data.version)||data.version<1){
+  throw new Error("A mentés verziószáma hiányzik vagy érvénytelen.");
+ }
+ if(data.version>3){
+  throw new Error("Ez a mentés újabb MYSHIFT-verzióból készült. Frissítsd az alkalmazást a visszaállítás előtt.");
+ }
+ if(!Array.isArray(data.works)||!data.works.every(x=>x&&typeof x==="object"&&!Array.isArray(x))){
+  throw new Error("A munkaidő-adatok hiányoznak vagy sérültek.");
+ }
+ if(!Array.isArray(data.drives)||!data.drives.every(x=>x&&typeof x==="object"&&!Array.isArray(x))){
+  throw new Error("A vezetési napló hiányzik vagy sérült.");
+ }
+ if(!Array.isArray(data.projects)||!data.projects.every(x=>typeof x==="string"||(x&&typeof x==="object"&&!Array.isArray(x)))){
+  throw new Error("A projektadatok hiányoznak vagy sérültek.");
+ }
+ if(!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)){
+  throw new Error("A beállítások hiányoznak vagy sérültek.");
+ }
+ if(data.garageVehicles!==undefined&&
+    (!Array.isArray(data.garageVehicles)||
+     !data.garageVehicles.every(v=>v&&typeof v==="object"&&!Array.isArray(v)))){
+  throw new Error("A GARAGE-adatok hiányoznak vagy sérültek.");
+ }
+ return data;
+}
 function importBackup(event){
  const input=event?.target;
  const file=input?.files?.[0];
  if(!file)return;
+ if(file.size>100*1024*1024){
+  alert("A kiválasztott mentés túl nagy (100 MB feletti). A visszaállítást biztonsági okból megszakítottuk.");
+  input.value="";
+  return;
+ }
  const reader=new FileReader();
  reader.onload=()=>{
-  let applied=false;
   const previousState={works,drives,projects,settings,garageVehicles};
   const storageKeys=["works","drives","myshift_garage_vehicles_v1","projects","settings"];
   const previousStorage={};
   storageKeys.forEach(key=>{previousStorage[key]=localStorage.getItem(key);});
+  let applied=false;
   try{
-   const data=JSON.parse(reader.result);
-   if(!data||!Array.isArray(data.works)||!Array.isArray(data.drives)||
-      !Array.isArray(data.projects)||!data.settings||
-      typeof data.settings!=="object"||Array.isArray(data.settings)||
-      (data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles))){
-    throw new Error("Hibás vagy nem támogatott mentés");
-   }
-   if(data.garageVehicles!==undefined&&
-      !data.garageVehicles.every(v=>v&&typeof v==="object"&&!Array.isArray(v))){
-    throw new Error("Hibás GARAGE-adatok");
-   }
-   if(!confirm("A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat."+
-      (data.garageVehicles!==undefined?" A GARAGE járműveit is lecseréli.":" A régi mentés nem tartalmaz GARAGE-adatokat, ezért a jelenlegi járműveid megmaradnak.")+
-      " Folytatod?")){
+   const data=validateBackupData(JSON.parse(reader.result));
+   const hasGarage=Array.isArray(data.garageVehicles);
+   const confirmation="A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat."+
+    (hasGarage?" A GARAGE járműveit is lecseréli.":" A régi mentés nem tartalmaz GARAGE-adatokat, ezért a jelenlegi járműveid megmaradnak.")+
+    "\n\nA folytatás előtt a jelenlegi állapotról külön biztonsági mentést is letöltünk. Folytatod?";
+   if(!confirm(confirmation)){
     input.value="";
     return;
    }
+   // A jelenlegi állapotot még az adatok cseréje előtt külön fájlba mentjük.
+   const safetySnapshot=buildBackupSnapshot();
+   const safetyFile=downloadBackupSnapshot(safetySnapshot,"myshift-visszaallitas-elotti-mentes");
    works=data.works;
    drives=data.drives;
    projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);
    settings=data.settings;
-   // Régi mentésből hiányzó GARAGE mező esetén megőrizzük a jelenlegi járműveket.
-   if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;
+   if(hasGarage)garageVehicles=data.garageVehicles;
    applied=true;
    persist();
    localStorage.setItem("settings",JSON.stringify(settings));
-   alert("A MYSHIFT biztonsági mentés visszaállítása sikerült.");
+   alert("A MYSHIFT biztonsági mentés visszaállítása sikerült.\nA visszaállítás előtti állapot külön fájlban is letöltődött: "+safetyFile.name);
    location.reload();
   }catch(error){
    if(applied){
@@ -5036,25 +5085,29 @@ function importBackup(event){
     projects=previousState.projects;
     settings=previousState.settings;
     garageVehicles=previousState.garageVehicles;
-    storageKeys.forEach(key=>{
-     try{
-      if(previousStorage[key]===null)localStorage.removeItem(key);
-      else localStorage.setItem(key,previousStorage[key]);
-     }catch(rollbackError){}
-    });
    }
-   alert("A mentés hibás, sérült vagy nem állítható vissza. A korábbi adataidat változatlanul hagytuk.");
+   // Akkor is megpróbáljuk visszaírni az eredeti tárhelytartalmat, ha a mentés közben hiba történt.
+   storageKeys.forEach(key=>{
+    try{
+     if(previousStorage[key]===null)localStorage.removeItem(key);
+     else localStorage.setItem(key,previousStorage[key]);
+    }catch(rollbackError){
+     console.error("MYSHIFT storage rollback error ("+key+"):",rollbackError);
+    }
+   });
+   console.error("MYSHIFT backup import error:",error);
+   alert("A mentés nem állítható vissza: "+(error?.message||"ismeretlen hiba")+
+    "\n\nA jelenlegi adataidat változatlanul hagytuk, amennyiben a böngésző tárhelye engedte a visszaállítást.");
   }finally{
    input.value="";
   }
  };
  reader.onerror=()=>{
-  alert("A biztonsági mentés fájlja nem olvasható.");
+  alert("A mentés fájlja nem olvasható. A jelenlegi adataidhoz nem nyúltunk.");
   input.value="";
  };
  reader.readAsText(file);
 }
-
 function saveSettings(){
  settings={
   ...settings,
