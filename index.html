@@ -4662,6 +4662,44 @@ img,svg,canvas,video{max-width:100%}
  main,main>.page,main>.page.active{min-width:0;box-sizing:border-box}
 }
 </style>
+
+<style id="myshift-cross-page-consistency">
+/* MYSHIFT — shared visual language for section and card headings */
+.page .panel h3,
+.page .card h3,
+.page .drive-calendar-card h3,
+#home .dash-section-head h3,
+#home .dash-action-card h3,
+#home .dash-note-card h3{
+ font-family:var(--ms-font-family)!important;
+ font-size:var(--ms-type-section-title)!important;
+ font-weight:800!important;
+ line-height:1.25!important;
+ letter-spacing:-.3px!important;
+ color:var(--ms-text)!important;
+}
+.page .panel p,
+.page .card p,
+.page .drive-calendar-card p,
+.page .panel .muted,
+.page .card .muted{
+ color:var(--ms-muted)!important;
+ line-height:1.5;
+}
+.page .panel,
+.page .card,
+.page .drive-calendar-card,
+.page .metric{
+ overflow-wrap:anywhere;
+}
+#home .dash-section-head .eyebrow,
+#home .dash-action-card>.eyebrow,
+#home .dash-note-card>.eyebrow{
+ font-family:var(--ms-font-family)!important;
+ letter-spacing:1.15px!important;
+ font-weight:800!important;
+}
+</style>
 </head>
 <body>
 <header>
