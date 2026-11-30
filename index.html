@@ -1918,6 +1918,12 @@ input:focus,select:focus,textarea:focus{border-color:#ff405b!important;box-shado
 #statistics label{display:block;color:#aeb0bc;font-size:12px;margin:0 0 8px}
 #statistics #statsMonth{max-width:230px;background:#171923;color:#fff;border:1px solid #ffffff20;border-radius:12px;padding:12px 14px}
 #statisticsResults{margin-top:20px}
+@media(min-width:761px){
+ #statistics #statisticsResults{display:block!important;grid-template-columns:none!important;width:100%;min-width:0}
+ #statistics #statisticsResults>.insight-kpis,
+ #statistics #statisticsResults>.insight-grid,
+ #statistics #statisticsResults>.heatmap-section{width:100%;min-width:0}
+}
 .insight-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:15px}
 .insight-kpi{position:relative;overflow:hidden;padding:18px;background:linear-gradient(145deg,#191b24,#101117);border:1px solid #ffffff12;border-radius:17px;min-width:0}
 .insight-kpi>span{display:block;color:#aeb0bc;font-size:11px}
