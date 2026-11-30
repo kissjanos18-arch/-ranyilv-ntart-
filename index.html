@@ -5808,9 +5808,11 @@ function renderDriveGps(){
  renderDriveProjectOptions();
  initDriveGpsMap();
  const active=!!driveGpsSession;
- const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop");
+ const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop"),actions=document.querySelector(".drive-gps-actions");
  const gpsBlockReason=getTodayGpsBlockReason();
  const gpsBlockedByLeave=!!gpsBlockReason;
+ // Hide GPS action buttons on leave days; preserve the stop button if tracking is already active.
+ if(actions)actions.hidden=gpsBlockedByLeave&&!active;
  if(status)status.textContent=active?"Útvonal rögzítése folyamatban. Ne zárd be az oldalt.":gpsBlockedByLeave?"Szabadság vagy betegszabadság napján a GPS nem indítható.":"A GPS-rögzítés indításra kész.";
  if(indicator){indicator.textContent=active?"● RÖGZÍTÉS":gpsBlockedByLeave?"● TILTOTT":"● KÉSZENLÉT";indicator.classList.toggle("active",active||gpsBlockedByLeave);}
  if(start){start.disabled=active||gpsBlockedByLeave;start.title=gpsBlockedByLeave?"Szabadság vagy betegszabadság napján nem indítható GPS-rögzítés":"";}
