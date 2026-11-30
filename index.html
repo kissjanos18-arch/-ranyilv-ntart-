@@ -4250,6 +4250,75 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 .connection-status.is-online{color:#dff8e9;border-color:rgba(103,227,154,.38);background:rgba(18,92,55,.25)}.connection-status.is-offline{background:rgba(95,12,22,.48);border-color:rgba(255,110,125,.42);color:#ffe5e8}
 .cloud-connection-status{margin-top:7px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.16);color:#d7d9e0}.cloud-connection-status.is-synced{background:rgba(18,92,55,.25);border-color:rgba(103,227,154,.38);color:#dff8e9}.cloud-connection-status.is-synced .connection-status-dot{background:#67e39a;box-shadow:0 0 9px rgba(103,227,154,.75)}.cloud-connection-status.is-pending{background:rgba(120,79,14,.22);border-color:rgba(255,190,75,.38);color:#ffedc7}.cloud-connection-status.is-pending .connection-status-dot{background:#ffc45c;box-shadow:0 0 9px rgba(255,196,92,.7)}.cloud-connection-status.is-error{background:rgba(95,12,22,.38);border-color:rgba(255,110,125,.42);color:#ffe5e8}.cloud-connection-status.is-error .connection-status-dot{background:#ff6577;box-shadow:0 0 9px rgba(255,101,119,.75)}.cloud-connection-status.is-idle{background:rgba(95,12,22,.38);border-color:rgba(255,110,125,.42);color:#ffe5e8}.cloud-connection-status.is-idle .connection-status-icon{filter:drop-shadow(0 0 5px rgba(255,101,119,.45))}@media(prefers-reduced-motion:reduce){.connection-status{transition:none}}
 </style>
+<style>
+/* MYSHIFT – mobil fejléc finomhangolása */
+@media(max-width:760px){
+ header{
+  position:relative!important;
+  min-height:112px!important;
+  padding:12px 14px 14px!important;
+  padding-top:max(12px,env(safe-area-inset-top))!important;
+ }
+ header .brand-lockup{
+  display:block!important;
+  position:static!important;
+  min-height:0!important;
+  height:48px!important;
+ }
+ header .brand-lockup img{
+  display:block!important;
+  width:min(145px,46vw)!important;
+  max-height:42px!important;
+  object-position:left top!important;
+ }
+ header .brand-user{
+  position:absolute!important;
+  left:14px!important;
+  bottom:13px!important;
+  gap:3px!important;
+  max-width:calc(100% - 150px)!important;
+ }
+ header .brand-user h1{
+  font-size:19px!important;
+  line-height:1.15!important;
+  font-weight:850!important;
+ }
+ header .brand-user span{
+  font-size:8px!important;
+  letter-spacing:1.15px!important;
+ }
+ header .connection-status-group{
+  position:absolute!important;
+  top:max(12px,env(safe-area-inset-top))!important;
+  right:14px!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:9px!important;
+  margin:0!important;
+ }
+ header .connection-status{
+  display:inline-flex!important;
+  width:36px!important;
+  height:36px!important;
+  min-width:36px!important;
+  flex:0 0 36px!important;
+  margin:0!important;
+  vertical-align:top!important;
+ }
+ header #saveStatus{
+  position:absolute!important;
+  right:14px!important;
+  bottom:13px!important;
+  margin:0!important;
+  padding:4px 7px!important;
+  font-size:8px!important;
+  white-space:nowrap!important;
+ }
+ header #subheading{display:none!important}
+}
+</style>
 </head>
 <body>
 <header>
