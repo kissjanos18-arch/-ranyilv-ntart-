@@ -5399,7 +5399,7 @@ function saveWork(){
  commuteTo:$("commuteTo").checked,
  commuteHome:$("commuteHome").checked
 };
-    works=works.filter(x=>x.date!==date);works.push(e);selectedDate=date;const currentTotal=getTotalWorkedHours(works);persist();renderAll();showSaveFeedback("Napi bejegyzés elmentve");checkMilestoneCrossing(previousTotal,currentTotal);
+    works=works.filter(x=>x.date!==date);works.push(e);selectedDate=date;const currentTotal=getTotalWorkedHours(works);persist();renderAll();renderDriveGps();showSaveFeedback("Napi bejegyzés elmentve");checkMilestoneCrossing(previousTotal,currentTotal);
 }
 function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
 function renderWeek(){
@@ -5793,13 +5793,24 @@ function initDriveGpsMap(){
  driveGpsLine=L.polyline([],{color:"#ed3448",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(driveGpsMap);
  setTimeout(()=>driveGpsMap&&driveGpsMap.invalidateSize(),150);
 }
+function getTodayGpsBlockReason(){
+ // Always read the persisted calendar state as well as in-memory state.
+ let entries=works;
+ try{
+  const saved=localStorage.getItem("works")||localStorage.getItem("mp_works");
+  if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))entries=parsed;}
+ }catch(error){}
+ const entry=entries.find(e=>e&&e.date===today());
+ const category=String(entry?.category||"").trim();
+ return ["Szabadság","Betegszabadság"].includes(category)?category:"";
+}
 function renderDriveGps(){
  renderDriveProjectOptions();
  initDriveGpsMap();
  const active=!!driveGpsSession;
  const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop");
- const todayEntry=works.find(e=>e.date===today());
- const gpsBlockedByLeave=!!todayEntry&&["Szabadság","Betegszabadság"].includes(todayEntry.category);
+ const gpsBlockReason=getTodayGpsBlockReason();
+ const gpsBlockedByLeave=!!gpsBlockReason;
  if(status)status.textContent=active?"Útvonal rögzítése folyamatban. Ne zárd be az oldalt.":gpsBlockedByLeave?"Szabadság vagy betegszabadság napján a GPS nem indítható.":"A GPS-rögzítés indításra kész.";
  if(indicator){indicator.textContent=active?"● RÖGZÍTÉS":gpsBlockedByLeave?"● TILTOTT":"● KÉSZENLÉT";indicator.classList.toggle("active",active||gpsBlockedByLeave);}
  if(start){start.disabled=active||gpsBlockedByLeave;start.title=gpsBlockedByLeave?"Szabadság vagy betegszabadság napján nem indítható GPS-rögzítés":"";}
@@ -5813,9 +5824,9 @@ function renderDriveGps(){
  if(active)driveGpsElapsedTimer=setInterval(()=>{if($("driveGpsElapsed"))$("driveGpsElapsed").textContent=driveGpsClock(Date.now()-driveGpsSession.startedAt);},1000);
 }
 function startDriveTracking(){
- const todayEntry=works.find(e=>e.date===today());
- if(todayEntry&&["Szabadság","Betegszabadság"].includes(todayEntry.category)){
-  alert("Szabadság vagy betegszabadság napján a GPS-rögzítés nem indítható.");
+ const gpsBlockReason=getTodayGpsBlockReason();
+ if(gpsBlockReason){
+  alert(gpsBlockReason+" napján a GPS-rögzítés nem indítható.");
   renderDriveGps();
   return;
  }
