@@ -4378,6 +4378,51 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 }
 
 </style>
+<style>
+
+/* MYSHIFT – letisztult, körvonal nélküli állapotikonok */
+header .connection-status,
+header .cloud-connection-status{
+  border:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  padding:0!important;
+}
+header .connection-status-icon{
+  width:21px!important;
+  height:21px!important;
+  flex:0 0 21px!important;
+  stroke-width:3.1!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  filter:drop-shadow(0 0 4px currentColor)!important;
+}
+header #connectionStatus.is-online{color:#55e99a!important}
+header #connectionStatus.is-offline{color:#ff5268!important}
+header #cloudConnectionStatus.is-synced{color:#55e99a!important}
+header #cloudConnectionStatus.is-pending{color:#ffc45c!important}
+header #cloudConnectionStatus.is-error,
+header #cloudConnectionStatus.is-idle{color:#ff5268!important}
+header #cloudConnectionStatus .connection-status-icon path{
+  fill:currentColor!important;
+  stroke:currentColor!important;
+}
+@media(max-width:760px){
+  header{min-height:132px!important}
+  header .brand-lockup{height:58px!important}
+  header .brand-lockup img{
+    width:min(174px,56vw)!important;
+    max-height:52px!important;
+    transform:translateY(-8px)!important;
+  }
+  header .brand-user{bottom:11px!important}
+  header .brand-user h1{font-size:22px!important;line-height:1.12!important}
+  header .connection-status-group{top:calc(max(12px,env(safe-area-inset-top)) + 5px)!important}
+}
+
+</style>
 </head>
 <body>
 <header>
