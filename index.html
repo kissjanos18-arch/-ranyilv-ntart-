@@ -3715,33 +3715,38 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 </style>
 
 
-<style id="myshift-monthly-goal-clean-v3">
-.cmd-goal-panel{grid-template-columns:minmax(0,.82fr) minmax(340px,1.18fr)!important;gap:clamp(28px,4.5vw,70px)!important;align-items:center!important;min-height:220px!important;padding:30px 34px!important}
-.goal-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:0}
-.goal-heading{display:flex;align-items:center;gap:12px}
-.goal-copy .eyebrow{color:#ff718b}
-.goal-copy h3{margin:18px 0 12px!important;font-size:clamp(25px,2.4vw,36px)!important;letter-spacing:-1.1px}
-.goal-copy .goal-message{max-width:390px;color:#b9bec9;font-size:clamp(14px,1.2vw,17px);line-height:1.65;font-weight:550}
-.goal-copy .goal-message strong{display:block;color:#fff;font-size:1.06em;font-weight:800;margin-bottom:5px}
-.goal-visual{min-width:0;padding:23px 25px 20px;border:1px solid rgba(255,91,122,.24);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),radial-gradient(ellipse at 80% 10%,rgba(255,65,103,.13),transparent 58%);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-.goal-visual-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.goal-visual-top>strong{font-size:clamp(44px,5vw,64px);line-height:1;font-weight:950;letter-spacing:-2.5px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 26px rgba(255,73,112,.2)}
-.goal-visual-top>strong small{font-size:.48em;color:#ff718b;letter-spacing:-1px}
-.goal-visual-top>span{font-size:9px;font-weight:900;letter-spacing:1.8px;color:#ff8ba0}
-.goal-meter-labels{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 9px;color:#858b98;font-size:10px;font-weight:750}
-.goal-meter-labels b{color:#e8c2cb;font-size:10px;letter-spacing:.5px}
-.goal-meter{height:15px;position:relative;overflow:visible;border-radius:20px;background:linear-gradient(90deg,#282b35,#34303a);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
-.goal-meter:before{content:"";position:absolute;z-index:2;left:66.6667%;top:-6px;bottom:-6px;width:2px;border-radius:2px;background:#ffe0e6;box-shadow:0 0 9px rgba(255,224,230,.8)}
-.goal-meter:after{content:"100%";position:absolute;left:66.6667%;top:20px;transform:translateX(-50%);font-size:8px;font-weight:900;letter-spacing:1px;color:#d9aab5}
-.goal-meter>i{display:block;position:relative;z-index:1;width:var(--goal-fill);height:100%;border-radius:20px;background:linear-gradient(90deg,#ff9bad 0%,#ff5277 56%,#d51d4d 100%);box-shadow:0 0 17px rgba(255,67,105,.34);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
-.goal-visual-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:35px;color:#9da2ae;font-size:11px;font-weight:650}
-.goal-visual-bottom span{display:flex;align-items:center;gap:6px}
-.goal-visual-bottom span:first-child>i{width:7px;height:7px;border-radius:50%;background:#ff607f;box-shadow:0 0 8px #ff607f}
-.goal-visual-bottom strong{color:#f3f3f5;font-weight:850}
-.cmd-goal-panel.is-over-goal .goal-visual{border-color:rgba(255,78,112,.36);background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.012)),radial-gradient(ellipse at 80% 10%,rgba(255,47,91,.2),transparent 58%)}
-@media(max-width:760px){.cmd-goal-panel{grid-template-columns:minmax(0,1fr)!important;gap:17px!important;min-height:0!important;padding:22px 20px!important}.goal-copy h3{margin:12px 0 7px!important;font-size:27px!important}.goal-copy .goal-message{font-size:14px;max-width:none}.goal-visual{padding:18px 18px 16px}.goal-visual-top>strong{font-size:48px}.goal-meter-labels{margin-top:17px}.goal-visual-bottom{margin-top:34px}}
-@media(max-width:380px){.cmd-goal-panel{padding:18px 15px!important}.goal-visual{padding:15px 13px}.goal-visual-top>strong{font-size:42px}.goal-meter-labels,.goal-meter-labels b{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.goal-meter>i{transition:none}}
+<style id="myshift-monthly-goal-compact-v4">
+.cmd-goal-panel{display:grid!important;grid-template-columns:150px minmax(180px,1fr) auto!important;align-items:center!important;gap:clamp(18px,3vw,34px)!important;min-height:0!important;padding:17px 23px!important;border-radius:18px!important}
+.goal-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.goal-heading{display:flex;align-items:center;gap:8px}
+.goal-copy .eyebrow{font-size:9px!important;letter-spacing:1.55px!important;color:#ff8298}
+.goal-copy h3{margin:0!important;font-size:clamp(27px,3vw,36px)!important;line-height:1!important;letter-spacing:-1.5px!important;font-weight:900!important}
+.goal-copy .goal-message{display:none!important}
+.goal-visual{min-width:0;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.goal-visual-top{display:none!important}
+.goal-meter-labels{margin:0 0 8px!important;font-size:9px!important;letter-spacing:.3px}
+.goal-meter-labels b{font-size:9px!important}
+.goal-meter{height:9px!important;background:#292d38!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)!important}
+.goal-meter:before{top:-4px!important;bottom:-4px!important;width:2px!important}
+.goal-meter:after{top:14px!important;font-size:7px!important}
+.goal-meter>i{box-shadow:0 0 10px rgba(255,67,105,.27)!important}
+.goal-visual-bottom{margin-top:17px!important;font-size:10px!important;gap:5px!important}
+.goal-visual-bottom span:first-child>i{width:6px!important;height:6px!important}
+.goal-visual-bottom span:first-child{display:none!important}
+.goal-visual-bottom span:last-child{margin-left:auto!important;color:#ff8ba0!important;font-weight:800!important}
+.cmd-goal-panel.is-over-goal{border-color:rgba(255,82,119,.24)!important}
+.cmd-goal-panel.is-over-goal .goal-copy h3{color:#ff8298!important}
+@media(max-width:760px){
+ .cmd-goal-panel{grid-template-columns:1fr auto!important;gap:12px 16px!important;padding:15px 17px!important;border-radius:16px!important}
+ .goal-copy h3{font-size:29px!important}
+ .goal-visual{grid-column:1/-1!important;grid-row:2!important}
+ .goal-meter-labels{margin-bottom:7px!important}
+ .goal-visual-bottom{margin-top:15px!important}
+}
+@media(max-width:380px){.cmd-goal-panel{padding:13px 14px!important;gap:10px!important}.goal-copy h3{font-size:26px!important}.goal-copy .eyebrow{font-size:8px!important}}
+@media(prefers-reduced-motion:reduce){.goal-meter>i{transition:none!important}}
+
+.cmd-goal-panel .goal-hours{white-space:nowrap;text-align:right;font-size:18px;font-weight:850;color:#f5f5f7;font-variant-numeric:tabular-nums}.cmd-goal-panel .goal-hours small{font-size:11px;color:#a3a8b4;font-weight:650}@media(max-width:760px){.cmd-goal-panel .goal-hours{grid-column:2;grid-row:1;font-size:16px}.cmd-goal-panel .goal-hours small{font-size:10px}}@media(max-width:380px){.cmd-goal-panel .goal-hours{font-size:14px}.cmd-goal-panel .goal-hours small{font-size:9px}}
 </style>
 
 </head>
@@ -6009,7 +6014,7 @@ function renderHome(){
  const goalPercentLabel=Math.round(goalPercentRaw);
  const goalOver=goalPercentRaw>100;
  const goalHost=$("homeMonthlyGoal");
- if(goalHost){const goalBarWidth=Math.min(100,Math.max(0,goalPercentRaw/1.5));const goalHostHTML=`<article class="cmd-panel cmd-goal-panel${goalOver?" is-over-goal":""}"><div class="goal-copy"><div class="goal-heading"><span class="eyebrow">HAVI CÉL / TELJESÍTÉS</span><span class="goal-live-dot"></span></div><h3>${goalOver?"Szép munka!":total>=monthlyGoal?"Cél teljesítve!":"Haladsz a célod felé"}</h3><div class="goal-message"><strong>${goalOver?"Már elérted a havi munkaidőcélodat.":total>=monthlyGoal?"A havi munkaidőcélodat elérted.":"Minden ledolgozott óra közelebb visz a célodhoz."}</strong>${goalOver?"A tervezett óraszám fölött teljesítesz.":total>=monthlyGoal?"A havi vállalásod teljesült. Folytasd a saját tempódban.":"Még "+fmt(Math.max(0,monthlyGoal-total))+" óra hiányzik a havi célodhoz."}</div></div><div class="goal-visual" role="img" aria-label="Havi cél teljesítése: ${goalPercentLabel} százalék, ${fmt(total)} a ${fmt(monthlyGoal)} órából"><div class="goal-visual-top"><strong>${goalPercentLabel}<small>%</small></strong><span>${goalOver?"CÉL FELETT":total>=monthlyGoal?"CÉL TELJESÍTVE":"TELJESÍTÉS"}</span></div><div class="goal-meter-labels"><span>0 óra</span><b>CÉL · ${fmt(monthlyGoal)} óra</b><span>150%</span></div><div class="goal-meter"><i style="--goal-fill:${goalBarWidth}%"></i><b aria-hidden="true"></b></div><div class="goal-visual-bottom"><span><i></i> Ledolgozva: <strong>${fmt(total)} óra</strong></span><span>${goalOver?"Többlet: +"+fmt(total-monthlyGoal)+" óra":"Hátralévő: "+fmt(Math.max(0,monthlyGoal-total))+" óra"}</span></div></div></article>`;goalHost.innerHTML=goalHostHTML;}
+ if(goalHost){const goalBarWidth=Math.min(100,Math.max(0,goalPercentRaw/1.5));const goalHostHTML=`<article class="cmd-panel cmd-goal-panel${goalOver?" is-over-goal":""}"><div class="goal-copy"><div class="goal-heading"><span class="eyebrow">HAVI CÉL</span><span class="goal-live-dot"></span></div><h3>${goalPercentLabel}%</h3></div><div class="goal-visual" role="img" aria-label="Havi teljesítés: ${goalPercentLabel} százalék, ${fmt(total)} óra a ${fmt(monthlyGoal)} órás célból"><div class="goal-meter-labels"><span>HALADÁS</span><b>100% · CÉL</b><span>150%</span></div><div class="goal-meter"><i style="--goal-fill:${goalBarWidth}%"></i><b aria-hidden="true"></b></div><div class="goal-visual-bottom"><span></span><span>${goalOver?"Cél felett +"+fmt(total-monthlyGoal)+" óra":total>=monthlyGoal?"Cél teljesítve":"Még "+fmt(Math.max(0,monthlyGoal-total))+" óra"}</span></div></div><div class="goal-hours"><strong>${fmt(total)} <small>/ ${fmt(monthlyGoal)} óra</small></strong></div></article>`;goalHost.innerHTML=goalHostHTML;}
  const places={};
  work.forEach(e=>{const key=e.workplace||"Nincs megadva";places[key]=(places[key]||0)+hours(e)});
  const placeRows=Object.entries(places).sort((a,b)=>b[1]-a[1]).slice(0,4);
