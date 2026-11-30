@@ -56,14 +56,8 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // A fiókhoz tartozó MYSHIFT-adatot töröljük, majd magát az Auth-fiókot.
-    const { error: dataDeleteError } = await admin
-      .from("myshift_user_data")
-      .delete()
-      .eq("user_id", userData.user.id);
-
-    if (dataDeleteError) throw dataDeleteError;
-
+    // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
+    // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id);
     if (accountDeleteError) throw accountDeleteError;
 
