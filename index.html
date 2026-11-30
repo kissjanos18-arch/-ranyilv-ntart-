@@ -4214,6 +4214,19 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
  main{margin-left:150px!important;width:calc(100% - 150px)!important;max-width:calc(100% - 150px)!important}
 }
 </style>
+
+<style id="myshift-timeline-refined">
+.timeline-main-panel{padding:22px!important;border:1px solid #343b49!important;border-radius:18px!important;background:linear-gradient(155deg,#171e2a 0%,#111720 100%)!important;box-shadow:0 12px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.045)!important;backdrop-filter:none!important}
+.timeline-section-head{margin-bottom:18px!important;padding-bottom:14px;border-bottom:1px solid #343b49}
+.timeline-section-head h3{font-size:20px!important;letter-spacing:-.45px}
+.timeline-category-note{margin:0 0 14px!important;padding:12px 15px!important;border:1px solid rgba(255,105,125,.18);border-left:3px solid #ff647b;border-radius:9px!important;background:#202632!important;color:#ffabb5!important}
+.timeline-event-card{border-radius:10px!important;background:#191f29!important;border-color:#343b49!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.025)!important}
+.timeline-absence-state{display:flex;align-items:center;gap:12px;min-height:58px;padding:12px 15px;border:1px solid #34463f;border-left:3px solid #55c991;border-radius:9px;background:#17231f;color:#d9f4e6}
+.timeline-absence-state>span{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:7px;background:#55c9911c;color:#71dba9;font-weight:900}
+.timeline-absence-state strong{font-size:13px}
+.timeline-absence-state small{margin-left:auto;color:#9eb8aa;font-size:11px;text-align:right}
+@media(max-width:600px){.timeline-main-panel{padding:15px!important;border-radius:14px!important}.timeline-section-head{margin-bottom:14px!important}.timeline-absence-state{align-items:flex-start;flex-wrap:wrap}.timeline-absence-state small{width:100%;margin-left:39px;text-align:left}}
+</style>
 </head>
 <body>
 <header>
@@ -4716,7 +4729,9 @@ function renderDailyTimeline(){
  const date=input.value||today();
  input.value=date;
  const entry=works.find(e=>e.date===date);
- const trips=drives.filter(e=>e.date===date).slice().sort((a,b)=>(a.departure||"").localeCompare(b.departure||""));
+ const isAbsence=!!entry&&["Szabadság","Betegszabadság"].includes(entry.category);
+ // Távolléti napon ne jelenítsünk meg GPS-utakat az idővonalon; az eredeti adatokat nem töröljük.
+ const trips=isAbsence?[]:drives.filter(e=>e.date===date).slice().sort((a,b)=>(a.departure||"").localeCompare(b.departure||""));
  const safeTimeline=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  const dateLabel=new Date(date+"T12:00:00").toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  $("timelineDateTitle").textContent=dateLabel;
@@ -4754,7 +4769,8 @@ function renderDailyTimeline(){
   return;
  }
  const categoryText=entry&&entry.category!=="Munka"?'<div class="timeline-category-note">'+safeTimeline(entry.category)+(entry.leaveHours?' · '+fmt(entry.leaveHours)+' óra':'')+'</div>':"";
- $("dailyTimelineContent").innerHTML=categoryText+'<div class="timeline-events">'+events.map((e,i)=>'<div class="timeline-event"><div class="timeline-event-time">'+safeTimeline(e.time)+'</div><div class="timeline-event-rail"><i class="timeline-dot dot-'+e.kind+'"></i>'+(i<events.length-1?'<span></span>':"")+'</div><div class="timeline-event-card"><strong>'+safeTimeline(e.title)+'</strong><small>'+safeTimeline(e.detail)+'</small></div></div>').join("")+'</div>';
+ const eventsHtml=events.length?'<div class="timeline-events">'+events.map((e,i)=>'<div class="timeline-event"><div class="timeline-event-time">'+safeTimeline(e.time)+'</div><div class="timeline-event-rail"><i class="timeline-dot dot-'+e.kind+'"></i>'+(i<events.length-1?'<span></span>':"")+'</div><div class="timeline-event-card"><strong>'+safeTimeline(e.title)+'</strong><small>'+safeTimeline(e.detail)+'</small></div></div>').join("")+'</div>':(isAbsence?'<div class="timeline-absence-state"><span>✓</span><strong>Rögzített távollét</strong><small>Erre a napra nincs megjelenítendő munkavégzési vagy utazási esemény.</small></div>':"");
+ $("dailyTimelineContent").innerHTML=categoryText+eventsHtml;
 }
 function timeMinutes(value){
  if(!value||!value.includes(":"))return 0;
