@@ -3011,6 +3011,49 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
  #home .dash-note-card .note-watermark{font-size:76px!important;letter-spacing:-6px!important;right:5px!important;bottom:-24px!important}
 }
 
+
+/* Helyszín megoszlás — kompakt, arányos adatvizualizáció */
+#home .cmd-place-row{display:block!important;padding:9px 0!important}
+#home .cmd-place-info{width:100%;min-width:0}
+#home .cmd-place-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#home .cmd-place-name{display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d8d9e1}
+#home .cmd-place-row strong{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#home .cmd-place-row strong small{color:#ff879b;font-size:10px;font-weight:800}
+#home .cmd-place-track{height:5px;margin:8px 0 0 17px;border-radius:20px;background:#ffffff0d;overflow:hidden}
+#home .cmd-place-track i{display:block;height:100%;min-width:2px;border-radius:20px;background:#ff526f;box-shadow:0 0 10px #ff526f55}
+#home .cmd-place-track i.dot-1{background:#ffad5c;box-shadow:0 0 10px #ffad5c55}
+#home .cmd-place-track i.dot-2{background:#8c8dff;box-shadow:0 0 10px #8c8dff55}
+#home .cmd-place-track i.dot-3{background:#55d6b0;box-shadow:0 0 10px #55d6b055}
+@media(min-width:761px){#home .cmd-place-row{padding:8px 0!important}#home .cmd-place-track{margin-top:6px}}
+@media(max-width:760px){#home .cmd-place-row{padding:8px 0!important}#home .cmd-place-track{height:4px;margin-top:6px}}
+/* Ünnepnap — jól felismerhető arany tónus, a munkanap jelölés megtartásával */
+#calendarGrid .day.public-holiday{
+ background:linear-gradient(145deg,#59421f,#302516)!important;
+ color:#ffe0a6!important;border-color:#e5ad4f!important;
+ box-shadow:inset 0 0 0 1px #e5ad4f55,0 4px 12px #d69a3522!important;
+}
+#calendarGrid .day.public-holiday .calendar-day-number{color:#ffe0a6!important}
+#calendarGrid .day.public-holiday::after{
+ width:8px!important;height:8px!important;right:7px!important;top:7px!important;
+ background:#ffd071!important;box-shadow:0 0 0 3px #ffd07125,0 0 12px #ffd071aa!important;
+}
+#calendarGrid .day.public-holiday.work,
+#calendarGrid .day.public-holiday.overtime{
+ background:linear-gradient(145deg,#713c28,#41251f)!important;
+ border-color:#ffc15e!important;color:#ffe0a6!important;
+}
+#calendarGrid .day.public-holiday.selected{
+ background:linear-gradient(135deg,#d51d42,#ff4966)!important;
+ border-color:#ffe0a6!important;color:#fff!important;
+ box-shadow:0 0 0 2px #ffc15e!important;
+}
+#calendarGrid .day.public-holiday.selected .calendar-day-number{color:#fff!important}
+#calendarGrid .day.public-holiday.today:not(.selected){box-shadow:inset 0 0 0 2px #ffc15e,0 0 0 1px #ffc15e55!important}
+@media(max-width:680px){
+ #calendarGrid .day.public-holiday{background:linear-gradient(145deg,#59421f,#302516)!important;border-color:#e5ad4f!important}
+ #calendarGrid .day.public-holiday::after{width:6px!important;height:6px!important;right:5px!important;top:5px!important}
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -6075,7 +6118,8 @@ function renderHome(){
  const places={};
  work.forEach(e=>{const key=e.workplace||"Nincs megadva";places[key]=(places[key]||0)+hours(e)});
  const placeRows=Object.entries(places).sort((a,b)=>b[1]-a[1]).slice(0,4);
- const placeHtml=placeRows.length?placeRows.map(([name,h],i)=>`<div class="cmd-place-row"><span class="cmd-place-dot dot-${i}"></span><span>${safe(name)}</span><strong>${fmt(h)} óra</strong></div>`).join(""):'<p class="cmd-empty">Ebben a hónapban még nincs rögzített munkanap.</p>';
+ const placeTotal=Object.values(places).reduce((sum,h)=>sum+h,0);
+ const placeHtml=placeRows.length?placeRows.map(([name,h],i)=>{const share=placeTotal>0?Math.round(h/placeTotal*100):0;return `<div class="cmd-place-row"><div class="cmd-place-info"><div class="cmd-place-top"><span class="cmd-place-name"><i class="cmd-place-dot dot-${i}"></i>${safe(name)}</span><strong>${fmt(h)} óra <small>${share}%</small></strong></div><div class="cmd-place-track"><i class="dot-${i}" style="width:${share}%"></i></div></div></div>`}).join(""):'<p class="cmd-empty">Ebben a hónapban még nincs rögzített munkanap.</p>';
  const recent=work.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
  const recentHtml=recent.length?recent.map(e=>`<div class="cmd-recent-row"><span class="cmd-recent-date">${safe(new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU",{month:"short",day:"numeric"}))}</span><span class="cmd-recent-name">${safe(e.workplace||"Munka")}</span><strong>${fmt(hours(e))} óra</strong></div>`).join(""):'<p class="cmd-empty">A legutóbbi bejegyzések itt jelennek majd meg.</p>';
  const trend=[];
