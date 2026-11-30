@@ -4641,6 +4641,27 @@ nav.glass-nav .nav-group-label{
  .glass-nav .nav-icon{transition:none!important}
 }
 </style>
+
+<style id="myshift-responsive-consistency-audit">
+/* MYSHIFT — shared responsive safety rules for desktop and mobile */
+*,*::before,*::after{box-sizing:border-box}
+img,svg,canvas,video{max-width:100%}
+@media(max-width:760px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ body{min-width:0}
+ main,main>.page,main>.page.active{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;
+ }
+ main .panel,main .card,main .grid,main .dashboard-metrics,main .dash-lower-grid{
+  min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+ }
+ main input,main select,main textarea,main button{max-width:100%;box-sizing:border-box}
+}
+@media(min-width:761px){
+ main,main>.page,main>.page.active{min-width:0;box-sizing:border-box}
+}
+</style>
 </head>
 <body>
 <header>
