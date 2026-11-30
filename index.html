@@ -3950,6 +3950,114 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 .cmd-goal-panel .goal-hours{white-space:nowrap;text-align:right;font-size:18px;font-weight:850;color:#f5f5f7;font-variant-numeric:tabular-nums}.cmd-goal-panel .goal-hours small{font-size:11px;color:#a3a8b4;font-weight:650}@media(max-width:760px){.cmd-goal-panel .goal-hours{grid-column:2;grid-row:1;font-size:16px}.cmd-goal-panel .goal-hours small{font-size:10px}}@media(max-width:380px){.cmd-goal-panel .goal-hours{font-size:14px}.cmd-goal-panel .goal-hours small{font-size:9px}}
 </style>
 
+
+<style id="myshift-premium-system-v1">
+/* MYSHIFT PREMIUM SYSTEM — közös vizuális szabályok minden alkalmazásoldalhoz */
+:root{
+ --ms-bg:#090b12;
+ --ms-surface:#151a24;
+ --ms-surface-raised:#1b2230;
+ --ms-border:rgba(190,202,224,.13);
+ --ms-border-strong:rgba(190,202,224,.2);
+ --ms-text:#f4f6fa;
+ --ms-muted:#a0a8b8;
+ --ms-red:#ed3d5b;
+ --ms-red-bright:#ff7188;
+ --ms-radius:17px;
+ --ms-radius-sm:12px;
+ --ms-shadow:0 12px 30px rgba(0,0,0,.2);
+}
+html{scroll-behavior:smooth}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-feature-settings:"ss01" on;color:var(--ms-text)}
+main{width:min(100%,1600px)!important;max-width:1600px!important}
+.page{min-width:0}
+.page:not(#home)>h2{
+ margin:4px 0 20px!important;padding:0 0 13px!important;
+ border-bottom:1px solid var(--ms-border)!important;
+ color:var(--ms-text)!important;font-size:clamp(23px,2.1vw,30px)!important;
+ font-weight:850!important;letter-spacing:-.9px!important;line-height:1.12!important
+}
+.page:not(#home)>h2:before{content:"";display:inline-block;width:4px;height:23px;margin:0 11px 0 0;border-radius:4px;vertical-align:-3px;background:linear-gradient(180deg,var(--ms-red-bright),#a91e3b);box-shadow:0 0 14px rgba(237,61,91,.25)}
+.page .panel,.page .card,.page .drive-calendar-card,.page .drive-entry-panel{
+ min-width:0;border:1px solid var(--ms-border)!important;border-radius:var(--ms-radius)!important;
+ background:linear-gradient(145deg,rgba(27,33,45,.98),rgba(17,22,32,.98))!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.035)!important
+}
+.page .panel h3,.page .card h3,.page .drive-calendar-card h3{color:var(--ms-text)!important;letter-spacing:-.3px}
+.page .panel p,.page .card p,.page .muted{color:var(--ms-muted)}
+.page .metric{
+ min-width:0;border:1px solid var(--ms-border)!important;border-radius:14px!important;
+ background:linear-gradient(145deg,#202735,#171d28)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 6px 16px rgba(0,0,0,.12)!important
+}
+.page .metric small{color:var(--ms-muted)!important;font-size:10px!important;font-weight:800!important;letter-spacing:.65px!important;text-transform:uppercase}
+.page .metric strong{color:#f5f6fa!important;font-variant-numeric:tabular-nums}
+.page label{color:#b8bfcc!important;font-weight:650!important;letter-spacing:.05px}
+.page input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+.page select,.page textarea{
+ min-width:0;max-width:100%;border:1px solid var(--ms-border-strong)!important;
+ border-radius:11px!important;background:#0d121b!important;color:var(--ms-text)!important;
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.16)!important
+}
+.page input::placeholder,.page textarea::placeholder{color:#737d8e!important}
+.page input:focus,.page select:focus,.page textarea:focus{
+ border-color:rgba(255,113,136,.72)!important;outline:none!important;
+ box-shadow:0 0 0 3px rgba(237,61,91,.13)!important
+}
+.page button{font-family:inherit}
+.page button.primary,.page button.secondary,.page button.danger{
+ min-height:42px;border-radius:11px!important;font-weight:750!important;letter-spacing:.05px;
+ transition:transform .18s ease,filter .18s ease,border-color .18s ease,box-shadow .18s ease!important
+}
+.page button.primary{background:linear-gradient(135deg,#f0526b,#bd2544)!important;box-shadow:0 7px 17px rgba(189,32,59,.18)!important}
+.page button.secondary{background:linear-gradient(145deg,#283140,#1c2430)!important;border:1px solid var(--ms-border-strong)!important;color:#e9edf4!important}
+.page button.danger{background:rgba(208,48,66,.12)!important;border:1px solid rgba(233,52,80,.24)!important;color:#ff9aaa!important}
+.page button.primary:hover,.page button.secondary:hover,.page button.danger:hover{filter:brightness(1.09);transform:translateY(-1px)}
+.page button:focus-visible,nav button:focus-visible{outline:2px solid var(--ms-red-bright)!important;outline-offset:3px!important}
+.page table{border-collapse:separate!important;border-spacing:0!important;overflow:hidden;border:1px solid var(--ms-border)!important;border-radius:12px!important}
+.page th{background:#242c3a!important;color:#e9edf4!important;border-color:var(--ms-border)!important}
+.page td{border-color:var(--ms-border)!important;color:#d9dee8}
+.page hr{border-color:var(--ms-border)!important}
+.page .entry,.page .timeline-event-card,.page .project-map-list-item{
+ border-color:var(--ms-border)!important;border-radius:var(--ms-radius-sm)!important
+}
+.page .entry{background:linear-gradient(145deg,#1d2430,#151b25)!important;box-shadow:none!important}
+.page .entry:hover{border-color:rgba(237,61,91,.42)!important;background:#202632!important;box-shadow:0 8px 18px rgba(0,0,0,.16)!important}
+nav.glass-nav{border-bottom:1px solid var(--ms-border)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+nav.glass-nav .nav-group-label{color:#7f899a!important;letter-spacing:1.45px!important;font-weight:850!important}
+nav.glass-nav button{border-radius:11px!important;transition:background .18s ease,color .18s ease,border-color .18s ease!important}
+nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!important;color:#f5f6fa!important}
+#home .cmd-main-grid{align-items:stretch!important;grid-auto-rows:1fr!important;gap:14px!important}
+#home .cmd-main-grid>.cmd-panel{height:100%!important;min-width:0!important;border-radius:18px!important;border:1px solid var(--ms-border)!important;background:linear-gradient(145deg,#1b2230,#121822)!important;box-shadow:0 12px 28px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035)!important}
+#home .cmd-main-grid>.cmd-panel h3{letter-spacing:-.55px!important}
+#home .dash-lower-grid{align-items:stretch!important;gap:14px!important}
+#home .dash-action-card,#home .dash-note-card{height:100%!important;border-radius:18px!important;border-color:var(--ms-border)!important;box-shadow:0 10px 26px rgba(0,0,0,.17)!important}
+#home .cmd-panel-icon{border:1px solid rgba(255,113,136,.13)!important}
+#home .cmd-place-row,#home .cmd-recent-row{border-bottom-color:rgba(190,202,224,.11)!important}
+#home .cmd-place-track{background:rgba(255,255,255,.09)!important}
+#home #homeMetrics .metric{border-radius:14px!important}
+@media(max-width:760px){
+ main{padding-left:12px!important;padding-right:12px!important}
+ .page:not(#home)>h2{margin-bottom:15px!important;padding-bottom:11px!important}
+ .page .panel,.page .card,.page .drive-calendar-card,.page .drive-entry-panel{border-radius:15px!important}
+ #home .cmd-main-grid{grid-auto-rows:auto!important;gap:10px!important}
+ #home .cmd-main-grid>.cmd-panel{height:auto!important}
+ #home .dash-lower-grid{gap:10px!important}
+ #home .dash-action-card,#home .dash-note-card{height:auto!important}
+}
+@media(max-width:380px){
+ main{padding-left:9px!important;padding-right:9px!important}
+ .page .panel,.page .card,.page .drive-calendar-card{padding:13px!important}
+}
+@media(hover:none){
+ .page button.primary:hover,.page button.secondary:hover,.page button.danger:hover{transform:none;filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .page button,.page .entry,nav.glass-nav button{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <header>
