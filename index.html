@@ -2720,15 +2720,15 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
  #home #homeMetrics{
   display:grid!important;
   grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  gap:10px!important;
+  gap:8px!important;
   align-items:stretch!important;
  }
  #home #homeMetrics .metric{
   box-sizing:border-box!important;
   min-width:0!important;
   width:100%!important;
-  padding:13px 10px!important;
-  min-height:132px!important;
+  padding:10px 8px!important;
+  min-height:112px!important;
   display:flex!important;
   flex-direction:column!important;
   justify-content:space-between!important;
@@ -2778,6 +2778,27 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
  font-size:clamp(17px,2vw,25px)!important;
  letter-spacing:-.35px!important;
  text-shadow:0 1px 12px rgba(255,70,105,.24)!important;
+}
+
+/* HOME DESKTOP — compact cards and fitted estimated net pay */
+@media(min-width:1101px){
+ #home #homeMetrics .metric{
+  min-height:112px!important;
+  padding:10px 8px!important;
+ }
+ #home #homeMetrics .metric:last-child{
+  padding:10px 8px!important;
+ }
+ #home #homeMetrics .metric:last-child small{
+  font-size:9px!important;
+  line-height:1.25!important;
+  letter-spacing:.25px!important;
+ }
+ #home #homeMetrics .metric:last-child strong{
+  font-size:clamp(13px,1.05vw,17px)!important;
+  line-height:1.2!important;
+  letter-spacing:-.45px!important;
+ }
 }
 
 /* Alsó gyorsáttekintő kártyák: hosszú összegek ne vágódjanak le */
