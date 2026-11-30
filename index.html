@@ -3315,7 +3315,11 @@ function syncMobileActiveGroup(page){
  nav.querySelectorAll(".nav-group").forEach(group=>{
   const label=(group.querySelector(".nav-group-label")?.textContent||"").trim().toUpperCase();
   const active=!!activeLabel&&label===activeLabel;
-  const toggle=group.querySelector(".mobile-group-toggle");
+  // A kategóriagomb a nav-group ELŐTTI testvér elem, nem annak gyereke.
+  const previous=group.previousElementSibling;
+  const toggle=previous?.classList.contains("mobile-group-toggle")
+   ? previous
+   : group.querySelector(".mobile-group-toggle");
   if(toggle){
    toggle.classList.toggle("active",active);
    toggle.setAttribute("aria-current",active?"location":"false");
