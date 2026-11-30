@@ -2851,6 +2851,26 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
 }
 
 
+
+/* MYSHIFT calendar — match driving-calendar geometry, retain MYSHIFT colors */
+#calendarGrid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(5px,.8vw,10px)!important;width:100%;max-width:100%;box-sizing:border-box}
+#calendarGrid .dayname{display:block;min-width:0;text-align:center;padding:8px 0!important;font-size:11px!important;font-weight:800!important;letter-spacing:.3px}
+#calendarGrid>.calendar-day-empty{display:block!important;min-width:0;width:100%;height:clamp(46px,5.2vw,66px)!important;min-height:0;padding:0;margin:0;background:transparent!important;border:0!important;box-shadow:none!important}
+#calendarGrid>.day{display:flex!important;position:relative!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:100%!important;min-width:0!important;height:clamp(46px,5.2vw,66px)!important;min-height:0!important;padding:0 1px!important;margin:0!important;box-sizing:border-box!important;border-radius:13px!important;line-height:1!important;white-space:nowrap!important;overflow:hidden}
+#calendarGrid .calendar-day-number{display:block!important;flex:0 0 auto;font-size:clamp(13px,1.15vw,16px)!important;line-height:1!important;font-weight:800!important;font-variant-numeric:tabular-nums}
+#calendarGrid .calendar-day-hours{display:block;max-width:100%;font-size:clamp(8px,.72vw,10px)!important;line-height:1!important;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+#calendarGrid .calendar-day-overtime{display:block;max-width:100%;font-size:8px!important;line-height:1!important;font-weight:900;white-space:nowrap;color:#ff9aaa}
+#calendarGrid .day.selected .calendar-day-hours,#calendarGrid .day.selected .calendar-day-overtime{color:#fff!important}
+@media(max-width:760px){
+ #calendarGrid{gap:4px!important}
+ #calendarGrid .dayname{font-size:10px!important;padding:6px 0!important}
+ #calendarGrid>.calendar-day-empty,#calendarGrid>.day{height:43px!important}
+ #calendarGrid>.day{border-radius:10px!important;gap:2px!important}
+ #calendarGrid .calendar-day-number{font-size:13px!important}
+ #calendarGrid .calendar-day-hours{font-size:8px!important;letter-spacing:-.25px}
+ #calendarGrid .calendar-day-overtime{font-size:7px!important}
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -4092,7 +4112,7 @@ function renderCalendar(){
  $("monthTitle").textContent=d.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  let first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
  let html=["H","K","Sze","Cs","P","Szo","V"].map(x=>`<div class="dayname">${x}</div>`).join("");
- for(let i=0;i<offset;i++)html+='<div></div>';
+ for(let i=0;i<offset;i++)html+='<div class="calendar-day-empty" aria-hidden="true"></div>';
  for(let day=1;day<=days;day++){
   let date=`${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
   let e=works.find(x=>x.date===date);
@@ -4111,10 +4131,7 @@ const title=[e?e.category:"Nincs bejegyzés",dayLabel].filter(Boolean).join(" ·
 const workHours=e&&e.category==="Munka"?hours(e):0;
 const extraHours=e&&e.category==="Munka"?overtime(e):0;
 const dayDetail=e&&e.category==="Munka"
- ? `<span class="calendar-day-hours">${fmt(workHours)} óra</span>${extraHours>0?`<span class="calendar-day-overtime">+${fmt(extraHours)} túlóra</span>`:""}`
- : e&&e.category==="Szabadság"?'<span class="calendar-day-status vacation">SZABADSÁG</span>'
- : e&&e.category==="Betegszabadság"?'<span class="calendar-day-status sick">BETEGNAP</span>'
- : e&&e.category==="Nem dolgoztam"?'<span class="calendar-day-status off">PIHENŐ</span>'
+ ? `<span class="calendar-day-hours">${fmt(workHours)} óra</span>${extraHours>0?`<span class="calendar-day-overtime">+${fmt(extraHours)}</span>`:""}`
  : "";
 html+=`<button type="button" class="day ${cls}${specialClass} ${todayClass} ${date===selectedDate?"selected":""}" title="${title}" aria-label="${date} — ${title}${workHours>0?", "+fmt(workHours)+" óra":""}" onclick="selectDay('${date}')"><span class="calendar-day-number">${day}</span>${dayDetail}</button>`;
  }
