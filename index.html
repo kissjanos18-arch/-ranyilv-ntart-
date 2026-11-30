@@ -5108,24 +5108,53 @@ function importBackup(event){
  };
  reader.readAsText(file);
 }
+function readValidatedNumber(id,label,min,max){
+ const raw=$(id)?.value;
+ if(raw===undefined||raw===null||String(raw).trim()==="")throw new Error(label+" megadása kötelező.");
+ const value=Number(raw);
+ if(!Number.isFinite(value)||value<min||value>max)throw new Error(label+" értéke "+min+" és "+max+" közé essen.");
+ return value;
+}
+function isValidMyshiftDate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||"")))return false;
+ const [y,m,d]=value.split("-").map(Number);
+ const date=new Date(Date.UTC(y,m-1,d));
+ return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;
+}
+function isValidMyshiftTime(value){
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||"")))return false;
+ return true;
+}
+function myshiftDurationMinutes(start,end){
+ if(!isValidMyshiftTime(start)||!isValidMyshiftTime(end))return NaN;
+ const [sh,sm]=start.split(":").map(Number),[eh,em]=end.split(":").map(Number);
+ let minutes=eh*60+em-(sh*60+sm);
+ if(minutes<0)minutes+=1440;
+ return minutes;
+}
 function saveSettings(){
+ let values;
+ try{
+  values={
+   rate:readValidatedNumber("hourlyRate","Órabér",0,10000000),
+   overtime:readValidatedNumber("overtimePercent","Túlóra százaléka",0,1000),
+   sick:readValidatedNumber("sickPercent","Betegszabadság százaléka",0,1000),
+   holiday:readValidatedNumber("holidayPercent","Ünnepnapi pótlék",0,1000),
+   vacation:readValidatedNumber("vacationAllowance","Szabadságkeret",0,365),
+   monthlyGoal:readValidatedNumber("monthlyGoalHours","Havi munkaóra-cél",1,744),
+   commuteDistance:readValidatedNumber("commuteDistance","Munkába járás távolsága",0,10000),
+   commuteRate:readValidatedNumber("commuteRate","Munkába járás díja",0,1000000),
+   kmRate:readValidatedNumber("kmRate","Kilométerdíj",0,1000000)
+  };
+ }catch(error){alert(error.message);return;}
  settings={
   ...settings,
   name:$("employeeName").value,
-  rate:Number($("hourlyRate").value)||0,
-  overtime:Number($("overtimePercent").value)||150,
-  sick:Number($("sickPercent").value)||70,
-  holiday:Math.max(0,Number($("holidayPercent").value)||0),
-  vacation:Number($("vacationAllowance").value)||0,
-  monthlyGoal:Math.max(1,Number($("monthlyGoalHours").value)||168),
-  commuteDistance:Number($("commuteDistance").value)||0,
-  commuteRate:Number($("commuteRate").value)||30,
-  kmRate:Number($("kmRate").value)||7,
+  ...values,
   reminderEnabled:$("reminderEnabled").checked,
   reminderTime:$("reminderTime").value||"18:00",
   achievementsEnabled:$("achievementsEnabled").checked
  };
-
  localStorage.setItem("settings",JSON.stringify(settings));
  updateHeader();
  renderAll();
@@ -5437,23 +5466,40 @@ function checkMilestoneCrossing(previousHours,currentHours){
  localStorage.setItem(storageKey,JSON.stringify(unlocked));showMilestoneCelebration(highest);
 }
 function saveWork(){
- let date=$("workDate").value;if(!date)return alert("Válassz dátumot!");
+ const date=$("workDate").value,category=$("category").value;
+ if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
+ if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
+ let start="",end="",breakMinutes=0,planned=0,bonus=0,leaveHours=0;
+ if(category==="Munka"){
+  start=$("start").value;end=$("end").value;
+  if(!isValidMyshiftTime(start)||!isValidMyshiftTime(end)){alert("A kezdés és a befejezés időpontját is érvényesen add meg.");return;}
+  const elapsed=myshiftDurationMinutes(start,end);
+  if(!Number.isFinite(elapsed)||elapsed<=0||elapsed>1440){alert("A munkaidőnek 0 óránál hosszabbnak és legfeljebb 24 órának kell lennie.");return;}
+  try{
+   breakMinutes=readValidatedNumber("breakMinutes","Szünet",0,1440);
+   planned=readValidatedNumber("planned","Tervezett órák",0,24);
+   bonus=readValidatedNumber("bonus","Bónusz százaléka",0,1000);
+  }catch(error){alert(error.message);return;}
+  if(breakMinutes>=elapsed){alert("A szünet nem lehet hosszabb vagy egyenlő a teljes munkaidővel.");return;}
+ }else if(category==="Szabadság"||category==="Betegszabadság"){
+  try{leaveHours=readValidatedNumber("leaveHours","Távolléti órák",0,24);}
+  catch(error){alert(error.message);return;}
+ }
  const previousTotal=getTotalWorkedHours(works);
- let e={
- date,
- category:$("category").value,
- start:$("start").value,
- end:$("end").value,
- breakMinutes:Number($("breakMinutes").value)||0,
- planned:Number($("planned").value)||0,
- workplace:$("workplace").value||"Nincs megadva",
-   dailyTask:$("dailyTask").value,
- bonus:Number($("bonus").value)||0,
- leaveHours:Number($("leaveHours").value)||0,
- commuteTo:$("commuteTo").checked,
- commuteHome:$("commuteHome").checked
-};
-    works=works.filter(x=>x.date!==date);works.push(e);selectedDate=date;const currentTotal=getTotalWorkedHours(works);persist();renderAll();renderDriveGps();showSaveFeedback("Napi bejegyzés elmentve");checkMilestoneCrossing(previousTotal,currentTotal);
+ const e={
+  date,category,start,end,breakMinutes,planned,
+  workplace:$("workplace").value||"Nincs megadva",
+  dailyTask:$("dailyTask").value,
+  bonus,leaveHours,
+  commuteTo:$("commuteTo").checked,
+  commuteHome:$("commuteHome").checked
+ };
+ works=works.filter(x=>x.date!==date);
+ works.push(e);
+ selectedDate=date;
+ const currentTotal=getTotalWorkedHours(works);
+ persist();renderAll();renderDriveGps();showSaveFeedback("Napi bejegyzés elmentve");
+ checkMilestoneCrossing(previousTotal,currentTotal);
 }
 function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
 function renderWeek(){
@@ -5986,35 +6032,29 @@ function changeDriveMonth(amount){
 function removeDrive(i){drives.splice(i,1);persist();renderDrives()}
   
 function saveDrive(){
- let km=Number($("km").value);
- let departure=$("departure").value;
- let arrival=$("arrival").value;
- let note=$("driveNote").value.trim();
- let projectName=$("driveProject")?.value||"";
-
- if($("km").value==="" || km<0 || !departure || !arrival){
-  alert("Kérlek, töltsd ki a kilométert, az indulást és az érkezést!");
-  return;
- }
-
+ const kmRaw=$("km").value;
+ const km=Number(kmRaw);
+ const departure=$("departure").value;
+ const arrival=$("arrival").value;
+ const note=$("driveNote").value.trim();
+ const projectName=$("driveProject")?.value||"";
+ if(!isValidMyshiftDate(selectedDriveDate)){alert("Válassz érvényes vezetési dátumot!");return;}
+ if(kmRaw===""||!Number.isFinite(km)||km<0||km>1000000){alert("A megtett kilométer 0 és 1 000 000 km közötti érvényes szám legyen.");return;}
+ if(!isValidMyshiftTime(departure)||!isValidMyshiftTime(arrival)){alert("Érvényes indulási és érkezési időpontot adj meg.");return;}
+ const duration=myshiftDurationMinutes(departure,arrival);
+ if(!Number.isFinite(duration)||duration<=0||duration>1440){alert("Az út időtartama 0 óránál hosszabb és legfeljebb 24 óra lehet.");return;}
  drives.push({
   date:selectedDriveDate,
-  km:km,
+  km,
   vehicleId:$("driveVehicle")?$("driveVehicle").value:"",
-  departure:departure,
-  arrival:arrival,
-  note:note,
-  projectName:projectName
+  departure,arrival,note,projectName
  });
-
  persist();
-renderDrives();
-renderMonthly();
-
+ renderDrives();
+ renderMonthly();
  $("km").value="";
  $("driveNote").value="";
  if($("driveProject"))$("driveProject").value="";
-
  showSaveFeedback("Vezetési bejegyzés elmentve");
 }
 
