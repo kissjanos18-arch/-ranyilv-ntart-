@@ -4679,7 +4679,7 @@ const $=id=>document.getElementById(id);
 const MYSHIFT_SUPABASE_URL="https://xhyhubjhpcnhnolbeguj.supabase.co";
 const MYSHIFT_SUPABASE_KEY="sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ";
 let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null,myshiftCloudPollTimer=null,myshiftCloudLastRemoteUpdatedAt=null,myshiftCloudBaseline=null,myshiftCloudChecking=false;
-function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/betöltve|betöltve erre az eszközre|Új felhőadatok betöltve/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}}
+function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/(Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}}
 function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
 function myshiftCloudSnapshot(){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works,drives,projects,settings,garageVehicles};}
 function myshiftCloudHasLocalData(){return works.length>0||drives.length>0||projects.length>0||garageVehicles.length>0||["works","drives","projects","settings","myshift_garage_vehicles_v1"].some(key=>localStorage.getItem(key)!==null);}
