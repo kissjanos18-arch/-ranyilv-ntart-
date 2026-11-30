@@ -4423,6 +4423,76 @@ header #cloudConnectionStatus .connection-status-icon path{
 }
 
 </style>
+
+<style>
+/* MYSHIFT – remove remaining status icon tiles */
+header .connection-status,
+header .cloud-connection-status,
+header #connectionStatus,
+header #cloudConnectionStatus{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  background:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  padding:0!important;
+}
+header .connection-status::before,
+header .connection-status::after,
+header .cloud-connection-status::before,
+header .cloud-connection-status::after,
+header #connectionStatus::before,
+header #connectionStatus::after,
+header #cloudConnectionStatus::before,
+header #cloudConnectionStatus::after{
+  content:none!important;
+  display:none!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+header .connection-status-icon{
+  background:transparent!important;
+  filter:drop-shadow(0 0 3px currentColor)!important;
+}
+@media(max-width:760px){
+  header{
+    position:relative!important;
+    min-height:140px!important;
+  }
+  header .brand-lockup{
+    position:static!important;
+    height:0!important;
+    min-height:0!important;
+  }
+  header .brand-lockup img{
+    position:absolute!important;
+    top:max(12px,env(safe-area-inset-top))!important;
+    left:14px!important;
+    width:min(194px,60vw)!important;
+    max-width:calc(100vw - 120px)!important;
+    height:auto!important;
+    max-height:56px!important;
+    object-fit:contain!important;
+    object-position:left top!important;
+    transform:none!important;
+  }
+  header .brand-user{
+    position:absolute!important;
+    left:14px!important;
+    right:14px!important;
+    bottom:11px!important;
+    max-width:none!important;
+  }
+  header .connection-status-group{
+    top:max(12px,env(safe-area-inset-top))!important;
+    right:14px!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header>
