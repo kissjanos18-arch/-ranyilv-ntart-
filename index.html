@@ -4703,7 +4703,7 @@ img,svg,canvas,video{max-width:100%}
 </head>
 <body>
 <header>
-<div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Kiss János</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
+<div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Felhasználó</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
   <div class="connection-status-group" aria-label="Kapcsolati állapotok">
@@ -5039,8 +5039,13 @@ img,svg,canvas,video{max-width:100%}
 <section id="settings" class="page hidden">
 <h2>Beállítások</h2>
 <div class="panel">
+<h3>Adatvédelem</h3>
+<p class="muted">A MYSHIFT adatkezeléséről, a helyi tárolásról és a felhőszinkronról részletes tájékoztatót itt olvashatsz.</p>
+<a href="https://github.com/kissjanos18-arch/-ranyilv-ntart-/blob/main/ADATVEDELMI_TAJEKOZTATO.md" target="_blank" rel="noopener noreferrer" class="secondary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:11px 16px;border-radius:12px">Adatkezelési tájékoztató megnyitása ↗</a>
+</div>
+<div class="panel">
 <h3>Dolgozó adatai</h3>
-<label>Dolgozó neve</label><input id="employeeName" value="Kiss János">
+<label>Dolgozó neve</label><input id="employeeName" value="Felhasználó">
 </div>
 <div class="panel">
 <h3>Munkabér</h3>
@@ -5431,7 +5436,7 @@ setupMobileGroupNavigation();
 
   
 function loadSettings(){
- $("employeeName").value=settings.name||"Kiss János";
+ $("employeeName").value=settings.name||"Felhasználó";
  $("hourlyRate").value=settings.rate??3000;
  $("overtimePercent").value=settings.overtime??150;
  $("sickPercent").value=settings.sick??70;
@@ -5449,7 +5454,7 @@ function loadSettings(){
  renderAchievementsPreview();
  updateHeader();
 }
-function updateHeader(){$("heading").textContent=settings.name||"Munkaidő-nyilvántartó"}
+function updateHeader(){$("heading").textContent=settings.name||"Felhasználó"}
 function buildBackupSnapshot(){
  return {
   app:"MYSHIFT",
