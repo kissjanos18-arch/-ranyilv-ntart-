@@ -3643,7 +3643,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 .project-map-empty{grid-column:1/-1;padding:20px;text-align:center;border:1px dashed rgba(255,255,255,.16);border-radius:13px;color:#9da5b5;font-size:13px}
 @media(max-width:700px){#project-map .project-map-workspace{padding:12px}#project-map .project-overview-map{height:340px}.project-map-list{grid-template-columns:1fr}.project-map-list-item{padding:12px}}
 </style>
-</head>
+<style id="myshift-map-visibility-repair">#project-map{position:relative;min-width:0;width:100%;max-width:100%;overflow-x:clip}#project-map .project-overview-map{display:block;width:100%;min-height:320px}#project-map .project-map-workspace{min-width:0;max-width:100%}#driveRouteModal{z-index:11050}#driveRouteModal .ms-map-dialog{width:min(980px,100%);min-width:0}#driveRouteMap{display:block;width:100%;height:min(62vh,600px);min-height:320px}@media(max-width:700px){#driveRouteMap{height:55vh;min-height:260px}}</style></head>
 <body>
 <header>
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Kiss János</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
@@ -4056,6 +4056,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 <div class="panel">
 <div class="project-center-head"><h3>Projektportfólió</h3><span id="projectCount">0 projekt</span></div>
 <div class="project-center-tools"><input id="projectSearch" type="search" placeholder="Projekt keresése…" oninput="renderProjects()"></div><div id="projectList"></div></div>
+</section>
 <div id="projectLocationModal" class="ms-map-modal" aria-hidden="true"><div class="ms-map-dialog"><div class="ms-map-dialog-head"><div><span class="project-map-kicker">HELYSZÍN KIJELÖLÉSE</span><h3 id="projectLocationTitle">Projekt helyszíne</h3><p>Kattints a térképre, vagy keress rá egy településre / címre.</p></div><button type="button" class="secondary" onclick="closeProjectLocation()">✕</button></div><div class="project-map-search"><input id="projectLocationSearch" type="search" placeholder="Település vagy cím keresése…" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();searchProjectLocation()}"><button type="button" class="secondary" id="projectLocationSearchButton" onclick="searchProjectLocation()">Keresés</button><span id="projectLocationSearchStatus" role="status">Például: Szeged, Debrecen vagy egy pontos cím.</span></div><div id="projectPickerMap" class="project-picker-map"></div><div class="ms-map-dialog-actions"><span id="projectLocationCoords">Nincs kijelölt pont</span><div><button type="button" class="secondary" onclick="useCurrentProjectLocation()">Jelenlegi helyzetem</button><button type="button" class="primary" onclick="saveProjectLocation()">Helyszín mentése</button></div></div></div></div>
 <section id="project-map" class="page hidden">
 <h2>Projektek térképe</h2>
@@ -4069,7 +4070,6 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 </section>
 <div id="driveRouteModal" class="ms-map-modal" aria-hidden="true"><div class="ms-map-dialog"><div class="ms-map-dialog-head"><div><span class="project-map-kicker">MYSHIFT DRIVE / ROUTE</span><h3 id="driveRouteTitle">Rögzített útvonal</h3><p id="driveRouteMeta">GPS-útvonal</p></div><button type="button" class="secondary" onclick="closeDriveRoute()">✕</button></div><div id="driveRouteMap" class="project-picker-map"></div></div></div>
 </div>
-</section>
 </main>
 
 <script>
@@ -5276,7 +5276,7 @@ function initDriveGpsMap(){
  setTimeout(()=>driveGpsMap&&driveGpsMap.invalidateSize(),150);
 }
 function renderDriveGps(){
- renderProjectOptions();
+ renderDriveProjectOptions();
  initDriveGpsMap();
  const active=!!driveGpsSession;
  const status=$("driveGpsStatus"),indicator=$("driveGpsIndicator"),start=$("driveGpsStart"),stop=$("driveGpsStop");
@@ -5348,7 +5348,7 @@ function renderDrives(){
   .filter(e=>e.date&&e.date.startsWith(selectedMonth))
   .sort((a,b)=>b.date.localeCompare(a.date));
 
- renderProjectOptions();
+ renderDriveProjectOptions();
  if($("driveMonthTitle")){
   $("driveMonthTitle").textContent=driveCalendarMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  }
@@ -5595,8 +5595,8 @@ function useCurrentProjectLocation(){if(!navigator.geolocation){alert("A böngé
 function saveProjectLocation(){if(projectPickerIndex<0||!projectPickerPoint){alert("Először jelölj ki egy pontot a térképen.");return;}Object.assign(projects[projectPickerIndex],projectPickerPoint);persist();renderProjects();closeProjectLocation();}
 function closeProjectLocation(){$("projectLocationModal").classList.remove("open");$("projectLocationModal").setAttribute("aria-hidden","true");}
 function closeDriveRoute(){$("driveRouteModal").classList.remove("open");$("driveRouteModal").setAttribute("aria-hidden","true");}
-function openDriveRoute(index){const e=drives[index];if(!e||!Array.isArray(e.route)||e.route.length<2)return;$("driveRouteTitle").textContent="Rögzített útvonal · "+new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU");$("driveRouteMeta").textContent=(e.projectName?e.projectName+" · ":"")+fmt(e.km||0)+" km · "+(e.departure||"—")+"–"+(e.arrival||"—");$("driveRouteModal").classList.add("open");$("driveRouteModal").setAttribute("aria-hidden","false");if(!driveRouteMap){driveRouteMap=L.map("driveRouteMap",{scrollWheelZoom:false}).setView([47.1625,19.5033],7);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(driveRouteMap);driveRouteLine=L.polyline([],{color:"#ed3448",weight:5,opacity:.95}).addTo(driveRouteMap);}setTimeout(()=>{driveRouteMap.invalidateSize();const pts=e.route.map(p=>[Number(p.lat),Number(p.lng)]);driveRouteLine.setLatLngs(pts);driveRouteMap.fitBounds(driveRouteLine.getBounds(),{padding:[24,24]});},120);}
-function renderProjectOptions(){const opts='<option value="">Nincs hozzárendelve</option>'+projects.map(p=>'<option value="'+garageSafe(p.name)+'">'+garageSafe(p.name)+'</option>').join("");["driveGpsProject","driveProject"].forEach(id=>{const el=$(id);if(el){const old=el.value;el.innerHTML=opts;if(projects.some(p=>p.name===old))el.value=old;}});}
+function openDriveRoute(index){const e=drives[index];if(!e)return;const raw=Array.isArray(e.route)?e.route:[];const pts=raw.map(p=>Array.isArray(p)?[Number(p[0]),Number(p[1])]:[Number(p?.lat),Number(p?.lng)]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180);if(pts.length<2){alert("Ehhez az úthoz nincs legalább két érvényes GPS-pont elmentve.");return;}const modal=$("driveRouteModal");if(!modal)return;$("driveRouteTitle").textContent="Rögzített útvonal · "+(e.date?new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU"):"");$("driveRouteMeta").textContent=(e.projectName?e.projectName+" · ":"")+fmt(e.km||0)+" km · "+(e.departure||"—")+"–"+(e.arrival||"—");modal.classList.add("open");modal.setAttribute("aria-hidden","false");if(!driveRouteMap){driveRouteMap=L.map("driveRouteMap",{scrollWheelZoom:false}).setView(pts[0],13);L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:20,subdomains:"abcd",attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(driveRouteMap);driveRouteLine=L.polyline([],{color:"#ed3448",weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(driveRouteMap);}setTimeout(()=>{if(!driveRouteMap)return;driveRouteMap.invalidateSize();driveRouteLine.setLatLngs(pts);driveRouteMap.fitBounds(driveRouteLine.getBounds(),{padding:[28,28],maxZoom:16});},220);}
+function renderDriveProjectOptions(){const opts='<option value="">Nincs hozzárendelve</option>'+projects.map(p=>'<option value="'+garageSafe(p.name)+'">'+garageSafe(p.name)+'</option>').join("");["driveGpsProject","driveProject"].forEach(id=>{const el=$(id);if(el){const old=el.value;el.innerHTML=opts;if(projects.some(p=>p.name===old))el.value=old;}});}
 
 function setProjectSubpage(view){const portfolio=view!=="map",portfolioView=$("projectPortfolioView"),mapView=$("projectMapView"),portfolioTab=$("projectPortfolioTab"),mapTab=$("projectMapTab");if(portfolioView)portfolioView.hidden=!portfolio;if(mapView)mapView.hidden=portfolio;if(portfolioTab){portfolioTab.classList.toggle("active",portfolio);portfolioTab.setAttribute("aria-selected",String(portfolio));}if(mapTab){mapTab.classList.toggle("active",!portfolio);mapTab.setAttribute("aria-selected",String(!portfolio));}if(!portfolio){renderProjectMap();setTimeout(()=>{if(projectOverviewMap)projectOverviewMap.invalidateSize();},100);}}
 function renderProjects(){
