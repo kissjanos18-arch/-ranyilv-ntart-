@@ -2601,6 +2601,120 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
  #calendar #calendarMonthPanel{overflow:hidden}
 }
 
+
+
+/* MYSHIFT READABILITY PASS — kártyák és buborékok szövegkontrasztja
+   Külön blokk: egyben eltávolítható, az adatkezeléshez nem nyúl. */
+.page .panel,
+.page .card,
+.page .metric,
+.page .cmd-panel,
+.page .insight-panel,
+.page .insight-kpi,
+.page .money-hero,
+.page .dash-action-card,
+.page .dash-note-card{
+ color:#f4f5fa!important;
+}
+.page .panel p,
+.page .card p,
+.page .cmd-panel p,
+.page .insight-panel p,
+.page .dash-note-card p,
+.page .cmd-footnote,
+.page .cmd-empty,
+.page .insight-footnote{
+ color:#c0c5d1!important;
+}
+.page .panel small,
+.page .card small,
+.page .metric small,
+.page .cmd-panel small,
+.page .insight-panel small,
+.page .insight-kpi span,
+.page .cmd-bottom-strip small{
+ color:#c2c7d2!important;
+}
+.page .panel h2,.page .panel h3,
+.page .card h2,.page .card h3,
+.page .cmd-panel h3,.page .insight-panel h3{
+ color:#fff!important;
+}
+.page .metric strong,
+.page .insight-kpi strong,
+.page .cmd-panel strong{
+ color:#fff!important;
+}
+.page .metric,
+.page .cmd-panel,
+.page .insight-panel,
+.page .insight-kpi,
+.page .dash-action-card,
+.page .dash-note-card{
+ min-width:0;
+}
+.page .metric small,
+.page .cmd-bottom-strip small,
+.page .insight-kpi span{
+ display:block;
+ line-height:1.45;
+ overflow-wrap:anywhere;
+}
+.page .metric strong,
+.page .cmd-bottom-strip strong,
+.page .insight-kpi strong{
+ display:block;
+ line-height:1.25;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ font-variant-numeric:tabular-nums;
+}
+
+/* Kiemelt javítás: becsült nettó bér a kezdőlapon */
+#home #homeMetrics .metric:last-child{
+ min-width:0!important;
+ border-color:rgba(255,105,130,.42)!important;
+ background:linear-gradient(145deg,#321923,#19151d)!important;
+}
+#home #homeMetrics .metric:last-child small{
+ color:#f0c4ce!important;
+ font-size:clamp(11px,1.1vw,13px)!important;
+}
+#home #homeMetrics .metric:last-child strong{
+ color:#fff!important;
+ font-size:clamp(17px,2vw,25px)!important;
+ letter-spacing:-.35px!important;
+ text-shadow:0 1px 12px rgba(255,70,105,.24)!important;
+}
+
+/* Alsó gyorsáttekintő kártyák: hosszú összegek ne vágódjanak le */
+#home .cmd-bottom-strip>div{align-items:flex-start!important}
+#home .cmd-bottom-strip>div>span:last-child{flex:1;min-width:0}
+#home .cmd-bottom-strip small{white-space:normal!important;line-height:1.35!important}
+#home .cmd-bottom-strip strong{
+ white-space:normal!important;
+ overflow:visible!important;
+ text-overflow:clip!important;
+ overflow-wrap:anywhere!important;
+ font-size:clamp(12px,1.25vw,15px)!important;
+}
+
+/* Mobilon is legyen hely a hosszabb feliratoknak és értékeknek */
+@media(max-width:760px){
+ #home #homeMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #home #homeMetrics .metric{padding:14px 12px!important}
+ #home #homeMetrics .metric small{font-size:11px!important;line-height:1.4!important}
+ #home #homeMetrics .metric strong{font-size:clamp(17px,4.4vw,22px)!important}
+ #home .cmd-bottom-strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #home .cmd-bottom-strip>div{min-width:0!important;padding:12px 10px!important}
+ .page .panel,.page .card,.page .cmd-panel,.page .insight-panel{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+ #home #homeMetrics .metric{padding:12px 10px!important}
+ #home #homeMetrics .metric strong{font-size:16px!important}
+ #home .cmd-bottom-strip{grid-template-columns:1fr!important}
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
