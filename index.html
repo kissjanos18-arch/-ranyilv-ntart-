@@ -4231,10 +4231,12 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 <style id="myshift-desktop-content-alignment">
 @media(min-width:761px){
  html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
- body{min-width:0!important}
- header{box-sizing:border-box!important;margin-left:150px!important;width:calc(100vw - 150px)!important;max-width:calc(100vw - 150px)!important;left:0!important;right:auto!important;padding-left:clamp(18px,2.4vw,36px)!important;padding-right:clamp(18px,2.4vw,36px)!important}
- main{box-sizing:border-box!important;position:relative!important;margin-left:150px!important;margin-right:0!important;width:calc(100vw - 150px)!important;max-width:none!important;min-width:0!important;padding-left:clamp(16px,2vw,30px)!important;padding-right:clamp(16px,2vw,30px)!important}
- main>.page,main>.page.active{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important}
+ body{display:block!important;position:relative!important;min-width:0!important;margin:0!important}
+ nav.glass-nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:150px!important;min-width:150px!important;max-width:150px!important}
+ /* The sidebar is fixed and removed from document flow: offset content exactly once. */
+ header{position:relative!important;left:150px!important;right:auto!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;width:calc(100vw - 150px)!important;max-width:calc(100vw - 150px)!important;min-width:0!important;padding-left:clamp(18px,2.4vw,36px)!important;padding-right:clamp(18px,2.4vw,36px)!important}
+ main{position:relative!important;left:150px!important;right:auto!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;width:calc(100vw - 150px)!important;max-width:calc(100vw - 150px)!important;min-width:0!important;padding-left:clamp(16px,2vw,30px)!important;padding-right:clamp(16px,2vw,30px)!important}
+ main>.page,main>.page.active{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
  main .panel,main .card,main .grid,main .dashboard-metrics,main .dash-lower-grid{min-width:0!important;max-width:100%!important}
 }
 </style>
