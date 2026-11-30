@@ -3412,6 +3412,73 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 }
 </style>
 
+
+<style id="myshift-calendar-refinement-v5">
+/* MYSHIFT calendar micro-detail refinement */
+#calendar #calendarMonthPanel>.row{
+ min-height:46px!important;
+ grid-template-columns:46px minmax(0,1fr) 46px!important;
+ align-items:center!important
+}
+#calendar #calendarMonthPanel>.row button{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ align-self:center!important;justify-self:center!important;
+ box-sizing:border-box!important;padding:0!important;margin:0!important;
+ line-height:1!important;font-family:Arial,sans-serif!important;
+ font-size:26px!important;font-weight:500!important;
+ text-align:center!important;text-indent:0!important;
+ vertical-align:middle!important
+}
+#calendar #calendarMonthPanel>.row button:first-child{padding-bottom:3px!important}
+#calendar #calendarMonthPanel>.row button:last-child{padding-bottom:3px!important}
+#calendar #calendarMonthPanel>.row button:focus-visible{
+ outline:2px solid #f23d5b!important;outline-offset:3px!important
+}
+
+/* Calendar cells: clearer hierarchy and restrained interaction */
+#calendar #calendarGrid>.day{
+ will-change:transform!important;
+}
+#calendar #calendarGrid>.day:not(.selected):hover{
+ transform:translateY(-2px)!important;
+ border-color:rgba(242,61,91,.45)!important;
+ box-shadow:0 7px 16px rgba(0,0,0,.2)!important
+}
+#calendar #calendarGrid>.day.selected{
+ transform:translateY(-1px)!important;
+}
+#calendar #calendarGrid>.day .calendar-day-number{
+ transition:color .18s ease,transform .18s ease!important
+}
+#calendar #calendarGrid>.day.selected .calendar-day-number{
+ transform:scale(1.06)!important
+}
+#calendar #calendarMonthPanel .calendar-legend span{
+ transition:color .18s ease!important
+}
+#calendar #calendarMonthPanel .calendar-legend span:hover{color:#f3f5f8!important}
+
+/* Phone-specific arrow centering and tap targets */
+@media(max-width:760px){
+ #calendar #calendarMonthPanel>.row{
+  grid-template-columns:42px minmax(0,1fr) 42px!important;
+  min-height:42px!important;gap:8px!important
+ }
+ #calendar #calendarMonthPanel>.row button{
+  width:38px!important;height:38px!important;min-width:38px!important;
+  min-height:38px!important;border-radius:10px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;font-size:25px!important;line-height:1!important
+ }
+ #calendar #calendarMonthPanel>.row button:first-child,
+ #calendar #calendarMonthPanel>.row button:last-child{padding-bottom:3px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #calendar #calendarGrid>.day,
+ #calendar #calendarGrid>.day .calendar-day-number,
+ #calendar #calendarMonthPanel .calendar-legend span{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header>
