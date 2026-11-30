@@ -6701,7 +6701,7 @@ function exportVaultPDF(withPay){
  frame.setAttribute("sandbox","allow-same-origin allow-modals");
  // A nyomtatás gomb a felső, működő alkalmazás-sávban van.
  // Az iframe-ből eltávolítjuk a régi, sandboxban letiltott belső gombsávot.
- const reportHtml=html.replace(/<div class="actions">[\\s\\S]*?<\\/div>/i,"");
+ const reportHtml=html.replace(/<div class="actions">[\s\S]*?<\/div>/i,"");
  closeButton.addEventListener("click",()=>{
   overlay.remove();
   document.documentElement.style.overflow=previousRootOverflow;
