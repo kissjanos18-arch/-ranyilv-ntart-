@@ -6734,6 +6734,22 @@ function exportVaultPDF(withPay){
  overlay.appendChild(reportContent);
  document.body.appendChild(overlay);
  document.body.style.overflow="hidden";
+ // A visszalépés külön, a dokumentum gyökerére kerül, hogy az app
+ // és a jelentés saját stílusai se tudják elrejteni.
+ const rootBackLink=document.createElement("a");
+ rootBackLink.id="myshiftPdfRootBack";
+ rootBackLink.href="https://kissjanos18-arch.github.io/-ranyilv-ntart-/";
+ rootBackLink.textContent="← VISSZA A MYSHIFT-HEZ";
+ rootBackLink.style.cssText="position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;align-items:center!important;justify-content:center!important;top:env(safe-area-inset-top)!important;left:8px!important;right:8px!important;z-index:2147483647!important;min-height:54px!important;box-sizing:border-box!important;padding:10px 14px!important;border:2px solid #ff304f!important;border-radius:10px!important;background:#b51e39!important;color:#fff!important;font:800 14px -apple-system,BlinkMacSystemFont,Arial,sans-serif!important;text-decoration:none!important;text-align:center!important;";
+ rootBackLink.addEventListener("click",event=>{
+  event.preventDefault();
+  overlay.remove();
+  rootBackLink.remove();
+  reportStyle.remove();
+  printStyle.remove();
+  document.body.style.overflow=previousBodyOverflow;
+ });
+ document.documentElement.appendChild(rootBackLink);
 }
 
 function downloadReportHTML(html,filename){
