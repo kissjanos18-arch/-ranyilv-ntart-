@@ -4365,6 +4365,18 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
  }
  header .connection-status-icon{width:22px!important;height:22px!important;flex:0 0 22px!important}
 }
+
+.connection-status,.cloud-connection-status{width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important}
+.connection-status-icon{width:19px!important;height:19px!important;flex:0 0 19px!important;stroke-width:2.8!important}
+@media(max-width:760px){
+ header{min-height:120px!important}
+ header .brand-lockup{height:48px!important}
+ header .brand-lockup img{width:min(145px,46vw)!important;max-height:42px!important;object-position:left top!important;transform:translateY(-5px)!important}
+ header .brand-user{bottom:8px!important;max-width:calc(100% - 140px)!important}
+ header .connection-status,header .cloud-connection-status{width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important}
+ header .connection-status-icon{width:19px!important;height:19px!important;flex:0 0 19px!important;stroke-width:2.9!important}
+}
+
 </style>
 </head>
 <body>
@@ -6827,20 +6839,7 @@ function exportStatisticsReport(){
  const popup=window.open("","_blank");
  if(!popup){alert("A böngésző letiltotta a jelentés ablakát. Engedélyezd az előugró ablakokat a MYSHIFT számára.");return;}
  popup.document.open();
- popup.document.write('<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>MYSHIFT jelentés · '+safe(month)+'</title><style>body{font:14px Arial,sans-serif;color:#20242b;padding:32px;max-width:900px;margin:auto}h1{color:#b91c32;margin-bottom:4px}.muted{color:#687080}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.card{border:1px solid #ddd;border-radius:10px;padding:14px}.card b{display:block;font-size:21px;margin-top:8px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#f1f2f4}@media print{body{padding:0}.no-print{display:none}}\n\n</style><style>
-/* MYSHIFT – kisebb, hangsúlyosabb állapotikonok és rendezett mobil fejléc */
-.connection-status,.cloud-connection-status{width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important}
-.connection-status-icon{width:19px!important;height:19px!important;flex:0 0 19px!important;stroke-width:2.8!important}
-@media(max-width:760px){
- header{min-height:120px!important}
- header .brand-lockup{height:48px!important}
- header .brand-lockup img{width:min(145px,46vw)!important;max-height:42px!important;object-position:left top!important;transform:translateY(-5px)!important}
- header .brand-user{bottom:8px!important;max-width:calc(100% - 140px)!important}
- header .connection-status,header .cloud-connection-status{width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important}
- header .connection-status-icon{width:19px!important;height:19px!important;flex:0 0 19px!important;stroke-width:2.9!important}
-}
-</style>
-</head><body><h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+safe(month)+' · '+safe(settings.name||"")+'</p><div class="cards"><div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra)+' óra</b></div><div class="card">Becsült nettó bér<b>'+money(summary.total)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div><div class="card">Vezetett utak<b>'+kmRows.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p><button class="no-print" onclick="window.print()">Nyomtatás / Mentés PDF-ként</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+ popup.document.write('<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>MYSHIFT jelentés · '+safe(month)+'</title><style>body{font:14px Arial,sans-serif;color:#20242b;padding:32px;max-width:900px;margin:auto}h1{color:#b91c32;margin-bottom:4px}.muted{color:#687080}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.card{border:1px solid #ddd;border-radius:10px;padding:14px}.card b{display:block;font-size:21px;margin-top:8px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#f1f2f4}@media print{body{padding:0}.no-print{display:none}}\n\n</style></head><body><h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+safe(month)+' · '+safe(settings.name||"")+'</p><div class="cards"><div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra)+' óra</b></div><div class="card">Becsült nettó bér<b>'+money(summary.total)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div><div class="card">Vezetett utak<b>'+kmRows.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p><button class="no-print" onclick="window.print()">Nyomtatás / Mentés PDF-ként</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
  popup.document.close();
 }
 function getWatchdogIssues(){
