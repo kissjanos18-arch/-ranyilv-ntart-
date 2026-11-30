@@ -5259,7 +5259,7 @@ function startDriveTracking(){
  if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
  if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
  if(driveGpsSession)return;
- driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:""};
+ driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:"",projectName:$("driveGpsProject")?$("driveGpsProject").value:""};
  driveGpsSaveSession();renderDriveGps();
  driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
   const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
@@ -5545,7 +5545,7 @@ function addProject(){
 
 let projectOverviewMap=null,projectPickerMap=null,projectPickerMarker=null,projectPickerIndex=-1,projectPickerPoint=null,driveRouteMap=null,driveRouteLine=null;
 function initProjectOverviewMap(){const host=$("projectOverviewMap");if(!host||projectOverviewMap||!window.L)return;projectOverviewMap=L.map(host,{scrollWheelZoom:false}).setView([47.1625,19.5033],7);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(projectOverviewMap);}
-function renderProjectMap(){initProjectOverviewMap();if(!projectOverviewMap)return;projectOverviewMap.eachLayer(layer=>{if(layer instanceof L.Marker)projectOverviewMap.removeLayer(layer)});let located=0;projects.forEach(p=>{if(!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))return;located++;L.marker([Number(p.lat),Number(p.lng)]).addTo(projectOverviewMap).bindPopup('<strong>'+garageSafe(p.name)+'</strong><br><span>Projekt helyszín</span>');});const count=$("projectMapCount");if(count)count.textContent=located+" / "+projects.length+" HELYSZÍN";if(!located)projectOverviewMap.setView([47.1625,19.5033],7);else if(located===1){const p=projects.find(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lng)));projectOverviewMap.setView([p.lat,p.lng],13);}}
+function renderProjectMap(){initProjectOverviewMap();if(!projectOverviewMap)return;projectOverviewMap.eachLayer(layer=>{if(layer instanceof L.Marker)projectOverviewMap.removeLayer(layer)});let located=0;projects.forEach(p=>{if(!Number.isFinite(Number(p.lat))||!Number.isFinite(Number(p.lng)))return;located++;L.marker([Number(p.lat),Number(p.lng)]).addTo(projectOverviewMap).bindPopup('<strong>'+garageSafe(p.name)+'</strong><br><span>Projekt helyszín</span>');});const count=$("projectMapCount");if(count)count.textContent=located+" / "+projects.length+" HELYSZÍN";if(!located)projectOverviewMap.setView([47.1625,19.5033],7);else{const pts=projects.filter(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lng))).map(x=>[Number(x.lat),Number(x.lng)]);if(pts.length===1)projectOverviewMap.setView(pts[0],13);else projectOverviewMap.fitBounds(pts,{padding:[28,28],maxZoom:12});}}
 function openProjectLocation(i){projectPickerIndex=i;const p=projects[i];projectPickerPoint=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))?{lat:Number(p.lat),lng:Number(p.lng)}:null;$("projectLocationTitle").textContent=p.name+" · helyszín";$("projectLocationModal").classList.add("open");$("projectLocationModal").setAttribute("aria-hidden","false");if(!projectPickerMap){projectPickerMap=L.map("projectPickerMap",{scrollWheelZoom:false}).setView(projectPickerPoint?[projectPickerPoint.lat,projectPickerPoint.lng]:[47.1625,19.5033],projectPickerPoint?14:7);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(projectPickerMap);projectPickerMap.on("click",e=>setProjectPickerPoint(e.latlng));}setTimeout(()=>{projectPickerMap.invalidateSize();if(projectPickerPoint){projectPickerMap.setView([projectPickerPoint.lat,projectPickerPoint.lng],14);setProjectPickerPoint(projectPickerPoint);}else projectPickerMap.setView([47.1625,19.5033],7);},120);updateProjectPickerLabel();}
 function setProjectPickerPoint(point){projectPickerPoint={lat:Number(point.lat),lng:Number(point.lng)};if(projectPickerMarker)projectPickerMarker.setLatLng([point.lat,point.lng]);else projectPickerMarker=L.marker([point.lat,point.lng]).addTo(projectPickerMap);updateProjectPickerLabel();}
 function updateProjectPickerLabel(){const el=$("projectLocationCoords");if(el)el.textContent=projectPickerPoint?projectPickerPoint.lat.toFixed(5)+", "+projectPickerPoint.lng.toFixed(5):"Nincs kijelölt pont";}
@@ -5559,6 +5559,7 @@ function renderProjectOptions(){const opts='<option value="">Nincs hozzárendelv
 function renderProjects(){
  let list=$("projectList");
  if(!list)return;
+ renderProjectMap();
  const query=($("projectSearch")?.value||"").trim().toLocaleLowerCase("hu-HU");
  const count=$("projectCount");
  if(count)count.textContent=projects.length+" projekt";
