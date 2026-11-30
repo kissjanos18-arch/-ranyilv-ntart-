@@ -3858,7 +3858,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  <div class="drive-gps-stats"><div><small>MEGTETT ÚT</small><strong id="driveGpsKm">0,00 km</strong></div><div><small>ELTELT IDŐ</small><strong id="driveGpsElapsed">00:00:00</strong></div><div><small>GPS PONTOK</small><strong id="driveGpsPoints">0</strong></div></div>
  <label class="garage-gps-select-label" for="driveGpsVehicle">Jármű a GPS-úthoz</label><select id="driveGpsVehicle" class="garage-gps-select"></select>
  <div class="drive-gps-actions"><button type="button" class="primary" id="driveGpsStart" onclick="startDriveTracking()">▶ ÚTVONAL INDÍTÁSA</button><button type="button" class="danger" id="driveGpsStop" onclick="stopDriveTracking()" disabled>■ ÚT BEFEJEZÉSE</button></div>
- <p class="drive-gps-note">A követéshez engedélyezd a helymeghatározást. A GPS-követés a böngésző előtérben tartásakor a legmegbízhatóbb.</p>
+ <p class="drive-gps-note">A követéshez engedélyezd a helymeghatározást. Háttérbe kerüléskor a böngésző szüneteltetheti a GPS-t. Visszatéréskor a mentett útvonal megmarad, és a követés újraindul. Lezárt képernyőn a folyamatos rögzítés nem garantálható.</p>
 </div>
 
 <div class="drive-workspace">
@@ -5248,35 +5248,36 @@ function renderDriveGps(){
  if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
  if(active)driveGpsElapsedTimer=setInterval(()=>{if($("driveGpsElapsed"))$("driveGpsElapsed").textContent=driveGpsClock(Date.now()-driveGpsSession.startedAt);},1000);
 }
+function startDriveGpsWatch(){
+ if(!driveGpsSession||!navigator.geolocation||driveGpsWatch!==null)return;
+ driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
+  if(!driveGpsSession)return;
+  const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
+  if(driveGpsSession.lastPoint){
+   const distance=driveGpsDistance(driveGpsSession.lastPoint,point);
+   if(distance>=3&&distance<1000)driveGpsSession.km+=distance/1000;
+   else if(distance>=1000)return;
+  }
+  driveGpsSession.lastPoint=point;driveGpsSession.route.push(point);driveGpsSaveSession();
+  if(driveGpsLine)driveGpsLine.addLatLng([point.lat,point.lng]);
+  if(driveGpsMap)driveGpsMap.setView([point.lat,point.lng],Math.max(driveGpsMap.getZoom(),15));
+  if($("driveGpsKm"))$("driveGpsKm").textContent=fmt(driveGpsSession.km)+" km";
+  if($("driveGpsPoints"))$("driveGpsPoints").textContent=String(driveGpsSession.route.length);
+  if(driveGpsSession.route.length===1&&driveGpsMap)driveGpsMarker=L.circleMarker([point.lat,point.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(driveGpsMap);
+  if(driveGpsMarker)driveGpsMarker.setLatLng([point.lat,point.lng]);
+ },err=>{
+  const messages={1:"A helymeghatározási engedélyt megtagadtad.",2:"A GPS-helyzet most nem érhető el.",3:"A GPS-helyzet lekérése időtúllépés miatt megszakadt."};
+  if($("driveGpsStatus"))$("driveGpsStatus").textContent=messages[err.code]||"GPS-hiba történt.";
+  if(err.code===1)stopDriveTracking(true);
+ },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+}
 function startDriveTracking(){
  if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
  if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
  if(driveGpsSession)return;
  driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:""};
- driveGpsSaveSession();renderDriveGps();
- driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
-  const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
-  if(driveGpsSession.lastPoint){
-   const distance=driveGpsDistance(driveGpsSession.lastPoint,point);
-   if(distance>=3&&distance<1000)driveGpsSession.km+=distance/1000;
-   else if(distance>=1000){return;}
-  }
-  driveGpsSession.lastPoint=point;
-  driveGpsSession.route.push(point);
-  driveGpsSaveSession();
-  if(driveGpsLine)driveGpsLine.addLatLng([point.lat,point.lng]);
-  if(driveGpsMap){driveGpsMap.setView([point.lat,point.lng],Math.max(driveGpsMap.getZoom(),15));}
-  if($("driveGpsKm"))$("driveGpsKm").textContent=fmt(driveGpsSession.km)+" km";
-  if($("driveGpsPoints"))$("driveGpsPoints").textContent=String(driveGpsSession.route.length);
-  if(driveGpsSession.route.length===1&&driveGpsMap){driveGpsMarker=L.circleMarker([point.lat,point.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(driveGpsMap);}
-  if(driveGpsMarker)driveGpsMarker.setLatLng([point.lat,point.lng]);
- },err=>{
-  const messages={1:"A helymeghatározási engedélyt megtagadtad.",2:"A GPS-helyzet most nem érhető el.",3:"A GPS-helyzet lekérése időtúllépés miatt megszakadt."};
-  if($("driveGpsStatus"))$("driveGpsStatus").textContent=messages[err.code]||"GPS-hiba történt.";
-  if(err.code===1){stopDriveTracking(true);}
- },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
-}
-function stopDriveTracking(cancelled=false){
+ driveGpsSaveSession();renderDriveGps();startDriveGpsWatch();
+}function stopDriveTracking(cancelled=false){
  if(driveGpsWatch!==null){navigator.geolocation.clearWatch(driveGpsWatch);driveGpsWatch=null;}
  if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
  if(!driveGpsSession){renderDriveGps();return;}
@@ -5288,12 +5289,21 @@ function stopDriveTracking(cancelled=false){
   persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
  }else if(!cancelled){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
- if(driveGpsMarker){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
- renderDriveGps();
- if($("driveGpsStatus")&&!cancelled)$("driveGpsStatus").textContent="Az útvonal mentése befejeződött.";
-}
-function restoreDriveGpsSession(){
+ if(driveGpsMarker){driveGpsMap.removeLayer(driveGpsMarker);drifunction restoreDriveGpsSession(){
  try{const saved=JSON.parse(localStorage.getItem(driveGpsStoreKey)||"null");if(saved&&saved.startedAt&&Array.isArray(saved.route)){driveGpsSession=saved;renderDriveGps();}}catch(e){localStorage.removeItem(driveGpsStoreKey);}
+}
+// A böngésző háttérben felfüggesztheti a GPS-t. Visszatéréskor újraindítjuk
+// a helyfigyelést, miközben a már mentett útvonal és kilométer megmarad.
+document.addEventListener("visibilitychange",()=>{
+ if(!driveGpsSession)return;
+ if(document.visibilityState==="hidden"){
+  driveGpsSaveSession();
+  if(driveGpsWatch!==null){navigator.geolocation.clearWatch(driveGpsWatch);driveGpsWatch=null;}
+ }else{
+  if(driveGpsLine)driveGpsLine.setLatLngs(driveGpsSession.route.map(p=>[p.lat,p.lng]));
+  startDriveGpsWatch();renderDriveGps();
+ }
+});ed&&saved.startedAt&&Array.isArray(saved.route)){driveGpsSession=saved;renderDriveGps();}}catch(e){localStorage.removeItem(driveGpsStoreKey);}
 }
 
 function renderDrives(){
