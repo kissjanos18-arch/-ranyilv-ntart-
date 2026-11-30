@@ -5961,41 +5961,7 @@ function exportStatisticsReport(){
  const popup=window.open("","_blank");
  if(!popup){alert("A böngésző letiltotta a jelentés ablakát. Engedélyezd az előugró ablakokat a MYSHIFT számára.");return;}
  popup.document.open();
- popup.document.write('<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>MYSHIFT jelentés · '+safe(month)+'</title><style>body{font:14px Arial,sans-serif;color:#20242b;padding:32px;max-width:900px;margin:auto}h1{color:#b91c32;margin-bottom:4px}.muted{color:#687080}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.card{border:1px solid #ddd;border-radius:10px;padding:14px}.card b{display:block;font-size:21px;margin-top:8px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#f1f2f4}@media print{body{padding:0}.no-print{display:none}}\n
-/* MYSHIFT DESKTOP COMPACT PASS — sidebar and content fit */
-@media (min-width: 761px){
-  html,body{width:100%;max-width:100%;overflow-x:hidden!important}
-  nav.glass-nav{
-    width:218px!important;min-width:218px!important;max-width:218px!important;
-    padding:22px 12px!important;gap:5px!important;box-sizing:border-box!important;
-  }
-  nav.glass-nav:before{padding:4px 10px 18px!important;margin-bottom:8px!important;font-size:15px!important;letter-spacing:3px!important}
-  nav.glass-nav:after{margin-left:7px!important;margin-right:7px!important;font-size:8px!important;letter-spacing:1px!important}
-  nav.glass-nav .nav-group{min-width:0!important;width:100%!important}
-  nav.glass-nav .nav-group-label{padding:12px 9px 5px!important;font-size:9px!important;letter-spacing:1.2px!important}
-  nav.glass-nav button{width:100%!important;min-width:0!important;min-height:42px!important;padding:9px 10px!important;gap:9px!important;box-sizing:border-box!important;font-size:10.5px!important;letter-spacing:0!important;white-space:normal!important;text-align:left!important}
-  nav.glass-nav button .nav-icon{width:20px!important;min-width:20px!important;flex:0 0 20px!important;text-align:center!important}
-  nav.glass-nav button>span:last-child{min-width:0!important;overflow-wrap:anywhere!important;line-height:1.25!important}
-  header{width:calc(100% - 218px)!important;margin-left:218px!important;box-sizing:border-box!important}
-  main{width:calc(100% - 218px)!important;max-width:none!important;margin:0 0 0 218px!important;padding:26px clamp(20px,2.4vw,36px) 44px!important;box-sizing:border-box!important;min-width:0!important}
-  .page{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
-}
-/* Consistent text containment in cards, panels, metric bubbles and action rows */
-.page,.page *{min-width:0}
-.page .panel,.page .card,.page .drive-calendar-card,.page [class*="metric"],.page [class*="stat"],.page [class*="bubble"]{box-sizing:border-box;max-width:100%}
-.page .panel :is(h1,h2,h3,h4,p,small,strong,span,label,div){overflow-wrap:anywhere}
-.page .card :is(h1,h2,h3,h4,p,small,strong,span,label,div){overflow-wrap:anywhere}
-.page .drive-calendar-card :is(h1,h2,h3,h4,p,small,strong,span,label,div){overflow-wrap:anywhere}
-.page .panel,.page .card,.page .drive-calendar-card{min-width:0}
-.page .row,.page .entry,.page [class*="grid"],.page [class*="metrics"],.page [class*="stats"]{min-width:0;max-width:100%}
-.page :is(.grid,.metrics-grid,.stats-grid,.dashboard-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.page button:not(nav button){max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
-@media(max-width:760px){
-  /* Keep the established mobile navigation and card geometry unchanged. */
-  .page .panel,.page .card,.page .drive-calendar-card{max-width:100%}
-}
-
-</style></head><body><h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+safe(month)+' · '+safe(settings.name||"")+'</p><div class="cards"><div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra)+' óra</b></div><div class="card">Becsült nettó bér<b>'+money(summary.total)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div><div class="card">Vezetett utak<b>'+kmRows.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p><button class="no-print" onclick="window.print()">Nyomtatás / Mentés PDF-ként</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+ popup.document.write('<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>MYSHIFT jelentés · '+safe(month)+'</title><style>body{font:14px Arial,sans-serif;color:#20242b;padding:32px;max-width:900px;margin:auto}h1{color:#b91c32;margin-bottom:4px}.muted{color:#687080}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.card{border:1px solid #ddd;border-radius:10px;padding:14px}.card b{display:block;font-size:21px;margin-top:8px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}th{background:#f1f2f4}@media print{body{padding:0}.no-print{display:none}}\n\n</style></head><body><h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+safe(month)+' · '+safe(settings.name||"")+'</p><div class="cards"><div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra)+' óra</b></div><div class="card">Becsült nettó bér<b>'+money(summary.total)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div><div class="card">Vezetett utak<b>'+kmRows.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+rows+'</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p><button class="no-print" onclick="window.print()">Nyomtatás / Mentés PDF-ként</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
  popup.document.close();
 }
 function getWatchdogIssues(){
