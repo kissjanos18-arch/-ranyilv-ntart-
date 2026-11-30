@@ -3969,7 +3969,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 }
 html{scroll-behavior:smooth}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-feature-settings:"ss01" on;color:var(--ms-text)}
-main{width:min(100%,1600px)!important;max-width:1600px!important}
+main{box-sizing:border-box!important;width:auto!important;max-width:100%!important;min-width:0!important}
 .page{min-width:0}
 .page:not(#home)>h2{
  margin:4px 0 20px!important;padding:0 0 13px!important;
@@ -4055,6 +4055,33 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  .page button,.page .entry,nav.glass-nav button{transition:none!important}
+}
+</style>
+
+
+<style id="myshift-desktop-width-fix">
+/* DESKTOP WIDTH FIX — a 250px oldalsáv mellett a főtartalom csak a maradék helyet használja */
+@media(min-width:761px){
+ html,body{max-width:100%;overflow-x:clip!important}
+ main{
+  box-sizing:border-box!important;
+  width:calc(100% - 250px)!important;
+  max-width:none!important;
+  margin-left:250px!important;
+  margin-right:0!important;
+  min-width:0!important;
+  padding-left:clamp(18px,2.4vw,38px)!important;
+  padding-right:clamp(18px,2.4vw,38px)!important;
+ }
+ main>.page{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+ #home .dash-hero,#home .dashboard-metrics,#home #homeMonthlyGoal,
+ #home #homeCommandGrid,#home .dash-lower-grid{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+ #home .cmd-main-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr)!important;min-width:0!important}
+ #home .cmd-main-grid>.cmd-panel,#home .dash-lower-grid>*{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+ #home .cmd-place-row,#home .cmd-recent-row{min-width:0!important}
+}
+@media(max-width:760px){
+ main{box-sizing:border-box!important;width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
 }
 </style>
 
