@@ -3704,6 +3704,16 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 }
 @media(prefers-reduced-motion:reduce){#home .dash-hero{animation:none!important}}
 </style>
+
+<style id="myshift-home-section-spacing">
+/* Clear separation between the six monthly KPI cards and the wide goal panel. */
+#home #homeMonthlyGoal{display:block;margin-top:24px!important;min-width:0}
+#home #homeMonthlyGoal .cmd-goal-panel{margin-top:0!important}
+@media(max-width:760px){
+ #home #homeMonthlyGoal{margin-top:17px!important}
+}
+</style>
+
 </head>
 <body>
 <header>
