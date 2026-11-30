@@ -4241,6 +4241,7 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
  main .panel,main .card,main .grid,main .dashboard-metrics,main .dash-lower-grid{min-width:0!important;max-width:100%!important}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header>
@@ -4631,7 +4632,7 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
  <p class="muted">Az értesítés akkor jelenik meg, amikor az alkalmazás nyitva van. A böngésző értesítési engedélye szükséges.</p>
 </div>
 <div class="panel achievements-settings"><h3>MYSHIFT ACHIEVEMENTS</h3><p class="muted">Opcionális személyes teljesítményrekordok és mérföldkövek.</p><label class="achievement-toggle"><input type="checkbox" id="achievementsEnabled" style="width:auto"> Teljesítményrekordok megjelenítése</label><div id="achievementPreview" class="achievement-preview"></div><button class="secondary" type="button" onclick="showMilestoneCelebration(500)">Animáció kipróbálása</button><p class="muted">Bemutató: az 500 órás ünneplést jeleníti meg, a munkaidőidet és a mérföldkő-nyilvántartást nem módosítja.</p></div>
-<button class="primary" onclick="saveSettings()">Beállítások mentése</button>
+<div class="panel" id="cloudSyncPanel"><h3>MYSHIFT CLOUD / Felhőfiók</h3><p class="muted">Jelentkezz be e-mail-címmel és jelszóval, hogy a MYSHIFT adataid több eszközön is elérhetők legyenek.</p><div id="cloudAuthSignedOut"><label>E-mail-cím</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="nev@email.hu"><label>Jelszó</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Legalább 8 karakter"><div class="grid"><button class="primary" type="button" onclick="myshiftCloudSignIn()">Belépés</button><button class="secondary" type="button" onclick="myshiftCloudSignUp()">Fiók létrehozása</button></div></div><div id="cloudAuthSignedIn" class="hidden"><p class="muted">Bejelentkezve: <strong id="cloudUserEmail"></strong></p><div class="grid"><button class="primary" type="button" onclick="myshiftCloudSyncNow()">Felhőszinkron indítása</button><button class="secondary" type="button" onclick="myshiftCloudSignOut()">Kilépés</button></div></div><div id="cloudConflict" class="hidden"><p><strong>Mindkét helyen vannak adatok.</strong> Melyik változatot szeretnéd megtartani?</p><div class="grid"><button class="primary" type="button" onclick="myshiftCloudResolve('cloud')">Felhőadatok betöltése</button><button class="secondary" type="button" onclick="myshiftCloudResolve('device')">Ezen eszköz adatainak feltöltése</button></div></div><p id="cloudSyncStatus" class="muted" role="status">A felhőkapcsolat még nincs használatban.</p></div><button class="primary" onclick="saveSettings()">Beállítások mentése</button>
 </section>
   <section id="vault" class="page hidden">
 <h2>MYSHIFT VAULT</h2>
@@ -4673,6 +4674,24 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 
 <script>
 const $=id=>document.getElementById(id);
+
+const MYSHIFT_SUPABASE_URL="https://xhyhubjhpcnhnolbeguj.supabase.co";
+const MYSHIFT_SUPABASE_KEY="sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ";
+let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null;
+function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";}}
+function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
+function myshiftCloudSnapshot(){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works,drives,projects,settings,garageVehicles};}
+function myshiftCloudHasLocalData(){return works.length>0||drives.length>0||projects.length>0||garageVehicles.length>0;}
+function myshiftCloudApply(data){if(!data||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||!Array.isArray(data.garageVehicles))throw new Error("A felhőben tárolt adatok formátuma nem érvényes.");works=data.works;drives=data.drives;projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);settings=data.settings;garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));loadSettings();renderAll();showPage("home");}
+async function myshiftCloudUpload(){if(!myshiftSupabase||!myshiftCloudUser)throw new Error("Nincs aktív felhőfiók.");const {error}=await myshiftSupabase.from("myshift_user_data").upsert({user_id:myshiftCloudUser.id,data:myshiftCloudSnapshot(),updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;myshiftCloudReady=true;myshiftCloudStatus("Sikeres felhőmentés · "+new Date().toLocaleString("hu-HU"));}
+async function myshiftCloudSyncNow(){if(!myshiftSupabase||!myshiftCloudUser)return;myshiftCloudStatus("Felhőadatok ellenőrzése…");try{const {data:row,error}=await myshiftSupabase.from("myshift_user_data").select("data,updated_at").eq("user_id",myshiftCloudUser.id).maybeSingle();if(error)throw error;const remote=row?.data;if(!remote){await myshiftCloudUpload();return;}if(!myshiftCloudHasLocalData()){myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudStatus("A felhőadatok betöltve erre az eszközre.");return;}myshiftCloudPending=remote;$("cloudConflict")?.classList.remove("hidden");myshiftCloudStatus("Válassz, hogy a felhő vagy ez az eszköz adatai maradjanak meg.");}catch(error){myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}}
+async function myshiftCloudResolve(choice){try{if(!myshiftCloudPending)return;if(choice==="cloud"){myshiftCloudApply(myshiftCloudPending);myshiftCloudReady=true;myshiftCloudStatus("A felhőadatok betöltve.");}else await myshiftCloudUpload();myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");}catch(error){myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
+function myshiftCloudSchedule(){if(!myshiftCloudReady||!myshiftCloudUser)return;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=setTimeout(()=>myshiftCloudUpload().catch(e=>myshiftCloudStatus("Felhőmentési hiba: "+(e.message||"Ismeretlen hiba"),true)),1200);}
+async function myshiftCloudSignIn(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}myshiftCloudStatus("Bejelentkezés…");const {data,error}=await myshiftSupabase.auth.signInWithPassword({email,password});if(error){myshiftCloudStatus(error.message,true);return;}myshiftCloudSetSignedIn(data.user);myshiftCloudStatus("Sikeres belépés. Adatok ellenőrzése…");await myshiftCloudSyncNow();}
+async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}myshiftCloudStatus("Fiók létrehozása…");const {data,error}=await myshiftSupabase.auth.signUp({email,password});if(error){myshiftCloudStatus(error.message,true);return;}if(data.session){myshiftCloudSetSignedIn(data.user);myshiftCloudStatus("Fiók létrehozva. Adatok ellenőrzése…");await myshiftCloudSyncNow();}else myshiftCloudStatus("Fiók létrehozva. Nyisd meg a megerősítő e-mailt, majd jelentkezz be.");}
+async function myshiftCloudSignOut(){await myshiftSupabase.auth.signOut();myshiftCloudReady=false;myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
+async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user){myshiftCloudSetSignedIn(data.session.user);myshiftCloudStatus("Bejelentkezve. Indítsd el a felhőszinkront az adatok ellenőrzéséhez.");}myshiftSupabase.auth.onAuthStateChange((_event,session)=>{myshiftCloudSetSignedIn(session?.user||null);if(!session){myshiftCloudReady=false;myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");}});}
+
 const today=()=>{
  let d=new Date();
  let y=d.getFullYear();
@@ -4701,6 +4720,7 @@ function persist(){
  localStorage.setItem("drives",JSON.stringify(drives));
  localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));
  localStorage.setItem("projects",JSON.stringify(projects));
+ myshiftCloudSchedule();
 
  let status=$("saveStatus");
  if(status){
@@ -5156,6 +5176,7 @@ function saveSettings(){
   achievementsEnabled:$("achievementsEnabled").checked
  };
  localStorage.setItem("settings",JSON.stringify(settings));
+ myshiftCloudSchedule();
  updateHeader();
  renderAll();
  showSaveFeedback("Beállítások elmentve");
@@ -6733,7 +6754,7 @@ restoreDriveGpsSession();
 $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("reportYear").value=new Date().getFullYear();
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
 selectedDriveDate=today();
-$("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");
+$("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");initializeMyshiftCloud();
 </script>
 </body>
 </html>
