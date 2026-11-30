@@ -5611,6 +5611,8 @@ function setProjectMapPeriod(mode){
 function renderProjectMap(){
  initProjectOverviewMap();if(!projectOverviewMap)return;
  const now=new Date(),yearSelect=$("projectMapYear"),monthSelect=$("projectMapMonth");
+ if(yearSelect)yearSelect.style.display=projectMapPeriod==="all"?"none":"block";
+ if(monthSelect)monthSelect.style.display=projectMapPeriod==="month"?"block":"none";
  const years=[...new Set([now.getFullYear(),...works.map(e=>String(e.date||"").slice(0,4)).filter(v=>/^\d{4}$/.test(v)).map(Number)])].sort((a,b)=>b-a);
  if(yearSelect){const previous=yearSelect.value;yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");yearSelect.value=years.includes(Number(previous))?previous:String(now.getFullYear());}
  if(monthSelect&&!monthSelect.options.length){monthSelect.innerHTML=Array.from({length:12},(_,i)=>'<option value="'+String(i+1).padStart(2,"0")+'">'+new Date(2020,i,1).toLocaleDateString("hu-HU",{month:"long"})+'</option>').join("");monthSelect.value=String(now.getMonth()+1).padStart(2,"0");}
