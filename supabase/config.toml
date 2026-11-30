@@ -1,2 +1,2 @@
 [functions.delete-myshift-account]
-verify_jwt = true
+verify_jwt = false
