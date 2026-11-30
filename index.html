@@ -3164,6 +3164,90 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  }
 }
 </style>
+
+<style id="myshift-calendar-premium">
+/* MYSHIFT PREMIUM — kizárólag a munkaidő-naptár megjelenése */
+#calendarMonthPanel{
+ position:relative!important;isolation:isolate;
+ background:
+  radial-gradient(ellipse at 92% 0%,rgba(190,35,65,.13),transparent 38%),
+  linear-gradient(155deg,#1c202b 0%,#11151e 72%,#17131b 100%)!important;
+ border:1px solid rgba(255,255,255,.09)!important;
+ box-shadow:0 22px 55px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045)!important;
+}
+#calendarMonthPanel>.row{margin-bottom:20px!important}
+#calendarMonthPanel>.row h2{
+ color:#f5f6fa!important;font-weight:850!important;letter-spacing:-.65px!important;
+ text-shadow:0 2px 18px rgba(255,255,255,.08)
+}
+#calendarMonthPanel>.row button{
+ background:linear-gradient(145deg,#292e3a,#1b202b)!important;
+ border:1px solid rgba(255,255,255,.09)!important;color:#f4f5f8!important;
+ box-shadow:0 5px 14px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.06)!important;
+ transition:transform .18s ease,border-color .18s ease,background .18s ease!important
+}
+#calendarMonthPanel>.row button:hover{
+ transform:translateY(-2px);border-color:rgba(255,83,110,.55)!important;
+ background:linear-gradient(145deg,#39232e,#22202a)!important
+}
+#calendarGrid .dayname{
+ color:#8f9aab!important;font-size:10px!important;font-weight:850!important;
+ letter-spacing:1px!important;padding-bottom:10px!important
+}
+#calendarGrid>.day{
+ border:1px solid rgba(255,255,255,.085)!important;
+ background:linear-gradient(150deg,#252b37 0%,#1a202b 100%)!important;
+ color:#e7ebf2!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 5px 13px rgba(0,0,0,.13)!important;
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease!important
+}
+#calendarGrid>.day:not(.selected):hover{
+ transform:translateY(-2px);border-color:rgba(255,255,255,.22)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 9px 20px rgba(0,0,0,.24)!important;
+ filter:brightness(1.09)
+}
+#calendarGrid>.day.work,#calendarGrid>.day.overtime{
+ background:linear-gradient(145deg,#572333 0%,#321923 100%)!important;
+ border-color:rgba(224,74,103,.34)!important;color:#ff9bad!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 5px 15px rgba(92,20,43,.18)!important
+}
+#calendarGrid>.day.vacation{
+ background:linear-gradient(145deg,#1b4938 0%,#142c27 100%)!important;
+ border-color:rgba(78,194,139,.28)!important;color:#91e7b9!important
+}
+#calendarGrid>.day.sick{
+ background:linear-gradient(145deg,#58401f 0%,#302619 100%)!important;
+ border-color:rgba(217,163,78,.3)!important;color:#ffd18a!important
+}
+#calendarGrid>.day.off{
+ background:linear-gradient(145deg,#303846 0%,#202733 100%)!important;
+ border-color:rgba(164,176,195,.17)!important;color:#c0c8d4!important
+}
+#calendarGrid>.day.today:not(.selected){
+ border-color:#ff8296!important;
+ box-shadow:inset 0 0 0 1px rgba(255,111,137,.48),0 0 0 2px rgba(255,83,110,.12),0 0 20px rgba(255,54,85,.12)!important
+}
+#calendarGrid>.day.selected{
+ z-index:2!important;outline:2px solid #ff8195!important;outline-offset:2px!important;
+ background:linear-gradient(145deg,#e33c59 0%,#9f1c39 100%)!important;
+ border-color:#ff8a9d!important;color:#fff!important;
+ box-shadow:0 0 0 4px rgba(255,73,103,.12),0 9px 22px rgba(177,26,58,.32),inset 0 1px 0 rgba(255,255,255,.22)!important
+}
+#calendarGrid .calendar-day-number{font-weight:900!important;letter-spacing:-.25px}
+#calendarGrid .calendar-day-hours{font-weight:850!important;opacity:.96}
+#calendarGrid .calendar-day-overtime{color:#ffb0bd!important}
+#calendarGrid .day.selected .calendar-day-hours,#calendarGrid .day.selected .calendar-day-overtime{color:#fff!important}
+@media(max-width:760px){
+ #calendarMonthPanel{
+  border-radius:17px!important;
+  background:radial-gradient(ellipse at 100% 0%,rgba(190,35,65,.11),transparent 42%),linear-gradient(155deg,#1b202b,#11151e)!important
+ }
+ #calendarGrid>.day{box-shadow:inset 0 1px 0 rgba(255,255,255,.045)!important}
+ #calendarGrid>.day.selected{outline-offset:1px!important;box-shadow:0 0 0 2px rgba(255,73,103,.12),0 5px 12px rgba(177,26,58,.25)!important}
+}
+@media(prefers-reduced-motion:reduce){#calendarGrid>.day,#calendarMonthPanel>.row button{transition:none!important}}
+</style>
+
 </head>
 <body>
 <header>
