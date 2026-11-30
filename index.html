@@ -6634,7 +6634,41 @@ function exportVaultPDF(withPay){
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
  const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Vezetési idő</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett km</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes nettó kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table>':"";
- const html='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – '+(withPay?"Bérjelentés":"Munkaidő-jelentés")+' '+month+'</title><style>body{font:14px Arial,sans-serif;color:#20232b;margin:28px;line-height:1.45}h1{color:#b51e39;margin-bottom:4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:2px solid #ddd;padding-bottom:7px}.muted{color:#666;font-size:12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.tile{border:1px solid #ddd;border-radius:10px;padding:12px}.tile b{display:block;font-size:20px;margin-top:5px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border:1px solid #ccc;padding:8px;text-align:left;font-size:12px}.num{text-align:right}.total{font-weight:bold;background:#eee}.actions{margin-bottom:20px}@media print{.actions{display:none}body{margin:12mm}}@media(max-width:600px){body{margin:12px}.summary{grid-template-columns:1fr 1fr}td,th{font-size:10px;padding:5px}}</style></head><body><div class="actions"><button onclick="window.print()">Nyomtatás / Mentés PDF-ként</button> <button onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close()}else{window.location.href=location.origin+location.pathname}">Vissza a MYSHIFT-hez</button></div><h1>MYSHIFT</h1><div class="muted">'+(withPay?"Részletes nettó bérjelentés":"Havi munkaidő-jelentés")+' · '+month+' · '+reportEscape(settings.name||"Dolgozó")+'</div><div class="summary"><div class="tile">Ledolgozott idő<b>'+fmt(r.totalHours)+' óra</b></div><div class="tile">Túlóra<b>'+fmt(r.c.extra)+' óra</b></div><div class="tile">Munkanapok<b>'+r.workEntries.length+'</b></div><div class="tile">Szabadság<b>'+r.vacationDays+' nap</b></div><div class="tile">Betegszabadság<b>'+r.sickDays+' nap</b></div><div class="tile">Vezetett út<b>'+fmt(r.km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><tr><th>Dátum</th><th>Hely / típus</th><th>Idő</th><th>Időtartam</th></tr>'+(rows||'<tr><td colspan="4">Nincs rögzített adat.</td></tr>')+'</table><h2>Munkaidő összesítése</h2><table><tr><td>Normál órák</td><td class="num">'+fmt(r.c.normal)+' óra</td></tr><tr><td>Túlóra</td><td class="num">'+fmt(r.c.extra)+' óra</td></tr><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Munkába járás</td><td class="num">'+fmt(r.commuteKm)+' km</td></tr></table>'+moneyRows+'<p class="muted">A jelentés a MYSHIFT alkalmazásban rögzített adatokból és beállításokból készült.</p><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script>\n\n</body></html>';
+ const html='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – '+(withPay?"Bérjelentés":"Munkaidő-jelentés")+' '+month+'</title><style>body{font:14px Arial,sans-serif;color:#20232b;margin:28px;line-height:1.45}h1{color:#b51e39;margin-bottom:4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:2px solid #ddd;padding-bottom:7px}.muted{color:#666;font-size:12px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.tile{border:1px solid #ddd;border-radius:10px;padding:12px}.tile b{display:block;font-size:20px;margin-top:5px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border:1px solid #ccc;padding:8px;text-align:left;font-size:12px}.num{text-align:right}.total{font-weight:bold;background:#eee}.actions{margin-bottom:20px}@media print{.actions{display:none}body{margin:12mm}}@media(max-width:600px){body{margin:12px}.summary{grid-template-columns:1fr 1fr}td,th{font-size:10px;padding:5px}}</style></head><body><div class="actions"><button onclick="window.print()">Nyomtatás / Mentés PDF-ként</button> <button onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close()}else{window.location.href=location.origin+location.pathname}">Vissza a MYSHIFT-hez</button></div><h1>MYSHIFT</h1><div class="muted">'+(withPay?"Részletes nettó bérjelentés":"Havi munkaidő-jelentés")+' · '+month+' · '+reportEscape(settings.name||"Dolgozó")+'</div><div class="summary"><div class="tile">Ledolgozott idő<b>'+fmt(r.totalHours)+' óra</b></div><div class="tile">Túlóra<b>'+fmt(r.c.extra)+' óra</b></div><div class="tile">Munkanapok<b>'+r.workEntries.length+'</b></div><div class="tile">Szabadság<b>'+r.vacationDays+' nap</b></div><div class="tile">Betegszabadság<b>'+r.sickDays+' nap</b></div><div class="tile">Vezetett út<b>'+fmt(r.km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><tr><th>Dátum</th><th>Hely / típus</th><th>Idő</th><th>Időtartam</th></tr>'+(rows||'<tr><td colspan="4">Nincs rögzített adat.</td></tr>')+'</table><h2>Munkaidő összesítése</h2><table><tr><td>Normál órák</td><td class="num">'+fmt(r.c.normal)+' óra</td></tr><tr><td>Túlóra</td><td class="num">'+fmt(r.c.extra)+' óra</td></tr><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Munkába járás</td><td class="num">'+fmt(r.commuteKm)+' km</td></tr></table>'+moneyRows+'<p class="muted">A jelentés a MYSHIFT alkalmazásban rögzített adatokból és beállításokból készült.</p><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script>\n\n
+<style>
+/* MYSHIFT – crisp status icons and wider mobile logo */
+header .connection-status-icon{
+  filter:none!important;
+  opacity:1!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  shape-rendering:geometricPrecision!important;
+}
+header #connectionStatus .connection-status-icon path{
+  stroke:rgba(255,255,255,.96)!important;
+  stroke-width:2.8px!important;
+}
+header #connectionStatus .connection-status-icon circle{
+  fill:currentColor!important;
+  stroke:rgba(255,255,255,.96)!important;
+  stroke-width:1px!important;
+}
+header #cloudConnectionStatus .connection-status-icon path{
+  fill:currentColor!important;
+  stroke:rgba(255,255,255,.96)!important;
+  stroke-width:1.15px!important;
+  stroke-linejoin:round!important;
+}
+@media(max-width:760px){
+  header .brand-lockup img{
+    width:min(224px,68vw)!important;
+    max-width:calc(100vw - 100px)!important;
+    max-height:60px!important;
+  }
+}
+</style>
+
+</body></html>';
  const win=window.open("","_blank");
  if(!win){alert("A böngésző blokkolta az új ablakot. Engedélyezd az előugró ablakokat a MYSHIFT számára, majd próbáld újra.");return;}
  win.document.open();win.document.write(html);win.document.close();
