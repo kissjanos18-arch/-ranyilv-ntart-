@@ -2684,6 +2684,10 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  .drive-road-glow{animation:none!important}
 }
 
+
+/* MYSHIFT GARAGE — dedicated vehicle workspace */
+.garage-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px 26px;margin:0 0 18px;border:1px solid rgba(222,229,241,.12);border-radius:22px;background:radial-gradient(circle at 85% 20%,rgba(233,52,80,.15),transparent 38%),linear-gradient(145deg,#1b202b,#10151e);box-shadow:0 14px 34px rgba(0,0,0,.2)}.garage-kicker{font-size:9px;letter-spacing:1.6px;font-weight:900;color:#ff8292}.garage-intro h3{margin:8px 0 6px;font-size:23px;color:#f2f4f8}.garage-intro p{margin:0;color:#a2a9b7;font-size:13px;line-height:1.55}.garage-intro-mark{display:grid;place-items:center;width:68px;height:68px;flex:0 0 68px;border:1px solid rgba(233,52,80,.3);border-radius:20px;color:#ff7185;font-size:36px;background:rgba(233,52,80,.07)}.garage-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}.garage-summary>div{padding:16px;border:1px solid var(--ms-border);border-radius:16px;background:linear-gradient(145deg,#191e29,#121720)}.garage-summary small{display:block;color:#a2a9b7;font-size:10px;font-weight:800;letter-spacing:.7px}.garage-summary strong{display:block;margin-top:8px;color:#f2f4f8;font-size:24px}.garage-form-panel{padding:20px!important}.garage-section-head,.garage-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.garage-section-head h3,.garage-list-head h3{margin:5px 0 0;color:#f2f4f8}.garage-step,.garage-list-head>span{font-size:9px;font-weight:900;letter-spacing:1px;color:#9da5b3}.garage-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.garage-form-grid>div{min-width:0}.garage-form-grid label,.garage-gps-select-label{display:block;margin:0 0 6px;color:#aab1bf;font-size:11px;font-weight:700}.garage-form-grid input,.garage-gps-select{width:100%;min-width:0;box-sizing:border-box;background:#0d1119!important;color:#f2f4f8!important;border:1px solid var(--ms-border)!important;border-radius:11px!important;padding:12px!important}.garage-form-note,.garage-footnote{font-size:11px;line-height:1.6;color:#929aaa}.garage-form-panel>.primary{margin-top:8px}.garage-list-head{margin:24px 2px 12px}.garage-vehicle-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.garage-vehicle-card{min-width:0;padding:18px;border:1px solid var(--ms-border);border-radius:19px;background:linear-gradient(145deg,#1a202b,#111620);box-shadow:0 12px 28px rgba(0,0,0,.18)}.garage-vehicle-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.garage-vehicle-name{font-size:17px;font-weight:850;color:#f2f4f8}.garage-vehicle-plate{display:inline-block;margin-top:6px;padding:5px 9px;border-radius:7px;background:#252b37;border:1px solid rgba(255,255,255,.12);color:#e7eaf0;font-size:11px;font-weight:900;letter-spacing:1px}.garage-vehicle-meta{margin-top:5px;color:#9da5b3;font-size:11px}.garage-status{padding:6px 9px;border-radius:20px;font-size:9px;font-weight:900;white-space:nowrap;background:rgba(91,194,139,.12);color:#82d8a8;border:1px solid rgba(91,194,139,.2)}.garage-status.due{background:rgba(233,52,80,.13);color:#ff8795;border-color:rgba(233,52,80,.28)}.garage-odometer{margin:17px 0 12px;padding:13px;border-radius:13px;background:#0d1119;border:1px solid var(--ms-border)}.garage-odometer small{display:block;color:#9da5b3;font-size:9px;font-weight:800}.garage-odometer strong{display:block;margin-top:5px;color:#f5f6f9;font-size:25px}.garage-service-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--ms-border-soft);font-size:11px;color:#a2a9b7}.garage-service-row strong{color:#e8ebf1;text-align:right}.garage-vehicle-notes{margin:11px 0 0;color:#929aaa;font-size:11px}.garage-vehicle-actions{display:flex;justify-content:flex-end;margin-top:14px}.garage-vehicle-actions button{font-size:11px}.garage-empty{padding:24px;border:1px dashed rgba(222,229,241,.18);border-radius:16px;text-align:center;color:#a2a9b7;font-size:13px;line-height:1.6}.garage-gps-select-label{margin:12px 0 6px}.garage-gps-select{margin-bottom:12px}.garage-footnote{margin:16px 3px 0}.garage-home-alert{margin:0 0 18px;padding:13px 16px;border:1px solid rgba(233,52,80,.28);border-radius:14px;background:rgba(233,52,80,.09);color:#ffd4da;font-size:12px;line-height:1.5}.garage-home-alert strong{color:#ff8795}@media(max-width:650px){.garage-summary{grid-template-columns:1fr 1fr}.garage-summary>div:last-child{grid-column:1/-1}.garage-vehicle-list,.garage-form-grid{grid-template-columns:1fr}.garage-intro{padding:19px}.garage-intro-mark{width:54px;height:54px;flex-basis:54px;font-size:28px}.garage-intro h3{font-size:20px}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
@@ -2717,7 +2721,8 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 </span>
   <span>Vezetés</span>
  </button></div>
-  <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
+  <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button></div>
+<div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <rect x="3" y="5" width="18" height="15" rx="2"/>
@@ -2761,6 +2766,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 </nav>
 <main>
 <section id="home" class="page">
+ <div id="garageServiceAlert" class="garage-home-alert" hidden></div>
  <div class="dash-hero">
   <div class="dash-hero-copy">
    <span class="eyebrow">MYSHIFT <i> / </i> WORKSPACE 01</span>
@@ -2928,6 +2934,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  <div class="drive-gps-heading"><div><span class="drive-motion-kicker">MYSHIFT DRIVE / GPS</span><h3>Élő útvonalkövetés</h3><p id="driveGpsStatus">A GPS-rögzítés indításra kész.</p></div><span class="drive-gps-indicator" id="driveGpsIndicator">● KÉSZENLÉT</span></div>
  <div id="driveGpsMap" class="drive-gps-map" role="img" aria-label="GPS útvonaltérkép"></div>
  <div class="drive-gps-stats"><div><small>MEGTETT ÚT</small><strong id="driveGpsKm">0,00 km</strong></div><div><small>ELTELT IDŐ</small><strong id="driveGpsElapsed">00:00:00</strong></div><div><small>GPS PONTOK</small><strong id="driveGpsPoints">0</strong></div></div>
+ <label class="garage-gps-select-label" for="driveGpsVehicle">Jármű a GPS-úthoz</label><select id="driveGpsVehicle" class="garage-gps-select"></select>
  <div class="drive-gps-actions"><button type="button" class="primary" id="driveGpsStart" onclick="startDriveTracking()">▶ ÚTVONAL INDÍTÁSA</button><button type="button" class="danger" id="driveGpsStop" onclick="stopDriveTracking()" disabled>■ ÚT BEFEJEZÉSE</button></div>
  <p class="drive-gps-note">A követéshez engedélyezd a helymeghatározást. A GPS-követés a böngésző előtérben tartásakor a legmegbízhatóbb.</p>
 </div>
@@ -2953,6 +2960,7 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
 <div class="panel drive-entry-panel">
  <h3>Új vezetési bejegyzés</h3>
 
+ <label>Használt jármű</label><select id="driveVehicle"></select>
  <label>Megtett kilométer</label>
  <input type="number" id="km" min="0" step="0.1" placeholder="Pl. 125">
 
@@ -2979,6 +2987,13 @@ nav.glass-nav button.active .nav-icon{color:var(--ms-red-bright)!important}
  <div id="driveList"></div>
 </div>
 </section>
+<section id="garage" class="page hidden"><h2>MYSHIFT GARAGE</h2>
+<div class="garage-intro"><div><span class="garage-kicker">JÁRMŰNYILVÁNTARTÁS</span><h3>A járműveid, egy helyen.</h3><p>Vedd fel a céges autókat, kövesd a futásteljesítményt és a következő szervizt.</p></div><div class="garage-intro-mark">◈</div></div>
+<div class="garage-summary" id="garageSummary"></div><div class="panel garage-form-panel"><div class="garage-section-head"><div><span class="garage-kicker">ÚJ JÁRMŰ</span><h3>Jármű hozzáadása</h3></div><span class="garage-step">01 / ADATOK</span></div>
+<div class="garage-form-grid"><div><label>Jármű megnevezése</label><input id="garageName" placeholder="Pl. Céges autó 1"></div><div><label>Rendszám</label><input id="garagePlate" placeholder="ABC-123"></div><div><label>Márka</label><input id="garageMake" placeholder="Pl. Toyota"></div><div><label>Típus</label><input id="garageModel" placeholder="Pl. Corolla"></div><div><label>Jelenlegi kilométeróra-állás</label><input id="garageOdometer" type="number" min="0" step="1" placeholder="Pl. 84500"></div><div><label>Következő szerviz kilométeróra-állása</label><input id="garageServiceKm" type="number" min="0" step="1" placeholder="Pl. 95000"></div><div><label>Következő szerviz dátuma</label><input id="garageServiceDate" type="date"></div><div><label>Megjegyzés</label><input id="garageNotes" placeholder="Pl. téli gumi, biztosítás"></div></div>
+<p class="garage-form-note">A rögzített utak kilométerei hozzáadódnak a megadott kezdő óraálláshoz.</p><button class="primary" type="button" onclick="addGarageVehicle()">+ Jármű mentése</button></div>
+<div class="garage-list-head"><div><span class="garage-kicker">FLOTTA</span><h3>Saját járművek</h3></div><span id="garageVehicleCount">0 JÁRMŰ</span></div><div id="garageVehicleList" class="garage-vehicle-list"></div>
+<div class="garage-footnote">A GARAGE adatai ezen az eszközön, a böngésző helyi tárhelyén mentődnek. Járművek nem jelennek meg a kezdőlapon; csak az esedékes szervizre figyelmeztetünk ott.</div></section>
 <section id="monthly" class="page hidden">
 <h2>Havi bérkimutatás</h2>
 <div class="panel">
@@ -3104,6 +3119,7 @@ const today=()=>{
 };
 let works=JSON.parse(localStorage.getItem("works")||localStorage.getItem("mp_works")||"[]");
 let drives=JSON.parse(localStorage.getItem("drives")||"[]");
+let garageVehicles=(()=>{try{return JSON.parse(localStorage.getItem("myshift_garage_vehicles_v1")||"[]")}catch(e){return []}})();
 let settings={
  commuteDistance:0,
  commuteRate:30,
@@ -3120,6 +3136,7 @@ let driveCalendarMonth = new Date();
 function persist(){
  localStorage.setItem("works",JSON.stringify(works));
  localStorage.setItem("drives",JSON.stringify(drives));
+ localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));
  localStorage.setItem("projects",JSON.stringify(projects));
 
  let status=$("saveStatus");
@@ -3242,6 +3259,7 @@ function showPage(p){
  });
 
  if(p==="timeline")renderDailyTimeline();
+ if(p==="garage")renderGarage();
  if(p==="calendar")renderProjectOptions();
  if(p==="home"){renderHome();renderWatchdog();}
  if(p==="statistics")renderStatistics();
@@ -3250,6 +3268,7 @@ function showPage(p){
  if(p==="monthly")renderMonthly();
  if(p==="yearly")renderYearly();
  if(p==="driving"){
+  renderDriveVehicleOptions();
   driveCalendarMonth=new Date(today()+"T12:00:00");
   selectedDriveDate=today();
   renderDrives();
@@ -3356,7 +3375,8 @@ function exportBackup(){
   works:works,
   drives:drives,
   projects:projects,
-  settings:settings
+  settings:settings,
+  garageVehicles:garageVehicles
  };
 
  const blob=new Blob(
@@ -3416,6 +3436,7 @@ function importBackup(event){
     typeof p==="string"?{name:p,hours:8}:p
    );
    settings=data.settings;
+   garageVehicles=Array.isArray(data.garageVehicles)?data.garageVehicles:[];
 
    persist();
    localStorage.setItem("settings",JSON.stringify(settings));
@@ -4270,7 +4291,7 @@ function startDriveTracking(){
  if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
  if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
  if(driveGpsSession)return;
- driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null};
+ driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:""};
  driveGpsSaveSession();renderDriveGps();
  driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
   const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
@@ -4302,7 +4323,7 @@ function stopDriveTracking(cancelled=false){
  if(!cancelled&&session.route.length>=2){
   const start=new Date(session.startedAt),end=new Date();
   const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  drives.push({date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route});
+  drives.push({date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||""});
   persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
  }else if(!cancelled){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
@@ -4379,6 +4400,7 @@ function saveDrive(){
  drives.push({
   date:selectedDriveDate,
   km:km,
+  vehicleId:$("driveVehicle")?$("driveVehicle").value:"",
   departure:departure,
   arrival:arrival,
   note:note
@@ -4393,6 +4415,16 @@ renderMonthly();
 
  showSaveFeedback("Vezetési bejegyzés elmentve");
 }
+
+function garageSafe(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function garageCurrentKm(v){return Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);}
+function garageServiceState(v){return (Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))||(!!v.serviceDate&&v.serviceDate<=today());}
+function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
+function renderGarageServiceReminder(){const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(garageServiceState);host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Szervizfigyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
+function renderGarage(){const list=$("garageVehicleList"),summary=$("garageSummary");if(!list||!summary)return;const due=garageVehicles.filter(garageServiceState).length,totalKm=garageVehicles.reduce((s,v)=>s+garageCurrentKm(v),0);summary.innerHTML='<div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong>'+garageVehicles.length+'</strong></div><div><small>SZERVIZFIGYELMEZTETÉS</small><strong>'+due+'</strong></div><div><small>FLOTTA FUTÁSTELJESÍTMÉNYE</small><strong>'+Math.round(totalKm).toLocaleString("hu-HU")+' km</strong></div>';$("garageVehicleCount").textContent=garageVehicles.length+' JÁRMŰ';if(!garageVehicles.length){list.innerHTML='<div class="garage-empty">Még nincs felvett járműved.<br>Az első céges autót a fenti űrlapon tudod hozzáadni.</div>';return;}list.innerHTML=garageVehicles.map(v=>{const km=garageCurrentKm(v),due=garageServiceState(v),left=Number(v.serviceKm)>0?Math.max(0,Number(v.serviceKm)-km).toLocaleString("hu-HU")+" km múlva":"Nincs megadva",date=v.serviceDate?new Date(v.serviceDate+"T12:00:00").toLocaleDateString("hu-HU"):"Nincs megadva";return '<article class="garage-vehicle-card"><div class="garage-vehicle-top"><div><div class="garage-vehicle-name">'+garageSafe(v.name||"Jármű")+'</div><span class="garage-vehicle-plate">'+garageSafe(v.plate||"RENDSZÁM NÉLKÜL")+'</span><div class="garage-vehicle-meta">'+garageSafe([v.make,v.model].filter(Boolean).join(" · ")||"Típus nincs megadva")+'</div></div><span class="garage-status '+(due?"due":"")+'">'+(due?"SZERVIZ ESEDÉKES":"RENDBEN")+'</span></div><div class="garage-odometer"><small>BECSÜLT KILOMÉTERÓRA-ÁLLÁS</small><strong>'+Math.round(km).toLocaleString("hu-HU")+' km</strong></div><div class="garage-service-row"><span>Következő szerviz</span><strong>'+(Number(v.serviceKm)>0?Number(v.serviceKm).toLocaleString("hu-HU")+" km":"Nincs megadva")+'</strong></div><div class="garage-service-row"><span>Hátralévő távolság</span><strong>'+left+'</strong></div><div class="garage-service-row"><span>Szerviz dátuma</span><strong>'+date+'</strong></div>'+(v.notes?'<p class="garage-vehicle-notes">'+garageSafe(v.notes)+'</p>':"")+'<div class="garage-vehicle-actions"><button type="button" class="danger" onclick="removeGarageVehicle(\''+garageSafe(v.id)+'\')">Jármű törlése</button></div></article>';}).join("");}
+function addGarageVehicle(){const name=$("garageName").value.trim(),plate=$("garagePlate").value.trim().toUpperCase(),odo=$("garageOdometer").value;if(!name||!plate||odo===""){alert("Add meg a jármű megnevezését, rendszámát és jelenlegi kilométeróra-állását.");return;}if(garageVehicles.some(v=>String(v.plate||"").toUpperCase()===plate)){alert("Ezzel a rendszámmal már szerepel jármű a GARAGE-ban.");return;}const initialKm=Number(odo),serviceKm=Number($("garageServiceKm").value||0);if(!Number.isFinite(initialKm)||initialKm<0||!Number.isFinite(serviceKm)||serviceKm<0){alert("Ellenőrizd a kilométeróra-értékeket.");return;}garageVehicles.push({id:"veh_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),name,plate,make:$("garageMake").value.trim(),model:$("garageModel").value.trim(),initialKm,serviceKm,serviceDate:$("garageServiceDate").value||"",notes:$("garageNotes").value.trim()});persist();["garageName","garagePlate","garageMake","garageModel","garageOdometer","garageServiceKm","garageServiceDate","garageNotes"].forEach(id=>$(id).value="");renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();showSaveFeedback("Jármű elmentve a GARAGE-ba");}
+function removeGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;if(!confirm("Törlöd a(z) "+(v.name||v.plate)+" járművet? A korábbi vezetési bejegyzések megmaradnak, de jármű nélküliek lesznek."))return;garageVehicles=garageVehicles.filter(x=>x.id!==id);persist();renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();}
+
 function renderYearly(){
  let y=Number($("reportYear").value)||new Date().getFullYear();
  $("reportYear").value=y;
@@ -4784,6 +4816,7 @@ function exportPayHTML(){
 let lastReminderDate=localStorage.getItem("mp_last_reminder_date")||"";
 function timeText(date){return String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0")}
 function renderHome(){
+ renderGarageServiceReminder();
  const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
  const work=es.filter(e=>e.category==="Munka");
  const total=work.reduce((a,e)=>a+hours(e),0);
