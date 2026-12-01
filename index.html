@@ -4791,8 +4791,7 @@ img,svg,canvas,video{max-width:100%}
  </svg>
 </span>
   <span>Projektkezelés</span>
- </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button></div>
-  <div class="nav-group"><div class="nav-group-label">DOKUMENTUMOK</div><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon">▤</span><span>JOB FILE</span></button></div>
+ </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon">▤</span><span>JOB FILE</span></button></div>
   <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button data-page="vault" onclick="showPage('vault')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings" onclick="showPage('settings')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -5743,7 +5742,7 @@ function syncMobileActiveGroup(page){
  const pageGroups={
   "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS",
   "garage":"JÁRMŰVEK","monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
-  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"DOKUMENTUMOK","settings":"RENDSZER"
+  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER"
  };
  const activeLabel=pageGroups[page]||"";
  nav.querySelectorAll(".nav-group").forEach(group=>{
@@ -5793,7 +5792,7 @@ function setupMobileGroupNavigation(){
  const configs={
   "MUNKAVÉGZÉS":["Munkavégzés","work"],"JÁRMŰVEK":["Járművek","driving"],
   "PÉNZÜGYEK":["Pénzügyek","money"],"ELEMZÉSEK":["Elemzések","insights"],
-  "PROJEKTEK":["Projektek","folder"],"DOKUMENTUMOK":["Dokumentumok","folder"],"RENDSZER":["Rendszer","system"]
+  "PROJEKTEK":["Projektek","folder"],"RENDSZER":["Rendszer","system"]
  };
  const groups=[...nav.querySelectorAll(".nav-group")];
  groups.forEach(group=>{
