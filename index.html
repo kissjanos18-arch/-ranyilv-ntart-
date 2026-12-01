@@ -5234,6 +5234,35 @@ function myshiftCloudMerge3(base,local,remote){
  return {value,conflicts};
 }
 
+function myshiftCloudArrayContainsAll(localList,remoteList){
+ if(!Array.isArray(localList)||!Array.isArray(remoteList))return false;
+ const remaining=remoteList.map(item=>JSON.stringify(myshiftCloudCanonical(item)));
+ for(const item of localList){
+  const key=JSON.stringify(myshiftCloudCanonical(item)),index=remaining.indexOf(key);
+  if(index<0)return false;
+  remaining.splice(index,1);
+ }
+ return true;
+}
+function myshiftCloudCanAdoptRemoteWithoutLoss(remote){
+ try{
+  if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return false;
+  const local=myshiftCloudSnapshot();
+  const localProjects=(local.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
+  const remoteProjects=(remote.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
+  const localGarage=Array.isArray(local.garageVehicles)?local.garageVehicles:[];
+  const remoteGarage=Array.isArray(remote.garageVehicles)?remote.garageVehicles:[];
+  if(!myshiftCloudArrayContainsAll(local.works,remote.works))return false;
+  if(!myshiftCloudArrayContainsAll(local.drives,remote.drives))return false;
+  if(!myshiftCloudArrayContainsAll(localProjects,remoteProjects))return false;
+  if(!myshiftCloudArrayContainsAll(localGarage,remoteGarage))return false;
+  for(const key of Object.keys(local.settings||{})){
+   if(!Object.prototype.hasOwnProperty.call(remote.settings,key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]))return false;
+  }
+  return true;
+ }catch(error){console.warn("A biztonságos első összehangolás ellenőrzése nem sikerült:",error);return false;}
+}
+
 function myshiftCloudMergeWithBaseline(remote){
  const raw=myshiftCloudLoadBaseline();
  if(!raw)return {ok:false,reason:"missing-baseline"};
@@ -5320,6 +5349,13 @@ async function myshiftCloudSyncNow(){
   }
   if(!hasLocal){myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);myshiftCloudStatus("A felhőadatok betöltve erre az eszközre.");myshiftCloudStartPolling();return;}
   const merged=myshiftCloudMergeWithBaseline(remote);
+  if(!merged.ok&&merged.reason==="missing-baseline"&&myshiftCloudCanAdoptRemoteWithoutLoss(remote)){
+   myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
+   myshiftCloudPending=null;myshiftCloudBaseline=localStorage.getItem(myshiftCloudBaselineKey)||myshiftCloudBaseline;
+   $("cloudConflict")?.classList.add("hidden");
+   myshiftCloudStatus("A helyi régi adatok mind megtalálhatók a felhőben. A frissebb adatok biztonságosan betöltve; közös alapállapot létrehozva.");
+   myshiftCloudStartPolling();return;
+  }
   if(merged.ok){
    myshiftCloudApply(merged.value);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;
    await myshiftCloudUpload(false,{generation:syncGeneration,userId:syncUserId});
