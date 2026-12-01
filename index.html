@@ -4820,6 +4820,15 @@ body.myshift-company-active nav.glass-nav{display:none!important}
 .company-audit-json strong{display:block;margin-bottom:6px;color:#aeb6c5;font-size:11px}
 .company-audit-json pre{max-height:260px;overflow:auto;margin:0;padding:10px;border-radius:10px;background:#090d14;color:#d8deea;font:11px/1.5 ui-monospace,SFMono-Regular,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .company-audit-empty{padding:22px;border:1px dashed #ffffff25;border-radius:15px;color:#aab1c0;text-align:center;line-height:1.6}
+ .company-members-list{display:grid;gap:10px}
+ .company-member-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#171f2b,#111620)}
+ .company-member-identity{min-width:0;display:grid;gap:5px}
+ .company-member-identity strong{font-size:12px;color:#f4f5fa;overflow-wrap:anywhere}
+ .company-member-identity small{font-size:10px;color:#9da3b5}
+ .company-member-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .company-member-controls select{max-width:170px;min-width:125px;background:#171d28;color:#f4f5fa;border-color:#ffffff20}
+ .company-member-controls select:disabled{opacity:.55}
+ @media(max-width:650px){.company-member-item{grid-template-columns:1fr}.company-member-controls{display:grid;grid-template-columns:1fr 1fr}.company-member-controls select{max-width:none;width:100%}}
 @media(max-width:600px){.company-workspace-head{padding:18px}.company-workspace-head h2{font-size:21px}.company-audit-json{grid-template-columns:1fr}}
 
 </style>
@@ -5335,6 +5344,11 @@ body.myshift-company-active nav.glass-nav{display:none!important}
    <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
   </div>
   <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
+ </div>
+
+ <div id="companyMembersPanel" class="panel company-members-panel hidden">
+  <div class="company-audit-toolbar"><div><h3>Munkatársak</h3><p class="muted">Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadMembers()">Lista frissítése</button></div>
+  <div id="companyMembersList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkatársak betöltése…</div></div>
  </div>
 </section>
 
@@ -6000,7 +6014,36 @@ async function myshiftCompanySelectOrganization(organizationId){
  }
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  $("companyAuditPanel")?.classList.remove("hidden");
+ $("companyMembersPanel")?.classList.toggle("hidden",!isAdmin);
  await myshiftCompanyLoadAudit(organizationId);
+ if(isAdmin)await myshiftCompanyLoadMembers();
+}
+async function myshiftCompanyLoadMembers(){
+ const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
+ if(!target||!orgId||!myshiftSupabase)return;
+ if(myshiftCompanyMemberships.find(x=>x.organization_id===orgId)?.role!=="admin"){target.innerHTML='<div class="company-audit-empty">A munkatársak kezeléséhez Admin jogosultság szükséges.</div>';return;}
+ target.innerHTML='<div class="company-audit-empty">Munkatársak betöltése…</div>';
+ const {data,error}=await myshiftSupabase.from("organization_members").select("id,user_id,role,status,created_at").eq("organization_id",orgId).order("created_at",{ascending:true});
+ if(error){target.innerHTML='<div class="company-audit-empty">Betöltési hiba: '+myshiftCompanyEscape(error.message)+'</div>';return;}
+ if(!data?.length){target.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető tagság.</div>';return;}
+ target.innerHTML=data.map(m=>{
+  const self=m.user_id===myshiftCloudUser?.id;
+  const roles=[["admin","Admin"],["manager","Projektfelelős"],["worker","Dolgozó"],["accountant","Könyvelő"]];
+  const states=[["active","Aktív"],["suspended","Felfüggesztett"]];
+  const ro=roles.map(([v,l])=>'<option value="'+v+'"'+(m.role===v?' selected':'')+'>'+l+'</option>').join("");
+  const so=states.map(([v,l])=>'<option value="'+v+'"'+(m.status===v?' selected':'')+'>'+l+'</option>').join("");
+  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+(self?'Saját fiók · ':'')+myshiftCompanyEscape(m.user_id)+'</strong><small>Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div></article>';
+ }).join("");
+}
+async function myshiftCompanyUpdateMember(id,field,value){
+ if(myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role!=="admin"||!["role","status"].includes(field))return;
+ if(!(field==="role"?["admin","manager","worker","accountant"]:["active","suspended"]).includes(value))return;
+ const {data:m,error:checkError}=await myshiftSupabase.from("organization_members").select("user_id").eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
+ if(checkError||!m){alert("A tagság ellenőrzése nem sikerült: "+(checkError?.message||"Nem található."));await myshiftCompanyLoadMembers();return;}
+ if(m.user_id===myshiftCloudUser?.id){alert("A saját Admin-tagságodat innen nem módosíthatod.");await myshiftCompanyLoadMembers();return;}
+ const {error}=await myshiftSupabase.from("organization_members").update({[field]:value}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);
+ if(error){alert("A módosítás nem sikerült: "+error.message);await myshiftCompanyLoadMembers();return;}
+ await myshiftCompanyLoadMembers();await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
 }
 async function myshiftCompanyLoadAudit(organizationId){
  const target=$("companyAuditList");if(!target)return;
