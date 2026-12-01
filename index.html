@@ -5238,7 +5238,7 @@ function myshiftCloudMergeWithBaseline(remote){
  const local=myshiftCloudSnapshot();delete local.updatedAt;
  const cleanRemote={...remote,drives:JSON.parse(JSON.stringify(remote.drives||[]))};delete cleanRemote.updatedAt;
  const result=myshiftCloudMerge3(base,local,cleanRemote);
- return result.conflicts.length?{ok:false,reason:"same-field",conflicts:result.conflicts}:{ok:true,value:result.value};
+ return result.conflicts.length?{ok:false,reason:result.conflicts.some(path=>path.includes("legacy-or-duplicate-id"))?"legacy-drive-identity":"same-field",conflicts:result.conflicts}:{ok:true,value:result.value};
 }
 
 function myshiftCloudContent(){const d=myshiftCloudSnapshot();delete d.updatedAt;return JSON.stringify(myshiftCloudCanonical(d));}
@@ -5323,7 +5323,7 @@ async function myshiftCloudSyncNow(){
    myshiftCloudStartPolling();return;
   }
   myshiftCloudPending=remote;$("cloudConflict")?.classList.remove("hidden");
-  myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az első összehangolást biztonságosan el kell végezni.",true);
+  myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az első összehangolást biztonságosan el kell végezni.",true);
  }catch(error){myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudCheckRemote(){
@@ -5341,7 +5341,7 @@ async function myshiftCloudCheckRemote(){
   const merged=myshiftCloudMergeWithBaseline(row.data);
   if(!merged.ok){
    myshiftCloudPending=row.data;$("cloudConflict")?.classList.remove("hidden");
-   myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":"Hiányzik a közös szinkron-alapállapot. Ellenőrzés szükséges.",true);return;
+   myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Hiányzik a közös szinkron-alapállapot. Ellenőrzés szükséges.",true);return;
   }
   myshiftCloudApply(merged.value);myshiftCloudLastRemoteUpdatedAt=row.updated_at;
   const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;
