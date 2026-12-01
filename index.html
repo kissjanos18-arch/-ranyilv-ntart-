@@ -5183,9 +5183,9 @@ function myshiftCloudMerge3(base,local,remote){
   if(Array.isArray(b)&&Array.isArray(l)&&Array.isArray(r)){
    const keyOf=(item,index)=>{
     if(item&&typeof item==="object"){
-     if(item.departure||item.arrival)return "drive:"+item.date+":"+item.departure+":"+item.arrival+":"+item.km+":"+item.vehicleId;
-     if(item.date)return "date:"+item.date;
      if(item.id)return "id:"+item.id;
+     if(item.departure||item.arrival)return "drive:"+item.date+":"+item.departure+":"+item.arrival+":"+item.vehicleId;
+     if(item.date)return "date:"+item.date;
      if(item.name)return "name:"+item.name;
     }
     return "value:"+JSON.stringify(myshiftCloudCanonical(item))+"#"+index;
@@ -6659,7 +6659,7 @@ function stopDriveTracking(cancelled=false){
  if(!cancelled&&session.route.length>=2){
   const start=new Date(session.startedAt),end=new Date();
   const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  drives.push({date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
+  drives.push({id:"drive_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
   persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
  }else if(!cancelled){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
@@ -6736,6 +6736,7 @@ function saveDrive(){
  const duration=myshiftDurationMinutes(departure,arrival);
  if(!Number.isFinite(duration)||duration<=0||duration>1440){alert("Az út időtartama 0 óránál hosszabb és legfeljebb 24 óra lehet.");return;}
  drives.push({
+  id:"drive_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),
   date:selectedDriveDate,
   km,
   vehicleId:$("driveVehicle")?$("driveVehicle").value:"",
