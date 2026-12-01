@@ -5164,25 +5164,57 @@ async function myshiftCloudUpload(force=false,retryContext=null){
   if(!myshiftSupabase||!myshiftCloudUser)throw new Error("Nincs aktív felhőfiók.");
   const owner=localStorage.getItem(myshiftCloudOwnerKey);
   if(owner&&owner!==uploadUserId)throw new Error("A helyi adatok egy másik fiókhoz tartoznak.");
-  if(!force&&myshiftCloudLastRemoteUpdatedAt){
-   const check=await myshiftSupabase.from("myshift_user_data").select("updated_at,data").eq("user_id",uploadUserId).maybeSingle();
-   if(!uploadIsCurrent())return;
-   if(check.error)throw check.error;
-   if(check.data?.updated_at&&check.data.updated_at!==myshiftCloudLastRemoteUpdatedAt){
-    myshiftCloudPending=check.data.data;
-    $("cloudConflict")?.classList.remove("hidden");
-    myshiftCloudStatus("A felhőben közben újabb módosítás történt. Válassz, melyik adatváltozat maradjon meg.",true);
-    return;
-   }
+  const check=await myshiftSupabase.from("myshift_user_data").select("updated_at,data").eq("user_id",uploadUserId).maybeSingle();
+  if(!uploadIsCurrent())return;
+  if(check.error)throw check.error;
+  const remote=check.data;
+  if(!force&&myshiftCloudLastRemoteUpdatedAt&&remote?.updated_at!==myshiftCloudLastRemoteUpdatedAt){
+   myshiftCloudPending=remote?.data||null;
+   if(myshiftCloudPending) $("cloudConflict")?.classList.remove("hidden");
+   myshiftCloudStatus("A felhőben közben újabb módosítás történt. Válaszd ki, melyik adatváltozat maradjon meg.",true);
+   return;
   }
   if(!uploadIsCurrent())return;
   const updatedAt=new Date().toISOString();
   const snapshot=myshiftCloudSnapshot();
-  const {error}=await myshiftSupabase.from("myshift_user_data").upsert({user_id:uploadUserId,data:snapshot,updated_at:updatedAt},{onConflict:"user_id"});
+  let write;
+  if(remote?.updated_at){
+   write=await myshiftSupabase.from("myshift_user_data")
+    .update({data:snapshot,updated_at:updatedAt})
+    .eq("user_id",uploadUserId)
+    .eq("updated_at",remote.updated_at)
+    .select("updated_at")
+    .maybeSingle();
+  }else{
+   write=await myshiftSupabase.from("myshift_user_data")
+    .insert({user_id:uploadUserId,data:snapshot,updated_at:updatedAt})
+    .select("updated_at")
+    .maybeSingle();
+  }
   if(!uploadIsCurrent())return;
-  if(error)throw error;
+  if(write.error){
+   if(write.error.code==="23505"||Number(write.error.status||write.error.context?.status)===409){
+    const latest=await myshiftSupabase.from("myshift_user_data").select("updated_at,data").eq("user_id",uploadUserId).maybeSingle();
+    if(!uploadIsCurrent())return;
+    if(latest.error)throw latest.error;
+    myshiftCloudPending=latest.data?.data||null;
+    if(myshiftCloudPending) $("cloudConflict")?.classList.remove("hidden");
+    myshiftCloudStatus("A másik eszköz időközben mentett. Az új adatot nem írtuk felül; ellenőrizd az ütközést.",true);
+    return;
+   }
+   throw write.error;
+  }
+  if(!write.data){
+   const latest=await myshiftSupabase.from("myshift_user_data").select("updated_at,data").eq("user_id",uploadUserId).maybeSingle();
+   if(!uploadIsCurrent())return;
+   if(latest.error)throw latest.error;
+   myshiftCloudPending=latest.data?.data||null;
+   if(myshiftCloudPending) $("cloudConflict")?.classList.remove("hidden");
+   myshiftCloudStatus("A felhőadat közben megváltozott. Nem írtunk felül semmit; ellenőrizd az ütközést.",true);
+   return;
+  }
   myshiftCloudReady=true;
-  myshiftCloudLastRemoteUpdatedAt=updatedAt;
+  myshiftCloudLastRemoteUpdatedAt=write.data.updated_at||updatedAt;
   myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical((({updatedAt,...rest})=>rest)(snapshot)));
   localStorage.setItem(myshiftCloudOwnerKey,uploadUserId);
   myshiftCloudStatus("Sikeres felhőmentés · "+new Date().toLocaleString("hu-HU"));
