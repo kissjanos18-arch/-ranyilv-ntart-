@@ -5305,6 +5305,28 @@ body.myshift-company-active nav.glass-nav{display:none!important}
 </section>
 <div id="driveRouteModal" class="ms-map-modal" aria-hidden="true"><div class="ms-map-dialog"><div class="ms-map-dialog-head"><div><span class="project-map-kicker">MYSHIFT DRIVE / ROUTE</span><h3 id="driveRouteTitle">Rögzített útvonal</h3><p id="driveRouteMeta">GPS-útvonal</p></div><button type="button" class="secondary" onclick="closeDriveRoute()">✕</button></div><div id="driveRouteMap" class="project-picker-map"></div></div></div>
 </div>
+
+<section id="company-workspace" class="page hidden">
+ <div class="company-workspace-head">
+  <div>
+   <span class="company-workspace-kicker">MYSHIFT / COMPANY WORKSPACE</span>
+   <h2 id="companyWorkspaceName">Céges munkaterület</h2>
+   <p id="companyWorkspaceRole">Céges hozzáférés</p>
+  </div>
+  <div class="company-workspace-actions">
+   <button type="button" class="secondary" onclick="myshiftOpenWorkspaceSwitcher()">Munkaterület váltása</button>
+  </div>
+ </div>
+ <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
+ <div id="companyAuditPanel" class="panel">
+  <div class="company-audit-toolbar">
+   <div><h3>Módosítási napló</h3><p class="muted">A szervezet céges adatain történt módosítások, létrehozások és törlések.</p></div>
+   <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
+  </div>
+  <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
+ </div>
+</section>
+
 </main>
 
 <script>
@@ -5897,7 +5919,7 @@ async function myshiftCompanyLoadAudit(organizationId){
  }).join("");
 }
 
-function myshiftSelectWorkspace(workspace){if(workspace!=="personal")return;try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";$("personalWorkspaceChoice")?.classList.add("is-current");if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";myshiftCloseWorkspaceSwitcher();}
+
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
 function showPage(p){
  const target=$(p);
@@ -7734,26 +7756,6 @@ function openMyshiftReportPrintWindow(reportMarkup,reportCss){
  const safeCss=String(reportCss||"");
  const printScript='<script>function myshiftPrintReport(){var isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(!isIOS){window.focus();window.print();return;}var button=document.getElementById("myshiftPrintNow");var originalLabel=button.textContent;button.disabled=true;button.textContent="PDF KÉSZÍTÉSE…";var pdfTab=window.open("about:blank","_blank");function fail(message){if(pdfTab&&!pdfTab.closed)pdfTab.close();button.disabled=false;button.textContent=originalLabel;alert(message);}function generate(){if(typeof html2pdf!=="function"){fail("A PDF-készítő nem töltődött be. Ellenőrizd az internetkapcsolatot.");return;}var options={margin:8,filename:"MYSHIFT-jelentes.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:1.6,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"landscape"}};html2pdf().set(options).from(document.querySelector(".myshift-report-body")).outputPdf("blob").then(function(blob){var url=URL.createObjectURL(blob);if(pdfTab&&!pdfTab.closed){pdfTab.location.href=url;}else{window.location.href=url;}button.disabled=false;button.textContent=originalLabel;}).catch(function(){fail("Nem sikerült elkészíteni a PDF-et. Próbáld újra.");});}if(typeof html2pdf==="function"){generate();return;}var loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js";loader.onload=generate;loader.onerror=function(){fail("A PDF-készítő letöltése nem sikerült. Ellenőrizd az internetkapcsolatot.");};document.head.appendChild(loader);}<\/script>';
  const printHtml='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – Jelentés</title><style>'+safeCss+'</style><style>html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#20232b!important}body{box-sizing:border-box!important;margin:12px!important;padding:0!important}.myshift-print-actions{position:sticky;top:0;z-index:9999;display:flex;gap:10px;align-items:center;padding:10px;margin:-12px -12px 14px;background:#151821;color:#fff}.myshift-print-actions button,.myshift-print-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #777;border-radius:8px;background:#b51e39;color:#fff;text-decoration:none;font:700 13px Arial,sans-serif;cursor:pointer}.myshift-print-actions a{background:#292d38}.myshift-report-body{display:block!important;width:100%!important;max-width:none!important;height:auto!important;overflow:visible!important}@media print{@page{margin:8mm}.myshift-print-actions{display:none!important}html,body{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.myshift-report-body{display:block!important;overflow:visible!important}.myshift-report-body *{break-inside:auto}tr,.card,.tile{break-inside:avoid;page-break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="myshift-print-actions"><button type="button" id="myshiftPrintNow" onclick="myshiftPrintReport()">PDF / NYOMTATÁS</button><a href="https://kissjanos18-arch.github.io/-ranyilv-ntart-/" target="_self">← VISSZA A MYSHIFT-HEZ</a></div><main class="myshift-report-body">'+reportMarkup+'
-<section id="company-workspace" class="page hidden">
- <div class="company-workspace-head">
-  <div>
-   <span class="company-workspace-kicker">MYSHIFT / COMPANY WORKSPACE</span>
-   <h2 id="companyWorkspaceName">Céges munkaterület</h2>
-   <p id="companyWorkspaceRole">Céges hozzáférés</p>
-  </div>
-  <div class="company-workspace-actions">
-   <button type="button" class="secondary" onclick="myshiftOpenWorkspaceSwitcher()">Munkaterület váltása</button>
-  </div>
- </div>
- <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
- <div id="companyAuditPanel" class="panel">
-  <div class="company-audit-toolbar">
-   <div><h3>Módosítási napló</h3><p class="muted">A szervezet céges adatain történt módosítások, létrehozások és törlések.</p></div>
-   <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
-  </div>
-  <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
- </div>
-</section>
 </main>'+printScript+'</body></html>';
  printWindow.document.open();
  printWindow.document.write(printHtml);
