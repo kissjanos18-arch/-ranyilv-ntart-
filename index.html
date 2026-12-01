@@ -5246,13 +5246,16 @@ function myshiftCloudArrayContainsAll(localList,remoteList){
 }
 function myshiftCloudWorkMismatch(localList,remoteList){
  if(!Array.isArray(localList)||!Array.isArray(remoteList))return "Munkaidő-bejegyzések: érvénytelen adatszerkezet";
- const missing=localList.filter(localItem=>!remoteList.some(remoteItem=>myshiftCloudEqual(localItem,remoteItem)));
+ const missing=localList.map((item,index)=>({item,index})).filter(entry=>!remoteList.some(remoteItem=>myshiftCloudEqual(entry.item,remoteItem)));
  if(!missing.length)return "";
- const item=missing[0]||{},date=typeof item.date==="string"?item.date:"ismeretlen dátum";
- const sameDate=remoteList.find(remoteItem=>remoteItem&&remoteItem.date===item.date);
- if(!sameDate)return "Munkaidő-bejegyzések: a helyi "+date+" dátumú bejegyzés nem található a felhőben (helyi: "+localList.length+", felhő: "+remoteList.length+")";
- const fields=[...new Set([...Object.keys(item||{}),...Object.keys(sameDate||{})])].filter(key=>!myshiftCloudEqual(item?.[key],sameDate?.[key]));
- return "Munkaidő-bejegyzések: a "+date+" dátum mindkét helyen megvan, de eltérő mezők: "+(fields.slice(0,5).join(", ")||"eltérő adatformátum")+" (helyi: "+localList.length+", felhő: "+remoteList.length+")";
+ const {item,index}=missing[0],date=typeof item?.date==="string"?item.date:"ismeretlen dátum";
+ const sameDate=remoteList.map((entry,remoteIndex)=>({entry,remoteIndex})).filter(candidate=>candidate.entry&&candidate.entry.date===item?.date);
+ const show=value=>value===undefined?"<hiányzik>":JSON.stringify(value);
+ const localValues="helyi ["+index+"]: category="+show(item?.category)+", start="+show(item?.start)+", end="+show(item?.end);
+ if(!sameDate.length)return "Munkaidő-bejegyzések: a helyi "+date+" dátumú bejegyzés nem található a felhőben. "+localValues+" (helyi összesen: "+localList.length+", felhő összesen: "+remoteList.length+")";
+ const remoteValues=sameDate.slice(0,3).map(candidate=>"felhő ["+candidate.remoteIndex+"]: category="+show(candidate.entry?.category)+", start="+show(candidate.entry?.start)+", end="+show(candidate.entry?.end)).join(" | ");
+ const fields=[...new Set(sameDate.flatMap(candidate=>[...Object.keys(item||{}),...Object.keys(candidate.entry||{})]))].filter(key=>sameDate.some(candidate=>!myshiftCloudEqual(item?.[key],candidate.entry?.[key])));
+ return "Munkaidő-bejegyzések: "+date+" dátum eltérő mezői: "+(fields.slice(0,5).join(", ")||"eltérő adatformátum")+". "+localValues+"; "+remoteValues+(sameDate.length>3?" | további azonos dátumú felhőbejegyzések: "+(sameDate.length-3):"")+" (helyi összesen: "+localList.length+", felhő összesen: "+remoteList.length+")";
 }
 function myshiftCloudRemoteAdoptionBlocker(remote){
  try{
