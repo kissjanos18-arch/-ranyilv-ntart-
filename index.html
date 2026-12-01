@@ -4790,6 +4790,11 @@ button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
 .workspace-choice-copy small{margin-top:5px;color:#aab1c0;font-size:11px;line-height:1.4}
 .workspace-choice-status{font-size:9px;font-weight:900;letter-spacing:.8px;color:#ff8196;white-space:nowrap}
 .workspace-switcher-footnote{margin:17px 2px 0;color:#8f98aa;font-size:11px;line-height:1.55}
+.company-create-box{margin-top:14px;padding:15px;border:1px solid rgba(255,75,105,.28);border-radius:16px;background:linear-gradient(145deg,rgba(94,24,44,.22),rgba(17,22,32,.92))}
+.company-create-box label{display:block;margin:0 0 7px;color:#d7c2ca;font-size:11px;font-weight:750}
+.company-create-box input{width:100%;margin:0 0 8px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:#0d121c;color:#fff;font:inherit}
+.company-create-box button{width:100%;margin:0}
+.company-create-box .muted{margin:8px 0 0;font-size:10px}
 @media(max-width:600px){.workspace-switcher-panel{padding:24px 17px;border-radius:20px}.workspace-choice{padding:13px 11px;gap:10px}.workspace-choice-icon{flex-basis:36px;height:36px}.workspace-choice-status{font-size:8px}.workspace-switch-button{margin-top:10px}}
 
 body.myshift-company-active nav.glass-nav{display:none!important}
@@ -4843,7 +4848,13 @@ body.myshift-company-active nav.glass-nav{display:none!important}
    <span class="workspace-choice-icon">▤</span><span class="workspace-choice-copy"><strong>CÉGES MYSHIFT</strong><small>Céges csapatok, projektek, jóváhagyások és módosítási napló</small></span><span class="workspace-choice-status">MEGNYITÁS</span>
   </button>
   <p id="workspaceCompanyMessage" class="workspace-switcher-footnote" aria-live="polite"></p>
-  <p class="workspace-switcher-footnote">A céges munkaterület előkészítés alatt áll. A személyes adataid és a jelenlegi működés változatlan marad.</p>
+  <div id="companyWorkspaceCreateBox" class="company-create-box hidden">
+   <label for="companyWorkspaceNameInput">Új céges munkaterület neve</label>
+   <input id="companyWorkspaceNameInput" type="text" maxlength="120" value="MYSHIFT Céges" autocomplete="organization">
+   <button type="button" class="primary" id="companyWorkspaceCreateButton" onclick="myshiftCreateCompanyWorkspace()">Céges munkaterület létrehozása</button>
+   <p class="muted">A létrehozó fiók automatikusan Admin jogosultságot kap. A személyes adataid változatlanok maradnak.</p>
+  </div>
+  <p class="workspace-switcher-footnote">A személyes és a céges munkaterület adatai külön maradnak.</p>
  </div>
 </div>
 <nav class="glass-nav">
@@ -5840,6 +5851,32 @@ let myshiftCompanyMemberships=[];
 let myshiftCompanyOrganizationId="";
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function myshiftCompanyRoleLabel(role){return ({admin:"Admin",manager:"Projektfelelős",worker:"Dolgozó",accountant:"Könyvelő"})[role]||role||"Cégtag";}
+async function myshiftCreateCompanyWorkspace(){
+ if(!myshiftSupabase||!myshiftCloudUser){
+  const message=$("workspaceCompanyMessage");if(message)message.textContent="A létrehozáshoz előbb jelentkezz be a MYSHIFT Cloud-fiókodba.";
+  $("companyWorkspaceCreateBox")?.classList.add("hidden");
+  return;
+ }
+ const input=$("companyWorkspaceNameInput");
+ const name=(input?.value||"").trim();
+ if(!name){if(input)input.focus();const message=$("workspaceCompanyMessage");if(message)message.textContent="Add meg a céges munkaterület nevét.";return;}
+ const button=$("companyWorkspaceCreateButton");if(button){button.disabled=true;button.textContent="Létrehozás…";}
+ const message=$("workspaceCompanyMessage");if(message)message.textContent="A céges munkaterület és az Admin-tagság létrehozása…";
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_create_initial_organization",{p_name:name});
+  if(error)throw error;
+  if(!data||(Array.isArray(data)&&!data.length))throw new Error("A szerver nem adott vissza létrehozott céges munkaterületet.");
+  const created=Array.isArray(data)?data[0]:data;
+  if(!created?.organization_id)throw new Error("A létrehozás eredménye hiányos.");
+  if(message)message.textContent="A "+(created.organization_name||name)+" munkaterület létrejött. Admin jogosultság aktív.";
+  $("companyWorkspaceCreateBox")?.classList.add("hidden");
+  await myshiftSelectWorkspace("company");
+ }catch(error){
+  if(message)message.textContent="A céges munkaterület létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");
+ }finally{
+  if(button){button.disabled=false;button.textContent="Céges munkaterület létrehozása";}
+ }
+}
 async function myshiftSelectWorkspace(workspace,options={}){
  if(workspace==="personal"){
   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
@@ -5854,6 +5891,7 @@ async function myshiftSelectWorkspace(workspace,options={}){
  }
  if(workspace!=="company")return;
  if(!myshiftSupabase||!myshiftCloudUser){
+  $("companyWorkspaceCreateBox")?.classList.add("hidden");
   if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A céges munkaterület megnyitásához előbb jelentkezz be.";
   return;
  }
@@ -5867,12 +5905,13 @@ async function myshiftSelectWorkspace(workspace,options={}){
  const ids=[...new Set(myshiftCompanyMemberships.map(item=>item.organization_id).filter(Boolean))];
  if(!ids.length){
   myshiftCompanyOrganizations=[];
+  $("companyWorkspaceCreateBox")?.classList.remove("hidden");
   if(options.restore){
    try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
    document.body.classList.remove("myshift-company-active");
    const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
   }
-  if(message)message.textContent="Ehhez a fiókhoz nincs aktív céges tagság. A személyes MYSHIFT maradt aktív.";
+  if(message)message.textContent="Ehhez a fiókhoz még nincs céges tagság. Létrehozhatod a MYSHIFT Céges munkaterületet; a fiókod lesz az első Admin.";
   return;
  }
  const {data:organizations,error:organizationError}=await myshiftSupabase.from("organizations").select("*").in("id",ids);
@@ -5881,6 +5920,7 @@ async function myshiftSelectWorkspace(workspace,options={}){
   return;
  }
  myshiftCompanyOrganizations=organizations||[];
+ $("companyWorkspaceCreateBox")?.classList.add("hidden");
  const validIds=new Set(myshiftCompanyOrganizations.map(org=>org.id));
  myshiftCompanyMemberships=myshiftCompanyMemberships.filter(item=>validIds.has(item.organization_id));
  const availableIds=[...validIds];
