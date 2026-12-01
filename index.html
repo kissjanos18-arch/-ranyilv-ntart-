@@ -5226,7 +5226,7 @@ function myshiftCloudMerge3(base,local,remote){
 function myshiftCloudMergeWithBaseline(remote){
  const raw=myshiftCloudLoadBaseline();
  if(!raw)return {ok:false,reason:"missing-baseline"};
- let base;try{base=JSON.parse(raw);}catch(error){return {ok:false,reason:"invalid-baseline"};}
+ let base;try{base=JSON.parse(raw);if(base&&Array.isArray(base.drives))base.drives=myshiftCloudEnsureDriveIds(base.drives);}catch(error){return {ok:false,reason:"invalid-baseline"};}
  const local=myshiftCloudSnapshot();delete local.updatedAt;
  const cleanRemote={...remote,drives:myshiftCloudEnsureDriveIds(JSON.parse(JSON.stringify(remote.drives||[])))};delete cleanRemote.updatedAt;
  const result=myshiftCloudMerge3(base,local,cleanRemote);
