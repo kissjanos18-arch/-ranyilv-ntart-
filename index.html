@@ -3110,6 +3110,9 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
 .jobfile-folder-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,48,79,.24);border-radius:15px;background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,48,79,.045));color:#ff526b;filter:drop-shadow(0 4px 10px rgba(255,48,79,.12))}
 .jobfile-folder-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .jobfile-folder-name{max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:800;letter-spacing:.015em;line-height:1.35}
+.jobfile-folder-count{font-size:10px;font-weight:700;color:#9da3b5;letter-spacing:.02em}
+.jobfile-upload-target{margin:12px 0 8px;padding:10px 12px;border:1px solid rgba(255,48,79,.18);border-radius:11px;background:rgba(255,48,79,.07);color:#aeb5c8;font-size:12px}
+.jobfile-upload-target strong{color:#ff7187;font-weight:800}
 .jobfile-folder-delete{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:26px;height:26px;min-height:26px;padding:0;border:1px solid rgba(255,73,101,.25);border-radius:8px;background:rgba(255,48,79,.1);color:#ff8195;font-size:16px;line-height:1}
 .jobfile-folder-delete:hover{background:rgba(255,48,79,.24);border-color:rgba(255,73,101,.55)}
 .jobfile-file-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(255,48,79,.2);border-radius:12px;background:rgba(255,48,79,.09);color:#ff7187;font-size:11px;font-weight:900}
@@ -5185,8 +5188,7 @@ img,svg,canvas,video{max-width:100%}
     <button class="secondary" type="button" id="jobFileAddFolderButton" onclick="addJobFileFolder()" disabled>+ Saját mappa</button>
    </div>
    <div id="jobFileCustomFolders" class="jobfile-custom-folders" aria-live="polite"></div>
-   <label for="jobFileUploadFolder">Feltöltés célmappája</label>
-   <select id="jobFileUploadFolder" disabled><option value="Egyéb dokumentumok">Egyéb dokumentumok</option></select>
+   <div id="jobFileUploadTarget" class="jobfile-upload-target">Feltöltés célmappája: <strong>Egyéb dokumentumok</strong></div>
    <input id="jobFileUpload" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv" multiple onchange="jobFileAddAttachments(this)" disabled>
    <div class="jobfile-smallprint">Képek, PDF-ek és gyakori dokumentumok. Legfeljebb 25 MB fájlonként.</div>
    <div id="jobFileFiles" class="jobfile-file-list"><div class="jobfile-empty">Válassz projektet.</div></div>
@@ -7152,7 +7154,7 @@ function myshiftJobFileId(){
 }
 function selectJobFileProject(name){jobFileSelectedProject=name||"";jobFileSelectedFolder="__all__";renderJobFile();}
 function renderJobFile(){
- const select=$("jobFileProject"),status=$("jobFileProjectStatus"),notesHost=$("jobFileNotes"),filesHost=$("jobFileFiles"),noteInput=$("jobFileNoteText"),noteButton=$("jobFileAddNoteButton"),upload=$("jobFileUpload"),folderFilter=$("jobFileFolderFilter"),uploadFolder=$("jobFileUploadFolder"),addFolderButton=$("jobFileAddFolderButton"),customFoldersHost=$("jobFileCustomFolders");
+ const select=$("jobFileProject"),status=$("jobFileProjectStatus"),notesHost=$("jobFileNotes"),filesHost=$("jobFileFiles"),noteInput=$("jobFileNoteText"),noteButton=$("jobFileAddNoteButton"),upload=$("jobFileUpload"),folderFilter=$("jobFileFolderFilter"),uploadTarget=$("jobFileUploadTarget"),addFolderButton=$("jobFileAddFolderButton"),customFoldersHost=$("jobFileCustomFolders");
  if(!select)return;
  const previous=jobFileSelectedProject||select.value;
  select.innerHTML='<option value="">Válassz projektet</option>'+projects.map(p=>'<option value="'+myshiftJobFileEscape(p.name)+'">'+myshiftJobFileEscape(p.name)+'</option>').join("");
@@ -7165,14 +7167,13 @@ function renderJobFile(){
  if(noteButton)noteButton.disabled=!enabled;
  if(upload)upload.disabled=!enabled;
  if(folderFilter)folderFilter.disabled=!enabled;
- if(uploadFolder)uploadFolder.disabled=!enabled;
+ if(uploadTarget)uploadTarget.textContent=enabled?"Feltöltés célmappája: "+(jobFileSelectedFolder==="__all__"?"Egyéb dokumentumok (alapértelmezett)":jobFileSelectedFolder):"Válassz projektet.";
  if(addFolderButton)addFolderButton.disabled=!enabled;
  if(!enabled){if(customFoldersHost)customFoldersHost.innerHTML="";
 
   if(notesHost)notesHost.innerHTML='<div class="jobfile-empty">Még nincs projekt. Először hozz létre egyet a Projektkezelés menüben.</div>';
   if(filesHost)filesHost.innerHTML='<div class="jobfile-empty">A projektmellékletek itt jelennek meg.</div>';
   if(folderFilter)folderFilter.innerHTML='<option value="__all__">Összes mappa</option>';
-  if(uploadFolder)uploadFolder.innerHTML='<option value="Egyéb dokumentumok">Egyéb dokumentumok</option>';
   return;
  }
  const folders=myshiftJobFileFolders(project);
@@ -7180,11 +7181,11 @@ function renderJobFile(){
   const custom=Array.isArray(project.jobFileFolders)?project.jobFileFolders:[];
   customFoldersHost.innerHTML=folders.map((name,index)=>{
    const isCustom=custom.includes(name),active=jobFileSelectedFolder===name;
-   return '<div class="jobfile-folder-card'+(active?' active':'')+'" role="button" tabindex="0" aria-pressed="'+(active?'true':'false')+'" onclick="selectJobFileFolderByIndex('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectJobFileFolderByIndex('+index+')}"><span class="jobfile-folder-icon">'+myshiftJobFileFolderIcon(name)+'</span><span class="jobfile-folder-name">'+myshiftJobFileEscape(name)+'</span>'+(isCustom?'<button class="jobfile-folder-delete" type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="event.stopPropagation();deleteJobFileFolder('+custom.indexOf(name)+')">×</button>':'')+'</div>';
+   return '<div class="jobfile-folder-card'+(active?' active':'')+'" role="button" tabindex="0" aria-pressed="'+(active?'true':'false')+'" onclick="selectJobFileFolderByIndex('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectJobFileFolderByIndex('+index+')}"><span class="jobfile-folder-icon">'+myshiftJobFileFolderIcon(name)+'</span><span class="jobfile-folder-name">'+myshiftJobFileEscape(name)+'</span><span class="jobfile-folder-count" data-folder-index="'+index+'">0 fájl</span>'+(isCustom?'<button class="jobfile-folder-delete" type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="event.stopPropagation();deleteJobFileFolder('+custom.indexOf(name)+')">×</button>':'')+'</div>';
   }).join("");
  }
  if(folderFilter){folderFilter.innerHTML='<option value="__all__">Összes mappa</option>'+folders.map(name=>'<option value="'+myshiftJobFileEscape(name)+'">'+myshiftJobFileEscape(name)+'</option>').join("");if(!folders.includes(jobFileSelectedFolder))jobFileSelectedFolder="__all__";folderFilter.value=jobFileSelectedFolder;}
- if(uploadFolder){const previousFolder=uploadFolder.value;uploadFolder.innerHTML=folders.map(name=>'<option value="'+myshiftJobFileEscape(name)+'">'+myshiftJobFileEscape(name)+'</option>').join("");uploadFolder.value=folders.includes(previousFolder)?previousFolder:(folders.includes("Egyéb dokumentumok")?"Egyéb dokumentumok":folders[0]);}
+ if(uploadTarget)uploadTarget.innerHTML='Feltöltés célmappája: <strong>'+myshiftJobFileEscape(jobFileSelectedFolder==="__all__"?"Egyéb dokumentumok (alapértelmezett)":jobFileSelectedFolder)+'</strong>';
  const notes=Array.isArray(project.jobFileNotes)?project.jobFileNotes.slice():[];
  notes.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
  if(notesHost)notesHost.innerHTML=notes.length?notes.map(note=>'<article class="jobfile-note"><div class="jobfile-note-text">'+myshiftJobFileEscape(note.text)+'</div><div class="jobfile-meta"><span>'+myshiftJobFileEscape(note.createdAt?new Date(note.createdAt).toLocaleString("hu-HU"):"")+'</span><button class="danger" onclick="removeJobFileNote(\''+myshiftJobFileEscape(note.id)+'\')">Törlés</button></div></article>').join(""):'<div class="jobfile-empty">Ehhez a projekthez még nincs jegyzet.</div>';
@@ -7229,10 +7230,11 @@ function selectJobFileFolder(folder){
   const folders=myshiftJobFileFolders(project),custom=Array.isArray(project.jobFileFolders)?project.jobFileFolders:[];
   host.innerHTML=folders.map((name,index)=>{
    const isCustom=custom.includes(name),active=jobFileSelectedFolder===name;
-   return '<div class="jobfile-folder-card'+(active?' active':'')+'" role="button" tabindex="0" aria-pressed="'+(active?'true':'false')+'" onclick="selectJobFileFolderByIndex('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectJobFileFolderByIndex('+index+')}"><span class="jobfile-folder-icon">'+myshiftJobFileFolderIcon(name)+'</span><span class="jobfile-folder-name">'+myshiftJobFileEscape(name)+'</span>'+(isCustom?'<button class="jobfile-folder-delete" type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="event.stopPropagation();deleteJobFileFolder('+custom.indexOf(name)+')">×</button>':'')+'</div>';
+   return '<div class="jobfile-folder-card'+(active?' active':'')+'" role="button" tabindex="0" aria-pressed="'+(active?'true':'false')+'" onclick="selectJobFileFolderByIndex('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectJobFileFolderByIndex('+index+')}"><span class="jobfile-folder-icon">'+myshiftJobFileFolderIcon(name)+'</span><span class="jobfile-folder-name">'+myshiftJobFileEscape(name)+'</span><span class="jobfile-folder-count" data-folder-index="'+index+'">0 fájl</span>'+(isCustom?'<button class="jobfile-folder-delete" type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="event.stopPropagation();deleteJobFileFolder('+custom.indexOf(name)+')">×</button>':'')+'</div>';
   }).join("");
  }
  const filter=$("jobFileFolderFilter");if(filter)filter.value=jobFileSelectedFolder;
+ const uploadTarget=$("jobFileUploadTarget");if(uploadTarget)uploadTarget.innerHTML='Feltöltés célmappája: <strong>'+myshiftJobFileEscape(jobFileSelectedFolder==="__all__"?"Egyéb dokumentumok (alapértelmezett)":jobFileSelectedFolder)+'</strong>';
  renderJobFileAttachments(jobFileSelectedProject);
 }
 function addJobFileFolder(){
@@ -7295,7 +7297,11 @@ async function renderJobFileAttachments(projectName){
   const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error("A fájllista nem olvasható."));});
   db.close();db=null;
   if($("jobFileProject")?.value!==projectName)return;
-  const list=records.filter(item=>item.projectName===projectName).map(item=>({...item,folder:item.folder||myshiftJobFileDefaultFolder(item)})).filter(item=>jobFileSelectedFolder==="__all__"||item.folder===jobFileSelectedFolder).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  const projectRecords=records.filter(item=>item.projectName===projectName).map(item=>({...item,folder:item.folder||myshiftJobFileDefaultFolder(item)}));
+  const folderProject=projects.find(item=>item.name===projectName),folderNames=folderProject?myshiftJobFileFolders(folderProject):[];
+  const folderHost=$("jobFileCustomFolders");
+  if(folderHost)folderHost.querySelectorAll(".jobfile-folder-count").forEach(node=>{const index=Number(node.dataset.folderIndex),name=folderNames[index];if(name)node.textContent=projectRecords.filter(item=>item.folder===name).length+" fájl";});
+  const list=projectRecords.filter(item=>jobFileSelectedFolder==="__all__"||item.folder===jobFileSelectedFolder).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   host.innerHTML=list.length?list.map(item=>'<article class="jobfile-file"><div class="jobfile-file-main"><span class="jobfile-file-icon">'+(String(item.type||"").startsWith("image/")?"▧":(item.type==="application/pdf"?"PDF":"▤"))+'</span><div style="min-width:0"><div class="jobfile-file-name">'+myshiftJobFileEscape(item.name)+'</div><span class="jobfile-file-folder">'+myshiftJobFileEscape(item.folder)+'</span><div class="jobfile-meta">'+myshiftJobFileEscape(myshiftJobFileSize(item.size))+' · '+myshiftJobFileEscape(new Date(item.createdAt).toLocaleDateString("hu-HU"))+'</div></div></div><div class="jobfile-actions"><button class="secondary" onclick="downloadJobFileAttachment(\''+myshiftJobFileEscape(item.id)+'\')">Letöltés</button><button class="danger" onclick="deleteJobFileAttachment(\''+myshiftJobFileEscape(item.id)+'\')">Törlés</button></div></article>').join(""):'<div class="jobfile-empty">'+(jobFileSelectedFolder==="__all__"?"Ehhez a projekthez még nincs helyi melléklet.":"Ebben a mappában még nincs fájl.")+'</div>';
  }catch(error){console.error("MYSHIFT JOB FILE list:",error);if(host)host.innerHTML='<div class="jobfile-empty">A helyi fájllista most nem olvasható.</div>';}
  finally{if(db)db.close();}
@@ -7313,7 +7319,8 @@ async function jobFileAddAttachments(input){
  try{
   db=await myshiftJobFileOpen();
   const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
-  const targetFolder=$("jobFileUploadFolder")?.value||"Egyéb dokumentumok";
+  const project=projects.find(item=>item.name===projectName),folders=project?myshiftJobFileFolders(project):[];
+  const targetFolder=jobFileSelectedFolder!=="__all__"&&folders.includes(jobFileSelectedFolder)?jobFileSelectedFolder:"Egyéb dokumentumok";
   for(const file of accepted)store.add({id:myshiftJobFileId(),projectName,name:file.name,type:file.type||"application/octet-stream",size:file.size,folder:targetFolder,createdAt:new Date().toISOString(),blob:file});
   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájlok mentése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájlmentés megszakadt."));});
   if(tooLarge.length)alert("Néhány fájl kimaradt, mert meghaladta a 25 MB-os fájlonkénti korlátot.");
