@@ -3103,9 +3103,17 @@ button.secondary{box-shadow:0 5px 15px rgba(0,0,0,.16)!important}
 .jobfile-folder-tools label{display:block;margin:0 0 7px;color:#aab1bf;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .jobfile-folder-tools select,.jobfile-panel>select{width:100%;min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#111722;color:#f5f6fa;padding:12px;font:inherit}
 .jobfile-folder-tools button{white-space:nowrap;min-height:44px}
-.jobfile-custom-folders{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 13px}
-.jobfile-custom-folder{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:6px 8px 6px 11px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.035);color:#cbd1dc;font-size:11px}
-.jobfile-custom-folder button{display:grid;place-items:center;width:25px;height:25px;min-height:25px;padding:0;border:1px solid rgba(255,73,101,.25);border-radius:7px;background:rgba(255,48,79,.1);color:#ff8195;font-size:14px;line-height:1}
+.jobfile-custom-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px;margin:16px 0 18px}
+.jobfile-folder-card{position:relative;display:flex;min-width:0;min-height:126px;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 12px 15px;border:1px solid rgba(255,255,255,.09);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018));color:#e8ebf2;text-align:center;cursor:pointer;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.jobfile-folder-card:hover,.jobfile-folder-card:focus-visible{border-color:rgba(255,48,79,.52);background:linear-gradient(145deg,rgba(255,48,79,.12),rgba(255,255,255,.025));box-shadow:0 8px 24px rgba(0,0,0,.2),0 0 0 1px rgba(255,48,79,.08);outline:none;transform:translateY(-2px)}
+.jobfile-folder-card.active{border-color:rgba(255,48,79,.72);background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,255,255,.025));box-shadow:0 0 22px rgba(255,48,79,.1),inset 0 0 18px rgba(255,48,79,.045)}
+.jobfile-folder-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,48,79,.24);border-radius:15px;background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,48,79,.045));color:#ff526b;filter:drop-shadow(0 4px 10px rgba(255,48,79,.12))}
+.jobfile-folder-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.jobfile-folder-name{max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:800;letter-spacing:.015em;line-height:1.35}
+.jobfile-folder-delete{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:26px;height:26px;min-height:26px;padding:0;border:1px solid rgba(255,73,101,.25);border-radius:8px;background:rgba(255,48,79,.1);color:#ff8195;font-size:16px;line-height:1}
+.jobfile-folder-delete:hover{background:rgba(255,48,79,.24);border-color:rgba(255,73,101,.55)}
+.jobfile-file-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(255,48,79,.2);border-radius:12px;background:rgba(255,48,79,.09);color:#ff7187;font-size:11px;font-weight:900}
+@media(max-width:420px){.jobfile-custom-folders{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.jobfile-folder-card{min-height:112px;padding:15px 9px 12px}}
 .jobfile-file-folder{display:inline-flex;margin-top:5px;padding:3px 7px;border:1px solid rgba(255,73,101,.2);border-radius:7px;background:rgba(255,48,79,.08);color:#ff91a4;font-size:10px}
 @media(max-width:700px){.jobfile-toolbar{grid-template-columns:1fr}.jobfile-columns{grid-template-columns:1fr}.jobfile-panel{padding:14px}}
 @media(max-width:420px){.jobfile-folder-tools{grid-template-columns:1fr}.jobfile-folder-tools button{width:100%}}
@@ -7170,7 +7178,10 @@ function renderJobFile(){
  const folders=myshiftJobFileFolders(project);
  if(customFoldersHost){
   const custom=Array.isArray(project.jobFileFolders)?project.jobFileFolders:[];
-  customFoldersHost.innerHTML=custom.length?custom.map((name,index)=>'<span class="jobfile-custom-folder"><span>'+myshiftJobFileEscape(name)+'</span><button type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="deleteJobFileFolder('+index+')">×</button></span>').join(""):"";
+  customFoldersHost.innerHTML=folders.map((name,index)=>{
+   const isCustom=custom.includes(name),active=jobFileSelectedFolder===name;
+   return '<div class="jobfile-folder-card'+(active?' active':'')+'" role="button" tabindex="0" aria-pressed="'+(active?'true':'false')+'" onclick="selectJobFileFolderByIndex('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectJobFileFolderByIndex('+index+')}"><span class="jobfile-folder-icon">'+myshiftJobFileFolderIcon(name)+'</span><span class="jobfile-folder-name">'+myshiftJobFileEscape(name)+'</span>'+(isCustom?'<button class="jobfile-folder-delete" type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="event.stopPropagation();deleteJobFileFolder('+custom.indexOf(name)+')">×</button>':'')+'</div>';
+  }).join("");
  }
  if(folderFilter){folderFilter.innerHTML='<option value="__all__">Összes mappa</option>'+folders.map(name=>'<option value="'+myshiftJobFileEscape(name)+'">'+myshiftJobFileEscape(name)+'</option>').join("");if(!folders.includes(jobFileSelectedFolder))jobFileSelectedFolder="__all__";folderFilter.value=jobFileSelectedFolder;}
  if(uploadFolder){const previousFolder=uploadFolder.value;uploadFolder.innerHTML=folders.map(name=>'<option value="'+myshiftJobFileEscape(name)+'">'+myshiftJobFileEscape(name)+'</option>').join("");uploadFolder.value=folders.includes(previousFolder)?previousFolder:(folders.includes("Egyéb dokumentumok")?"Egyéb dokumentumok":folders[0]);}
@@ -7196,7 +7207,34 @@ function removeJobFileNote(noteId){
  persist();
  renderJobFile();
 }
-function selectJobFileFolder(folder){jobFileSelectedFolder=folder||"__all__";renderJobFileAttachments(jobFileSelectedProject);}
+function myshiftJobFileFolderIcon(name){
+ const paths={
+  "Fotók":'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',
+  "Munkalapok":'<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  "Ajánlatok":'<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13h7M9 17h4"/>',
+  "Egyéb dokumentumok":'<path d="M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 10h16"/>'
+ };
+ const path=paths[name]||'<path d="M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 10h16"/>';
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
+}
+function selectJobFileFolderByIndex(index){
+ const project=projects.find(p=>p.name===jobFileSelectedProject);if(!project)return;
+ const folders=myshiftJobFileFolders(project);if(!folders[index])return;
+ selectJobFileFolder(folders[index]);
+}
+function selectJobFileFolder(folder){
+ jobFileSelectedFolder=folder||"__all__";
+ const project=projects.find(p=>p.name===jobFileSelectedProject),host=$("jobFileCustomFolders");
+ if(project&&host){
+  const folders=myshiftJobFileFolders(project),custom=Array.isArray(project.jobFileFolders)?project.jobFileFolders:[];
+  host.innerHTML=folders.map((name,index)=>{
+   const isCustom=custom.includes(name),active=jobFileSelectedFolder===name;
+   return '<div class="jobfile-folder-card'+(active?' active':'')+'" role="button" tabindex="0" aria-pressed="'+(active?'true':'false')+'" onclick="selectJobFileFolderByIndex('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectJobFileFolderByIndex('+index+')}"><span class="jobfile-folder-icon">'+myshiftJobFileFolderIcon(name)+'</span><span class="jobfile-folder-name">'+myshiftJobFileEscape(name)+'</span>'+(isCustom?'<button class="jobfile-folder-delete" type="button" aria-label="'+myshiftJobFileEscape(name)+' mappa törlése" title="Mappa törlése" onclick="event.stopPropagation();deleteJobFileFolder('+custom.indexOf(name)+')">×</button>':'')+'</div>';
+  }).join("");
+ }
+ const filter=$("jobFileFolderFilter");if(filter)filter.value=jobFileSelectedFolder;
+ renderJobFileAttachments(jobFileSelectedProject);
+}
 function addJobFileFolder(){
  const project=projects.find(p=>p.name===jobFileSelectedProject);if(!project)return;
  const name=(prompt("Új mappa neve:")||"").trim();
