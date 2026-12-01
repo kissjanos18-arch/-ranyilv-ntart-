@@ -4791,7 +4791,7 @@ img,svg,canvas,video{max-width:100%}
  </svg>
 </span>
   <span>Projektkezelés</span>
- </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon">▤</span><span>JOB FILE</span></button></div>
+ </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M8 12h8M8 15.5h8M8 19h5"/></svg></span><span>JOB FILE</span></button></div>
   <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button data-page="vault" onclick="showPage('vault')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings" onclick="showPage('settings')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -5780,10 +5780,11 @@ function setupMobileGroupNavigation(){
   money:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 9h.01M17 15h.01"/>',
   insights:'<path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/><path d="M16 7h3v3"/>',
   folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/><path d="M3 10h18"/>',
+  jobfile:'<path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M8 12h8M8 15.5h8M8 19h5"/>',
   system:'<path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/>'
  };
  const svg=key=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(iconPaths[key]||iconPaths.work)+'</svg>';
- const pageIcons={home:"home",calendar:"calendar",timeline:"timeline",driving:"driving",garage:"garage",monthly:"monthly",statistics:"statistics",yearly:"yearly",projects:"projects","project-map":"projects",vault:"vault",settings:"settings"};
+ const pageIcons={home:"home",calendar:"calendar",timeline:"timeline",driving:"driving",garage:"garage",monthly:"monthly",statistics:"statistics",yearly:"yearly",projects:"projects","project-map":"projects","job-file":"jobfile",vault:"vault",settings:"settings"};
  nav.querySelectorAll("button[data-page]").forEach(button=>{
   const key=pageIcons[button.dataset.page];
   const icon=button.querySelector(".nav-icon");
