@@ -5244,6 +5244,16 @@ function myshiftCloudArrayContainsAll(localList,remoteList){
  }
  return true;
 }
+function myshiftCloudWorkMismatch(localList,remoteList){
+ if(!Array.isArray(localList)||!Array.isArray(remoteList))return "Munkaidő-bejegyzések: érvénytelen adatszerkezet";
+ const missing=localList.filter(localItem=>!remoteList.some(remoteItem=>myshiftCloudEqual(localItem,remoteItem)));
+ if(!missing.length)return "";
+ const item=missing[0]||{},date=typeof item.date==="string"?item.date:"ismeretlen dátum";
+ const sameDate=remoteList.find(remoteItem=>remoteItem&&remoteItem.date===item.date);
+ if(!sameDate)return "Munkaidő-bejegyzések: a helyi "+date+" dátumú bejegyzés nem található a felhőben (helyi: "+localList.length+", felhő: "+remoteList.length+")";
+ const fields=[...new Set([...Object.keys(item||{}),...Object.keys(sameDate||{})])].filter(key=>!myshiftCloudEqual(item?.[key],sameDate?.[key]));
+ return "Munkaidő-bejegyzések: a "+date+" dátum mindkét helyen megvan, de eltérő mezők: "+(fields.slice(0,5).join(", ")||"eltérő adatformátum")+" (helyi: "+localList.length+", felhő: "+remoteList.length+")";
+}
 function myshiftCloudRemoteAdoptionBlocker(remote){
  try{
   if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return "A felhőadatok szerkezete";
@@ -5252,7 +5262,7 @@ function myshiftCloudRemoteAdoptionBlocker(remote){
   const remoteProjects=(remote.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
   const localGarage=Array.isArray(local.garageVehicles)?local.garageVehicles:[];
   const remoteGarage=Array.isArray(remote.garageVehicles)?remote.garageVehicles:[];
-  if(!myshiftCloudArrayContainsAll(local.works,remote.works))return "Munkaidő-bejegyzések";
+  if(!myshiftCloudArrayContainsAll(local.works,remote.works))return myshiftCloudWorkMismatch(local.works,remote.works);
   if(!myshiftCloudArrayContainsAll(local.drives,remote.drives))return "Vezetési bejegyzések";
   if(!myshiftCloudArrayContainsAll(localProjects,remoteProjects))return "Projektek";
   if(!myshiftCloudArrayContainsAll(localGarage,remoteGarage))return "GARAGE járművek";
