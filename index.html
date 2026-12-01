@@ -5146,23 +5146,15 @@ let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCl
 function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/(Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);const state=isError||/hiba|ütközés|válaszd ki|ellenőrzés szükséges|újabb adat van/i.test(message)?"is-error":/(Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)?"is-synced":/(ellenőrzés|mentés|belépés|létrehozása|várakozás)/i.test(message)?"is-pending":/(Kiléptél|bejelentkezés szükséges)/i.test(message)?"is-idle":"is-pending";badge.classList.remove("is-synced","is-pending","is-error","is-idle");badge.classList.add(state);}}
 function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
 function myshiftCloudEnsureDriveIds(list){
- const counts=new Map();
- const hash=value=>{let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
- for(const item of list||[]){
-  if(!item||typeof item!=="object")continue;
-  const identity=[item.date||"",item.vehicleId||"",item.projectName||""].join("|");
-  const occurrence=counts.get(identity)||0;counts.set(identity,occurrence+1);
-  if(!item.id)item.id="legacy_drive_"+hash(identity+"|"+occurrence);
- }
- return list||[];
+ // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
+ // provide a durable identity across devices. The merge layer handles these conservatively.
+ return Array.isArray(list)?list:[];
 }
-function myshiftCloudSnapshot(){myshiftCloudEnsureDriveIds(drives);return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works,drives,projects,settings,garageVehicles};}
-function myshiftCloudHasLocalData(){return works.length>0||drives.length>0||projects.length>0||garageVehicles.length>0||["works","drives","projects","settings","myshift_garage_vehicles_v1"].some(key=>localStorage.getItem(key)!==null);}
-function myshiftCloudApply(data){if(!data||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||!Array.isArray(data.garageVehicles))throw new Error("A felhőben tárolt adatok formátuma nem érvényes.");works=data.works;drives=myshiftCloudEnsureDriveIds(data.drives);projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);settings=data.settings;garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
+
 function myshiftCloudCanonical(value){if(Array.isArray(value))return value.map(myshiftCloudCanonical);if(value&&typeof value==="object")return Object.keys(value).sort().reduce((out,key)=>(out[key]=myshiftCloudCanonical(value[key]),out),{});return value;}
 const myshiftCloudBaselineKey="myshift_cloud_baseline_v1";
 function myshiftCloudSetBaseline(data){
- const clean={...data,drives:myshiftCloudEnsureDriveIds(JSON.parse(JSON.stringify(data.drives||[])))};delete clean.updatedAt;
+ const clean={...data,drives:JSON.parse(JSON.stringify(data.drives||[]))};delete clean.updatedAt;
  myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(clean));
  try{localStorage.setItem(myshiftCloudBaselineKey,myshiftCloudBaseline);}catch(error){console.warn("A szinkron alapállapot mentése nem sikerült:",error);}
 }
@@ -5192,6 +5184,21 @@ function myshiftCloudMerge3(base,local,remote){
    return out;
   }
   if(Array.isArray(b)&&Array.isArray(l)&&Array.isArray(r)){
+   // Old trips without explicit IDs cannot be paired safely after a field edit.
+   // Duplicate IDs are also ambiguous. Preserve local data and require reconciliation.
+   if(path==="adatok.drives"){
+    const all=[b,l,r],ambiguous=all.some(arr=>{
+     const seen=new Set();
+     for(const item of arr){
+      if(!item||typeof item!=="object"||!item.id)return true;
+      const id=String(item.id);
+      if(seen.has(id))return true;
+      seen.add(id);
+     }
+     return false;
+    });
+    if(ambiguous){conflicts.push(path+".legacy-or-duplicate-id");return l;}
+   }
    const keyOf=(item,index)=>{
     if(item&&typeof item==="object"){
      if(item.id)return "id:"+item.id;
@@ -5223,12 +5230,13 @@ function myshiftCloudMerge3(base,local,remote){
  const value=merge(base,local,remote,"adatok");
  return {value,conflicts};
 }
+
 function myshiftCloudMergeWithBaseline(remote){
  const raw=myshiftCloudLoadBaseline();
  if(!raw)return {ok:false,reason:"missing-baseline"};
- let base;try{base=JSON.parse(raw);if(base&&Array.isArray(base.drives))base.drives=myshiftCloudEnsureDriveIds(base.drives);}catch(error){return {ok:false,reason:"invalid-baseline"};}
+ let base;try{base=JSON.parse(raw);}catch(error){return {ok:false,reason:"invalid-baseline"};}
  const local=myshiftCloudSnapshot();delete local.updatedAt;
- const cleanRemote={...remote,drives:myshiftCloudEnsureDriveIds(JSON.parse(JSON.stringify(remote.drives||[])))};delete cleanRemote.updatedAt;
+ const cleanRemote={...remote,drives:JSON.parse(JSON.stringify(remote.drives||[]))};delete cleanRemote.updatedAt;
  const result=myshiftCloudMerge3(base,local,cleanRemote);
  return result.conflicts.length?{ok:false,reason:"same-field",conflicts:result.conflicts}:{ok:true,value:result.value};
 }
