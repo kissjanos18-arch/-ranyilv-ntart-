@@ -4755,6 +4755,82 @@ img,svg,canvas,video{max-width:100%}
  letter-spacing:1.15px!important;
  font-weight:800!important;
 }
+
+/* MYSHIFT workspace switcher foundation */
+.workspace-switch-button{display:inline-flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 13px;border:1px solid rgba(255,255,255,.17);border-radius:14px;background:linear-gradient(135deg,rgba(18,22,32,.92),rgba(40,22,32,.92));color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.workspace-switch-button:hover{border-color:rgba(255,75,105,.65);box-shadow:0 0 20px rgba(255,49,84,.14)}
+.workspace-switch-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,49,84,.16);color:#ff7189;font-size:20px}
+.workspace-switch-button small,.workspace-switch-button strong{display:block}
+.workspace-switch-button small{font-size:9px;letter-spacing:1.2px;color:#aab1c0;font-weight:800}
+.workspace-switch-button strong{font-size:11px;letter-spacing:.55px;margin-top:3px}
+.workspace-switch-chevron{color:#ff7189;font-size:18px;margin-left:5px}
+.workspace-switcher-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,10,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.workspace-switcher-backdrop.hidden{display:none!important}
+.workspace-switcher-panel{position:relative;width:min(100%,520px);padding:28px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:linear-gradient(145deg,#1b202b,#10131b);box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.workspace-switcher-close{position:absolute;top:14px;right:16px;width:38px;height:38px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#252a35;color:#fff;font-size:25px;cursor:pointer}
+.workspace-switcher-eyebrow{font-size:10px;font-weight:850;letter-spacing:1.8px;color:#ff7189}
+.workspace-switcher-panel h2{margin:9px 0 6px;font-size:27px;color:#fff}
+.workspace-switcher-description{margin:0 0 22px;color:#aab1c0;font-size:13px;line-height:1.5}
+.workspace-choice{width:100%;display:flex;align-items:center;gap:13px;padding:16px;margin:10px 0;border:1px solid rgba(255,255,255,.1);border-radius:17px;background:linear-gradient(135deg,#242a36,#171c26);color:#fff;text-align:left}
+button.workspace-choice{cursor:pointer}
+button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
+.workspace-choice.is-current{border-color:rgba(255,49,84,.62);background:linear-gradient(120deg,rgba(135,17,48,.42),#1a1e29);box-shadow:inset 0 0 24px rgba(255,49,84,.06)}
+.workspace-choice.is-unavailable{opacity:.62;cursor:not-allowed}
+/* Company workspace preview: distinct enterprise identity, same MYSHIFT graphite foundation */
+.workspace-choice.company-workspace{border-color:rgba(160,174,192,.22);background:linear-gradient(125deg,rgba(74,38,53,.72),rgba(25,30,40,.98) 62%);box-shadow:inset 3px 0 0 rgba(164,91,111,.72)}
+.workspace-choice.company-workspace .workspace-choice-icon{background:linear-gradient(145deg,rgba(119,61,83,.38),rgba(104,119,139,.16));color:#c5aab5;border:1px solid rgba(185,151,166,.18)}
+.workspace-choice.company-workspace .workspace-choice-copy strong{color:#f0e8ec;letter-spacing:1px}
+.workspace-choice.company-workspace .workspace-choice-copy small{color:#b6bdc9}
+.workspace-choice.company-workspace .workspace-choice-status{color:#c2a8b4}
+.workspace-choice.company-workspace.is-unavailable{opacity:.76}
+.workspace-choice-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:rgba(255,255,255,.07);font-size:21px;color:#ff7189}
+.workspace-choice-copy{flex:1;min-width:0}
+.workspace-choice-copy strong,.workspace-choice-copy small{display:block}
+.workspace-choice-copy strong{font-size:12px;letter-spacing:.7px}
+.workspace-choice-copy small{margin-top:5px;color:#aab1c0;font-size:11px;line-height:1.4}
+.workspace-choice-status{font-size:9px;font-weight:900;letter-spacing:.8px;color:#ff8196;white-space:nowrap}
+.workspace-switcher-footnote{margin:17px 2px 0;color:#8f98aa;font-size:11px;line-height:1.55}
+.company-create-box{margin-top:14px;padding:15px;border:1px solid rgba(255,75,105,.28);border-radius:16px;background:linear-gradient(145deg,rgba(94,24,44,.22),rgba(17,22,32,.92))}
+.company-create-box label{display:block;margin:0 0 7px;color:#d7c2ca;font-size:11px;font-weight:750}
+.company-create-box input{width:100%;margin:0 0 8px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:#0d121c;color:#fff;font:inherit}
+.company-create-box button{width:100%;margin:0}
+.company-create-box .muted{margin:8px 0 0;font-size:10px}
+@media(max-width:600px){.workspace-switcher-panel{padding:24px 17px;border-radius:20px}.workspace-choice{padding:13px 11px;gap:10px}.workspace-choice-icon{flex-basis:36px;height:36px}.workspace-choice-status{font-size:8px}.workspace-switch-button{margin-top:10px}}
+
+body.myshift-company-active nav.glass-nav{display:none!important}
+#company-workspace{max-width:1100px;margin:0 auto}
+.company-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;padding:24px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:linear-gradient(130deg,#1c222d,#17151e 72%,#351522);box-shadow:0 16px 42px #0005}
+.company-workspace-kicker{display:block;color:#c7a6b4;font-size:10px;font-weight:850;letter-spacing:1.7px}
+.company-workspace-head h2{margin:8px 0 5px;color:#fff;font-size:25px}
+.company-workspace-head p{margin:0;color:#aab1c0;font-size:13px}
+.company-workspace-actions{display:flex;gap:8px;flex-wrap:wrap}
+.company-workspace-actions button{width:auto;margin:0}
+.company-audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.company-audit-toolbar select{max-width:360px;background:#171d28;color:#f4f5fa;border-color:#ffffff20}
+.company-audit-list{display:grid;gap:10px}
+.company-audit-item{padding:16px;border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(145deg,#171f2b,#111620)}
+.company-audit-item-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.company-audit-item-head strong{color:#f4f5fa;font-size:13px}
+.company-audit-item-head time,.company-audit-meta{color:#9da3b5;font-size:11px}
+.company-audit-meta{margin-top:7px;overflow-wrap:anywhere}
+.company-audit-item details{margin-top:12px;border-top:1px solid #ffffff12;padding-top:10px}
+.company-audit-item summary{cursor:pointer;color:#d9aab8;font-size:12px;font-weight:700}
+.company-audit-json{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.company-audit-json>div{min-width:0}
+.company-audit-json strong{display:block;margin-bottom:6px;color:#aeb6c5;font-size:11px}
+.company-audit-json pre{max-height:260px;overflow:auto;margin:0;padding:10px;border-radius:10px;background:#090d14;color:#d8deea;font:11px/1.5 ui-monospace,SFMono-Regular,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.company-audit-empty{padding:22px;border:1px dashed #ffffff25;border-radius:15px;color:#aab1c0;text-align:center;line-height:1.6}
+ .company-members-list{display:grid;gap:10px}
+ .company-member-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#171f2b,#111620)}
+ .company-member-identity{min-width:0;display:grid;gap:5px}
+ .company-member-identity strong{font-size:12px;color:#f4f5fa;overflow-wrap:anywhere}
+ .company-member-identity small{font-size:10px;color:#9da3b5}
+ .company-member-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .company-member-controls select{max-width:170px;min-width:125px;background:#171d28;color:#f4f5fa;border-color:#ffffff20}
+ .company-member-controls select:disabled{opacity:.55}
+ @media(max-width:650px){.company-member-item{grid-template-columns:1fr}.company-member-controls{display:grid;grid-template-columns:1fr 1fr}.company-member-controls select{max-width:none;width:100%}}
+@media(max-width:600px){.company-workspace-head{padding:18px}.company-workspace-head h2{font-size:21px}.company-audit-json{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -4762,11 +4838,34 @@ img,svg,canvas,video{max-width:100%}
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Felhasználó</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
+  <button type="button" id="workspaceSwitchButton" class="workspace-switch-button" onclick="myshiftOpenWorkspaceSwitcher()" aria-haspopup="dialog" aria-controls="workspaceSwitcherDialog"><span class="workspace-switch-icon">▦</span><span><small>MUNKATERÜLET</small><strong id="workspaceSwitchLabel">SAJÁT MYSHIFT</strong></span><span class="workspace-switch-chevron">⌄</span></button>
   <div class="connection-status-group" aria-label="Kapcsolati állapotok">
   <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
   <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
 </div>
 </header>
+<div id="workspaceSwitcherDialog" class="workspace-switcher-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="workspaceSwitcherTitle" onclick="if(event.target===this)myshiftCloseWorkspaceSwitcher()">
+ <div class="workspace-switcher-panel">
+  <button type="button" class="workspace-switcher-close" onclick="myshiftCloseWorkspaceSwitcher()" aria-label="Bezárás">×</button>
+  <span class="workspace-switcher-eyebrow">MYSHIFT / WORKSPACES</span>
+  <h2 id="workspaceSwitcherTitle">Munkaterület</h2>
+  <p class="workspace-switcher-description">Válaszd ki, melyik MYSHIFT-környezetet szeretnéd használni.</p>
+  <button type="button" class="workspace-choice is-current" id="personalWorkspaceChoice" onclick="myshiftSelectWorkspace('personal')">
+   <span class="workspace-choice-icon">◉</span><span class="workspace-choice-copy"><strong>SAJÁT MYSHIFT</strong><small>Személyes munkaidő, projektek és kimutatások</small></span><span class="workspace-choice-status" id="personalWorkspaceStatus">AKTÍV</span>
+  </button>
+  <button type="button" class="workspace-choice company-workspace" id="companyWorkspaceChoice" onclick="myshiftSelectWorkspace('company')">
+   <span class="workspace-choice-icon">▤</span><span class="workspace-choice-copy"><strong>CÉGES MYSHIFT</strong><small>Céges csapatok, projektek, jóváhagyások és módosítási napló</small></span><span class="workspace-choice-status">MEGNYITÁS</span>
+  </button>
+  <p id="workspaceCompanyMessage" class="workspace-switcher-footnote" aria-live="polite"></p>
+  <div id="companyWorkspaceCreateBox" class="company-create-box hidden">
+   <label for="companyWorkspaceNameInput">Új céges munkaterület neve</label>
+   <input id="companyWorkspaceNameInput" type="text" maxlength="120" value="MYSHIFT Céges" autocomplete="organization">
+   <button type="button" class="primary" id="companyWorkspaceCreateButton" onclick="myshiftCreateCompanyWorkspace()">Céges munkaterület létrehozása</button>
+   <p class="muted">A létrehozó fiók automatikusan Admin jogosultságot kap. A személyes adataid változatlanok maradnak.</p>
+  </div>
+  <p class="workspace-switcher-footnote">A személyes és a céges munkaterület adatai külön maradnak.</p>
+ </div>
+</div>
 <nav class="glass-nav">
   <button class="active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
   <div class="nav-group"><div class="nav-group-label">MUNKAVÉGZÉS</div><button data-page="calendar" onclick="showPage('calendar')">
@@ -5226,6 +5325,46 @@ img,svg,canvas,video{max-width:100%}
 </section>
 <div id="driveRouteModal" class="ms-map-modal" aria-hidden="true"><div class="ms-map-dialog"><div class="ms-map-dialog-head"><div><span class="project-map-kicker">MYSHIFT DRIVE / ROUTE</span><h3 id="driveRouteTitle">Rögzített útvonal</h3><p id="driveRouteMeta">GPS-útvonal</p></div><button type="button" class="secondary" onclick="closeDriveRoute()">✕</button></div><div id="driveRouteMap" class="project-picker-map"></div></div></div>
 </div>
+
+<section id="company-workspace" class="page hidden">
+ <div class="company-workspace-head">
+  <div>
+   <span class="company-workspace-kicker">MYSHIFT / COMPANY WORKSPACE</span>
+   <h2 id="companyWorkspaceName">Céges munkaterület</h2>
+   <p id="companyWorkspaceRole">Céges hozzáférés</p>
+  </div>
+  <div class="company-workspace-actions">
+   <button type="button" class="secondary" onclick="myshiftOpenWorkspaceSwitcher()">Munkaterület váltása</button>
+  </div>
+ </div>
+ <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
+ <div id="companyAuditPanel" class="panel">
+  <div class="company-audit-toolbar">
+   <div><h3>Módosítási napló</h3><p class="muted">A szervezet céges adatain történt módosítások, létrehozások és törlések.</p></div>
+   <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
+  </div>
+  <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
+ </div>
+
+ <div id="companyMembersPanel" class="panel company-members-panel hidden">
+  <div class="company-audit-toolbar"><div><h3>Munkatársak</h3><p class="muted">Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadMembers()">Lista frissítése</button></div>
+  <div class="company-invite-form">
+   <h4>Új munkatárs meghívása</h4>
+   <div class="company-invite-fields">
+    <input id="companyInviteEmail" type="email" autocomplete="email" placeholder="Munkatárs e-mail-címe" aria-label="Munkatárs e-mail-címe">
+    <select id="companyInviteRole" aria-label="Meghívott szerepköre">
+     <option value="worker">Dolgozó</option>
+     <option value="manager">Projektfelelős</option>
+     <option value="accountant">Könyvelő</option>
+    </select>
+    <button id="companyInviteButton" type="button" onclick="myshiftCompanySendInvite()">Meghívó küldése</button>
+   </div>
+   <p id="companyInviteStatus" class="muted" aria-live="polite">A meghívó 7 napig érvényes.</p>
+  </div>
+  <div id="companyMembersList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkatársak betöltése…</div></div>
+ </div>
+</section>
+
 </main>
 
 <script>
@@ -5544,7 +5683,7 @@ async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),pa
 async function myshiftCloudSignOut(){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;await myshiftSupabase.auth.signOut();myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);clearTimeout(myshiftCloudTimer);myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
 async function myshiftCloudDeleteAccount(){if(!myshiftSupabase||!myshiftCloudUser){myshiftCloudStatus("A fiók törléséhez előbb jelentkezz be.",true);return;}const email=myshiftCloudUser.email||"a fiók";if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható vissza."))return;const confirmation=prompt("A végleges törlés megerősítéséhez írd be pontosan: TÖRLÉS");if(confirmation!=="TÖRLÉS"){myshiftCloudStatus("A törlés megszakítva. A fiókod és az adataid változatlanok.",true);return;}const deleteLocal=$("deleteLocalData")?.checked===true;const button=$("deleteAccountButton");if(button)button.disabled=true;++myshiftCloudRetryGeneration;myshiftCloudStatus("Fiók és felhőadatok törlése…");try{if(myshiftCloudTimer)clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);const {error}=await myshiftSupabase.functions.invoke("delete-myshift-account",{body:{}});if(error)throw error;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;try{await myshiftSupabase.auth.signOut({scope:"local"});}catch(_){}if(deleteLocal){if(typeof stopDriveTracking==="function")stopDriveTracking(true);["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));}myshiftCloudSetSignedIn(null);myshiftCloudUser=null;myshiftCloudStatus(deleteLocal?"A fiók és a felhőadatok törölve. Ezen az eszközön a helyi adatok is törlődtek.":"A fiók és a felhőadatok törölve. Az eszköz helyi adatai megmaradtak.");if(deleteLocal){setTimeout(()=>location.reload(),900);}}catch(error){if(button)button.disabled=false;myshiftCloudStatus("A fiók törlése nem sikerült: "+(error.message||"Ismeretlen hiba")+". A fiók törlését a szerver nem erősítette meg.",true);}}
 let myshiftPasswordRecovery=false;
-async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);myshiftSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(data.session.user);myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery)myshiftCloudCheckRemote();});window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery)myshiftCloudCheckRemote();});}
+async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);myshiftSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(event==="SIGNED_IN"&&session?.user){setTimeout(()=>{void myshiftCompanyAcceptPendingInvite();if(myshiftCurrentWorkspace()==="company")void myshiftSelectWorkspace("company",{restore:true});},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(data.session.user);myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();await myshiftCompanyAcceptPendingInvite();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery)myshiftCloudCheckRemote();});window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery)myshiftCloudCheckRemote();});}
 
 const today=()=>{
  let d=new Date();
@@ -5729,6 +5868,257 @@ function minutesTime(value){
  const n=((value%1440)+1440)%1440;
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 }
+const MYSHIFT_WORKSPACE_KEY="myshift_last_workspace_v1";
+function myshiftCurrentWorkspace(){try{return localStorage.getItem(MYSHIFT_WORKSPACE_KEY)==="company"?"company":"personal";}catch(error){return "personal";}}
+function myshiftOpenWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog");if(!dialog)return;dialog.classList.remove("hidden");document.body.style.overflow="hidden";$("workspaceSwitchButton")?.setAttribute("aria-expanded","true");$("workspaceSwitcherTitle")?.focus?.();}
+function myshiftCloseWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog");if(!dialog)return;dialog.classList.add("hidden");document.body.style.overflow="";$("workspaceSwitchButton")?.setAttribute("aria-expanded","false");$("workspaceSwitchButton")?.focus?.();}
+
+let myshiftCompanyOrganizations=[];
+let myshiftCompanyMemberships=[];
+let myshiftCompanyOrganizationId="";
+function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function myshiftCompanyRoleLabel(role){return ({admin:"Admin",manager:"Projektfelelős",worker:"Dolgozó",accountant:"Könyvelő"})[role]||role||"Cégtag";}
+async function myshiftCreateCompanyWorkspace(){
+ if(!myshiftSupabase||!myshiftCloudUser){
+  const message=$("workspaceCompanyMessage");if(message)message.textContent="A létrehozáshoz előbb jelentkezz be a MYSHIFT Cloud-fiókodba.";
+  $("companyWorkspaceCreateBox")?.classList.add("hidden");
+  return;
+ }
+ const input=$("companyWorkspaceNameInput");
+ const name=(input?.value||"").trim();
+ if(!name){if(input)input.focus();const message=$("workspaceCompanyMessage");if(message)message.textContent="Add meg a céges munkaterület nevét.";return;}
+ const button=$("companyWorkspaceCreateButton");if(button){button.disabled=true;button.textContent="Létrehozás…";}
+ const message=$("workspaceCompanyMessage");if(message)message.textContent="A céges munkaterület és az Admin-tagság létrehozása…";
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_create_initial_organization",{p_name:name});
+  if(error)throw error;
+  if(!data||(Array.isArray(data)&&!data.length))throw new Error("A szerver nem adott vissza létrehozott céges munkaterületet.");
+  const created=Array.isArray(data)?data[0]:data;
+  if(!created?.organization_id)throw new Error("A létrehozás eredménye hiányos.");
+  if(message)message.textContent="A "+(created.organization_name||name)+" munkaterület létrejött. Admin jogosultság aktív.";
+  $("companyWorkspaceCreateBox")?.classList.add("hidden");
+  await myshiftSelectWorkspace("company");
+ }catch(error){
+  if(message)message.textContent="A céges munkaterület létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");
+ }finally{
+  if(button){button.disabled=false;button.textContent="Céges munkaterület létrehozása";}
+ }
+}
+async function myshiftSelectWorkspace(workspace,options={}){
+ if(workspace==="personal"){
+  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
+  document.body.classList.remove("myshift-company-active");
+  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
+  $("personalWorkspaceChoice")?.classList.add("is-current");
+  $("companyWorkspaceChoice")?.classList.remove("is-current");
+  if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";
+  myshiftCloseWorkspaceSwitcher();
+  showPage("home");
+  return;
+ }
+ if(workspace!=="company")return;
+ if(!myshiftSupabase||!myshiftCloudUser){
+  $("companyWorkspaceCreateBox")?.classList.add("hidden");
+  if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A céges munkaterület megnyitásához előbb jelentkezz be.";
+  return;
+ }
+ const message=$("workspaceCompanyMessage");if(message)message.textContent="Céges hozzáférések ellenőrzése…";
+ const {data:memberships,error:membershipError}=await myshiftSupabase.from("organization_members").select("organization_id,role,status").eq("user_id",myshiftCloudUser.id).eq("status","active");
+ if(membershipError){
+  if(message)message.textContent="A céges tagságok betöltése nem sikerült: "+membershipError.message;
+  return;
+ }
+ myshiftCompanyMemberships=memberships||[];
+ const ids=[...new Set(myshiftCompanyMemberships.map(item=>item.organization_id).filter(Boolean))];
+ if(!ids.length){
+  myshiftCompanyOrganizations=[];
+  $("companyWorkspaceCreateBox")?.classList.remove("hidden");
+  if(options.restore){
+   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+   document.body.classList.remove("myshift-company-active");
+   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
+  }
+  if(message)message.textContent="Ehhez a fiókhoz még nincs céges tagság. Létrehozhatod a MYSHIFT Céges munkaterületet; a fiókod lesz az első Admin.";
+  return;
+ }
+ const {data:organizations,error:organizationError}=await myshiftSupabase.from("organizations").select("*").in("id",ids);
+ if(organizationError){
+  if(message)message.textContent="A céges munkaterületek betöltése nem sikerült: "+organizationError.message;
+  return;
+ }
+ myshiftCompanyOrganizations=organizations||[];
+ $("companyWorkspaceCreateBox")?.classList.add("hidden");
+ const validIds=new Set(myshiftCompanyOrganizations.map(org=>org.id));
+ myshiftCompanyMemberships=myshiftCompanyMemberships.filter(item=>validIds.has(item.organization_id));
+ const availableIds=[...validIds];
+ if(!availableIds.length){
+  if(options.restore){
+   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+   document.body.classList.remove("myshift-company-active");
+   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
+  }
+  if(message)message.textContent="Nem sikerült elérni az aktív céges munkaterületeket. A személyes MYSHIFT maradt aktív.";
+  return;
+ }
+ document.body.classList.add("myshift-company-active");
+ try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"company");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
+ const label=$("workspaceSwitchLabel");if(label)label.textContent="CÉGES MYSHIFT";
+ $("companyWorkspaceChoice")?.classList.add("is-current");
+ $("personalWorkspaceChoice")?.classList.remove("is-current");
+ if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="";
+ myshiftCloseWorkspaceSwitcher();
+ showPage("company-workspace");
+ const empty=$("companyWorkspaceEmpty"),panel=$("companyAuditPanel"),select=$("companyOrganizationSelect");
+ if(panel)panel.classList.remove("hidden");
+ if(empty)empty.classList.add("hidden");
+ const savedKey="myshift_company_org_"+myshiftCloudUser.id;
+ let savedId="";try{savedId=localStorage.getItem(savedKey)||"";}catch(error){}
+ myshiftCompanyOrganizationId=availableIds.includes(savedId)?savedId:availableIds[0];
+ if(select){
+  select.innerHTML=myshiftCompanyOrganizations.filter(org=>availableIds.includes(org.id)).map(org=>'<option value="'+myshiftCompanyEscape(org.id)+'">'+myshiftCompanyEscape(org.name||org.organization_name||org.company_name||"Céges munkaterület")+'</option>').join("");
+  select.value=myshiftCompanyOrganizationId;
+ }
+ await myshiftCompanySelectOrganization(myshiftCompanyOrganizationId);
+}
+
+async function myshiftRestoreWorkspace(){
+ if(myshiftCurrentWorkspace()!=="company")return;
+ if(!myshiftCloudUser){
+  document.body.classList.remove("myshift-company-active");
+  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
+  if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A céges munkaterület visszaállításához jelentkezz be.";
+  return;
+ }
+ await myshiftSelectWorkspace("company",{restore:true});
+}
+
+async function myshiftCompanySelectOrganization(organizationId){
+ if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
+ myshiftCompanyOrganizationId=organizationId;
+ try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
+ const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
+ const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
+ const isAdmin=membership?.role==="admin";
+ let isProjectManager=false;
+ if(!isAdmin){
+  const {data:managerAssignments,error:managerError}=await myshiftSupabase
+   .from("organization_project_members")
+   .select("project_id")
+   .eq("organization_id",organizationId)
+   .eq("user_id",myshiftCloudUser.id)
+   .eq("project_role","manager")
+   .limit(1);
+  if(managerError){
+   $("companyAuditPanel")?.classList.add("hidden");
+   const empty=$("companyWorkspaceEmpty");
+   if(empty){empty.classList.remove("hidden");empty.textContent="A projektfelelősi jogosultság ellenőrzése nem sikerült: "+managerError.message;}
+   return;
+  }
+  isProjectManager=!!managerAssignments?.length;
+ }
+ const canViewAudit=isAdmin||isProjectManager;
+ if($("companyWorkspaceName"))$("companyWorkspaceName").textContent=org?.name||org?.organization_name||org?.company_name||"Céges munkaterület";
+ if($("companyWorkspaceRole"))$("companyWorkspaceRole").textContent=(isAdmin?"Admin":isProjectManager?"Projektfelelős":myshiftCompanyRoleLabel(membership?.role))+" · céges munkaterület";
+ if(!canViewAudit){
+  $("companyAuditPanel")?.classList.add("hidden");
+  const empty=$("companyWorkspaceEmpty");
+  if(empty){empty.classList.remove("hidden");empty.textContent="A módosítási napló megtekintéséhez Admin vagy Projektfelelősi jogosultság szükséges.";}
+  return;
+ }
+ $("companyWorkspaceEmpty")?.classList.add("hidden");
+ $("companyAuditPanel")?.classList.remove("hidden");
+ $("companyMembersPanel")?.classList.toggle("hidden",!isAdmin);
+ await myshiftCompanyLoadAudit(organizationId);
+ if(isAdmin)await myshiftCompanyLoadMembers();
+}
+async function myshiftCompanyLoadMembers(){
+ const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
+ if(!target||!orgId||!myshiftSupabase)return;
+ if(myshiftCompanyMemberships.find(x=>x.organization_id===orgId)?.role!=="admin"){target.innerHTML='<div class="company-audit-empty">A munkatársak kezeléséhez Admin jogosultság szükséges.</div>';return;}
+ target.innerHTML='<div class="company-audit-empty">Munkatársak betöltése…</div>';
+ const {data,error}=await myshiftSupabase.from("organization_members").select("id,user_id,role,status,created_at").eq("organization_id",orgId).order("created_at",{ascending:true});
+ if(error){target.innerHTML='<div class="company-audit-empty">Betöltési hiba: '+myshiftCompanyEscape(error.message)+'</div>';return;}
+ if(!data?.length){target.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető tagság.</div>';return;}
+ target.innerHTML=data.map(m=>{
+  const self=m.user_id===myshiftCloudUser?.id;
+  const roles=[["admin","Admin"],["manager","Projektfelelős"],["worker","Dolgozó"],["accountant","Könyvelő"]];
+  const states=[["active","Aktív"],["suspended","Felfüggesztett"]];
+  const ro=roles.map(([v,l])=>'<option value="'+v+'"'+(m.role===v?' selected':'')+'>'+l+'</option>').join("");
+  const so=states.map(([v,l])=>'<option value="'+v+'"'+(m.status===v?' selected':'')+'>'+l+'</option>').join("");
+  const identity=self?(myshiftCloudUser?.email||"Saját fiók"):('Munkatárs · '+String(m.user_id).slice(0,8));
+  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div></article>';
+ }).join("");
+}
+async function myshiftCompanySendInvite(){
+ const email=$("companyInviteEmail")?.value.trim();
+ const role=$("companyInviteRole")?.value||"worker";
+ const button=$("companyInviteButton"),status=$("companyInviteStatus");
+ if(!email){if(status)status.textContent="Add meg a munkatárs e-mail-címét.";return;}
+ if(!myshiftCompanyOrganizationId||myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role!=="admin"){if(status)status.textContent="Csak céges Admin küldhet meghívót.";return;}
+ if(button)button.disabled=true;
+ if(status)status.textContent="Meghívó küldése…";
+ try{
+  const {data,error}=await myshiftSupabase.functions.invoke("manage-company-invitation",{body:{action:"invite",organization_id:myshiftCompanyOrganizationId,email,role}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  if($("companyInviteEmail"))$("companyInviteEmail").value="";
+  if(status)status.textContent="A meghívó elküldve. Lejárat: "+new Date(data.expires_at).toLocaleString("hu-HU")+".";
+  await myshiftCompanyLoadMembers();
+ }catch(error){if(status)status.textContent="A meghívó küldése nem sikerült: "+(error.message||"Ismeretlen hiba");}
+ finally{if(button)button.disabled=false;}
+}
+let myshiftCompanyAcceptInFlight=false;
+async function myshiftCompanyAcceptPendingInvite(){
+ if(myshiftCompanyAcceptInFlight)return;
+ const params=new URLSearchParams(location.search),inviteToken=params.get("company_invite");
+ if(inviteToken){
+  params.delete("company_invite");
+  const cleanUrl=location.pathname+(params.toString()?"?"+params.toString():"")+location.hash;
+  history.replaceState({},document.title,cleanUrl);
+ }
+ if(!myshiftSupabase||!myshiftCloudUser)return;
+ const invitationId=myshiftCloudUser.user_metadata?.myshift_company_invitation_id||"";
+ if(!inviteToken&&!invitationId)return;
+ myshiftCompanyAcceptInFlight=true;
+ try{
+  const body={action:"accept"};
+  if(inviteToken)body.token=inviteToken;else body.invitation_id=invitationId;
+  const {data,error}=await myshiftSupabase.functions.invoke("manage-company-invitation",{body});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  if(data?.already_accepted){await myshiftSelectWorkspace("company",{restore:true});return;}
+  alert("A céges meghívást elfogadtad. A munkaterület most betöltődik.");
+  await myshiftSelectWorkspace("company",{restore:true});
+ }catch(error){alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
+ finally{myshiftCompanyAcceptInFlight=false;}
+}
+async function myshiftCompanyUpdateMember(id,field,value){
+ if(myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role!=="admin"||!["role","status"].includes(field))return;
+ if(!(field==="role"?["admin","manager","worker","accountant"]:["active","suspended"]).includes(value))return;
+ const {data:m,error:checkError}=await myshiftSupabase.from("organization_members").select("user_id").eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
+ if(checkError||!m){alert("A tagság ellenőrzése nem sikerült: "+(checkError?.message||"Nem található."));await myshiftCompanyLoadMembers();return;}
+ if(m.user_id===myshiftCloudUser?.id){alert("A saját Admin-tagságodat innen nem módosíthatod.");await myshiftCompanyLoadMembers();return;}
+ const {error}=await myshiftSupabase.from("organization_members").update({[field]:value}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);
+ if(error){alert("A módosítás nem sikerült: "+error.message);await myshiftCompanyLoadMembers();return;}
+ await myshiftCompanyLoadMembers();await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
+}
+async function myshiftCompanyLoadAudit(organizationId){
+ const target=$("companyAuditList");if(!target)return;
+ target.innerHTML='<div class="company-audit-empty">A módosítási napló betöltése…</div>';
+ const {data,error}=await myshiftSupabase.from("organization_audit_log").select("id,actor_user_id,table_name,record_id,operation,old_data,new_data,changed_at").eq("organization_id",organizationId).order("changed_at",{ascending:false}).limit(100);
+ if(error){target.innerHTML='<div class="company-audit-empty">A napló betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
+ if(!data?.length){target.innerHTML='<div class="company-audit-empty">Még nincs rögzített céges módosítás. Az új létrehozások, módosítások és törlések itt jelennek majd meg.</div>';return;}
+ const labels={INSERT:"LÉTREHOZÁS",UPDATE:"MÓDOSÍTÁS",DELETE:"TÖRLÉS"};
+ target.innerHTML=data.map(item=>{
+  const before=item.old_data?JSON.stringify(item.old_data,null,2):"—";
+  const after=item.new_data?JSON.stringify(item.new_data,null,2):"—";
+  const time=item.changed_at?new Date(item.changed_at).toLocaleString("hu-HU"):"Ismeretlen időpont";
+  return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(labels[item.operation]||item.operation)+' · '+myshiftCompanyEscape(item.table_name)+'</strong><time>'+myshiftCompanyEscape(time)+'</time></div><div class="company-audit-meta">Módosító: '+myshiftCompanyEscape(item.actor_user_id||"Rendszer")+' · Rekord: '+myshiftCompanyEscape(item.record_id||"—")+'</div><details><summary>Régi és új adatok megtekintése</summary><div class="company-audit-json"><div><strong>ELŐZŐ ÁLLAPOT</strong><pre>'+myshiftCompanyEscape(before)+'</pre></div><div><strong>ÚJ ÁLLAPOT</strong><pre>'+myshiftCompanyEscape(after)+'</pre></div></div></details></article>';
+ }).join("");
+}
+
+
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
 function showPage(p){
  const target=$(p);
  if(!target || !target.classList.contains("page")) return;
