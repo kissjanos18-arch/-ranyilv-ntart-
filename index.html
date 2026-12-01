@@ -5170,7 +5170,7 @@ img,svg,canvas,video{max-width:100%}
   <section class="jobfile-panel">
    <h3>Fotók és dokumentumok</h3>
    <div class="jobfile-folder-tools">
-    <div><label for="jobFileFolderFilter">Mappa megjelenítése</label><select id="jobFileFolderFilter" onchange="renderJobFileAttachments(jobFileSelectedProject)" disabled><option value="__all__">Összes mappa</option></select></div>
+    <div><label for="jobFileFolderFilter">Mappa megjelenítése</label><select id="jobFileFolderFilter" onchange="selectJobFileFolder(this.value)" disabled><option value="__all__">Összes mappa</option></select></div>
     <button class="secondary" type="button" id="jobFileAddFolderButton" onclick="addJobFileFolder()" disabled>+ Saját mappa</button>
    </div>
    <label for="jobFileUploadFolder">Feltöltés célmappája</label>
@@ -7187,6 +7187,7 @@ function removeJobFileNote(noteId){
  persist();
  renderJobFile();
 }
+function selectJobFileFolder(folder){jobFileSelectedFolder=folder||"__all__";renderJobFileAttachments(jobFileSelectedProject);}
 function addJobFileFolder(){
  const project=projects.find(p=>p.name===jobFileSelectedProject);if(!project)return;
  const name=(prompt("Új mappa neve:")||"").trim();
