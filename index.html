@@ -5257,23 +5257,49 @@ function myshiftCloudWorkMismatch(localList,remoteList){
  const fields=[...new Set(sameDate.flatMap(candidate=>[...Object.keys(item||{}),...Object.keys(candidate.entry||{})]))].filter(key=>sameDate.some(candidate=>!myshiftCloudEqual(item?.[key],candidate.entry?.[key])));
  return "Munkaidő-bejegyzések: "+date+" dátum eltérő mezői: "+(fields.slice(0,5).join(", ")||"eltérő adatformátum")+". "+localValues+"; "+remoteValues+(sameDate.length>3?" | további azonos dátumú felhőbejegyzések: "+(sameDate.length-3):"")+" (helyi összesen: "+localList.length+", felhő összesen: "+remoteList.length+")";
 }
+function myshiftCloudArrayDiff(localList,remoteList){
+ if(!Array.isArray(localList)||!Array.isArray(remoteList))return {localOnly:[],remoteOnly:[]};
+ const localKeys=localList.map(item=>JSON.stringify(myshiftCloudCanonical(item)));
+ const remoteKeys=remoteList.map(item=>JSON.stringify(myshiftCloudCanonical(item)));
+ const remainingRemote=remoteKeys.slice(),localOnly=[];
+ localKeys.forEach((key,index)=>{const found=remainingRemote.indexOf(key);if(found>=0)remainingRemote.splice(found,1);else localOnly.push(localList[index]);});
+ const remainingLocal=localKeys.slice(),remoteOnly=[];
+ remoteKeys.forEach((key,index)=>{const found=remainingLocal.indexOf(key);if(found>=0)remainingLocal.splice(found,1);else remoteOnly.push(remoteList[index]);});
+ return {localOnly,remoteOnly};
+}
 function myshiftCloudRemoteAdoptionBlocker(remote){
  try{
-  if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return "A felhőadatok szerkezete";
+  if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return "A felhőadatok szerkezete nem megfelelő.";
   const local=myshiftCloudSnapshot();
   const localProjects=(local.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
   const remoteProjects=(remote.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
   const localGarage=Array.isArray(local.garageVehicles)?local.garageVehicles:[];
   const remoteGarage=Array.isArray(remote.garageVehicles)?remote.garageVehicles:[];
-  if(!myshiftCloudArrayContainsAll(local.works,remote.works))return myshiftCloudWorkMismatch(local.works,remote.works);
-  if(!myshiftCloudArrayContainsAll(local.drives,remote.drives))return "Vezetési bejegyzések";
-  if(!myshiftCloudArrayContainsAll(localProjects,remoteProjects))return "Projektek";
-  if(!myshiftCloudArrayContainsAll(localGarage,remoteGarage))return "GARAGE járművek";
-  for(const key of Object.keys(local.settings||{})){
-   if(!Object.prototype.hasOwnProperty.call(remote.settings,key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]))return "Beállítások";
+  const groups=[
+   ["Munkaidő",local.works,remote.works],
+   ["Vezetés",local.drives,remote.drives],
+   ["Projektek",localProjects,remoteProjects],
+   ["GARAGE",localGarage,remoteGarage]
+  ];
+  const lines=[];
+  for(const [label,localList,remoteList] of groups){
+   const diff=myshiftCloudArrayDiff(localList,remoteList);
+   if(diff.localOnly.length||diff.remoteOnly.length){
+    let detail=label+": csak ezen az eszközön "+diff.localOnly.length+", csak a felhőben "+diff.remoteOnly.length;
+    if(label==="Munkaidő"){
+     const dates=list=>[...new Set(list.map(item=>item?.date).filter(Boolean))].slice(0,5);
+     const localDates=dates(diff.localOnly),remoteDates=dates(diff.remoteOnly);
+     if(localDates.length)detail+="; helyi dátumok: "+localDates.join(", ");
+     if(remoteDates.length)detail+="; felhő dátumok: "+remoteDates.join(", ");
+    }
+    lines.push(detail);
+   }
   }
-  return null;
- }catch(error){console.warn("A biztonságos első összehangolás ellenőrzése nem sikerült:",error);return "Az adatok ellenőrzése";}
+  const settingKeys=[...new Set([...Object.keys(local.settings||{}),...Object.keys(remote.settings||{})])];
+  const changedSettings=settingKeys.filter(key=>!Object.prototype.hasOwnProperty.call(local.settings||{},key)||!Object.prototype.hasOwnProperty.call(remote.settings||{},key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]));
+  if(changedSettings.length)lines.push("Beállítások: "+changedSettings.length+" eltérő kulcs ("+changedSettings.slice(0,8).join(", ")+(changedSettings.length>8?", …":"")+")");
+  return lines.length?lines.join(" | "):null;
+ }catch(error){console.warn("A biztonságos első összehangolás ellenőrzése nem sikerült:",error);return "Az adatok teljes összehasonlítása nem sikerült.";}
 }
 
 function myshiftCloudMergeWithBaseline(remote){
