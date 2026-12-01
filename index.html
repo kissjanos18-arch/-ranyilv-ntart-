@@ -4755,6 +4755,35 @@ img,svg,canvas,video{max-width:100%}
  letter-spacing:1.15px!important;
  font-weight:800!important;
 }
+
+/* MYSHIFT workspace switcher foundation */
+.workspace-switch-button{display:inline-flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 13px;border:1px solid rgba(255,255,255,.17);border-radius:14px;background:linear-gradient(135deg,rgba(18,22,32,.92),rgba(40,22,32,.92));color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.workspace-switch-button:hover{border-color:rgba(255,75,105,.65);box-shadow:0 0 20px rgba(255,49,84,.14)}
+.workspace-switch-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,49,84,.16);color:#ff7189;font-size:20px}
+.workspace-switch-button small,.workspace-switch-button strong{display:block}
+.workspace-switch-button small{font-size:9px;letter-spacing:1.2px;color:#aab1c0;font-weight:800}
+.workspace-switch-button strong{font-size:11px;letter-spacing:.55px;margin-top:3px}
+.workspace-switch-chevron{color:#ff7189;font-size:18px;margin-left:5px}
+.workspace-switcher-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,10,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.workspace-switcher-backdrop.hidden{display:none!important}
+.workspace-switcher-panel{position:relative;width:min(100%,520px);padding:28px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:linear-gradient(145deg,#1b202b,#10131b);box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.workspace-switcher-close{position:absolute;top:14px;right:16px;width:38px;height:38px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#252a35;color:#fff;font-size:25px;cursor:pointer}
+.workspace-switcher-eyebrow{font-size:10px;font-weight:850;letter-spacing:1.8px;color:#ff7189}
+.workspace-switcher-panel h2{margin:9px 0 6px;font-size:27px;color:#fff}
+.workspace-switcher-description{margin:0 0 22px;color:#aab1c0;font-size:13px;line-height:1.5}
+.workspace-choice{width:100%;display:flex;align-items:center;gap:13px;padding:16px;margin:10px 0;border:1px solid rgba(255,255,255,.1);border-radius:17px;background:linear-gradient(135deg,#242a36,#171c26);color:#fff;text-align:left}
+button.workspace-choice{cursor:pointer}
+button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
+.workspace-choice.is-current{border-color:rgba(255,49,84,.62);background:linear-gradient(120deg,rgba(135,17,48,.42),#1a1e29);box-shadow:inset 0 0 24px rgba(255,49,84,.06)}
+.workspace-choice.is-unavailable{opacity:.62;cursor:not-allowed}
+.workspace-choice-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:rgba(255,255,255,.07);font-size:21px;color:#ff7189}
+.workspace-choice-copy{flex:1;min-width:0}
+.workspace-choice-copy strong,.workspace-choice-copy small{display:block}
+.workspace-choice-copy strong{font-size:12px;letter-spacing:.7px}
+.workspace-choice-copy small{margin-top:5px;color:#aab1c0;font-size:11px;line-height:1.4}
+.workspace-choice-status{font-size:9px;font-weight:900;letter-spacing:.8px;color:#ff8196;white-space:nowrap}
+.workspace-switcher-footnote{margin:17px 2px 0;color:#8f98aa;font-size:11px;line-height:1.55}
+@media(max-width:600px){.workspace-switcher-panel{padding:24px 17px;border-radius:20px}.workspace-choice{padding:13px 11px;gap:10px}.workspace-choice-icon{flex-basis:36px;height:36px}.workspace-choice-status{font-size:8px}.workspace-switch-button{margin-top:10px}}
 </style>
 </head>
 <body>
@@ -4762,11 +4791,27 @@ img,svg,canvas,video{max-width:100%}
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Felhasználó</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
+  <button type="button" id="workspaceSwitchButton" class="workspace-switch-button" onclick="myshiftOpenWorkspaceSwitcher()" aria-haspopup="dialog" aria-controls="workspaceSwitcherDialog"><span class="workspace-switch-icon">▦</span><span><small>MUNKATERÜLET</small><strong id="workspaceSwitchLabel">SAJÁT MYSHIFT</strong></span><span class="workspace-switch-chevron">⌄</span></button>
   <div class="connection-status-group" aria-label="Kapcsolati állapotok">
   <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
   <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
 </div>
 </header>
+<div id="workspaceSwitcherDialog" class="workspace-switcher-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="workspaceSwitcherTitle" onclick="if(event.target===this)myshiftCloseWorkspaceSwitcher()">
+ <div class="workspace-switcher-panel">
+  <button type="button" class="workspace-switcher-close" onclick="myshiftCloseWorkspaceSwitcher()" aria-label="Bezárás">×</button>
+  <span class="workspace-switcher-eyebrow">MYSHIFT / WORKSPACES</span>
+  <h2 id="workspaceSwitcherTitle">Munkaterület</h2>
+  <p class="workspace-switcher-description">Válaszd ki, melyik MYSHIFT-környezetet szeretnéd használni.</p>
+  <button type="button" class="workspace-choice is-current" id="personalWorkspaceChoice" onclick="myshiftSelectWorkspace('personal')">
+   <span class="workspace-choice-icon">◉</span><span class="workspace-choice-copy"><strong>SAJÁT MYSHIFT</strong><small>Személyes munkaidő, projektek és kimutatások</small></span><span class="workspace-choice-status" id="personalWorkspaceStatus">AKTÍV</span>
+  </button>
+  <div class="workspace-choice is-unavailable" aria-disabled="true">
+   <span class="workspace-choice-icon">▤</span><span class="workspace-choice-copy"><strong>CÉGES MYSHIFT</strong><small>Céges csapatok, projektek és jóváhagyások</small></span><span class="workspace-choice-status">HAMAROSAN</span>
+  </div>
+  <p class="workspace-switcher-footnote">A céges munkaterület előkészítés alatt áll. A személyes adataid és a jelenlegi működés változatlan marad.</p>
+ </div>
+</div>
 <nav class="glass-nav">
   <button class="active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
   <div class="nav-group"><div class="nav-group-label">MUNKAVÉGZÉS</div><button data-page="calendar" onclick="showPage('calendar')">
@@ -5729,6 +5774,12 @@ function minutesTime(value){
  const n=((value%1440)+1440)%1440;
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 }
+const MYSHIFT_WORKSPACE_KEY="myshift_last_workspace_v1";
+function myshiftCurrentWorkspace(){try{return localStorage.getItem(MYSHIFT_WORKSPACE_KEY)==="company"?"company":"personal";}catch(error){return "personal";}}
+function myshiftOpenWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog");if(!dialog)return;dialog.classList.remove("hidden");document.body.style.overflow="hidden";$("workspaceSwitchButton")?.setAttribute("aria-expanded","true");$("workspaceSwitcherTitle")?.focus?.();}
+function myshiftCloseWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog");if(!dialog)return;dialog.classList.add("hidden");document.body.style.overflow="";$("workspaceSwitchButton")?.setAttribute("aria-expanded","false");$("workspaceSwitchButton")?.focus?.();}
+function myshiftSelectWorkspace(workspace){if(workspace!=="personal")return;try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";$("personalWorkspaceChoice")?.classList.add("is-current");if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";myshiftCloseWorkspaceSwitcher();}
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
 function showPage(p){
  const target=$(p);
  if(!target || !target.classList.contains("page")) return;
