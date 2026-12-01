@@ -5895,13 +5895,40 @@ async function myshiftSelectWorkspace(workspace){
  await myshiftCompanySelectOrganization(myshiftCompanyOrganizationId);
 }
 async function myshiftCompanySelectOrganization(organizationId){
- if(!organizationId||!myshiftSupabase)return;
+ if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  myshiftCompanyOrganizationId=organizationId;
- try{if(myshiftCloudUser)localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
+ try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
+ const isAdmin=membership?.role==="admin";
+ let isProjectManager=false;
+ if(!isAdmin){
+  const {data:managerAssignments,error:managerError}=await myshiftSupabase
+   .from("organization_project_members")
+   .select("project_id")
+   .eq("organization_id",organizationId)
+   .eq("user_id",myshiftCloudUser.id)
+   .eq("project_role","manager")
+   .limit(1);
+  if(managerError){
+   $("companyAuditPanel")?.classList.add("hidden");
+   const empty=$("companyWorkspaceEmpty");
+   if(empty){empty.classList.remove("hidden");empty.textContent="A projektfelelősi jogosultság ellenőrzése nem sikerült: "+managerError.message;}
+   return;
+  }
+  isProjectManager=!!managerAssignments?.length;
+ }
+ const canViewAudit=isAdmin||isProjectManager;
  if($("companyWorkspaceName"))$("companyWorkspaceName").textContent=org?.name||org?.organization_name||org?.company_name||"Céges munkaterület";
- if($("companyWorkspaceRole"))$("companyWorkspaceRole").textContent=myshiftCompanyRoleLabel(membership?.role)+" · módosítási napló";
+ if($("companyWorkspaceRole"))$("companyWorkspaceRole").textContent=(isAdmin?"Admin":isProjectManager?"Projektfelelős":myshiftCompanyRoleLabel(membership?.role))+" · céges munkaterület";
+ if(!canViewAudit){
+  $("companyAuditPanel")?.classList.add("hidden");
+  const empty=$("companyWorkspaceEmpty");
+  if(empty){empty.classList.remove("hidden");empty.textContent="A módosítási napló megtekintéséhez Admin vagy Projektfelelősi jogosultság szükséges.";}
+  return;
+ }
+ $("companyWorkspaceEmpty")?.classList.add("hidden");
+ $("companyAuditPanel")?.classList.remove("hidden");
  await myshiftCompanyLoadAudit(organizationId);
 }
 async function myshiftCompanyLoadAudit(organizationId){
