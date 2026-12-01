@@ -5263,7 +5263,7 @@ async function myshiftCloudUpload(force=false,retryContext=null){
    if(!merged?.ok){
     myshiftCloudPending=remote?.data||null;
     if(myshiftCloudPending)$("cloudConflict")?.classList.remove("hidden");
-    myshiftCloudStatus(merged?.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":"A közös szinkron-alapállapot hiányzik. Biztonságos összevezetés előtt ellenőrzés szükséges.",true);
+    myshiftCloudStatus(merged?.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":merged?.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"A közös szinkron-alapállapot hiányzik. Biztonságos összevezetés előtt ellenőrzés szükséges.",true);
     return;
    }
    myshiftCloudApply(merged.value);
