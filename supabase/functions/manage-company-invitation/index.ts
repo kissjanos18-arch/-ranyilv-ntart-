@@ -93,10 +93,14 @@ Deno.serve(async (req: Request) => {
       const { data: invitation, error: invitationError } = await invitationQuery.maybeSingle();
       if (invitationError || !invitation) return json({ error: "A meghívó nem található vagy már nem érvényes." }, 404);
       if (invitation.email.toLowerCase() !== actor.email.toLowerCase()) return json({ error: "A meghívó másik e-mail-címhez szól." }, 403);
-      if (invitation.accepted_at || invitation.revoked_at || new Date(invitation.expires_at).getTime() < Date.now()) return json({ error: "A meghívó lejárt, visszavonták vagy már elfogadták." }, 410);
+      if (invitation.revoked_at || new Date(invitation.expires_at).getTime() < Date.now()) return json({ error: "A meghívó lejárt vagy visszavonták." }, 410);
 
       const { data: existingMembership } = await admin.from("organization_members")
         .select("id").eq("organization_id", invitation.organization_id).eq("user_id", actor.id).maybeSingle();
+      if (invitation.accepted_at) {
+        if (existingMembership) return json({ success: true, already_accepted: true, organization_id: invitation.organization_id });
+        return json({ error: "A meghívót már elfogadták, de a céges tagság nem található. Kérjük, jelezd az Adminnak." }, 409);
+      }
       if (!existingMembership) {
         const { error: memberError } = await admin.from("organization_members").insert({
           organization_id: invitation.organization_id, user_id: actor.id, role: invitation.role,
