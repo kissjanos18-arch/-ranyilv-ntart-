@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
       const organizationId = String(body.organization_id || "");
       const email = String(body.email || "").trim().toLowerCase();
       const role = String(body.role || "worker");
-      if (!organizationId || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Adj meg érvényes e-mail-címet." }, 400);
+      if (!organizationId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adj meg érvényes e-mail-címet." }, 400);
       if (!["manager", "worker", "accountant"].includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
 
       const { data: membership, error: membershipError } = await userClient
@@ -58,8 +58,6 @@ Deno.serve(async (req: Request) => {
         .eq("role", "admin").eq("status", "active").maybeSingle();
       if (membershipError || !membership) return json({ error: "Csak az aktív céges Admin küldhet meghívót." }, 403);
 
-      const { data: existing } = await admin.from("organization_members")
-        .select("id").eq("organization_id", organizationId).eq("status", "active");
       // Do not disclose whether the address already has an account or membership.
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
       const tokenHash = await sha256(rawToken);
