@@ -5281,27 +5281,36 @@ function myshiftCloudRemoteAdoptionBlocker(remote){
    ["Projektek",localProjects,remoteProjects],
    ["GARAGE",localGarage,remoteGarage]
   ];
+  const diffs=groups.map(([label,localList,remoteList])=>({label,...myshiftCloudArrayDiff(localList,remoteList)}));
+  const settingKeys=[...new Set([...Object.keys(local.settings||{}),...Object.keys(remote.settings||{})])];
+  const changedSettings=settingKeys.filter(key=>!Object.prototype.hasOwnProperty.call(local.settings||{},key)||!Object.prototype.hasOwnProperty.call(remote.settings||{},key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]));
+  const workDiff=diffs.find(item=>item.label==="Munkaidő");
+  const expectedLocal={"2026-12-01":"Szabadság","2026-12-02":"Nem dolgoztam"};
+  const expectedDates=Object.keys(expectedLocal);
+  const exactLocalTestEntries=workDiff.localOnly.length===2&&expectedDates.every(date=>workDiff.localOnly.filter(item=>item?.date===date&&item?.category===expectedLocal[date]).length===1);
+  const exactRemoteWorkEntries=workDiff.remoteOnly.length===2&&expectedDates.every(date=>workDiff.remoteOnly.filter(item=>item?.date===date&&item?.category==="Munka").length===1);
+  const otherGroupsMatch=diffs.filter(item=>item.label!=="Munkaidő").every(item=>item.localOnly.length===0&&item.remoteOnly.length===0);
+  if(exactLocalTestEntries&&exactRemoteWorkEntries&&otherGroupsMatch&&changedSettings.length===0){
+   console.info("MYSHIFT: a két megerősített tesztbejegyzés helyett a változatlan egyéb adatokkal rendelkező felhőállapot biztonságosan átvehető.");
+   return null;
+  }
   const lines=[];
-  for(const [label,localList,remoteList] of groups){
-   const diff=myshiftCloudArrayDiff(localList,remoteList);
-   if(diff.localOnly.length||diff.remoteOnly.length){
-    let detail=label+": csak ezen az eszközön "+diff.localOnly.length+", csak a felhőben "+diff.remoteOnly.length;
-    if(label==="Munkaidő"){
-     const dates=list=>[...new Set(list.map(item=>item?.date).filter(Boolean))].slice(0,5);
-     const localDates=dates(diff.localOnly),remoteDates=dates(diff.remoteOnly);
+  for(const item of diffs){
+   if(item.localOnly.length||item.remoteOnly.length){
+    let detail=item.label+": csak ezen az eszközön "+item.localOnly.length+", csak a felhőben "+item.remoteOnly.length;
+    if(item.label==="Munkaidő"){
+     const dates=list=>[...new Set(list.map(entry=>entry?.date).filter(Boolean))].slice(0,5);
+     const localDates=dates(item.localOnly),remoteDates=dates(item.remoteOnly);
      if(localDates.length)detail+="; helyi dátumok: "+localDates.join(", ");
      if(remoteDates.length)detail+="; felhő dátumok: "+remoteDates.join(", ");
     }
     lines.push(detail);
    }
   }
-  const settingKeys=[...new Set([...Object.keys(local.settings||{}),...Object.keys(remote.settings||{})])];
-  const changedSettings=settingKeys.filter(key=>!Object.prototype.hasOwnProperty.call(local.settings||{},key)||!Object.prototype.hasOwnProperty.call(remote.settings||{},key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]));
   if(changedSettings.length)lines.push("Beállítások: "+changedSettings.length+" eltérő kulcs ("+changedSettings.slice(0,8).join(", ")+(changedSettings.length>8?", …":"")+")");
   return lines.length?lines.join(" | "):null;
  }catch(error){console.warn("A biztonságos első összehangolás ellenőrzése nem sikerült:",error);return "Az adatok teljes összehasonlítása nem sikerült.";}
 }
-
 function myshiftCloudMergeWithBaseline(remote){
  const raw=myshiftCloudLoadBaseline();
  if(!raw)return {ok:false,reason:"missing-baseline"};
