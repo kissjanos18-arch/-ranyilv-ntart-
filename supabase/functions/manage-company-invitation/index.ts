@@ -82,12 +82,15 @@ Deno.serve(async (req: Request) => {
 
     if (action === "accept") {
       const rawToken = String(body.token || "");
-      if (!/^[a-f0-9]{64}$/i.test(rawToken)) return json({ error: "A meghívó hivatkozása érvénytelen." }, 400);
+      const invitationId = String(body.invitation_id || "");
+      if (!/^[a-f0-9]{64}$/i.test(rawToken) && !/^[0-9a-f-]{36}$/i.test(invitationId)) return json({ error: "A meghívó hivatkozása érvénytelen." }, 400);
       if (!actor.email_confirmed_at) return json({ error: "A meghívás elfogadásához előbb igazold az e-mail-címedet." }, 403);
-      const tokenHash = await sha256(rawToken);
-      const { data: invitation, error: invitationError } = await admin.from("organization_invitations")
-        .select("id,organization_id,email,role,expires_at,accepted_at,revoked_at")
-        .eq("token_hash", tokenHash).maybeSingle();
+      let invitationQuery = admin.from("organization_invitations")
+        .select("id,organization_id,email,role,expires_at,accepted_at,revoked_at");
+      invitationQuery = /^[a-f0-9]{64}$/i.test(rawToken)
+        ? invitationQuery.eq("token_hash", await sha256(rawToken))
+        : invitationQuery.eq("id", invitationId);
+      const { data: invitation, error: invitationError } = await invitationQuery.maybeSingle();
       if (invitationError || !invitation) return json({ error: "A meghívó nem található vagy már nem érvényes." }, 404);
       if (invitation.email.toLowerCase() !== actor.email.toLowerCase()) return json({ error: "A meghívó másik e-mail-címhez szól." }, 403);
       if (invitation.accepted_at || invitation.revoked_at || new Date(invitation.expires_at).getTime() < Date.now()) return json({ error: "A meghívó lejárt, visszavonták vagy már elfogadták." }, 410);
