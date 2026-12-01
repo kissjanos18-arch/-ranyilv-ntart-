@@ -5244,23 +5244,23 @@ function myshiftCloudArrayContainsAll(localList,remoteList){
  }
  return true;
 }
-function myshiftCloudCanAdoptRemoteWithoutLoss(remote){
+function myshiftCloudRemoteAdoptionBlocker(remote){
  try{
-  if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return false;
+  if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return "A felhőadatok szerkezete";
   const local=myshiftCloudSnapshot();
   const localProjects=(local.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
   const remoteProjects=(remote.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
   const localGarage=Array.isArray(local.garageVehicles)?local.garageVehicles:[];
   const remoteGarage=Array.isArray(remote.garageVehicles)?remote.garageVehicles:[];
-  if(!myshiftCloudArrayContainsAll(local.works,remote.works))return false;
-  if(!myshiftCloudArrayContainsAll(local.drives,remote.drives))return false;
-  if(!myshiftCloudArrayContainsAll(localProjects,remoteProjects))return false;
-  if(!myshiftCloudArrayContainsAll(localGarage,remoteGarage))return false;
+  if(!myshiftCloudArrayContainsAll(local.works,remote.works))return "Munkaidő-bejegyzések";
+  if(!myshiftCloudArrayContainsAll(local.drives,remote.drives))return "Vezetési bejegyzések";
+  if(!myshiftCloudArrayContainsAll(localProjects,remoteProjects))return "Projektek";
+  if(!myshiftCloudArrayContainsAll(localGarage,remoteGarage))return "GARAGE járművek";
   for(const key of Object.keys(local.settings||{})){
-   if(!Object.prototype.hasOwnProperty.call(remote.settings,key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]))return false;
+   if(!Object.prototype.hasOwnProperty.call(remote.settings,key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]))return "Beállítások";
   }
-  return true;
- }catch(error){console.warn("A biztonságos első összehangolás ellenőrzése nem sikerült:",error);return false;}
+  return null;
+ }catch(error){console.warn("A biztonságos első összehangolás ellenőrzése nem sikerült:",error);return "Az adatok ellenőrzése";}
 }
 
 function myshiftCloudMergeWithBaseline(remote){
@@ -5349,7 +5349,8 @@ async function myshiftCloudSyncNow(){
   }
   if(!hasLocal){myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);myshiftCloudStatus("A felhőadatok betöltve erre az eszközre.");myshiftCloudStartPolling();return;}
   const merged=myshiftCloudMergeWithBaseline(remote);
-  if(!merged.ok&&merged.reason==="missing-baseline"&&myshiftCloudCanAdoptRemoteWithoutLoss(remote)){
+  const adoptionBlocker=merged.reason==="missing-baseline"?myshiftCloudRemoteAdoptionBlocker(remote):"";
+  if(merged.reason==="missing-baseline"&&!adoptionBlocker){
    myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
    myshiftCloudPending=null;myshiftCloudBaseline=localStorage.getItem(myshiftCloudBaselineKey)||myshiftCloudBaseline;
    $("cloudConflict")?.classList.add("hidden");
@@ -5362,7 +5363,7 @@ async function myshiftCloudSyncNow(){
    myshiftCloudStartPolling();return;
   }
   myshiftCloudPending=remote;$("cloudConflict")?.classList.remove("hidden");
-  myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az első összehangolást biztonságosan el kell végezni.",true);
+  myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az eltérés oka: "+(adoptionBlocker||"ismeretlen")+". Egyik adatot sem írtuk felül.",true);
  }catch(error){myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudCheckRemote(){
