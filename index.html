@@ -4798,6 +4798,8 @@ button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
 @media(max-width:600px){.workspace-switcher-panel{padding:24px 17px;border-radius:20px}.workspace-choice{padding:13px 11px;gap:10px}.workspace-choice-icon{flex-basis:36px;height:36px}.workspace-choice-status{font-size:8px}.workspace-switch-button{margin-top:10px}}
 
 body.myshift-company-active nav.glass-nav{display:none!important}
+/* A céges munkaterület a közös navigációt használja. */
+body.myshift-company-active nav.glass-nav{display:flex!important}
 body.myshift-platform-active nav.glass-nav{display:none!important}
 #company-workspace{max-width:1100px;margin:0 auto}
 .company-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;padding:24px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:linear-gradient(130deg,#1c222d,#17151e 72%,#351522);box-shadow:0 16px 42px #0005}
@@ -5713,6 +5715,22 @@ header #saveStatus{
   </div>
  </div>
  <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
+
+ <div id="companyHomePanel" class="company-route-panel panel">
+  <span class="company-workspace-kicker">CÉGES ÁTTEKINTÉS</span>
+  <h3 style="margin-top:8px">Üdvözlünk a céges MYSHIFT-ben</h3>
+  <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
+  <div class="company-route-shortcuts">
+   <button type="button" class="primary" onclick="showPage('calendar')">Céges naptár és munkaidő</button>
+   <button type="button" class="secondary" onclick="showPage('settings')">Céges beállítások</button>
+  </div>
+ </div>
+ <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
+  <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
+  <h3 id="companyRouteTitle">Céges funkció</h3>
+  <p id="companyRouteDescription" class="muted">Ez a céges menüpont külön céges funkciót fog kapni.</p>
+  <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
+ </div>
  <div id="companyAuditPanel" class="panel">
   <div class="company-audit-toolbar">
    <div><h3>Módosítási napló</h3><p class="muted">A szervezet céges adatain történt módosítások, létrehozások és törlések.</p></div>
@@ -7359,7 +7377,78 @@ async function myshiftCompanyLoadAudit(organizationId){
 
 
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
+function myshiftCompanyShowPage(page){
+ const routes={
+  home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
+  calendar:{title:"Céges naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
+  timeline:{title:"Céges napi idővonal",description:"A napi céges munkavégzés idővonalának külön céges megjelenítése a következő fejlesztési lépésben készül el."},
+  driving:{title:"Céges vezetés",description:"A céges utak és kilométerek külön céges nyilvántartása a következő fejlesztési lépésben készül el."},
+  garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
+  monthly:{title:"Céges havi kimutatás",description:"A havi munkaidő- és bérkimutatás a céges bejegyzésekből fog készülni."},
+  statistics:{title:"Céges statisztikák",description:"A statisztikák kizárólag a kiválasztott vállalkozás adataiból készülnek majd."},
+  yearly:{title:"Céges éves kimutatás",description:"Az éves összesítés a céges munkaidő-adatokra épül majd."},
+  projects:{title:"Céges projektkezelés",description:"A céges projektek és munkahelyek külön céges adatként lesznek kezelve."},
+  "project-map":{title:"Céges projektek térképe",description:"A térkép a vállalkozás projektjeit fogja megjeleníteni."},
+  "job-file":{title:"Céges JOB FILE",description:"A céges munkalapok és kapcsolódó dokumentumok külön céges tárhelyet kapnak."},
+  vault:{title:"Céges Vault",description:"A céges dokumentumok és bizalmas adatok elkülönített kezelése."},
+  settings:{title:"Céges beállítások",description:"A jogosultságnak megfelelő céges beállítások és adminisztráció."}
+ };
+ if(!routes[page])page="home";
+ document.querySelectorAll(".page").forEach(section=>{
+  section.classList.add("hidden");
+  section.style.setProperty("display","none","important");
+  section.setAttribute("aria-hidden","true");
+ });
+ const workspace=$("company-workspace");
+ if(workspace){
+  workspace.classList.remove("hidden");
+  workspace.style.removeProperty("display");
+  workspace.setAttribute("aria-hidden","false");
+ }
+ const panelIds=["companyHomePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel"];
+ panelIds.forEach(id=>$(id)?.classList.add("hidden"));
+ $("companyWorkspaceEmpty")?.classList.add("hidden");
+ if(page==="home")$("companyHomePanel")?.classList.remove("hidden");
+ else if(page==="calendar"){
+  $("companyCalendarPanel")?.classList.remove("hidden");
+  $("companyWorkEntriesPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadCalendar();
+  void myshiftCompanyLoadWorkEntries();
+ }else if(page==="settings"){
+  $("companyAuditPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewAudit());
+  $("companyApprovalPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageApproval());
+  $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
+  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit())$("companyWorkspaceEmpty").classList.remove("hidden");
+ }else{
+  const route=routes[page];
+  if($("companyRouteTitle"))$("companyRouteTitle").textContent=route.title;
+  if($("companyRouteDescription"))$("companyRouteDescription").textContent=route.description;
+  $("companyRoutePlaceholder")?.classList.remove("hidden");
+ }
+ document.querySelectorAll("nav button[data-page]").forEach(button=>{
+  const active=button.dataset.page===page;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-current",active?"page":"false");
+ });
+ syncMobileActiveGroup(page);
+ window.scrollTo({top:0,left:0,behavior:"auto"});
+ const mainContent=document.querySelector("main");
+ if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
+}
+function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
+function myshiftCompanyCanManageApproval(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ return membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+}
+function myshiftCompanyCanManageMembers(){
+ const role=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role;
+ return ["admin","company_admin"].includes(role);
+}
 function showPage(p){
+ if(myshiftCurrentWorkspace()==="company"&&p!=="platform-admin"&&p!=="company-workspace"){
+  myshiftCompanyShowPage(p);
+  return;
+ }
  if(p==="platform-admin"&&(!myshiftIsPlatformAdmin||myshiftCurrentWorkspace()!=="platform")){showPage("home");return;}
  const target=$(p);
  if(!target || !target.classList.contains("page")) return;
