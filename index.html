@@ -5878,7 +5878,15 @@ async function myshiftLoadPlatformOrganizationMembers(card){
   if(!data||!Array.isArray(data.members)||!Array.isArray(data.invitations))throw new Error("Érvénytelen taglista-válasz.");
   const members=data.members;
   const invitations=data.invitations;
-  const memberHtml=members.length?members.map(member=>{const status=memberStatus(member.status);return '<article class="platform-org-member-row"><div class="platform-org-row-main"><div class="platform-org-person"><strong>'+esc(member.name||"Név nincs megadva")+'</strong><span>'+esc(member.email||"Nincs e-mail-cím")+'</span></div><div class="platform-org-badges">'+statusBadge(status)+roleBadge(member.role)+'</div></div><small>Tagság kezdete: '+esc(date(member.created_at))+'</small></article>';}).join(""):'<div class="company-audit-empty">Ehhez a céghez még nincs tag.</div>';
+  const companyRoles=[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"],["company_owner","Cégvezető"]];
+  const memberHtml=members.length?members.map(member=>{
+   const status=memberStatus(member.status);
+   const currentRole=String(member.role||"");
+   const roleOptions=companyRoles.map(([value,label])=>'<option value="'+value+'"'+(currentRole===value?' selected':'')+'>'+label+'</option>');
+   if(currentRole&&!companyRoles.some(([value])=>value===currentRole))roleOptions.unshift('<option value="'+esc(currentRole)+'" selected>'+esc(roleLabel(currentRole))+' · jelenlegi</option>');
+   const roleControl=member.email?'<select class="platform-org-role-select" aria-label="Céges szerepkör módosítása" data-current-role="'+esc(currentRole)+'" onchange="myshiftPlatformSetCompanyMemberRole(this)">'+roleOptions.join("")+'</select>':'<span class="platform-org-role">'+esc(roleLabel(currentRole))+'</span>';
+   return '<article class="platform-org-member-row" data-member-email="'+esc(member.email||"")+'"><div class="platform-org-row-main"><div class="platform-org-person"><strong>'+esc(member.name||"Név nincs megadva")+'</strong><span>'+esc(member.email||"Nincs e-mail-cím")+'</span></div><div class="platform-org-badges">'+statusBadge(status)+roleControl+'</div></div><small>Tagság kezdete: '+esc(date(member.created_at))+'</small></article>';
+  }).join(""):'<div class="company-audit-empty">Ehhez a céghez még nincs tag.</div>';
   const invitationHtml=invitations.length?invitations.map(invite=>{const status=invitationStatus(invite.status);return '<article class="platform-org-member-row"><div class="platform-org-row-main"><div class="platform-org-person"><strong>'+esc(invite.email||"Ismeretlen e-mail")+'</strong></div><div class="platform-org-badges">'+statusBadge(status)+roleBadge(invite.role)+'</div></div><small>Létrehozva: '+esc(date(invite.created_at))+' · Lejár: '+esc(date(invite.expires_at))+'</small></article>';}).join(""):'<div class="company-audit-empty">Nincs meghívás ehhez a céghez.</div>';
   panel.innerHTML='<div class="platform-org-members-section"><h4>Tagok ('+members.length+')</h4>'+memberHtml+'</div><div class="platform-org-members-section"><h4>Meghívások ('+invitations.length+')</h4>'+invitationHtml+'</div>';
   card.dataset.membersLoaded="true";
@@ -5887,6 +5895,38 @@ async function myshiftLoadPlatformOrganizationMembers(card){
   panel.innerHTML='<div class="platform-org-coming">Nem sikerült betölteni a tagokat: '+esc(error.message||"Ismeretlen hiba")+'</div><button type="button" class="platform-org-tab" onclick="myshiftLoadPlatformOrganizationMembers(this.closest(\'.platform-org-card\'))">Újrapróbálás</button>';
  }finally{
   card.dataset.membersLoading="false";
+ }
+}
+
+async function myshiftPlatformSetCompanyMemberRole(select){
+ const card=select?.closest(".platform-org-card");
+ const row=select?.closest(".platform-org-member-row");
+ const organizationId=card?.getAttribute("data-org-id")||"";
+ const email=row?.getAttribute("data-member-email")||"";
+ const previousRole=select?.dataset.currentRole||"";
+ const role=select?.value||"";
+ const allowed=["worker","group_leader","office_admin","company_admin","company_owner"];
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase||!organizationId||!email||!allowed.includes(role)){
+  if(select)select.value=previousRole;
+  return;
+ }
+ if(role===previousRole)return;
+ select.disabled=true;
+ try{
+  const {error}=await myshiftSupabase.rpc("myshift_platform_update_company_member_role",{
+   p_organization_id:organizationId,
+   p_user_email:email,
+   p_role:role
+  });
+  if(error)throw error;
+  select.dataset.currentRole=role;
+  card.dataset.membersLoaded="false";
+  await myshiftLoadPlatformOrganizationMembers(card);
+ }catch(error){
+  select.value=previousRole;
+  alert("A céges szerepkör módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));
+ }finally{
+  select.disabled=false;
  }
 }
 
