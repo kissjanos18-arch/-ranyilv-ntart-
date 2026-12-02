@@ -6,12 +6,7 @@
 <meta name="theme-color" content="#090b12">
 <script>
 // A korábban kiválasztott céges/központi munkaterületet még az első kirajzolás előtt jelezzük.
-try {
-  const savedWorkspace = localStorage.getItem("myshift_last_workspace_v1");
-  if (savedWorkspace === "company" || savedWorkspace === "platform") {
-    document.documentElement.classList.add("myshift-workspace-booting");
-  }
-} catch (error) {}
+document.documentElement.classList.add("myshift-workspace-booting");
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3189,10 +3184,8 @@ body.jobfile-preview-open{overflow:hidden}
 #myshiftBootLoader{display:none;position:fixed;inset:0;z-index:2147483647;place-items:center;background:#090b12}
 html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 #myshiftBootLoader svg{display:block;width:min(86vw,440px);height:auto;overflow:visible}
-#myshiftBootLoader .boot-hand{transform-box:view-box;transform-origin:79px 80px;animation:myshiftBootClockwise 2.4s linear infinite!important}
-#myshiftBootLoader .boot-neon{stroke-dasharray:0 100;animation:myshiftBootNeon 2.4s linear infinite!important}
-@keyframes myshiftBootClockwise{to{transform:rotate(360deg)}}
-@keyframes myshiftBootNeon{0%{stroke-dasharray:0 100;opacity:.18}100%{stroke-dasharray:100 0;opacity:.52}}
+#myshiftBootLoader .boot-hand{transform:none!important}
+#myshiftBootLoader .boot-neon{stroke-dasharray:24 390;opacity:.34}
 @media(prefers-reduced-motion:reduce){#myshiftBootLoader .boot-hand,#myshiftBootLoader .boot-neon{animation:none!important}#myshiftBootLoader .boot-neon{stroke-dasharray:22 78;opacity:.3}}
 </style>
 <style>
@@ -5330,9 +5323,14 @@ header #saveStatus{
    <rect width="158" height="158" rx="38" fill="url(#bootGlass)" stroke="#737b89" stroke-opacity=".65" stroke-width="2"/>
    <rect x="3" y="3" width="152" height="152" rx="35" fill="none" stroke="#fff" stroke-opacity=".12"/>
    <circle cx="79" cy="80" r="57" fill="none" stroke="url(#bootMetal)" stroke-width="9"/>
-   <circle class="boot-neon" cx="79" cy="80" r="66" fill="none" stroke="#ff304f" stroke-width="2.8" stroke-linecap="round" pathLength="100" transform="rotate(-90 79 80)" filter="url(#bootGlow)"/>
+   <circle cx="79" cy="80" r="66" fill="none" stroke="#ff304f" stroke-width="2" opacity=".16"/>
+   <circle class="boot-neon" cx="79" cy="80" r="66" fill="none" stroke="#ff304f" stroke-width="3" stroke-linecap="round" stroke-dasharray="24 390" transform="rotate(-90 79 80)" filter="url(#bootGlow)">
+    <animate attributeName="stroke-dashoffset" from="0" to="-414" dur="2.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".25;.65;.25" dur="2.4s" repeatCount="indefinite"/>
+   </circle>
    <path d="M79 29v12M130 80h-12M79 131v-12M28 80h12" stroke="#e9edf4" stroke-width="5" stroke-linecap="round"/>
    <g class="boot-hand" filter="url(#bootGlow)">
+    <animateTransform attributeName="transform" type="rotate" from="0 79 80" to="360 79 80" dur="2.4s" repeatCount="indefinite"/>
     <path d="M79 80V37" stroke="#ff1744" stroke-width="9" stroke-linecap="round"/>
     <path d="M79 80V42" stroke="#ffb0bd" stroke-width="2.2" stroke-linecap="round"/>
    </g>
@@ -5934,6 +5932,10 @@ header #saveStatus{
    Kötelező vezetői jóváhagyás az új munkaidő-bejegyzésekhez
   </label>
   <p id="companyWorkApprovalStatus" class="muted" aria-live="polite"></p>
+  <div class="company-approval-queue">
+   <div class="company-audit-toolbar"><div><h4>Jóváhagyásra váró munkaidők</h4><p class="muted">Itt találod a dolgozók elbírálásra váró bejegyzéseit.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadApprovalQueue()">Frissítés</button></div>
+   <div id="companyApprovalQueueList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A jóváhagyási lista betöltése…</div></div>
+  </div>
  </div>
  <div id="companyMembersPanel" class="panel company-members-panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkatársak</h3><p class="muted">Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadMembers()">Lista frissítése</button></div>
@@ -7338,8 +7340,10 @@ function myshiftCompanyRenderCalendar(){
   const date=new Date(start);date.setDate(start.getDate()+i);
   const key=myshiftCompanyDateKey(date),items=entriesByDate.get(key)||[];
   const inMonth=date.getMonth()===month,selected=key===myshiftCompanyCalendarSelectedDate;
-  const hasPending=items.some(item=>item.approval_status==="pending");
-  const dot=hasPending?'<span style="display:block;width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';
+  const dayStatuses=[...new Set(items.map(item=>item.approval_status||"approved"))].filter(status=>["pending","approved","rejected"].includes(status));
+  const statusColors={pending:"#ff304f",approved:"#35c98a",rejected:"#8992a3"};
+  const statusLabels={pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"};
+  const dot=dayStatuses.length?'<span style="display:flex;justify-content:center;gap:3px;margin:4px auto 0">'+dayStatuses.map(status=>'<i title="'+statusLabels[status]+'" style="display:block;width:6px;height:6px;border-radius:50%;background:'+statusColors[status]+'"></i>').join("")+'</span>':"";
   html+='<button type="button" onclick="myshiftCompanySelectCalendarDate(\''+key+'\')" aria-label="'+key+'" aria-pressed="'+selected+'" style="min-height:48px;padding:5px 2px;border-radius:10px;border:1px solid '+(selected?'#ff304f':'rgba(255,255,255,.12)')+';background:'+(selected?'rgba(255,48,79,.16)':'rgba(255,255,255,.035)')+';color:inherit;opacity:'+(inMonth?'1':'.35')+'">'+date.getDate()+dot+'</button>';
  }
  grid.innerHTML=html;
@@ -7476,6 +7480,23 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!reviewableRequests.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs olyan függő javítási kérelem, amely a hozzád rendelt projekthez tartozik.</div>';return;}
  requestsTarget.innerHTML=reviewableRequests.map(r=>'<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'approved\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'rejected\')">Elutasítás</button></div></article>').join("");
 }
+async function myshiftCompanyLoadApprovalQueue(){
+ const target=$("companyApprovalQueueList"),orgId=myshiftCompanyOrganizationId;
+ if(!target)return;
+ if(!orgId||!myshiftSupabase||!myshiftCompanyCanManageApproval()){target.innerHTML='<div class="company-audit-empty">Ehhez a listához Cégvezetői jogosultság szükséges.</div>';return;}
+ target.innerHTML='<div class="company-audit-empty">Jóváhagyások betöltése…</div>';
+ const {data:entries,error}=await myshiftSupabase.from("organization_work_entries")
+  .select("id,user_id,work_date,category,start_time,end_time,leave_hours,note,approval_status")
+  .eq("organization_id",orgId).eq("approval_status","pending").order("work_date",{ascending:true}).limit(200);
+ if(error){target.innerHTML='<div class="company-audit-empty">A jóváhagyási lista betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
+ if(!entries?.length){target.innerHTML='<div class="company-audit-empty">Nincs jóváhagyásra váró munkaidő-bejegyzés.</div>';return;}
+ target.innerHTML=entries.map(e=>{
+  const date=e.work_date?new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"):"—";
+  const time=[e.start_time||"",e.end_time||""].filter(Boolean).join("–");
+  return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+'</strong><span style="color:#ff6578">Jóváhagyásra vár</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nélkül")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button></div></article>';
+ }).join("");
+}
+
 async function myshiftCompanyReviewWorkEntry(entryId,decision){
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser)return;
  const action=decision==="approved"?"jóváhagyni":"elutasítani";
@@ -7485,6 +7506,7 @@ async function myshiftCompanyReviewWorkEntry(entryId,decision){
  alert(decision==="approved"?"A céges munkaidő-bejegyzést jóváhagytuk.":"A céges munkaidő-bejegyzést elutasítottuk.");
  await myshiftCompanyLoadCalendar();
  await myshiftCompanyLoadWorkEntries();
+ await myshiftCompanyLoadApprovalQueue();
  await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
 }
 
@@ -7689,6 +7711,7 @@ function myshiftCompanyShowPage(page){
  }else if(page==="settings"){
   $("companyAuditPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewAudit());
   $("companyApprovalPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageApproval());
+  if(myshiftCompanyCanManageApproval())void myshiftCompanyLoadApprovalQueue();
   $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageWorkGroups());
   if(myshiftCompanyCanManageWorkGroups())void myshiftCompanyLoadWorkGroups();
@@ -10106,7 +10129,7 @@ $("reportMonth").value=currentMonth();$("statsMonth").value=currentMonth();$("re
   driveCalendarMonth=new Date(currentMonth()+"-01T12:00:00");
 selectedDriveDate=today();
 $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");initializeMyshiftCloud().finally(()=>{
-  document.documentElement.classList.remove("myshift-workspace-booting");
+  setTimeout(()=>document.documentElement.classList.remove("myshift-workspace-booting"),900);
 });
 
 function updateConnectionStatus(restored=false){
