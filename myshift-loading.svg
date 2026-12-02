@@ -1,21 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img" aria-labelledby="title desc">
 <title id="title">MYSHIFT betöltés</title>
-<desc id="desc">Ezüst óralogó pirosan körbeforduló mutatókkal és MYSHIFT felirattal</desc>
+<desc id="desc">Ezüst óralogó, szabályosan forgó piros óramutatóval és finoman növekvő vörös neonfénnyel</desc>
 <defs>
  <linearGradient id="metal" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#c9ced8"/><stop offset="1" stop-color="#7d8491"/></linearGradient>
  <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff657c"/><stop offset=".48" stop-color="#f0183e"/><stop offset="1" stop-color="#a90025"/></linearGradient>
  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#272b36"/><stop offset="1" stop-color="#080a10"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
 </defs>
 <g transform="translate(10 14)">
  <rect width="158" height="158" rx="38" fill="url(#glass)" stroke="#737b89" stroke-opacity=".65" stroke-width="2"/>
  <rect x="3" y="3" width="152" height="152" rx="35" fill="none" stroke="#fff" stroke-opacity=".12"/>
  <circle cx="79" cy="80" r="57" fill="none" stroke="url(#metal)" stroke-width="9"/>
+ <!-- Halvány vörös neonív: a mutatóval együtt, körönként fokozatosan növekszik. -->
+ <circle cx="79" cy="80" r="66" fill="none" stroke="#ff304f" stroke-width="3" stroke-linecap="round" opacity=".22" filter="url(#softGlow)"/>
+ <circle class="neon-progress" cx="79" cy="80" r="66" fill="none" stroke="#ff304f" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 79 80)" filter="url(#glow)"/>
  <path d="M79 29v12M130 80h-12M79 131v-12M28 80h12" stroke="#e9edf4" stroke-width="5" stroke-linecap="round"/>
- <g class="hands" transform="rotate(0 79 80)" filter="url(#glow)">
-  <path d="M79 80V43" stroke="url(#red)" stroke-width="8" stroke-linecap="round"/>
-  <path d="M79 80l25 15" stroke="url(#red)" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="79" cy="80" r="6" fill="#ff304f" stroke="#ffd0d8" stroke-width="1.5"/>
+ <g transform="translate(79 80)">
+  <g class="hands" filter="url(#glow)">
+   <path d="M0 0V-37" stroke="url(#red)" stroke-width="7" stroke-linecap="round"/>
+   <circle cx="0" cy="0" r="5.5" fill="#ff304f" stroke="#ffd0d8" stroke-width="1.5"/>
+  </g>
  </g>
 </g>
 <text x="192" y="111" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="900" letter-spacing="-4" fill="url(#metal)">MY</text>
@@ -23,8 +28,10 @@
 <path d="M194 132H572" stroke="url(#red)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
 <text x="194" y="174" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" letter-spacing="3" fill="#aeb4c0">MUNKATERÜLET BETÖLTÉSE</text>
 <style>
-.hands{transform-box:view-box;transform-origin:89px 94px;animation:clockwise 1.45s linear infinite}
+.hands{transform-origin:0 0;animation:clockwise 2.4s linear infinite}
+.neon-progress{animation:neon-grow 2.4s linear infinite}
 @keyframes clockwise{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.hands{animation:none}}
+@keyframes neon-grow{0%{stroke-dasharray:0 100;opacity:.16}100%{stroke-dasharray:100 100;opacity:.48}}
+@media(prefers-reduced-motion:reduce){.hands,.neon-progress{animation:none}.neon-progress{stroke-dasharray:22 78;opacity:.28}}
 </style>
 </svg>
