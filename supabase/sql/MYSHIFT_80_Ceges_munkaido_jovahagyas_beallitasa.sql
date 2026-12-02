@@ -331,6 +331,12 @@ CREATE TABLE IF NOT EXISTS public.organization_work_entry_edit_requests (
 CREATE INDEX IF NOT EXISTS idx_org_work_entry_edit_requests_entry_status
   ON public.organization_work_entry_edit_requests(work_entry_id, status);
 
+-- Egy bejegyzéshez egyszerre legfeljebb egy nyitott javítási kérelem tartozhat.
+-- Az egyedi index az egyidejű, párhuzamos beküldéseket is megakadályozza.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_org_work_entry_edit_requests_one_pending
+  ON public.organization_work_entry_edit_requests(work_entry_id)
+  WHERE status = 'pending';
+
 CREATE INDEX IF NOT EXISTS idx_org_work_entry_edit_requests_org_created
   ON public.organization_work_entry_edit_requests(organization_id, created_at DESC);
 
@@ -392,6 +398,11 @@ BEGIN
 
   IF v_entry.approval_status <> 'approved' OR v_entry.approved_by IS NULL THEN
     RAISE EXCEPTION 'Javítási kérelem csak vezető által már jóváhagyott bejegyzéshez küldhető.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF length(btrim(coalesce(p_reason, ''))) < 3 THEN
+    RAISE EXCEPTION 'A javítás okát legalább 3 karakterben meg kell adni.'
       USING ERRCODE = '22023';
   END IF;
 
