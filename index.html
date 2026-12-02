@@ -7214,9 +7214,9 @@ async function myshiftCompanyLoadWorkEntries(){
   .eq("organization_id",orgId).order("work_date",{ascending:false}).limit(100);
  if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
  const approvalMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
- const isOwner=approvalMembership?.role==="company_owner"||approvalMembership?.permissions?.company_owner===true;
+ const isApprovalOwner=approvalMembership?.role==="company_owner"||approvalMembership?.permissions?.company_owner===true;
  let managerProjectIds=new Set();
- if(!isOwner){
+ if(!isApprovalOwner){
   const {data:managerAssignments}=await myshiftSupabase.from("organization_project_members").select("project_id")
    .eq("organization_id",orgId).eq("user_id",myshiftCloudUser.id).eq("project_role","manager");
   managerProjectIds=new Set((managerAssignments||[]).map(item=>item.project_id).filter(Boolean));
@@ -7233,7 +7233,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
-   const canApprove=!own&&e.approval_status==="pending"&&(isOwner||(!!e.project_id&&managerProjectIds.has(e.project_id)));
+   const canApprove=!own&&e.approval_status==="pending"&&(isApprovalOwner||(!!e.project_id&&managerProjectIds.has(e.project_id)));
    const approvalActions=canApprove
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
 
@@ -7242,8 +7242,8 @@ async function myshiftCompanyLoadWorkEntries(){
  }
  if(!requestsPanel||!requestsTarget)return;
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
- const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
- let canReview=isOwner;
+ const isReviewOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+ let canReview=isReviewOwner;
  if(!canReview){
   const {data:assignments}=await myshiftSupabase.from("organization_project_members").select("project_id").eq("organization_id",orgId).eq("user_id",myshiftCloudUser.id).eq("project_role","manager").limit(1);
   canReview=!!assignments?.length;
