@@ -68,7 +68,7 @@ AS $function$
           AND m.user_id = auth.uid()
           AND m.status = 'active'
           AND (
-            m.role IN ('admin', 'company_admin')
+            m.role IN ('admin', 'company_admin', 'company_owner')
             OR m.permissions ->> 'company_owner' = 'true'
           )
       )
