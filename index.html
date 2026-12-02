@@ -5016,17 +5016,28 @@ header #saveStatus{
 
 
 <style id="myshift-platform-organizations-v1">
-.platform-org-overview{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
-.platform-organizations-list{display:grid;gap:12px;margin-top:16px}
-.platform-org-card{padding:18px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(255,255,255,.025)}
-.platform-org-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.platform-org-card h4{margin:0;font-size:16px}
-.platform-org-card-id{font-size:11px;opacity:.55;overflow-wrap:anywhere;margin-top:5px}
-.platform-org-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
-.platform-org-metric{padding:12px;border-radius:11px;background:rgba(255,255,255,.035)}
-.platform-org-metric span{display:block;font-size:10px;opacity:.65;text-transform:uppercase;letter-spacing:.04em}
-.platform-org-metric strong{display:block;font-size:21px;margin-top:5px}
-@media(max-width:600px){.platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#platform-admin .platform-org-overview{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
+#platform-admin .platform-organizations-list{display:grid;gap:12px;margin-top:16px}
+#platform-admin .platform-org-card{min-width:0;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:linear-gradient(145deg,rgba(30,34,44,.88),rgba(17,20,28,.96));box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
+#platform-admin .platform-org-card>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px;cursor:pointer;list-style:none}
+#platform-admin .platform-org-card>summary::-webkit-details-marker{display:none}
+#platform-admin .platform-org-card>summary:after{content:"＋";display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#ff526b;font-size:18px}
+#platform-admin .platform-org-card[open]>summary:after{content:"−"}
+#platform-admin .platform-org-card h4{margin:0;color:#f5f6f8;font-size:16px}
+#platform-admin .platform-org-card-id{font-size:11px;color:#929aaa;overflow-wrap:anywhere;margin-top:5px}
+#platform-admin .platform-org-expanded{padding:0 18px 18px;border-top:1px solid rgba(255,255,255,.07)}
+#platform-admin .platform-org-tabs{display:flex;gap:6px;overflow-x:auto;padding:13px 0 10px;scrollbar-width:thin}
+#platform-admin .platform-org-tab{flex:0 0 auto;border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:9px 12px;background:rgba(255,255,255,.035);color:#aeb6c4;font-size:11px;font-weight:700;cursor:pointer}
+#platform-admin .platform-org-tab.is-active{border-color:rgba(255,82,107,.5);background:rgba(255,48,79,.13);color:#ff7186}
+#platform-admin .platform-org-panel{padding-top:8px}
+#platform-admin .platform-org-panel[hidden]{display:none}
+#platform-admin .platform-org-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#platform-admin .platform-org-metric{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.055);border-radius:11px;background:rgba(255,255,255,.035)}
+#platform-admin .platform-org-metric span{display:block;color:#9da6b5;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+#platform-admin .platform-org-metric strong{display:block;color:#f5f6f8;font-size:21px;margin-top:5px}
+#platform-admin .platform-org-coming{padding:16px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025);color:#aeb6c4;font-size:12px;line-height:1.6}
+#platform-admin .platform-org-coming strong{display:block;margin-bottom:5px;color:#e9edf4;font-size:13px}
+@media(max-width:600px){#platform-admin .platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#platform-admin .platform-org-expanded{padding-left:12px;padding-right:12px}#platform-admin .platform-org-card>summary{padding:15px}}
 </style>
 
 <style id="myshift-platform-users-v1">
@@ -5666,6 +5677,19 @@ function myshiftRenderPlatformAdminNav(){const group=$("platformAdminNavGroup");
 async function myshiftRefreshPlatformAdmin(user){myshiftIsPlatformAdmin=false;myshiftRenderPlatformAdminNav();if(!user||!myshiftSupabase)return;try{const {data,error}=await myshiftSupabase.rpc("myshift_is_platform_admin");if(error)throw error;if(myshiftCloudUser?.id===user.id)myshiftIsPlatformAdmin=data===true;}catch(error){myshiftIsPlatformAdmin=false;console.warn("MYSHIFT platform admin ellenőrzési hiba:",error);}myshiftRenderPlatformAdminNav();}
 
 
+function myshiftSelectPlatformOrgTab(button,tab){
+ const card=button.closest(".platform-org-card");
+ if(!card)return;
+ card.querySelectorAll("[data-org-tab]").forEach(item=>{
+  const active=item===button;
+  item.classList.toggle("is-active",active);
+  item.setAttribute("aria-selected",active?"true":"false");
+ });
+ card.querySelectorAll("[data-org-pane]").forEach(panel=>{
+  panel.hidden=panel.getAttribute("data-org-pane")!==tab;
+ });
+}
+
 async function myshiftLoadPlatformOrganizations(){
  const list=$("platformOrganizationsList");
  const status=$("platformOrganizationsStatus");
@@ -5699,12 +5723,30 @@ async function myshiftLoadPlatformOrganizations(){
      const safeId=String(org.id||"")
       .replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
      const metric=(label,value)=>'<div class="platform-org-metric"><span>'+label+'</span><strong>'+fmt.format(Number(value)||0)+'</strong></div>';
-     return '<article class="platform-org-card"><div class="platform-org-card-head"><div><h4>'+safeName+'</h4><div class="platform-org-card-id">Azonosító: '+safeId+'</div></div></div><div class="platform-org-metrics">'+
-      metric("Összes tagság",org.total_memberships)+
-      metric("Aktív tagság",org.active_memberships)+
-      metric("Inaktív tagság",org.inactive_memberships)+
-      metric("Függő meghívás",org.pending_invitations)+
-      '</div></article>';
+     return `<details class="platform-org-card">
+      <summary><div><h4>${safeName}</h4><div class="platform-org-card-id">Céges adatlap</div></div></summary>
+      <div class="platform-org-expanded">
+       <nav class="platform-org-tabs" aria-label="Cégkezelési fülek">
+        <button type="button" class="platform-org-tab is-active" data-org-tab="overview" onclick="myshiftSelectPlatformOrgTab(this,'overview')">Áttekintés</button>
+        <button type="button" class="platform-org-tab" data-org-tab="members" onclick="myshiftSelectPlatformOrgTab(this,'members')">Tagok</button>
+        <button type="button" class="platform-org-tab" data-org-tab="settings" onclick="myshiftSelectPlatformOrgTab(this,'settings')">Beállítások</button>
+        <button type="button" class="platform-org-tab" data-org-tab="subscription" onclick="myshiftSelectPlatformOrgTab(this,'subscription')">Előfizetés</button>
+        <button type="button" class="platform-org-tab" data-org-tab="audit" onclick="myshiftSelectPlatformOrgTab(this,'audit')">Műveleti napló</button>
+       </nav>
+       <section class="platform-org-panel" data-org-pane="overview">
+        <div class="platform-org-metrics">
+         ${metric("Összes tagság",org.total_memberships)}
+         ${metric("Aktív tagság",org.active_memberships)}
+         ${metric("Inaktív tagság",org.inactive_memberships)}
+         ${metric("Függő meghívás",org.pending_invitations)}
+        </div>
+       </section>
+       <section class="platform-org-panel" data-org-pane="members" hidden><div class="platform-org-coming"><strong>Tagkezelés</strong>A tagok és szerepkörök részletes kezelését a központi, szerveroldali jogosultságellenőrzéshez kapcsoljuk. A meglévő meghívási folyamatot változatlanul hagyjuk.</div></section>
+       <section class="platform-org-panel" data-org-pane="settings" hidden><div class="platform-org-coming"><strong>Cégbeállítások</strong>A cégadatok módosítását csak a tényleges adatbázismezők és engedélyezett műveletek ellenőrzése után aktiváljuk.</div></section>
+       <section class="platform-org-panel" data-org-pane="subscription" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
+       <section class="platform-org-panel" data-org-pane="audit" hidden><div class="platform-org-coming"><strong>Műveleti napló</strong>A napló csak szerveroldalon rögzített, hiteles eseményeket fog megjeleníteni.</div></section>
+      </div>
+     </details>`;
     }).join("");
    }
   }
