@@ -3185,23 +3185,15 @@ body.jobfile-preview-open{overflow:hidden}
 }
 
 
-/* MYSHIFT PWA startup: the red clock hands rotate while the saved workspace loads. */
-html.myshift-workspace-booting::before{
- content:"";
- position:fixed;inset:0;z-index:2147483647;
- background:#090b12 url("./myshift-loading.svg?v=2") center center / min(86vw,440px) auto no-repeat;
-}
-html.myshift-workspace-booting::after{
- content:"";
- position:fixed;z-index:2147483647;left:50%;top:calc(50% + min(13vw,68px));
- width:112px;height:2px;border-radius:2px;
- background:linear-gradient(90deg,transparent,#ff304f,transparent);
- transform:translateX(-50%);
- opacity:.9;
-}
-@media(prefers-reduced-motion:reduce){
- html.myshift-workspace-booting::after{opacity:.55}
-}
+/* Inline SVG startup loader: force animation on iOS Safari/PWA too. */
+#myshiftBootLoader{display:none;position:fixed;inset:0;z-index:2147483647;place-items:center;background:#090b12}
+html.myshift-workspace-booting #myshiftBootLoader{display:grid}
+#myshiftBootLoader svg{display:block;width:min(86vw,440px);height:auto;overflow:visible}
+#myshiftBootLoader .boot-hand{transform-box:view-box;transform-origin:79px 80px;animation:myshiftBootClockwise 2.4s linear infinite!important}
+#myshiftBootLoader .boot-neon{stroke-dasharray:0 100;animation:myshiftBootNeon 2.4s linear infinite!important}
+@keyframes myshiftBootClockwise{to{transform:rotate(360deg)}}
+@keyframes myshiftBootNeon{0%{stroke-dasharray:0 100;opacity:.18}100%{stroke-dasharray:100 0;opacity:.52}}
+@media(prefers-reduced-motion:reduce){#myshiftBootLoader .boot-hand,#myshiftBootLoader .boot-neon{animation:none!important}#myshiftBootLoader .boot-neon{stroke-dasharray:22 78;opacity:.3}}
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -5326,6 +5318,33 @@ header #saveStatus{
 </style>
 </head>
 <body>
+<div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" aria-hidden="true">
+  <defs>
+   <linearGradient id="bootMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#c9ced8"/><stop offset="1" stop-color="#7d8491"/></linearGradient>
+   <linearGradient id="bootRed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8293"/><stop offset=".48" stop-color="#ff1744"/><stop offset="1" stop-color="#d00032"/></linearGradient>
+   <linearGradient id="bootGlass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#272b36"/><stop offset="1" stop-color="#080a10"/></linearGradient>
+   <filter id="bootGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g transform="translate(10 14)">
+   <rect width="158" height="158" rx="38" fill="url(#bootGlass)" stroke="#737b89" stroke-opacity=".65" stroke-width="2"/>
+   <rect x="3" y="3" width="152" height="152" rx="35" fill="none" stroke="#fff" stroke-opacity=".12"/>
+   <circle cx="79" cy="80" r="57" fill="none" stroke="url(#bootMetal)" stroke-width="9"/>
+   <circle class="boot-neon" cx="79" cy="80" r="66" fill="none" stroke="#ff304f" stroke-width="2.8" stroke-linecap="round" pathLength="100" transform="rotate(-90 79 80)" filter="url(#bootGlow)"/>
+   <path d="M79 29v12M130 80h-12M79 131v-12M28 80h12" stroke="#e9edf4" stroke-width="5" stroke-linecap="round"/>
+   <g class="boot-hand" filter="url(#bootGlow)">
+    <path d="M79 80V37" stroke="#ff1744" stroke-width="9" stroke-linecap="round"/>
+    <path d="M79 80V42" stroke="#ffb0bd" stroke-width="2.2" stroke-linecap="round"/>
+   </g>
+   <circle cx="79" cy="80" r="6.5" fill="#ff1744" stroke="#ffd0d8" stroke-width="1.8" filter="url(#bootGlow)"/>
+  </g>
+  <text x="192" y="111" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="900" letter-spacing="-4" fill="url(#bootMetal)">MY</text>
+  <text x="303" y="111" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="900" letter-spacing="-4" fill="url(#bootRed)">SHIFT</text>
+  <path d="M194 132H572" stroke="url(#bootRed)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <text x="194" y="174" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" letter-spacing="3" fill="#aeb4c0">MUNKATERÜLET BETÖLTÉSE</text>
+ </svg>
+</div>
+
 <header>
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Felhasználó</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
@@ -5856,7 +5875,7 @@ header #saveStatus{
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
  </div>
  <details id="companyAuditPanel" class="panel company-audit-collapsible">
-  <summary class="company-audit-summary"><strong>Módosítási napló</strong></summary>
+  <summary class="company-audit-summary"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></summary>
   <div class="company-audit-collapsible-content">
    <div class="company-audit-toolbar">
     <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
@@ -7319,7 +7338,8 @@ function myshiftCompanyRenderCalendar(){
   const date=new Date(start);date.setDate(start.getDate()+i);
   const key=myshiftCompanyDateKey(date),items=entriesByDate.get(key)||[];
   const inMonth=date.getMonth()===month,selected=key===myshiftCompanyCalendarSelectedDate;
-  const dot=items.length?'<span style="display:block;width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';
+  const hasPending=items.some(item=>item.approval_status==="pending");
+  const dot=hasPending?'<span style="display:block;width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';
   html+='<button type="button" onclick="myshiftCompanySelectCalendarDate(\''+key+'\')" aria-label="'+key+'" aria-pressed="'+selected+'" style="min-height:48px;padding:5px 2px;border-radius:10px;border:1px solid '+(selected?'#ff304f':'rgba(255,255,255,.12)')+';background:'+(selected?'rgba(255,48,79,.16)':'rgba(255,255,255,.035)')+';color:inherit;opacity:'+(inMonth?'1':'.35')+'">'+date.getDate()+dot+'</button>';
  }
  grid.innerHTML=html;
@@ -7412,7 +7432,8 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!entries?.length){target.innerHTML='<div class="company-audit-empty">Még nincs megjeleníthető munkaidő-bejegyzés.</div>';}
  else{
   const labels={pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"};
-  target.innerHTML=entries.map(e=>{
+  const renderEntry=e=>{
+
    const own=e.user_id===myshiftCloudUser?.id;
    const status=labels[e.approval_status]||e.approval_status||"Ismeretlen";
    const date=e.work_date?new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"):"—";
@@ -7426,7 +7447,13 @@ async function myshiftCompanyLoadWorkEntries(){
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
 
    return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra'+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+approvalActions+'</div></article>';
-  }).join("");
+  
+  };
+  const pendingEntries=entries.filter(e=>e.approval_status==="pending");
+  const reviewedEntries=entries.filter(e=>e.approval_status==="rejected"||(e.approval_status==="approved"&&e.approved_by!==null));
+  const pendingHtml=pendingEntries.length?pendingEntries.map(renderEntry).join(""):'<div class="company-audit-empty">Nincs függőben lévő munkaidő-bejegyzés.</div>';
+  const archiveHtml=reviewedEntries.length?'<details class="company-reviewed-archive"><summary><span>Elbírált kérelmek</span><small>'+reviewedEntries.length+' bejegyzés</small><i aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
+  target.innerHTML=pendingHtml+archiveHtml;
  }
  if(!requestsPanel||!requestsTarget)return;
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
@@ -9719,12 +9746,21 @@ function buildReportPage(title,m,body){
 .company-audit-summary::-webkit-details-marker{display:none!important}
 .company-audit-summary::marker{content:none!important;display:none!important}
 .company-audit-summary::before{content:none!important;display:none!important}
-.company-audit-summary::after{content:"⌄";display:block;margin-left:auto;color:#ff304f;font-size:19px;font-weight:800;line-height:1;transition:transform .18s ease}
-.company-audit-collapsible[open] .company-audit-summary::after{transform:rotate(180deg)}
+.company-audit-summary::after{content:"";display:block;margin-left:auto;width:8px;height:8px;border-right:2px solid #ff304f;border-bottom:2px solid #ff304f;transform:rotate(45deg);transition:transform .18s ease}.company-audit-heading-icon{width:8px;height:8px;flex:0 0 8px;background:#ed4654;border-radius:2px;box-shadow:0 0 12px rgba(237,70,84,.5);transform:rotate(45deg)}
+.company-audit-collapsible[open] .company-audit-summary::after{transform:rotate(225deg)}
 .company-audit-summary::selection,.company-audit-summary *::selection{background:transparent;color:inherit}
 .company-audit-collapsible-content{padding:0 16px 16px}
 .company-audit-collapsible .company-audit-toolbar{justify-content:flex-end}
 .company-audit-collapsible .company-audit-toolbar select{max-width:280px}
+
+.company-reviewed-archive{margin-top:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:linear-gradient(145deg,#171f2b,#111620);overflow:hidden}
+.company-reviewed-archive>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:14px 16px;color:#f4f5f8;font-size:13px;font-weight:800}
+.company-reviewed-archive>summary::-webkit-details-marker{display:none}
+.company-reviewed-archive>summary small{margin-left:auto;color:#9da3b5;font-size:11px;font-weight:650}
+.company-reviewed-archive>summary i{width:8px;height:8px;border-right:2px solid #ff304f;border-bottom:2px solid #ff304f;transform:rotate(45deg);transition:transform .18s ease}
+.company-reviewed-archive[open]>summary i{transform:rotate(225deg)}
+.company-reviewed-archive-list{display:grid;gap:9px;padding:0 12px 12px}
+.company-reviewed-archive-list .company-audit-item{background:rgba(255,255,255,.025)}
 </style></head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Felhasználó")}</strong></p>
