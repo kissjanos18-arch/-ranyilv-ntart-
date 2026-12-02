@@ -5843,6 +5843,11 @@ header #saveStatus{
    <button type="button" class="primary" onclick="showPage('calendar')">Céges naptár és munkaidő</button>
    <button type="button" class="secondary" onclick="showPage('settings')">Céges beállítások</button>
   </div>
+  <div id="companyWorkGroupsPanel" class="panel hidden">
+  <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
+  <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
+  <div id="companyWorkGroupsList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkacsoportok betöltésre várnak.</div></div>
+ </div>
  </div>
  <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
   <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
@@ -5850,16 +5855,16 @@ header #saveStatus{
   <p id="companyRouteDescription" class="muted">Ez a céges menüpont külön céges funkciót fog kapni.</p>
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
  </div>
- <div id="companyAuditPanel" class="panel">
+ <details id="companyAuditPanel" class="panel company-audit-collapsible">
+  <summary class="company-audit-summary"><span><strong>Módosítási napló</strong><small>A céges műveletek és változások megtekintése</small></span><span class="company-audit-chevron" aria-hidden="true">⌄</span></summary>
+  <div class="company-audit-collapsible-content">
   <div class="company-audit-toolbar">
    <div><h3>Módosítási napló</h3><p class="muted">A szervezet céges adatain történt módosítások, létrehozások és törlések.</p></div>
    <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
   </div>
   <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
- </div>
-
- 
-
+  </div>
+ </details>
  <div id="companyCalendarPanel" class="panel">
   <div class="company-audit-toolbar">
    <div><h3>Céges naptár</h3><p class="muted">A kiválasztott vállalkozás külön munkaidő-nyilvántartása.</p></div>
@@ -5932,11 +5937,7 @@ header #saveStatus{
   <div id="companyMembersList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkatársak betöltése…</div></div>
 
  </div>
-  <div id="companyWorkGroupsPanel" class="panel hidden">
-  <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
-  <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
-  <div id="companyWorkGroupsList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkacsoportok betöltésre várnak.</div></div>
- </div>
+
  </div>
 </section>
 
@@ -9712,6 +9713,17 @@ function buildReportPage(title,m,body){
 #driving .drive-day.selected .drive-day-km{color:#fff!important}
 #driving .drive-day.selected{background:linear-gradient(145deg,#b91636,#f33a59)!important;border-color:#ff647b!important;box-shadow:0 0 16px rgba(255,51,79,.28)!important}
 @media(max-width:760px){#driving .drive-day{min-height:56px!important}#driving .drive-day-km{font-size:8px!important}}
+
+/* Céges kezdőlap: a munkacsoportok közvetlenül az áttekintés alatt jelenjenek meg. */
+.company-audit-collapsible{padding:0;overflow:hidden}
+.company-audit-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;list-style:none;cursor:pointer;padding:18px 22px;user-select:none}
+.company-audit-summary::-webkit-details-marker{display:none}
+.company-audit-summary strong,.company-audit-summary small{display:block}
+.company-audit-summary strong{font-size:15px;color:var(--text,#f4f5f7)}
+.company-audit-summary small{margin-top:5px;font-size:12px;color:var(--muted,#9aa3b2)}
+.company-audit-chevron{font-size:22px;color:var(--muted,#9aa3b2);transition:transform .18s ease}
+.company-audit-collapsible[open] .company-audit-chevron{transform:rotate(180deg)}
+.company-audit-collapsible-content{padding:0 22px 22px}
 </style></head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Felhasználó")}</strong></p>
