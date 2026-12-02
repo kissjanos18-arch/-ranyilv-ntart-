@@ -6782,6 +6782,7 @@ function myshiftCloseWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog
 let myshiftCompanyOrganizations=[];
 let myshiftCompanyMemberships=[];
 let myshiftCompanyOrganizationId="";
+let myshiftCompanyAuditAccess=false;
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function myshiftCompanyRoleLabel(role){return ({admin:"Céges rendszergazda",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",group_leader:"Csoportvezető",manager:"Csoportvezető",worker:"Dolgozó",office_admin:"Irodai ügyintéző",accountant:"Irodai ügyintéző"})[role]||role||"Cégtag";}
 async function myshiftCreateCompanyWorkspace(){
@@ -6987,6 +6988,7 @@ async function myshiftCompanySelectOrganization(organizationId){
   isProjectManager=!!managerAssignments?.length;
  }
  const canViewAudit=isAdmin||isOwner||isProjectManager;
+ myshiftCompanyAuditAccess=canViewAudit;
  const approvalPanel=$("companyApprovalPanel");
  const approvalControl=$("companyWorkApprovalRequired");
  const approvalStatus=$("companyWorkApprovalStatus");
@@ -7378,10 +7380,7 @@ function myshiftCompanyShowPage(page){
  const mainContent=document.querySelector("main");
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 }
-function myshiftCompanyCanViewAudit(){
- const role=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role;
- return ["admin","company_admin","company_owner"].includes(role)||!!myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.permissions?.company_owner;
-}
+function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
 function myshiftCompanyCanManageApproval(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
  return membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
