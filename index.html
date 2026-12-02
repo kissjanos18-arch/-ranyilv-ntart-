@@ -5186,6 +5186,19 @@ header #saveStatus{
 @media(max-width:480px){.platform-org-settings{padding:13px}.platform-org-name-editor{grid-template-columns:minmax(0,1fr)}.platform-org-save-name{width:100%}.platform-org-settings-lock{font-size:7px}}
 </style>
 
+
+<style id="myshift-platform-account-status-v1">
+#platform-admin .platform-user-head{align-items:flex-start}
+#platform-admin .platform-user-account-status{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(255,255,255,.10);border-radius:20px;background:rgba(255,255,255,.06);color:#cbd1dc;font-size:9px;font-weight:800;letter-spacing:.15px;white-space:nowrap}
+#platform-admin .platform-user-account-status.is-active,#platform-admin .platform-user-tag.is-active{background:rgba(46,157,80,.14);border-color:rgba(70,200,120,.2);color:#80d99b}
+#platform-admin .platform-user-account-status.is-pending,#platform-admin .platform-user-tag.is-pending{background:rgba(230,160,55,.13);border-color:rgba(230,160,55,.22);color:#f3c477}
+#platform-admin .platform-user-account-status.is-danger,#platform-admin .platform-user-tag.is-danger{background:rgba(255,48,79,.13);border-color:rgba(255,48,79,.23);color:#ff8297}
+#platform-admin .platform-user-invitations{grid-column:1/-1;display:grid;gap:5px;margin-top:3px}
+#platform-admin .platform-user-section-label{color:#8f9aaf;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+#platform-admin .platform-user-invitation{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.06);border-radius:8px;background:rgba(255,255,255,.025)}
+#platform-admin .platform-user-invite-date{color:#8993a5;font-size:9px}
+@media(max-width:680px){#platform-admin .platform-user-head{flex-wrap:wrap}#platform-admin .platform-user-account-status{margin-top:3px}#platform-admin .platform-user-invitations{grid-column:1}}
+</style>
 </head>
 <body>
 <header>
@@ -5980,70 +5993,63 @@ async function myshiftLoadPlatformUsers(){
  const status=$("platformUsersStatus");
  const count=$("platformUsersCount");
  const updated=$("platformUsersUpdated");
-
  if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase){
   if(status)status.textContent="A központi adminisztrátori bejelentkezés szükséges.";
   return;
  }
-
  if(status)status.textContent="Felhasználói adatok lekérése…";
-
  try{
   const {data,error}=await myshiftSupabase.rpc("myshift_platform_users_overview");
   if(error)throw error;
   if(!data||!Array.isArray(data.users))throw new Error("Érvénytelen felhasználói adatválasz.");
-
   const users=data.users;
   const fmt=new Intl.NumberFormat("hu-HU");
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
+  const dateLabel=value=>{if(!value)return "–";const d=new Date(value);return Number.isNaN(d.getTime())?"–":d.toLocaleDateString("hu-HU");};
+  const accountMeta={
+   active:{label:"Aktív fiók",kind:"active",detail:"A fiók használható."},
+   invited:{label:"Meghívott",kind:"pending",detail:"A meghívás elfogadása vagy a belépés még függőben lehet."},
+   pending_email:{label:"E-mail-megerősítésre vár",kind:"pending",detail:"Az e-mail-cím megerősítése még nem történt meg."},
+   suspended:{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."},
+   deleted:{label:"Törölt",kind:"danger",detail:"A fiók töröltként szerepel."},
+   anonymous:{label:"Anonim fiók",kind:"neutral",detail:"Anonim hitelesítési fiók."}
+  };
+  const invitationMeta=value=>({
+   pending:{label:"Meghívás függőben",kind:"pending"},
+   accepted:{label:"Meghívás elfogadva",kind:"active"},
+   expired:{label:"Meghívás lejárt",kind:"danger"},
+   revoked:{label:"Meghívás visszavonva",kind:"danger"}
+  }[String(value||"").toLowerCase()]||{label:"Meghívás állapota ismeretlen",kind:"neutral"});
   if(count)count.textContent=fmt.format(users.length)+" felhasználó";
-
   if(list){
-   if(!users.length){
-    list.innerHTML='<div class="company-audit-empty">Még nincs regisztrált felhasználó.</div>';
-   }else{
-    list.innerHTML=users.map(user=>{
-     const memberships=Array.isArray(user.memberships)?user.memberships:[];
-     const membershipHTML=memberships.length
-      ? memberships.map(m=>{
-         const active=String(m.status||"").toLowerCase()==="aktív";
-         return '<div class="platform-user-membership">'+
-          '<span class="platform-user-org">'+esc(m.organization||"Ismeretlen cég")+'</span>'+
-          '<span class="platform-user-tags">'+
-           '<span class="platform-user-tag is-role">'+esc(m.role||"Ismeretlen szerepkör")+'</span>'+
-           '<span class="platform-user-tag '+(active?"is-active":"")+'">'+esc(m.status||"Ismeretlen státusz")+'</span>'+
-          '</span></div>';
-        }).join("")
-      : '<div class="platform-user-no-membership">Nincs céges tagság</div>';
-
-     const date=new Date(user.registered_at);
-     const registered=Number.isNaN(date.getTime())?"–":date.toLocaleDateString("hu-HU");
-
-     return '<article class="platform-user-card">'+
-      '<div class="platform-user-head"><div class="platform-user-identity">'+
-       '<div class="platform-user-id">'+esc(user.public_id||"MY-???")+'</div>'+
-       '<h4 class="platform-user-name">'+esc(user.name||"Név nincs megadva")+'</h4>'+
-       '<div class="platform-user-email">'+esc(user.email||"E-mail nincs megadva")+'</div>'+
-      '</div></div>'+
-      '<div class="platform-user-date">Regisztráció: '+esc(registered)+'</div>'+
-      '<div class="platform-user-memberships">'+membershipHTML+'</div>'+
-     '</article>';
-    }).join("");
-   }
+   if(!users.length)list.innerHTML='<div class="company-audit-empty">Még nincs regisztrált felhasználó.</div>';
+   else list.innerHTML=users.map(user=>{
+    const account=accountMeta[user.account_status_key]||{label:user.account_status||"Ismeretlen állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."};
+    const memberships=Array.isArray(user.memberships)?user.memberships:[];
+    const invitations=Array.isArray(user.invitations)?user.invitations:[];
+    const membershipHTML=memberships.length?memberships.map(m=>{
+     const active=String(m.status||"").toLowerCase()==="aktív";
+     return '<div class="platform-user-membership"><span class="platform-user-org">'+esc(m.organization||"Ismeretlen cég")+'</span><span class="platform-user-tags"><span class="platform-user-tag is-role">'+esc(m.role||"Ismeretlen szerepkör")+'</span><span class="platform-user-tag '+(active?"is-active":"")+'">'+esc(m.status||"Ismeretlen státusz")+'</span></span></div>';
+    }).join(""):'<div class="platform-user-no-membership">Nincs céges tagság</div>';
+    const invitationHTML=invitations.length?'<div class="platform-user-invitations"><span class="platform-user-section-label">Meghívások</span>'+invitations.map(inv=>{
+     const meta=invitationMeta(inv.status);
+     return '<div class="platform-user-invitation"><span class="platform-user-org">'+esc(inv.organization||"Ismeretlen cég")+'</span><span class="platform-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="platform-user-invite-date">Lejár: '+esc(dateLabel(inv.expires_at))+'</span></div>';
+    }).join("")+'</div>':'';
+    return '<article class="platform-user-card">'+
+     '<div class="platform-user-head"><div class="platform-user-identity"><div class="platform-user-id">'+esc(user.public_id||"MY-???")+'</div><h4 class="platform-user-name">'+esc(user.name||"Név nincs megadva")+'</h4><div class="platform-user-email">'+esc(user.email||"E-mail nincs megadva")+'</div></div>'+
+     '<span class="platform-user-account-status is-'+account.kind+'" title="'+esc(account.detail)+'">'+esc(account.label)+'</span></div>'+
+     '<div class="platform-user-date">Regisztráció: '+esc(dateLabel(user.registered_at))+'</div>'+
+     '<div class="platform-user-memberships">'+membershipHTML+'</div>'+invitationHTML+
+    '</article>';
+   }).join("");
   }
-
-  if(status)status.textContent="A felhasználói nyilvántartás sikeresen frissült.";
-  if(updated){
-   const date=new Date(data.generated_at);
-   updated.textContent="Utolsó frissítés: "+(Number.isNaN(date.getTime())?"–":date.toLocaleString("hu-HU"));
-  }
+  if(status)status.textContent="A felhasználói fiók- és tagsági állapotok sikeresen frissültek.";
+  if(updated){const d=new Date(data.generated_at);updated.textContent="Utolsó frissítés: "+(Number.isNaN(d.getTime())?"–":d.toLocaleString("hu-HU"));}
  }catch(error){
   console.error("MYSHIFT központi felhasználói lista hiba:",error);
   if(status)status.textContent="Nem sikerült betölteni: "+(error.message||"Ismeretlen hiba");
  }
 }
-
 async function myshiftLoadPlatformDashboard(){
  const status=$("platformDashboardStatus");
  const updated=$("platformDashboardUpdated");
