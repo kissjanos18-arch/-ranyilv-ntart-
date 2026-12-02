@@ -4784,6 +4784,18 @@ button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
 .workspace-choice.company-workspace .workspace-choice-status{color:#c2a8b4}
 .workspace-choice.company-workspace.is-unavailable{opacity:.76}
 .workspace-choice-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:rgba(255,255,255,.07);font-size:21px;color:#ff7189}
+.workspace-choice-icon svg{width:34px;height:34px;overflow:visible}
+.workspace-choice-icon svg path,.workspace-choice-icon svg circle{vector-effect:non-scaling-stroke}
+.workspace-icon-personal{background:radial-gradient(circle,rgba(255,48,79,.2),rgba(255,255,255,.035) 68%);border:1px solid rgba(255,48,79,.28);box-shadow:0 0 16px rgba(255,48,79,.16)}
+.workspace-icon-personal .icon-orbit{fill:none;stroke:#ff304f;stroke-width:2.6;filter:drop-shadow(0 0 3px #ff304f)}
+.workspace-icon-personal .icon-person{fill:#f4f6fb;stroke:#f4f6fb;stroke-width:1.2}
+.workspace-icon-company{background:linear-gradient(145deg,rgba(255,48,79,.13),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.14);box-shadow:0 0 14px rgba(255,48,79,.08)}
+.workspace-icon-company .icon-building{fill:none;stroke:#edf1f8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.workspace-icon-company .icon-gear{fill:#171c26;stroke:#ff304f;stroke-width:2.3}
+.workspace-icon-platform{background:radial-gradient(circle,rgba(255,48,79,.19),rgba(255,255,255,.035) 70%);border:1px solid rgba(255,48,79,.3);box-shadow:0 0 17px rgba(255,48,79,.17)}
+.workspace-icon-platform .icon-platform-orbit{fill:none;stroke:#ff304f;stroke-width:1.6;opacity:.8}
+.workspace-icon-platform .icon-compass{fill:#eef1f7;stroke:#ff304f;stroke-width:1.35;stroke-linejoin:round}
+.workspace-icon-platform .icon-compass-core{fill:#ff304f;stroke:#fff;stroke-width:.7}
 .workspace-choice-copy{flex:1;min-width:0}
 .workspace-choice-copy strong,.workspace-choice-copy small{display:block}
 .workspace-choice-copy strong{font-size:12px;letter-spacing:.7px}
@@ -5222,13 +5234,13 @@ header #saveStatus{
   <h2 id="workspaceSwitcherTitle">Munkaterület</h2>
   <p class="workspace-switcher-description">Válaszd ki, melyik MYSHIFT-környezetet szeretnéd használni.</p>
   <button type="button" class="workspace-choice is-current" id="personalWorkspaceChoice" onclick="myshiftSelectWorkspace('personal')">
-   <span class="workspace-choice-icon">◉</span><span class="workspace-choice-copy"><strong>SAJÁT MYSHIFT</strong><small>Személyes munkaidő, projektek és kimutatások</small></span><span class="workspace-choice-status" id="personalWorkspaceStatus">AKTÍV</span>
+   <span class="workspace-choice-icon workspace-icon-personal" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="icon-orbit" cx="24" cy="24" r="20"/><circle class="icon-person" cx="24" cy="17" r="6.2"/><path class="icon-person" d="M12.5 36c1.8-7 6-10.5 11.5-10.5S33.7 29 35.5 36"/></svg></span><span class="workspace-choice-copy"><strong>SAJÁT MYSHIFT</strong><small>Személyes munkaidő, projektek és kimutatások</small></span><span class="workspace-choice-status" id="personalWorkspaceStatus">AKTÍV</span>
   </button>
   <button type="button" class="workspace-choice company-workspace" id="companyWorkspaceChoice" onclick="myshiftSelectWorkspace('company')">
-   <span class="workspace-choice-icon">▤</span><span class="workspace-choice-copy"><strong>CÉGES MYSHIFT</strong><small>Céges csapatok, projektek, jóváhagyások és módosítási napló</small></span><span class="workspace-choice-status">MEGNYITÁS</span>
+   <span class="workspace-choice-icon workspace-icon-company" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="icon-building" d="M7 40V15l13-7v32M20 40V5l15 7v28M35 40V20l6 4v16M12 19h3m-3 7h3m-3 7h3m9-19h3m-3 7h3m-3 7h3m-3 7h3m8-11h2m-2 7h2"/><circle class="icon-gear" cx="36" cy="34" r="6"/><path class="icon-gear" d="M36 25v3m0 12v3m-9-9h3m12 0h3m-15-6 2 2m8 8 2 2m0-12-2 2m-8 8-2 2"/></svg></span><span class="workspace-choice-copy"><strong>CÉGES MYSHIFT</strong><small>Céges csapatok, projektek, jóváhagyások és módosítási napló</small></span><span class="workspace-choice-status">MEGNYITÁS</span>
   </button>
   <button type="button" class="workspace-choice hidden" id="platformWorkspaceChoice" onclick="myshiftSelectWorkspace('platform')">
-   <span class="workspace-choice-icon">✦</span><span class="workspace-choice-copy"><strong>KÖZPONTI MYSHIFT</strong><small>Platformfelügyelet, vállalkozások és rendszerbiztonság</small></span><span class="workspace-choice-status">MEGNYITÁS</span>
+   <span class="workspace-choice-icon workspace-icon-platform" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="icon-platform-orbit" cx="24" cy="24" r="19"/><path class="icon-compass" d="M24 5 28 19 43 24 28 29 24 43 20 29 5 24 20 19Z"/><path class="icon-compass-core" d="m24 16 3 8-3 8-3-8Z"/></svg></span><span class="workspace-choice-copy"><strong>KÖZPONTI MYSHIFT</strong><small>Platformfelügyelet, vállalkozások és rendszerbiztonság</small></span><span class="workspace-choice-status">MEGNYITÁS</span>
   </button>
   <p id="workspaceCompanyMessage" class="workspace-switcher-footnote" aria-live="polite"></p>
   <div id="companyWorkspaceCreateBox" class="company-create-box hidden">
