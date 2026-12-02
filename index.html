@@ -5721,6 +5721,17 @@ header #saveStatus{
   <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
  </div>
 
+ 
+ <div id="companyApprovalPanel" class="panel hidden">
+  <div class="company-audit-toolbar">
+   <div><h3>Munkaidő-jóváhagyás</h3><p class="muted">A beállítás a jövőben rögzített munkaidő-bejegyzésekre vonatkozik. A már függőben lévő bejegyzéseket nem módosítja.</p></div>
+  </div>
+  <label style="display:flex;align-items:center;gap:12px;padding:12px 0;font-weight:600">
+   <input id="companyWorkApprovalRequired" type="checkbox" onchange="myshiftCompanySetWorkApprovalRequired(this.checked)">
+   Kötelező vezetői jóváhagyás az új munkaidő-bejegyzésekhez
+  </label>
+  <p id="companyWorkApprovalStatus" class="muted" aria-live="polite"></p>
+ </div>
  <div id="companyMembersPanel" class="panel company-members-panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkatársak</h3><p class="muted">Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadMembers()">Lista frissítése</button></div>
   <div class="company-invite-form">
@@ -6844,6 +6855,41 @@ async function myshiftRestoreWorkspace(){
  await myshiftSelectWorkspace("company",{restore:true});
 }
 
+async function myshiftCompanySetWorkApprovalRequired(required){
+ const orgId=myshiftCompanyOrganizationId;
+ const org=myshiftCompanyOrganizations.find(item=>item.id===orgId);
+ const control=$("companyWorkApprovalRequired");
+ const status=$("companyWorkApprovalStatus");
+ if(!orgId||!org||!control)return;
+ const membership=myshiftCompanyMemberships.find(item=>item.organization_id===orgId);
+ const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+ if(!isOwner){
+  control.checked=org.work_approval_required!==false;
+  if(status)status.textContent="A beállítást kizárólag a Cégvezető módosíthatja.";
+  return;
+ }
+ control.disabled=true;
+ if(status)status.textContent="Beállítás mentése…";
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_set_org_work_approval_required",{
+   p_organization_id:orgId,
+   p_required:!!required
+  });
+  if(error)throw error;
+  if(data!==true)throw new Error("A szerver nem erősítette meg a beállítás mentését.");
+  org.work_approval_required=!!required;
+  control.checked=!!required;
+  if(status)status.textContent=required
+   ?"Az új munkaidő-bejegyzések jóváhagyásra várnak."
+   :"Az új munkaidő-bejegyzések automatikusan jóváhagyottak lesznek.";
+  await myshiftCompanyLoadAudit(orgId);
+ }catch(error){
+  control.checked=org.work_approval_required!==false;
+  if(status)status.textContent="A beállítás mentése nem sikerült: "+(error?.message||"Ismeretlen hiba");
+ }finally{
+  control.disabled=false;
+ }
+}
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  myshiftCompanyOrganizationId=organizationId;
@@ -6870,6 +6916,17 @@ async function myshiftCompanySelectOrganization(organizationId){
   isProjectManager=!!managerAssignments?.length;
  }
  const canViewAudit=isAdmin||isOwner||isProjectManager;
+ const approvalPanel=$("companyApprovalPanel");
+ const approvalControl=$("companyWorkApprovalRequired");
+ const approvalStatus=$("companyWorkApprovalStatus");
+ if(approvalPanel)approvalPanel.classList.toggle("hidden",!isOwner);
+ if(approvalControl){
+  approvalControl.checked=org?.work_approval_required!==false;
+  approvalControl.disabled=!isOwner;
+ }
+ if(approvalStatus)approvalStatus.textContent=org?.work_approval_required===false
+  ?"Az új munkaidő-bejegyzések automatikusan jóváhagyottak."
+  :"Az új munkaidő-bejegyzések jóváhagyásra várnak.";
  if($("companyWorkspaceName"))$("companyWorkspaceName").textContent=org?.name||org?.organization_name||org?.company_name||"Céges munkaterület";
  if($("companyWorkspaceRole"))$("companyWorkspaceRole").textContent=(isAdmin?myshiftCompanyRoleLabel(membership?.role):isOwner?"Cégvezető":isProjectManager?"Projektfelelős":myshiftCompanyRoleLabel(membership?.role))+" · céges munkaterület";
  if(!canViewAudit){
