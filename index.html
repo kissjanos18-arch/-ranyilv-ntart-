@@ -6033,7 +6033,7 @@ async function myshiftLoadPlatformUsers(){
     }).join(""):'<div class="platform-user-no-membership">Nincs céges tagság</div>';
     const invitationHTML=invitations.length?'<div class="platform-user-invitations"><span class="platform-user-section-label">Meghívások</span>'+invitations.map(inv=>{
      const meta=invitationMeta(inv.status);
-     return '<div class="platform-user-invitation"><span class="platform-user-org">'+esc(inv.organization||"Ismeretlen cég")+'</span><span class="platform-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="platform-user-invite-date">Lejár: '+esc(dateLabel(inv.expires_at))+'</span></div>';
+     return '<div class="platform-user-invitation"><span class="platform-user-org">'+esc(inv.organization||"Ismeretlen cég")+'</span><span class="platform-user-email">'+esc(inv.email||"E-mail nincs megadva")+'</span><span class="platform-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="platform-user-invite-date">Lejár: '+esc(dateLabel(inv.expires_at))+'</span></div>';
     }).join("")+'</div>':'';
     return '<article class="platform-user-card">'+
      '<div class="platform-user-head"><div class="platform-user-identity"><div class="platform-user-id">'+esc(user.public_id||"MY-???")+'</div><h4 class="platform-user-name">'+esc(user.name||"Név nincs megadva")+'</h4><div class="platform-user-email">'+esc(user.email||"E-mail nincs megadva")+'</div></div>'+
