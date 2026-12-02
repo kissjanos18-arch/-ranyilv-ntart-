@@ -7096,6 +7096,12 @@ function myshiftCompanyIsValidDateKey(value){
  const date=new Date(year,month-1,day);
  return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
 }
+function myshiftCompanyIsValidDateKey(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const [year,month,day]=value.split("-").map(Number);
+ const date=new Date(year,month-1,day);
+ return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
+}
 function myshiftCompanyCalendarMove(delta){
  myshiftCompanyCalendarMonth.setMonth(myshiftCompanyCalendarMonth.getMonth()+delta);
  void myshiftCompanyLoadCalendar();
@@ -7185,30 +7191,19 @@ async function myshiftCompanySaveWorkEntry(event){
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
  try{
-  const {data:existingEntries,error:existingError}=await myshiftSupabase
-   .from("organization_work_entries")
-   .select("id,approval_status")
-   .eq("organization_id",myshiftCompanyOrganizationId)
-   .eq("user_id",myshiftCloudUser.id)
-   .eq("work_date",date)
-   .limit(2);
+  const {data:existingEntries,error:existingError}=await myshiftSupabase.from("organization_work_entries").select("id,approval_status")
+   .eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("work_date",date).limit(2);
   if(existingError)throw existingError;
-  if(existingEntries?.length){
-   throw new Error(existingEntries.length>1
-    ?"Erre a napra már több céges bejegyzés is található. Új mentés helyett ellenőrzés szükséges."
-    :"Erre a napra már van céges bejegyzés. A meglévő bejegyzést keresd meg a céges munkaidő-listában, és a jogosultságod szerint javítsd vagy kérj javítást.");
-  }
+  if(existingEntries?.length)throw new Error(existingEntries.length>1
+   ?"Erre a napra már több céges bejegyzés is található. Új mentés helyett ellenőrzés szükséges."
+   :"Erre a napra már van céges bejegyzés. A meglévő bejegyzést keresd meg a céges munkaidő-listában, és a jogosultságod szerint javítsd vagy kérj javítást.");
   const {error}=await myshiftSupabase.from("organization_work_entries").insert(payload);
-  if(error){
-   if(error.code==="23505")throw new Error("Erre a napra már van céges munkaidő-bejegyzés. A duplikált mentést az adatbázis is megakadályozta.");
-   throw error;
-  }
+  if(error){if(error.code==="23505")throw new Error("Erre a napra már van céges munkaidő-bejegyzés. A duplikált mentést az adatbázis is megakadályozta.");throw error;}
   myshiftCompanyCalendarMonth=new Date(Number(date.slice(0,4)),Number(date.slice(5,7))-1,1);
   myshiftCompanyCalendarSelectedDate=date;
   if($("companyWorkNote"))$("companyWorkNote").value="";
   if(status)status.textContent="A céges bejegyzés elmentve. A jóváhagyási szabály érvényesült.";
-  await myshiftCompanyLoadCalendar();
-  await myshiftCompanyLoadWorkEntries();
+  await myshiftCompanyLoadCalendar();await myshiftCompanyLoadWorkEntries();
  }catch(error){if(status)status.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
  finally{if(button){button.disabled=false;button.textContent="Céges bejegyzés mentése";}}
 }
@@ -7264,58 +7259,36 @@ async function myshiftCompanyEditWorkEntry(entryId){
   .eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
  if(loadError||!entry||entry.user_id!==myshiftCloudUser?.id){alert("A saját bejegyzés betöltése nem sikerült.");return;}
  const approvalRequired=myshiftCompanyOrganizations.find(o=>o.id===myshiftCompanyOrganizationId)?.work_approval_required!==false;
- const directEditAllowed=entry.approval_status==="pending"||
-  (entry.approval_status==="approved"&&entry.approved_by===null&&!approvalRequired);
- if(!directEditAllowed){
-  alert("Ez a bejegyzés már vezető által jóváhagyott vagy zárolt. Közvetlenül nem módosítható; használj javítási kérelmet.");
-  return;
+ if(!(entry.approval_status==="pending"||(entry.approval_status==="approved"&&entry.approved_by===null&&!approvalRequired))){
+  alert("Ez a bejegyzés már vezető által jóváhagyott vagy zárolt. Közvetlenül nem módosítható; használj javítási kérelmet.");return;
  }
  const ask=(label,value)=>window.prompt(label,value??"");
- const workDate=ask("Munkanap (ÉÉÉÉ-HH-NN):",entry.work_date); if(workDate===null)return;
- const category=ask("Kategória (Munka / Szabadság / Betegszabadság / Nem dolgoztam):",entry.category||"Munka"); if(category===null)return;
+ const workDate=ask("Munkanap (ÉÉÉÉ-HH-NN):",entry.work_date);if(workDate===null)return;
+ const category=ask("Kategória (Munka / Szabadság / Betegszabadság / Nem dolgoztam):",entry.category||"Munka");if(category===null)return;
  const validCategories=["Munka","Szabadság","Betegszabadság","Nem dolgoztam"];
- if(!myshiftCompanyIsValidDateKey(workDate)||!validCategories.includes(category.trim())){
-  alert("Érvénytelen dátum vagy nap-típus.");return;
- }
- const isWork=category.trim()==="Munka";
- let start=null,end=null,breakMinutes=0,leaveHours=0;
+ if(!myshiftCompanyIsValidDateKey(workDate)||!validCategories.includes(category.trim())){alert("Érvénytelen dátum vagy nap-típus.");return;}
+ const isWork=category.trim()==="Munka";let start=null,end=null,breakMinutes=0,leaveHours=0;
  if(isWork){
-  start=ask("Kezdés (ÓÓ:PP):",entry.start_time||"08:00"); if(start===null)return;
-  end=ask("Befejezés (ÓÓ:PP):",entry.end_time||"16:00"); if(end===null)return;
-  const breakValue=ask("Szünet percben:",String(entry.break_minutes??0)); if(breakValue===null)return;
-  breakMinutes=Number(breakValue);
-  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||!Number.isInteger(breakMinutes)||breakMinutes<0){
-   alert("Ellenőrizd a kezdést, befejezést és a szünetet.");return;
-  }
-  const startMinutes=Number(start.slice(0,2))*60+Number(start.slice(3,5));
-  const endMinutes=Number(end.slice(0,2))*60+Number(end.slice(3,5));
-  if(endMinutes<=startMinutes||breakMinutes>endMinutes-startMinutes){
-   alert("A befejezésnek későbbinek kell lennie a kezdésnél, a szünet pedig nem lehet hosszabb a munkaidőnél.");return;
-  }
+  start=ask("Kezdés (ÓÓ:PP):",entry.start_time||"08:00");if(start===null)return;
+  end=ask("Befejezés (ÓÓ:PP):",entry.end_time||"16:00");if(end===null)return;
+  const breakValue=ask("Szünet percben:",String(entry.break_minutes??0));if(breakValue===null)return;breakMinutes=Number(breakValue);
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||!Number.isInteger(breakMinutes)||breakMinutes<0){alert("Ellenőrizd a kezdést, befejezést és a szünetet.");return;}
+  const sm=Number(start.slice(0,2))*60+Number(start.slice(3,5)),em=Number(end.slice(0,2))*60+Number(end.slice(3,5));
+  if(em<=sm||breakMinutes>em-sm){alert("A befejezésnek későbbinek kell lennie a kezdésnél, a szünet pedig nem lehet hosszabb a munkaidőnél.");return;}
  }else if(category.trim()==="Szabadság"||category.trim()==="Betegszabadság"){
-  const leaveValue=ask("Távollét órában:",String(entry.leave_hours??8)); if(leaveValue===null)return;
-  leaveHours=Number(leaveValue);
+  const leaveValue=ask("Távollét órában:",String(entry.leave_hours??8));if(leaveValue===null)return;leaveHours=Number(leaveValue);
   if(!Number.isFinite(leaveHours)||leaveHours<0||leaveHours>24){alert("A távolléti órák 0 és 24 között lehetnek.");return;}
  }
- const note=ask("Megjegyzés:",entry.note||""); if(note===null)return;
+ const note=ask("Megjegyzés:",entry.note||"");if(note===null)return;
  try{
-  const {data:existing,error:existingError}=await myshiftSupabase.from("organization_work_entries")
-   .select("id").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id)
-   .eq("work_date",workDate).neq("id",entryId).limit(1);
+  const {data:existing,error:existingError}=await myshiftSupabase.from("organization_work_entries").select("id")
+   .eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("work_date",workDate).neq("id",entryId).limit(1);
   if(existingError)throw existingError;
   if(existing?.length){alert("Erre a napra már van másik céges bejegyzésed. A dátum nem módosítható erre a napra.");return;}
-  const {error}=await myshiftSupabase.from("organization_work_entries").update({
-   work_date:workDate,category:category.trim(),start_time:start,end_time:end,
-   break_minutes:breakMinutes,leave_hours:leaveHours,note:note.trim()
-  }).eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId);
-  if(error){
-   if(error.code==="23505")throw new Error("Erre a napra már van másik céges bejegyzésed.");
-   throw error;
-  }
+  const {error}=await myshiftSupabase.from("organization_work_entries").update({work_date:workDate,category:category.trim(),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:note.trim()}).eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId);
+  if(error){if(error.code==="23505")throw new Error("Erre a napra már van másik céges bejegyzésed.");throw error;}
   alert("A bejegyzés javítása sikerült. Ha jóváhagyás szükséges, ismét vezetői elbírálásra vár.");
-  await myshiftCompanyLoadCalendar();
-  await myshiftCompanyLoadWorkEntries();
-  await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
+  await myshiftCompanyLoadCalendar();await myshiftCompanyLoadWorkEntries();await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
  }catch(error){alert("A bejegyzés mentése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 
