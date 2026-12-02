@@ -6986,6 +6986,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  $("companyMembersPanel")?.classList.toggle("hidden",!isAdmin);
  await myshiftCompanyLoadAudit(organizationId);
  await myshiftCompanyLoadWorkEntries();
+ await myshiftCompanyLoadCalendar();
  if(isAdmin)await myshiftCompanyLoadMembers();
 }
 async function myshiftCompanyLoadMembers(){
