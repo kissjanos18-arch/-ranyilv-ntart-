@@ -5205,6 +5205,56 @@ header #saveStatus{
 #platform-admin .platform-user-invite-date{color:#8993a5;font-size:9px}
 @media(max-width:680px){#platform-admin .platform-user-head{flex-wrap:wrap}#platform-admin .platform-user-account-status{margin-top:3px}#platform-admin .platform-user-invitations{grid-column:1}}
 </style>
+<style id="myshift-mobile-motion-stability">
+/* Mobilos stabilitás: a tartalom és a navigáció ne pulzáljon vagy ugorjon. */
+@media (max-width:760px){
+ html{scroll-behavior:auto!important}
+ .page:not(#home),
+ #company-workspace,
+ #company-workspace *,
+ nav.glass-nav,
+ nav.glass-nav *,
+ .glass-nav,
+ .glass-nav *{
+  animation:none!important;
+  transition:none!important;
+  scroll-behavior:auto!important;
+ }
+ nav.glass-nav button,
+ nav.glass-nav button:hover,
+ nav.glass-nav button:active,
+ .glass-nav button,
+ .glass-nav button:hover,
+ .glass-nav button:active{
+  transform:none!important;
+  filter:none!important;
+ }
+ nav.glass-nav button.mobile-group-toggle.active,
+ nav.glass-nav button.mobile-group-toggle.active:after,
+ nav.glass-nav .nav-group button.active,
+ nav.glass-nav>button[data-page="home"].active{
+  animation:none!important;
+  transform:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+ }
+ nav.glass-nav button.mobile-group-toggle.active{
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)!important;
+ }
+ nav.glass-nav button.mobile-group-toggle.active:after{
+  box-shadow:none!important;
+ }
+}
+@media (max-width:760px){
+ #company-workspace .company-route-panel,
+ #company-workspace .company-audit-panel,
+ #company-workspace .company-members-panel,
+ #company-workspace #companyWorkGroupsPanel,
+ #company-workspace #companyApprovalPanel{
+  scroll-margin-top:14px;
+ }
+}
+</style>
 </head>
 <body>
 <header>
@@ -7528,6 +7578,8 @@ function myshiftCompanyShowPage(page){
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageWorkGroups());
   if(myshiftCompanyCanManageWorkGroups())void myshiftCompanyLoadWorkGroups();
   if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanManageWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
+  const firstSettingsPanel=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
+  if(firstSettingsPanel)firstSettingsPanel.scrollIntoView({block:"start",behavior:"auto"});
  }else{
   const route=routes[page];
   if($("companyRouteTitle"))$("companyRouteTitle").textContent=route.title;
