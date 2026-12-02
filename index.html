@@ -5084,6 +5084,63 @@ header #saveStatus{
 }
 </style>
 
+
+<style id="myshift-platform-overviews-ultracompact-v1">
+/* Központi áttekintések: kompakt, egységes sűrűség */
+#platform-admin .platform-dashboard{margin-top:14px}
+#platform-admin .platform-dashboard-top{gap:9px;margin-bottom:10px}
+#platform-admin .platform-dashboard-top h3{margin-bottom:2px;font-size:15px}
+#platform-admin .platform-dashboard-top p{font-size:10px}
+#platform-admin .platform-dashboard-grid{gap:7px}
+#platform-admin .platform-stat-card{padding:10px 12px;border-radius:11px}
+#platform-admin .platform-stat-card span{font-size:8px;letter-spacing:.7px}
+#platform-admin .platform-stat-card strong{margin:4px 0 2px;font-size:clamp(20px,2.4vw,27px)}
+#platform-admin .platform-stat-card small{font-size:9px}
+#platform-admin .platform-dashboard-footer{gap:5px;margin-top:9px;font-size:9px}
+#platform-admin .platform-org-overview{margin-top:17px;padding-top:14px}
+#platform-admin .platform-organizations-list{gap:7px;margin-top:10px}
+#platform-admin .platform-org-card{border-radius:12px}
+#platform-admin .platform-org-card>summary{gap:8px;padding:11px 13px}
+#platform-admin .platform-org-card>summary:after{flex-basis:24px;width:24px;height:24px;border-radius:7px;font-size:15px}
+#platform-admin .platform-org-card h4{font-size:13px}
+#platform-admin .platform-org-card-id{margin-top:2px;font-size:9px}
+#platform-admin .platform-org-expanded{padding:0 12px 12px}
+#platform-admin .platform-org-tabs{gap:5px;padding:8px 0 6px}
+#platform-admin .platform-org-tab{padding:6px 9px;border-radius:7px;font-size:9px}
+#platform-admin .platform-org-panel{padding-top:5px}
+#platform-admin .platform-org-metrics{gap:6px}
+#platform-admin .platform-org-metric{padding:8px;border-radius:8px}
+#platform-admin .platform-org-metric span{font-size:8px}
+#platform-admin .platform-org-metric strong{margin-top:3px;font-size:17px}
+#platform-admin .platform-org-coming{padding:10px;border-radius:8px;font-size:10px}
+#platform-admin .platform-org-members-section{gap:5px;margin-top:10px}
+#platform-admin .platform-org-members-section h4{font-size:11px}
+#platform-admin .platform-org-member-row{padding:8px 10px;border-radius:9px}
+#platform-admin .platform-org-person strong{font-size:11px}
+#platform-admin .platform-org-person span{font-size:10px}
+#platform-admin .platform-org-status,#platform-admin .platform-org-role{min-height:19px;padding:2px 6px;font-size:8px}
+#platform-admin .platform-org-member-row>small{margin-top:4px;font-size:8px}
+#platform-admin .platform-users-overview{margin-top:17px;padding-top:14px}
+#platform-admin .platform-users-list{gap:5px;margin-top:9px}
+#platform-admin .platform-user-card{gap:3px 10px;padding:7px 10px;border-radius:9px}
+#platform-admin .platform-user-id{font-size:8px}
+#platform-admin .platform-user-name{font-size:12px}
+#platform-admin .platform-user-email{font-size:10px}
+#platform-admin .platform-user-date{font-size:9px}
+#platform-admin .platform-user-memberships{gap:4px;margin-top:1px}
+#platform-admin .platform-user-membership{gap:6px;padding:4px 6px;border-radius:7px}
+#platform-admin .platform-user-org{font-size:9px}
+#platform-admin .platform-user-tag{padding:2px 6px;font-size:8px}
+#platform-admin .platform-user-tag.is-role{color:#8fc5ff;background:rgba(55,135,230,.15);border:1px solid rgba(75,150,245,.25)}
+#platform-admin .platform-user-tag.is-active{color:#80d99b}
+#platform-admin .platform-user-no-membership{font-size:9px}
+@media(max-width:680px){
+ #platform-admin .platform-user-card{gap:4px;padding:8px 9px}
+ #platform-admin .platform-org-card>summary{padding:10px 11px}
+ #platform-admin .platform-org-expanded{padding-left:9px;padding-right:9px}
+ #platform-admin .platform-org-member-row{padding:8px 9px}
+}
+</style>
 </head>
 <body>
 <header>
@@ -5860,7 +5917,7 @@ async function myshiftLoadPlatformUsers(){
          return '<div class="platform-user-membership">'+
           '<span class="platform-user-org">'+esc(m.organization||"Ismeretlen cég")+'</span>'+
           '<span class="platform-user-tags">'+
-           '<span class="platform-user-tag">'+esc(m.role||"Ismeretlen szerepkör")+'</span>'+
+           '<span class="platform-user-tag is-role">'+esc(m.role||"Ismeretlen szerepkör")+'</span>'+
            '<span class="platform-user-tag '+(active?"is-active":"")+'">'+esc(m.status||"Ismeretlen státusz")+'</span>'+
           '</span></div>';
         }).join("")
