@@ -7848,6 +7848,7 @@ function checkMilestoneCrossing(previousHours,currentHours){
  crossed.forEach(value=>{if(!unlocked.includes(value))unlocked.push(value)});
  localStorage.setItem(storageKey,JSON.stringify(unlocked));showMilestoneCelebration(highest);
 }
+let myshiftCalendarSaveInProgress=false;
 async function myshiftCompanySyncCalendarEntry(entry){
  // A személyes és a központi MYSHIFT naptárát nem írjuk át céges adattá.
  if(myshiftCurrentWorkspace()!=="company")return {synced:false};
@@ -7931,12 +7932,16 @@ async function saveWork(){
   commuteTo:$("commuteTo").checked,
   commuteHome:$("commuteHome").checked
  };
+ if(myshiftCalendarSaveInProgress)return;
+ myshiftCalendarSaveInProgress=true;
  let companySync=null;
  try{
   companySync=await myshiftCompanySyncCalendarEntry(e);
  }catch(error){
   alert(error?.message||"A céges munkaidő mentése nem sikerült. A naptárbejegyzés nem változott.");
   return;
+ }finally{
+  myshiftCalendarSaveInProgress=false;
  }
  works=works.filter(x=>x.date!==date);
  works.push(e);
