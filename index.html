@@ -6789,7 +6789,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  }
  const canViewAudit=isAdmin||isProjectManager;
  if($("companyWorkspaceName"))$("companyWorkspaceName").textContent=org?.name||org?.organization_name||org?.company_name||"Céges munkaterület";
- if($("companyWorkspaceRole"))$("companyWorkspaceRole").textContent=(isAdmin?"Admin":isProjectManager?"Projektfelelős":myshiftCompanyRoleLabel(membership?.role))+" · céges munkaterület";
+ if($("companyWorkspaceRole"))$("companyWorkspaceRole").textContent=(isProjectManager&&!isAdmin?"Projektfelelős":myshiftCompanyRoleLabel(membership?.role))+" · céges munkaterület";
  if(!canViewAudit){
   $("companyAuditPanel")?.classList.add("hidden");
   const empty=$("companyWorkspaceEmpty");
@@ -6812,7 +6812,7 @@ async function myshiftCompanyLoadMembers(){
  if(!data?.length){target.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető tagság.</div>';return;}
  target.innerHTML=data.map(m=>{
   const self=m.user_id===myshiftCloudUser?.id;
-  const roles=[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_owner","Cégvezető"],["company_admin","Céges rendszergazda"]];
+  const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_owner","Cégvezető"],["company_admin","Céges rendszergazda"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_owner","Cégvezető"],["company_admin","Céges rendszergazda"]];
   const states=[["active","Aktív"],["suspended","Felfüggesztett"]];
   const ro=roles.map(([v,l])=>'<option value="'+v+'"'+(m.role===v?' selected':'')+'>'+l+'</option>').join("");
   const so=states.map(([v,l])=>'<option value="'+v+'"'+(m.status===v?' selected':'')+'>'+l+'</option>').join("");
