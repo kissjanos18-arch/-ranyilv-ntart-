@@ -7849,9 +7849,12 @@ function checkMilestoneCrossing(previousHours,currentHours){
  localStorage.setItem(storageKey,JSON.stringify(unlocked));showMilestoneCelebration(highest);
 }
 async function myshiftCompanySyncCalendarEntry(entry){
- if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return {synced:false};
+ // A személyes és a központi MYSHIFT naptárát nem írjuk át céges adattá.
+ if(myshiftCurrentWorkspace()!=="company")return {synced:false};
+ if(!myshiftSupabase||!myshiftCloudUser)throw new Error("A céges munkaidő mentéséhez jelentkezz be a MYSHIFT Cloud-fiókodba.");
  const orgId=myshiftCompanyOrganizationId;
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
+ if(!orgId)throw new Error("Nincs kiválasztott céges munkaterület. Nyisd meg a Céges MYSHIFT felületet, és válaszd ki a céget.");
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
  if(!membership)throw new Error("Nincs aktív tagság a kiválasztott céges munkaterületen. Válaszd ki a megfelelő céget a Céges felületen.");
  const payload={
   organization_id:orgId,
@@ -7866,13 +7869,18 @@ async function myshiftCompanySyncCalendarEntry(entry){
   note:[entry.workplace,entry.dailyTask].filter(Boolean).join(" · ").trim(),
   project_id:null
  };
- const {data:existing,error:lookupError}=await myshiftSupabase.from("organization_work_entries")
+ const {data:matches,error:lookupError}=await myshiftSupabase.from("organization_work_entries")
   .select("id,approval_status,approved_by")
   .eq("organization_id",orgId).eq("user_id",myshiftCloudUser.id).eq("work_date",entry.date)
-  .maybeSingle();
+  .order("created_at",{ascending:false}).limit(2);
  if(lookupError)throw new Error("A céges bejegyzés ellenőrzése nem sikerült: "+lookupError.message);
+ if((matches||[]).length>1)throw new Error("Erre a napra több céges munkaidő-bejegyzés is tartozik. A naptári mentés nem írhatja felül ezeket; a megfelelő bejegyzést a Céges munkaidő-listában kell kiválasztani.");
+ const existing=matches?.[0]||null;
  if(existing){
-  if(existing.approval_status!=="pending"&&!(existing.approval_status==="approved"&&existing.approved_by===null&&myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required===false)){
+  const approvalRequired=myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required!==false;
+  const canEdit=existing.approval_status==="pending"||
+   (existing.approval_status==="approved"&&existing.approved_by===null&&!approvalRequired);
+  if(!canEdit){
    throw new Error("Erre a napra már van vezető által jóváhagyott vagy lezárt céges bejegyzés. Közvetlenül nem módosítható; javítási kérelmet kell benyújtani a Céges felületen.");
   }
   const {data,error}=await myshiftSupabase.from("organization_work_entries").update({
@@ -7883,10 +7891,9 @@ async function myshiftCompanySyncCalendarEntry(entry){
   if(!data)throw new Error("A céges munkaidő mentését a jogosultsági szabályok megakadályozták.");
   return {synced:true,updated:true};
  }
- const {data,error}=await myshiftSupabase.from("organization_work_entries").insert(payload)
-  .select("id,approval_status").single();
+ const {error}=await myshiftSupabase.from("organization_work_entries").insert(payload);
  if(error)throw new Error("A céges munkaidő mentése nem sikerült: "+error.message);
- return {synced:true,updated:false,status:data?.approval_status||"pending"};
+ return {synced:true,updated:false};
 }
 async function saveWork(){
  const breakInput=$("breakMinutes");
