@@ -6958,8 +6958,10 @@ async function myshiftCompanySetWorkApprovalRequired(required){
   control.disabled=false;
  }
 }
+let myshiftCompanyAuditAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
+ myshiftCompanyAuditAccess=false;
  myshiftCompanyOrganizationId=organizationId;
  try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
@@ -6984,6 +6986,7 @@ async function myshiftCompanySelectOrganization(organizationId){
   isProjectManager=!!managerAssignments?.length;
  }
  const canViewAudit=isAdmin||isOwner||isProjectManager;
+ myshiftCompanyAuditAccess=canViewAudit;
  const approvalPanel=$("companyApprovalPanel");
  const approvalControl=$("companyWorkApprovalRequired");
  const approvalStatus=$("companyWorkApprovalStatus");
