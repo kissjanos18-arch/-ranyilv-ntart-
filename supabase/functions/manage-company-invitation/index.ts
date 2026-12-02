@@ -51,13 +51,13 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email || "").trim().toLowerCase();
       const role = String(body.role || "worker");
       if (!organizationId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adj meg érvényes e-mail-címet." }, 400);
-      if (!["manager", "worker", "accountant"].includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
+      if (!["worker", "group_leader", "office_admin", "company_owner", "company_admin"].includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
 
       const { data: membership, error: membershipError } = await userClient
         .from("organization_members").select("id")
         .eq("organization_id", organizationId).eq("user_id", actor.id)
-        .eq("role", "admin").eq("status", "active").maybeSingle();
-      if (membershipError || !membership) return json({ error: "Csak az aktív céges Admin küldhet meghívót." }, 403);
+        .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
+      if (membershipError || !membership) return json({ error: "Csak aktív céges rendszergazda küldhet meghívót." }, 403);
 
       // Do not disclose whether the address already has an account or membership.
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
