@@ -5823,11 +5823,30 @@ function myshiftSelectPlatformOrgTab(button,tab){
   const active=item===button;
   item.classList.toggle("is-active",active);
   item.setAttribute("aria-selected",active?"true":"false");
+  item.tabIndex=active?0:-1;
  });
  card.querySelectorAll("[data-org-pane]").forEach(panel=>{
   panel.hidden=panel.getAttribute("data-org-pane")!==tab;
  });
  if(tab==="members")myshiftLoadPlatformOrganizationMembers(card);
+}
+
+function myshiftHandlePlatformOrgTabKey(event,button){
+ const card=button.closest(".platform-org-card");
+ if(!card)return;
+ const tabs=Array.from(card.querySelectorAll("[data-org-tab]"));
+ const index=tabs.indexOf(button);
+ if(index<0)return;
+ let next=index;
+ if(event.key==="ArrowRight")next=(index+1)%tabs.length;
+ else if(event.key==="ArrowLeft")next=(index-1+tabs.length)%tabs.length;
+ else if(event.key==="Home")next=0;
+ else if(event.key==="End")next=tabs.length-1;
+ else return;
+ event.preventDefault();
+ const target=tabs[next];
+ target.focus();
+ myshiftSelectPlatformOrgTab(target,target.getAttribute("data-org-tab"));
 }
 
 async function myshiftLoadPlatformOrganizationMembers(card){
@@ -5900,13 +5919,13 @@ async function myshiftLoadPlatformOrganizations(){
       <summary><div><h4>${safeName}</h4><div class="platform-org-card-id">Céges adatlap</div></div></summary>
       <div class="platform-org-expanded">
        <nav class="platform-org-tabs" role="tablist" aria-label="Cégkezelési fülek">
-        <button type="button" class="platform-org-tab is-active" role="tab" aria-selected="true" data-org-tab="overview" onclick="myshiftSelectPlatformOrgTab(this,'overview')">Áttekintés</button>
-        <button type="button" class="platform-org-tab" role="tab" aria-selected="false" data-org-tab="members" onclick="myshiftSelectPlatformOrgTab(this,'members')">Tagok</button>
-        <button type="button" class="platform-org-tab" role="tab" aria-selected="false" data-org-tab="settings" onclick="myshiftSelectPlatformOrgTab(this,'settings')">Beállítások</button>
-        <button type="button" class="platform-org-tab" role="tab" aria-selected="false" data-org-tab="subscription" onclick="myshiftSelectPlatformOrgTab(this,'subscription')">Előfizetés</button>
-        <button type="button" class="platform-org-tab" role="tab" aria-selected="false" data-org-tab="audit" onclick="myshiftSelectPlatformOrgTab(this,'audit')">Műveleti napló</button>
+        <button type="button" id="platformOrgTabOverview-${safeId}" class="platform-org-tab is-active" role="tab" aria-selected="true" aria-controls="platformOrgPaneOverview-${safeId}" tabindex="0" data-org-tab="overview" onclick="myshiftSelectPlatformOrgTab(this,'overview')" onkeydown="myshiftHandlePlatformOrgTabKey(event,this)">Áttekintés</button>
+        <button type="button" id="platformOrgTabMembers-${safeId}" class="platform-org-tab" role="tab" aria-selected="false" aria-controls="platformOrgPaneMembers-${safeId}" tabindex="-1" data-org-tab="members" onclick="myshiftSelectPlatformOrgTab(this,'members')" onkeydown="myshiftHandlePlatformOrgTabKey(event,this)">Tagok</button>
+        <button type="button" id="platformOrgTabSettings-${safeId}" class="platform-org-tab" role="tab" aria-selected="false" aria-controls="platformOrgPaneSettings-${safeId}" tabindex="-1" data-org-tab="settings" onclick="myshiftSelectPlatformOrgTab(this,'settings')" onkeydown="myshiftHandlePlatformOrgTabKey(event,this)">Beállítások</button>
+        <button type="button" id="platformOrgTabSubscription-${safeId}" class="platform-org-tab" role="tab" aria-selected="false" aria-controls="platformOrgPaneSubscription-${safeId}" tabindex="-1" data-org-tab="subscription" onclick="myshiftSelectPlatformOrgTab(this,'subscription')" onkeydown="myshiftHandlePlatformOrgTabKey(event,this)">Előfizetés</button>
+        <button type="button" id="platformOrgTabAudit-${safeId}" class="platform-org-tab" role="tab" aria-selected="false" aria-controls="platformOrgPaneAudit-${safeId}" tabindex="-1" data-org-tab="audit" onclick="myshiftSelectPlatformOrgTab(this,'audit')" onkeydown="myshiftHandlePlatformOrgTabKey(event,this)">Műveleti napló</button>
        </nav>
-       <section class="platform-org-panel" role="tabpanel" data-org-pane="overview">
+       <section class="platform-org-panel" id="platformOrgPaneOverview-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabOverview-${safeId}" data-org-pane="overview" tabindex="0">
         <div class="platform-org-metrics">
          ${metric("Összes tagság",org.total_memberships)}
          ${metric("Aktív tagság",org.active_memberships)}
@@ -5914,8 +5933,8 @@ async function myshiftLoadPlatformOrganizations(){
          ${metric("Függő meghívás",org.pending_invitations)}
         </div>
        </section>
-       <section class="platform-org-panel" role="tabpanel" data-org-pane="members" hidden><div class="platform-org-coming">Válaszd ki a Tagok fület a tagok és meghívások betöltéséhez.</div></section>
-       <section class="platform-org-panel" role="tabpanel" data-org-pane="settings" hidden>
+       <section class="platform-org-panel" id="platformOrgPaneMembers-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabMembers-${safeId}" data-org-pane="members" tabindex="0" hidden><div class="platform-org-coming">Válaszd ki a Tagok fület a tagok és meghívások betöltéséhez.</div></section>
+       <section class="platform-org-panel" id="platformOrgPaneSettings-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabSettings-${safeId}" data-org-pane="settings" tabindex="0" hidden>
         <div class="platform-org-settings">
          <div class="platform-org-settings-heading"><div><strong>Cégadatok</strong><span>A központi adminisztrációban módosítható alapadatok.</span></div><span class="platform-org-settings-lock">VÉDETT MŰVELET</span></div>
          <label for="platformOrgName-${safeId}">Cégnév</label>
@@ -5927,8 +5946,8 @@ async function myshiftLoadPlatformOrganizations(){
          <div class="platform-org-name-status" role="status" aria-live="polite"></div>
         </div>
        </section>
-       <section class="platform-org-panel" role="tabpanel" data-org-pane="subscription" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
-       <section class="platform-org-panel" role="tabpanel" data-org-pane="audit" hidden><div class="platform-org-coming"><strong>Műveleti napló</strong>A napló csak szerveroldalon rögzített, hiteles eseményeket fog megjeleníteni.</div></section>
+       <section class="platform-org-panel" id="platformOrgPaneSubscription-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabSubscription-${safeId}" data-org-pane="subscription" tabindex="0" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
+       <section class="platform-org-panel" id="platformOrgPaneAudit-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabAudit-${safeId}" data-org-pane="audit" tabindex="0" hidden><div class="platform-org-coming"><strong>Műveleti napló</strong>A napló csak szerveroldalon rögzített, hiteles eseményeket fog megjeleníteni.</div></section>
       </div>
      </details>`;
     }).join("");
