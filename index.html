@@ -3189,7 +3189,7 @@ body.jobfile-preview-open{overflow:hidden}
 html.myshift-workspace-booting::before{
  content:"";
  position:fixed;inset:0;z-index:2147483647;
- background:#090b12 url("./myshift-loading.svg") center center / min(86vw,440px) auto no-repeat;
+ background:#090b12 url("./myshift-loading.svg?v=2") center center / min(86vw,440px) auto no-repeat;
 }
 html.myshift-workspace-booting::after{
  content:"";
@@ -9714,12 +9714,14 @@ function buildReportPage(title,m,body){
 @media(max-width:760px){#driving .drive-day{min-height:56px!important}#driving .drive-day-km{font-size:8px!important}}
 
 /* Céges kezdőlap: a munkacsoportok közvetlenül az áttekintés alatt jelenjenek meg. */
-.company-audit-collapsible{padding:0;overflow:hidden}
-.company-audit-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;list-style:none;cursor:pointer;padding:16px 20px;user-select:none;color:var(--text,#f4f5f7);font-size:14px;font-weight:750;letter-spacing:.01em}
-.company-audit-summary::-webkit-details-marker{display:none}
-.company-audit-chevron{font-size:18px;color:var(--muted,#9aa3b2);transition:transform .18s ease}
+.company-audit-collapsible{padding:0!important;overflow:hidden;min-height:0!important;height:auto!important}
+.company-audit-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;list-style-type:none;cursor:pointer;padding:11px 16px!important;min-height:0!important;height:auto!important;line-height:1.35!important;-webkit-user-select:none!important;user-select:none!important;color:var(--text,#f4f5f7);font-size:13px;font-weight:750;letter-spacing:.01em}
+.company-audit-summary::-webkit-details-marker{display:none!important}
+.company-audit-summary::marker{content:""}
+.company-audit-summary::selection,.company-audit-summary *::selection{background:transparent;color:inherit}
+.company-audit-chevron{font-size:16px;line-height:1;color:var(--muted,#9aa3b2);transition:transform .18s ease;pointer-events:none}
 .company-audit-collapsible[open] .company-audit-chevron{transform:rotate(180deg)}
-.company-audit-collapsible-content{padding:0 20px 20px}
+.company-audit-collapsible-content{padding:0 16px 16px}
 .company-audit-collapsible .company-audit-toolbar{justify-content:flex-end}
 .company-audit-collapsible .company-audit-toolbar select{max-width:280px}
 </style></head><body>

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "myshift-pwa-";
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   "./",
