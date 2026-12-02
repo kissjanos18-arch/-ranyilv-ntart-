@@ -7387,6 +7387,8 @@ function myshiftCompanyShowPage(page){
  else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadCalendar();
+  void myshiftCompanyLoadWorkEntries();
  }else if(page==="settings"){
   $("companyAuditPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewAudit());
   $("companyApprovalPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageApproval());
