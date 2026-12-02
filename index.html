@@ -6945,6 +6945,8 @@ async function myshiftCompanySelectOrganization(organizationId){
   $("companyAuditPanel")?.classList.add("hidden");
   const empty=$("companyWorkspaceEmpty");
   if(empty){empty.classList.remove("hidden");empty.textContent="A módosítási napló megtekintéséhez Admin vagy Projektfelelősi jogosultság szükséges.";}
+  // A dolgozó a napló megtekintése nélkül is elérheti a saját munkaidő-bejegyzéseit.
+  await myshiftCompanyLoadWorkEntries();
   return;
  }
  $("companyWorkspaceEmpty")?.classList.add("hidden");
