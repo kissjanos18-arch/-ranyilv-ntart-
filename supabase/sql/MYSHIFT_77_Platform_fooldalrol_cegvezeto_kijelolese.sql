@@ -24,6 +24,7 @@ BEGIN
 
   IF p_organization_id IS NULL
      OR NULLIF(lower(trim(p_user_email)), '') IS NULL
+     OR p_role IS NULL
      OR p_role NOT IN ('worker', 'group_leader', 'office_admin', 'company_admin', 'company_owner') THEN
     RAISE EXCEPTION 'Érvénytelen cég, e-mail-cím vagy céges szerepkör.'
       USING ERRCODE = '22023';
