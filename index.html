@@ -5810,6 +5810,13 @@ header #saveStatus{
    <p id="companyInviteStatus" class="muted" aria-live="polite">A meghívó 7 napig érvényes.</p>
   </div>
   <div id="companyMembersList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkatársak betöltése…</div></div>
+
+ </div>
+  <div id="companyWorkGroupsPanel" class="panel hidden">
+  <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
+  <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
+  <div id="companyWorkGroupsList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkacsoportok betöltésre várnak.</div></div>
+ </div>
  </div>
 </section>
 
@@ -7377,6 +7384,85 @@ async function myshiftCompanyLoadAudit(organizationId){
 
 
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
+async function myshiftCompanyLoadWorkGroups(){
+ const target=$("companyWorkGroupsList"),orgId=myshiftCompanyOrganizationId;
+ if(!target||!orgId||!myshiftSupabase)return;
+ if(!myshiftCompanyCanManageWorkGroups()){target.textContent="A munkacsoportok kezeléséhez megfelelő céges jogosultság szükséges.";return;}
+ target.textContent="Munkacsoportok betöltése…";
+ const {data,error}=await myshiftSupabase.rpc("myshift_company_work_groups_overview",{p_organization_id:orgId});
+ if(error){target.textContent="Betöltési hiba: "+(error.message||"Ismeretlen hiba");return;}
+ const groups=Array.isArray(data?.groups)?data.groups:[],members=Array.isArray(data?.members)?data.members:[];
+ target.replaceChildren();
+ if(!groups.length){
+  const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Még nincs munkacsoport. Hozd létre az elsőt fent.";target.appendChild(empty);
+ }
+ groups.forEach(group=>{
+  const card=document.createElement("article");card.className="company-member-item";card.style.display="block";card.style.marginBottom="12px";
+  const head=document.createElement("div");head.className="company-work-group-row";
+  const info=document.createElement("div");
+  const name=document.createElement("strong");name.textContent=String(group.name||"Névtelen munkacsoport");info.appendChild(name);
+  const groupMembers=Array.isArray(group.members)?group.members:[];
+  const leader=groupMembers.find(member=>member.role==="group_leader");
+  const detail=document.createElement("small");detail.className="company-work-group-meta";
+  detail.textContent=groupMembers.length+" tag · "+(leader?"Csoportvezető: "+(leader.name||leader.email||"Munkatárs"):"Nincs kijelölt csoportvezető");
+  info.appendChild(detail);
+  const actions=document.createElement("div");actions.className="company-work-group-actions";
+  const rename=document.createElement("button");rename.type="button";rename.className="secondary";rename.textContent="Átnevezés";
+  rename.addEventListener("click",()=>myshiftCompanyRenameWorkGroup(group.id,String(group.name||"")));
+  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Törlés";
+  remove.addEventListener("click",()=>myshiftCompanyDeleteWorkGroup(group.id,String(group.name||"")));
+  actions.append(rename,remove);head.append(info,actions);card.appendChild(head);target.appendChild(card);
+ });
+ const assignment=document.createElement("div");assignment.className="company-work-group-assignment";
+ const heading=document.createElement("h4");heading.textContent="Dolgozók csoporthoz rendelése";
+ const description=document.createElement("p");description.className="muted";description.textContent="Minden aktív cégtag egyszerre egy csoportot választhat.";
+ assignment.append(heading,description);
+ if(!members.length){const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Nincs aktív céges munkatárs.";assignment.appendChild(empty);}
+ members.forEach(member=>{
+  const row=document.createElement("article");row.className="company-member-item";
+  const identity=document.createElement("div");identity.className="company-member-identity";
+  const label=document.createElement("strong");label.textContent=(member.name||member.email||"Munkatárs")+(member.role==="group_leader"?" · Csoportvezető":"");
+  const email=document.createElement("small");email.textContent=member.email||"";identity.append(label,email);
+  const controls=document.createElement("div");controls.className="company-member-controls";
+  const select=document.createElement("select");select.setAttribute("aria-label",label.textContent+" munkacsoportja");
+  const none=document.createElement("option");none.value="";none.textContent="Nincs csoport";select.appendChild(none);
+  groups.forEach(group=>{const option=document.createElement("option");option.value=String(group.id);option.textContent=String(group.name||"Névtelen munkacsoport");select.appendChild(option);});
+  select.value=member.work_group_id||"";
+  select.addEventListener("change",()=>myshiftCompanyAssignWorkGroup(member.user_id,select.value));
+  controls.appendChild(select);row.append(identity,controls);assignment.appendChild(row);
+ });
+ target.appendChild(assignment);
+ const status=$("companyWorkGroupStatus");if(status)status.textContent=groups.length+" munkacsoport · "+members.length+" aktív munkatárs.";
+}
+function myshiftCompanyCanManageWorkGroups(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ const role=membership?.role;
+ return myshiftIsPlatformAdmin||role==="company_owner"||membership?.permissions?.company_owner===true||["admin","company_admin"].includes(role);
+}
+async function myshiftCompanyCreateWorkGroup(){
+ const input=$("companyWorkGroupName"),status=$("companyWorkGroupStatus"),button=$("companyWorkGroupCreateButton"),name=input?.value.trim();
+ if(!name||name.length<2){if(status)status.textContent="A csoport neve legalább 2 karakter legyen.";return;}
+ if(!myshiftCompanyCanManageWorkGroups()){if(status)status.textContent="Nincs jogosultságod munkacsoport létrehozásához.";return;}
+ if(button)button.disabled=true;
+ try{const {error}=await myshiftSupabase.rpc("myshift_create_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_name:name});if(error)throw error;if(input)input.value="";if(status)status.textContent="A munkacsoport létrejött.";await myshiftCompanyLoadWorkGroups();}
+ catch(error){if(status)status.textContent="Nem sikerült létrehozni: "+(error.message||"Ismeretlen hiba");}
+ finally{if(button)button.disabled=false;}
+}
+async function myshiftCompanyAssignWorkGroup(userId,groupId){
+ const status=$("companyWorkGroupStatus");
+ try{const {error}=await myshiftSupabase.rpc("myshift_assign_member_to_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_user_id:userId,p_work_group_id:groupId||null});if(error)throw error;if(status)status.textContent="A dolgozó munkacsoport-hozzárendelése mentve.";await myshiftCompanyLoadWorkGroups();}
+ catch(error){if(status)status.textContent="A hozzárendelés nem sikerült: "+(error.message||"Ismeretlen hiba");await myshiftCompanyLoadWorkGroups();}
+}
+async function myshiftCompanyRenameWorkGroup(groupId,currentName){
+ const next=prompt("A munkacsoport új neve:",currentName);if(next===null)return;const status=$("companyWorkGroupStatus");
+ try{const {error}=await myshiftSupabase.rpc("myshift_rename_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_work_group_id:groupId,p_name:next.trim()});if(error)throw error;if(status)status.textContent="A munkacsoport neve módosult.";await myshiftCompanyLoadWorkGroups();}
+ catch(error){if(status)status.textContent="Az átnevezés nem sikerült: "+(error.message||"Ismeretlen hiba");}
+}
+async function myshiftCompanyDeleteWorkGroup(groupId,name){
+ if(!confirm('Biztosan törlöd a(z) "'+name+'" munkacsoportot? A dolgozók céges tagsága megmarad.'))return;const status=$("companyWorkGroupStatus");
+ try{const {error}=await myshiftSupabase.rpc("myshift_delete_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_work_group_id:groupId});if(error)throw error;if(status)status.textContent="A munkacsoport törölve.";await myshiftCompanyLoadWorkGroups();}
+ catch(error){if(status)status.textContent="A törlés nem sikerült: "+(error.message||"Ismeretlen hiba");}
+}
 function myshiftCompanyShowPage(page){
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
@@ -7405,7 +7491,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyHomePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel"];
+ const panelIds=["companyHomePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home")$("companyHomePanel")?.classList.remove("hidden");
@@ -7418,7 +7504,9 @@ function myshiftCompanyShowPage(page){
   $("companyAuditPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewAudit());
   $("companyApprovalPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageApproval());
   $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
-  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit())$("companyWorkspaceEmpty").classList.remove("hidden");
+  $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageWorkGroups());
+  if(myshiftCompanyCanManageWorkGroups())void myshiftCompanyLoadWorkGroups();
+  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanManageWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
  }else{
   const route=routes[page];
   if($("companyRouteTitle"))$("companyRouteTitle").textContent=route.title;
