@@ -7229,7 +7229,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const status=labels[e.approval_status]||e.approval_status||"Ismeretlen";
    const date=e.work_date?new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"):"—";
    const time=[e.start_time||"",e.end_time||""].filter(Boolean).join("–");
-   const canDirectEdit=own&&(e.approval_status==="pending"||(e.approval_status==="approved"&&e.approved_by===null&&myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required===false));
+   const canDirectEdit=own&&(e.approval_status==="pending"||e.approval_status==="rejected"||(e.approval_status==="approved"&&e.approved_by===null&&myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required===false));
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
@@ -7280,7 +7280,7 @@ async function myshiftCompanyEditWorkEntry(entryId){
   .eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
  if(loadError||!entry||entry.user_id!==myshiftCloudUser?.id){alert("A saját bejegyzés betöltése nem sikerült.");return;}
  const approvalRequired=myshiftCompanyOrganizations.find(o=>o.id===myshiftCompanyOrganizationId)?.work_approval_required!==false;
- if(!(entry.approval_status==="pending"||(entry.approval_status==="approved"&&entry.approved_by===null&&!approvalRequired))){
+ if(!(entry.approval_status==="pending"||entry.approval_status==="rejected"||(entry.approval_status==="approved"&&entry.approved_by===null&&!approvalRequired))){
   alert("Ez a bejegyzés már vezető által jóváhagyott vagy zárolt. Közvetlenül nem módosítható; használj javítási kérelmet.");return;
  }
  const ask=(label,value)=>window.prompt(label,value??"");
