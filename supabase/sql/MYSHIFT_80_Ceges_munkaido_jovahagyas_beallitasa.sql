@@ -396,6 +396,11 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF NOT public.myshift_is_active_org_member(v_entry.organization_id, auth.uid()) THEN
+    RAISE EXCEPTION 'Csak aktív cégtag kérhet javítást.'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF v_entry.approval_status <> 'approved' OR v_entry.approved_by IS NULL THEN
     RAISE EXCEPTION 'Javítási kérelem csak vezető által már jóváhagyott bejegyzéshez küldhető.'
       USING ERRCODE = '22023';
@@ -489,6 +494,12 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  IF v_request.organization_id IS DISTINCT FROM v_entry.organization_id
+     OR v_request.requested_by IS DISTINCT FROM v_entry.user_id THEN
+    RAISE EXCEPTION 'A javítási kérelem és a munkaidő-bejegyzés adatai nem egyeznek.'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF NOT public.myshift_is_org_owner(v_request.organization_id)
      AND (
        v_entry.project_id IS NULL
@@ -558,6 +569,9 @@ BEGIN
        WHERE r.work_entry_id = OLD.id
          AND r.status = 'approved'
          AND r.reviewed_by = auth.uid()
+         AND r.reviewed_at IS NOT NULL
+         AND r.organization_id = OLD.organization_id
+         AND r.requested_by = OLD.user_id
      )
   THEN
     NEW.updated_at := now();
