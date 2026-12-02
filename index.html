@@ -5167,6 +5167,25 @@ header #saveStatus{
 }
 </style>
 
+
+<style id="myshift-platform-org-settings">
+.platform-org-settings{padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(29,35,47,.88),rgba(17,21,30,.94))}
+.platform-org-settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.platform-org-settings-heading strong,.platform-org-settings-heading span{display:block}
+.platform-org-settings-heading strong{font-size:14px;color:#f4f5fa}
+.platform-org-settings-heading div>span{margin-top:4px;color:#9da3b5;font-size:11px;line-height:1.45}
+.platform-org-settings-lock{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,190,90,.2);border-radius:8px;background:rgba(255,190,90,.07);color:#e9bd7a;font-size:8px;font-weight:850;letter-spacing:.8px}
+.platform-org-settings label{display:block;margin:0 0 7px;color:#aeb6c5;font-size:11px;font-weight:750}
+.platform-org-name-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center}
+.platform-org-name-input{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#0d121c;color:#f4f5fa;font:inherit;font-size:13px}
+.platform-org-name-input:focus{outline:2px solid rgba(255,48,79,.3);border-color:#ff526f}
+.platform-org-save-name{min-height:42px;padding:0 16px;border:1px solid rgba(255,110,135,.25);border-radius:10px;background:linear-gradient(135deg,#a91435,#e52e50);color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
+.platform-org-save-name:disabled{opacity:.55;cursor:wait}
+.platform-org-settings-hint{margin:10px 0 0;color:#8993a6;font-size:10px;line-height:1.55}
+.platform-org-name-status{min-height:16px;margin-top:8px;color:#aeb6c5;font-size:10px;line-height:1.45}
+@media(max-width:480px){.platform-org-settings{padding:13px}.platform-org-name-editor{grid-template-columns:minmax(0,1fr)}.platform-org-save-name{width:100%}.platform-org-settings-lock{font-size:7px}}
+</style>
+
 </head>
 <body>
 <header>
@@ -5883,7 +5902,18 @@ async function myshiftLoadPlatformOrganizations(){
         </div>
        </section>
        <section class="platform-org-panel" data-org-pane="members" hidden><div class="platform-org-coming">Válaszd ki a Tagok fület a tagok és meghívások betöltéséhez.</div></section>
-       <section class="platform-org-panel" data-org-pane="settings" hidden><div class="platform-org-coming"><strong>Cégbeállítások</strong>A cégadatok módosítását csak a tényleges adatbázismezők és engedélyezett műveletek ellenőrzése után aktiváljuk.</div></section>
+       <section class="platform-org-panel" data-org-pane="settings" hidden>
+        <div class="platform-org-settings">
+         <div class="platform-org-settings-heading"><div><strong>Cégadatok</strong><span>A központi adminisztrációban módosítható alapadatok.</span></div><span class="platform-org-settings-lock">VÉDETT MŰVELET</span></div>
+         <label for="platformOrgName-${safeId}">Cégnév</label>
+         <div class="platform-org-name-editor">
+          <input id="platformOrgName-${safeId}" class="platform-org-name-input" type="text" maxlength="120" value="${safeName}" autocomplete="organization" aria-label="Cégnév">
+          <button type="button" class="platform-org-save-name" onclick="myshiftSavePlatformOrganizationName(this)">Mentés</button>
+         </div>
+         <p class="platform-org-settings-hint">A módosítás szerveroldali főadmin-ellenőrzéssel történik, és bekerül a céges módosítási naplóba. A technikai azonosító és a létrehozó adatai nem módosíthatók.</p>
+         <div class="platform-org-name-status" role="status" aria-live="polite"></div>
+        </div>
+       </section>
        <section class="platform-org-panel" data-org-pane="subscription" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
        <section class="platform-org-panel" data-org-pane="audit" hidden><div class="platform-org-coming"><strong>Műveleti napló</strong>A napló csak szerveroldalon rögzített, hiteles eseményeket fog megjeleníteni.</div></section>
       </div>
@@ -5906,6 +5936,44 @@ async function myshiftLoadPlatformOrganizations(){
 
 
 
+
+async function myshiftSavePlatformOrganizationName(button){
+ const card=button?.closest(".platform-org-card");
+ const input=card?.querySelector(".platform-org-name-input");
+ const status=card?.querySelector(".platform-org-name-status");
+ const title=card?.querySelector("summary h4");
+ const orgId=card?.getAttribute("data-org-id");
+ if(!card||!input||!status||!orgId)return;
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase){
+  status.textContent="A központi főadminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+ const name=input.value.trim();
+ if(!name){status.textContent="A cégnév nem lehet üres.";input.focus();return;}
+ if(name.length>120){status.textContent="A cégnév legfeljebb 120 karakter lehet.";input.focus();return;}
+ if(button.disabled)return;
+ button.disabled=true;
+ button.textContent="Mentés…";
+ input.disabled=true;
+ status.textContent="Cégadat mentése…";
+ try{
+  const {error}=await myshiftSupabase.rpc("myshift_platform_update_organization_name",{
+   p_organization_id:orgId,
+   p_name:name
+  });
+  if(error)throw error;
+  if(title)title.textContent=name;
+  status.textContent="A cégnév sikeresen módosult, a változás naplózva lett.";
+  card.dataset.orgName=name;
+ }catch(error){
+  console.error("MYSHIFT cégnév-módosítási hiba:",error);
+  status.textContent="Nem sikerült menteni: "+(error?.message||"Ismeretlen hiba");
+ }finally{
+  button.disabled=false;
+  button.textContent="Mentés";
+  input.disabled=false;
+ }
+}
 
 async function myshiftLoadPlatformUsers(){
  const list=$("platformUsersList");
