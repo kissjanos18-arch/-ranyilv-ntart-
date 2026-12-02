@@ -17,7 +17,7 @@ BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'A jóváhagyáshoz be kell jelentkezni.' USING ERRCODE = '42501';
   END IF;
-  IF p_work_entry_id IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
+  IF p_work_entry_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'Érvénytelen bejegyzés vagy döntés.' USING ERRCODE = '22023';
   END IF;
   SELECT * INTO v_entry FROM public.organization_work_entries
