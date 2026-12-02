@@ -109,6 +109,46 @@ $function$;
 REVOKE ALL ON FUNCTION public.myshift_create_work_group(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.myshift_create_work_group(uuid, text) TO authenticated;
 
+-- Munkacsoport átnevezése.
+CREATE OR REPLACE FUNCTION public.myshift_rename_work_group(
+  p_organization_id uuid,
+  p_work_group_id uuid,
+  p_name text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.myshift_can_manage_work_groups(p_organization_id) THEN
+    RAISE EXCEPTION 'Munkacsoportot csak a Cégvezető vagy a Céges rendszergazda nevezhet át.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF length(btrim(coalesce(p_name, ''))) NOT BETWEEN 2 AND 80 THEN
+    RAISE EXCEPTION 'A csoport neve 2–80 karakter legyen.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.organization_work_groups
+  SET name = btrim(p_name),
+      updated_at = now()
+  WHERE id = p_work_group_id
+    AND organization_id = p_organization_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'A munkacsoport nem található ebben a vállalkozásban.'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.myshift_rename_work_group(uuid, uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.myshift_rename_work_group(uuid, uuid, text) TO authenticated;
+
 -- Dolgozó hozzárendelése vagy levétele. A NULL csoportérték levételt jelent.
 CREATE OR REPLACE FUNCTION public.myshift_assign_member_to_work_group(
   p_organization_id uuid,
@@ -242,6 +282,18 @@ BEGIN
   IF auth.uid() IS NULL OR NOT public.myshift_can_manage_work_groups(p_organization_id) THEN
     RAISE EXCEPTION 'Munkacsoportot csak a Cégvezető vagy a Céges rendszergazda törölhet.'
       USING ERRCODE = '42501';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.organization_members m
+    WHERE m.organization_id = p_organization_id
+      AND m.work_group_id = p_work_group_id
+      AND m.status = 'active'
+      AND m.role = 'group_leader'
+  ) THEN
+    RAISE EXCEPTION 'A csoport törlése előtt a Csoportvezető szerepkört át kell adni vagy módosítani kell.'
+      USING ERRCODE = '23503';
   END IF;
 
   DELETE FROM public.organization_work_groups
