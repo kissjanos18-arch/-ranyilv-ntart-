@@ -6005,6 +6005,7 @@ header #saveStatus{
   </div>
  </div>
 
+ <div id="companyReviewedArchivePanel" class="panel company-reviewed-archive-panel hidden" aria-label="Elbírált kérelmek archívuma"></div>
  <div id="companyApprovalPanel" class="panel hidden">
   <div class="company-audit-toolbar">
    <div><h3>Munkaidő-jóváhagyás</h3><p class="muted">A beállítás a jövőben rögzített munkaidő-bejegyzésekre vonatkozik. A már függőben lévő bejegyzéseket nem módosítja.</p></div>
@@ -7490,14 +7491,16 @@ async function myshiftCompanySaveWorkEntry(event){
 async function myshiftCompanyLoadWorkEntries(){
  const orgId=myshiftCompanyOrganizationId;
  const target=$("companyWorkEntriesList");
+ const archiveTarget=$("companyReviewedArchivePanel");
  const requestsTarget=$("companyEditRequestsList");
  const requestsPanel=$("companyEditRequestsPanel");
  if(!orgId||!target||!myshiftSupabase)return;
  target.innerHTML='<div class="company-audit-empty">Munkaidő-bejegyzések betöltése…</div>';
+ if(archiveTarget){archiveTarget.classList.add("hidden");archiveTarget.innerHTML="";}
  const {data:entries,error}=await myshiftSupabase.from("organization_work_entries")
   .select("id,user_id,project_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by,created_at")
   .eq("organization_id",orgId).order("work_date",{ascending:false}).limit(100);
- if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
+ if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';if(archiveTarget){archiveTarget.classList.add("hidden");archiveTarget.innerHTML="";}return;}
  const approvalMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
  const isApprovalOwner=approvalMembership?.role==="company_owner"||approvalMembership?.permissions?.company_owner===true;
  let managerProjectIds=new Set();
@@ -7529,8 +7532,11 @@ async function myshiftCompanyLoadWorkEntries(){
   const pendingEntries=entries.filter(e=>e.approval_status==="pending");
   const reviewedEntries=entries.filter(e=>e.approval_status==="rejected"||(e.approval_status==="approved"&&e.approved_by!==null));
   const pendingHtml=pendingEntries.length?pendingEntries.map(renderEntry).join(""):'<div class="company-audit-empty">Nincs függőben lévő munkaidő-bejegyzés.</div>';
-  const archiveHtml=reviewedEntries.length?'<details class="company-reviewed-archive"><summary><span class="company-reviewed-archive-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Elbírált kérelmek</strong></span><span class="company-reviewed-archive-meta">'+reviewedEntries.length+' bejegyzés</span><i class="company-reviewed-archive-chevron" aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
-  target.innerHTML=pendingHtml+archiveHtml;
+  target.innerHTML=pendingHtml;
+  if(archiveTarget){
+   archiveTarget.classList.toggle("hidden",reviewedEntries.length===0);
+   archiveTarget.innerHTML=reviewedEntries.length?'<div class="company-reviewed-archive-heading"><div class="company-reviewed-archive-kicker">MUNKAIDŐ · ARCHÍVUM</div><div class="company-reviewed-archive-heading-row"><span class="company-audit-heading-icon" aria-hidden="true"></span><h3>Elbírált kérelmek</h3><span class="company-reviewed-archive-meta">'+reviewedEntries.length+' bejegyzés</span></div><p>A jóváhagyott és elutasított kérelmek külön gyűjteménye.</p></div><details class="company-reviewed-archive"><summary><span class="company-reviewed-archive-toggle-label">Korábbi kérelmek megtekintése</span><i class="company-reviewed-archive-chevron" aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
+  }
  }
  if(!requestsPanel||!requestsTarget)return;
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
@@ -9889,6 +9895,73 @@ function buildReportPage(title,m,body){
  #companyWorkEntriesList>.company-reviewed-archive>summary{padding:9px 13px 13px!important}
  #companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-list{padding:12px!important;gap:8px!important}
  #companyWorkEntriesList>.company-reviewed-archive .company-audit-item{padding:12px!important}
+}
+</style>
+
+<style id="myshift-reviewed-requests-own-panel">
+/* Az elbírált kérelmek valóban önálló, a bejegyzésektől különálló panelben jelennek meg. */
+#companyReviewedArchivePanel.company-reviewed-archive-panel{
+ display:block!important;position:relative!important;isolation:isolate!important;
+ margin:22px 0!important;padding:0!important;overflow:hidden!important;
+ border:1px solid rgba(255,64,95,.32)!important;border-radius:20px!important;
+ background:linear-gradient(145deg,rgba(31,30,43,.98),rgba(20,25,37,.99) 62%,rgba(16,22,33,.99))!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.045),0 0 25px rgba(255,48,79,.055)!important;
+}
+#companyReviewedArchivePanel.company-reviewed-archive-panel.hidden{display:none!important}
+#companyReviewedArchivePanel .company-reviewed-archive-heading{padding:21px 24px 16px!important}
+#companyReviewedArchivePanel .company-reviewed-archive-kicker{
+ margin:0 0 9px!important;color:rgba(255,112,135,.78)!important;
+ font-size:10px!important;font-weight:900!important;letter-spacing:2px!important
+}
+#companyReviewedArchivePanel .company-reviewed-archive-heading-row{
+ display:flex!important;align-items:center!important;gap:13px!important;min-height:34px!important
+}
+#companyReviewedArchivePanel .company-reviewed-archive-heading-row h3{
+ margin:0!important;padding:0!important;border:0!important;color:#f4f5fa!important;
+ font-size:20px!important;font-weight:850!important;line-height:1.25!important
+}
+#companyReviewedArchivePanel .company-reviewed-archive-heading p{
+ margin:9px 0 0!important;color:var(--muted,#aab2c2)!important;font-size:13px!important
+}
+#companyReviewedArchivePanel .company-reviewed-archive-meta{
+ margin-left:auto!important;flex:0 0 auto!important;padding:6px 12px!important;
+ border:1px solid rgba(255,91,119,.24)!important;border-radius:999px!important;
+ background:rgba(255,64,95,.09)!important;color:#ffb0bd!important;
+ font-size:12px!important;font-weight:800!important;white-space:nowrap!important
+}
+#companyReviewedArchivePanel details.company-reviewed-archive{
+ margin:0 18px 18px!important;padding:0!important;overflow:hidden!important;
+ border:1px solid rgba(255,255,255,.09)!important;border-radius:13px!important;
+ background:rgba(5,9,16,.22)!important
+}
+#companyReviewedArchivePanel details.company-reviewed-archive>summary{
+ display:flex!important;align-items:center!important;min-height:52px!important;
+ padding:12px 16px!important;list-style:none!important;cursor:pointer!important;
+ color:#f4f5fa!important;font-size:14px!important;font-weight:750!important
+}
+#companyReviewedArchivePanel details.company-reviewed-archive>summary::-webkit-details-marker{display:none!important}
+#companyReviewedArchivePanel .company-reviewed-archive-toggle-label{flex:1!important}
+#companyReviewedArchivePanel .company-reviewed-archive-chevron{
+ display:block!important;width:9px!important;height:9px!important;flex:0 0 9px!important;
+ margin-left:auto!important;border-right:2px solid #ff526d!important;border-bottom:2px solid #ff526d!important;
+ transform:rotate(45deg)!important;transition:transform .18s ease!important
+}
+#companyReviewedArchivePanel details.company-reviewed-archive[open] .company-reviewed-archive-chevron{transform:rotate(225deg)!important}
+#companyReviewedArchivePanel .company-reviewed-archive-list{
+ display:grid!important;gap:10px!important;padding:14px!important;
+ border-top:1px solid rgba(255,255,255,.07)!important;background:rgba(5,8,14,.18)!important
+}
+#companyReviewedArchivePanel .company-audit-item{
+ margin:0!important;padding:15px!important;border:1px solid rgba(255,255,255,.085)!important;
+ border-left:3px solid rgba(255,82,109,.62)!important;border-radius:11px!important;
+ background:linear-gradient(145deg,rgba(34,42,57,.92),rgba(24,30,43,.96))!important
+}
+@media(max-width:600px){
+ #companyReviewedArchivePanel.company-reviewed-archive-panel{margin:16px 0!important;border-radius:15px!important}
+ #companyReviewedArchivePanel .company-reviewed-archive-heading{padding:17px 15px 13px!important}
+ #companyReviewedArchivePanel .company-reviewed-archive-heading-row h3{font-size:17px!important}
+ #companyReviewedArchivePanel details.company-reviewed-archive{margin:0 12px 12px!important}
+ #companyReviewedArchivePanel .company-reviewed-archive-list{padding:10px!important}
 }
 </style>
 </head><body>
