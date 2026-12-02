@@ -137,3 +137,163 @@ WITH CHECK (
     OR public.myshift_is_project_member(project_id)
   )
 );
+
+
+-- #80 KIEGÉSZÍTÉS: automatikusan jóváhagyott saját bejegyzések kezelése
+-- A dolgozó a saját, jóváhagyott bejegyzését csak akkor módosíthatja,
+-- ha a cégvezető kikapcsolta az új bejegyzések jóváhagyását.
+-- A pending bejegyzések eddigi szerkesztési lehetősége változatlan.
+
+CREATE OR REPLACE FUNCTION public.myshift_guard_organization_work_entry_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+DECLARE
+  v_approval_required boolean;
+BEGIN
+  -- Cégvezető vagy saját projektjének projektfelelőse
+  -- kizárólag jóváhagyást vagy elutasítást végezhet.
+  IF OLD.approval_status = 'pending'
+     AND NEW.approval_status IN ('approved', 'rejected')
+     AND OLD.user_id IS DISTINCT FROM auth.uid()
+     AND (
+       public.myshift_is_org_owner(OLD.organization_id)
+       OR (
+         OLD.project_id IS NOT NULL
+         AND public.myshift_is_project_manager(OLD.project_id)
+       )
+     )
+     AND NEW.approved_by = auth.uid()
+     AND NEW.approved_at IS NOT NULL
+     AND NEW.id IS NOT DISTINCT FROM OLD.id
+     AND NEW.organization_id IS NOT DISTINCT FROM OLD.organization_id
+     AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id
+     AND NEW.project_id IS NOT DISTINCT FROM OLD.project_id
+     AND NEW.work_date IS NOT DISTINCT FROM OLD.work_date
+     AND NEW.category IS NOT DISTINCT FROM OLD.category
+     AND NEW.start_time IS NOT DISTINCT FROM OLD.start_time
+     AND NEW.end_time IS NOT DISTINCT FROM OLD.end_time
+     AND NEW.break_minutes IS NOT DISTINCT FROM OLD.break_minutes
+     AND NEW.leave_hours IS NOT DISTINCT FROM OLD.leave_hours
+     AND NEW.note IS NOT DISTINCT FROM OLD.note
+     AND NEW.created_by IS NOT DISTINCT FROM OLD.created_by
+     AND NEW.created_at IS NOT DISTINCT FROM OLD.created_at
+  THEN
+    NEW.updated_at := now();
+    RETURN NEW;
+  END IF;
+
+  -- Más dolgozó bejegyzését nem módosíthatja.
+  IF auth.uid() IS DISTINCT FROM OLD.user_id THEN
+    RAISE EXCEPTION
+      'Nincs jogosultságod ennek a munkaidő-bejegyzésnek a módosítására.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Pending bejegyzés továbbra is szerkeszthető.
+  -- Approved bejegyzés csak akkor, ha a cégvezető kikapcsolta a jóváhagyást.
+  IF OLD.approval_status <> 'pending' THEN
+    SELECT o.work_approval_required
+    INTO v_approval_required
+    FROM public.organizations AS o
+    WHERE o.id = OLD.organization_id;
+
+    IF OLD.approval_status <> 'approved'
+       OR v_approval_required IS DISTINCT FROM false THEN
+      RAISE EXCEPTION
+        'Csak függőben lévő bejegyzés, illetve kikapcsolt jóváhagyás mellett automatikusan jóváhagyott saját bejegyzés módosítható.'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  -- A bejegyzés azonosítója, tulajdonosa és jóváhagyási adatai védettek.
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.user_id IS DISTINCT FROM OLD.user_id
+     OR NEW.created_by IS DISTINCT FROM OLD.created_by
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
+     OR NEW.approval_status IS DISTINCT FROM OLD.approval_status
+     OR NEW.approved_by IS DISTINCT FROM OLD.approved_by
+     OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
+  THEN
+    RAISE EXCEPTION
+      'A bejegyzés védett adatai nem módosíthatók.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$function$;
+
+-- UPDATE: saját pending bejegyzés mindig, saját approved bejegyzés
+-- csak akkor módosítható, ha a céges jóváhagyási kapcsoló OFF.
+DROP POLICY IF EXISTS "MYSHIFT: dolgozó saját függő munkaidejét módosíthatja"
+  ON public.organization_work_entries;
+
+CREATE POLICY "MYSHIFT: dolgozó saját függő munkaidejét módosíthatja"
+ON public.organization_work_entries
+FOR UPDATE
+TO authenticated
+USING (
+  user_id = (SELECT auth.uid())
+  AND (
+    approval_status = 'pending'
+    OR (
+      approval_status = 'approved'
+      AND EXISTS (
+        SELECT 1
+        FROM public.organizations AS o
+        WHERE o.id = organization_id
+          AND o.work_approval_required = false
+      )
+    )
+  )
+)
+WITH CHECK (
+  user_id = (SELECT auth.uid())
+  AND (
+    approval_status = 'pending'
+    OR (
+      approval_status = 'approved'
+      AND EXISTS (
+        SELECT 1
+        FROM public.organizations AS o
+        WHERE o.id = organization_id
+          AND o.work_approval_required = false
+      )
+    )
+  )
+  AND public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
+  AND (
+    project_id IS NULL
+    OR public.myshift_is_project_member(project_id)
+  )
+);
+
+-- DELETE: saját pending bejegyzés mindig, saját approved bejegyzés
+-- csak akkor törölhető, ha a céges jóváhagyási kapcsoló OFF.
+DROP POLICY IF EXISTS "MYSHIFT: dolgozó törölheti saját függő munkaidejét"
+  ON public.organization_work_entries;
+
+CREATE POLICY "MYSHIFT: dolgozó törölheti saját függő munkaidejét"
+ON public.organization_work_entries
+FOR DELETE
+TO authenticated
+USING (
+  user_id = (SELECT auth.uid())
+  AND public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
+  AND (
+    approval_status = 'pending'
+    OR (
+      approval_status = 'approved'
+      AND EXISTS (
+        SELECT 1
+        FROM public.organizations AS o
+        WHERE o.id = organization_id
+          AND o.work_approval_required = false
+      )
+    )
+  )
+);
