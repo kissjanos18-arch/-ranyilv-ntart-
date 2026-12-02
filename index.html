@@ -5040,6 +5040,25 @@ header #saveStatus{
 @media(max-width:600px){#platform-admin .platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#platform-admin .platform-org-expanded{padding-left:12px;padding-right:12px}#platform-admin .platform-org-card>summary{padding:15px}}
 </style>
 
+<style id="myshift-platform-members-compact-v1">
+#platform-admin .platform-org-members-section{display:grid;gap:8px;margin-top:16px}
+#platform-admin .platform-org-members-section h4{margin:0 0 2px;color:#f5f6f8;font-size:13px;font-weight:750}
+#platform-admin .platform-org-member-row{min-width:0;padding:11px 13px;border:1px solid rgba(255,255,255,.075);border-radius:11px;background:linear-gradient(145deg,rgba(30,34,44,.78),rgba(17,20,28,.9))}
+#platform-admin .platform-org-row-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+#platform-admin .platform-org-person{display:grid;gap:3px;min-width:0}
+#platform-admin .platform-org-person strong{color:#f2f4f8;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+#platform-admin .platform-org-person span{color:#9da7b7;font-size:11px;overflow-wrap:anywhere}
+#platform-admin .platform-org-badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;flex-shrink:0}
+#platform-admin .platform-org-status,#platform-admin .platform-org-role{display:inline-flex;align-items:center;min-height:22px;padding:3px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}
+#platform-admin .platform-org-status.is-success{color:#75e2a3;background:rgba(46,180,110,.13);border:1px solid rgba(46,180,110,.26)}
+#platform-admin .platform-org-status.is-pending{color:#ffd27a;background:rgba(255,184,55,.12);border:1px solid rgba(255,184,55,.25)}
+#platform-admin .platform-org-status.is-danger{color:#ff8799;background:rgba(255,48,79,.12);border:1px solid rgba(255,48,79,.25)}
+#platform-admin .platform-org-status.is-neutral{color:#c1c8d6;background:rgba(160,170,190,.1);border:1px solid rgba(160,170,190,.2)}
+#platform-admin .platform-org-role{color:#b9c9e8;background:rgba(92,132,190,.11);border:1px solid rgba(110,150,210,.2)}
+#platform-admin .platform-org-member-row>small{display:block;margin-top:7px;color:#8993a3;font-size:9px}
+@media(max-width:600px){#platform-admin .platform-org-row-main{align-items:flex-start;flex-direction:column;gap:7px}#platform-admin .platform-org-badges{justify-content:flex-start}#platform-admin .platform-org-member-row{padding:10px 11px}}
+</style>
+
 <style id="myshift-platform-users-v1">
 #platform-admin .platform-users-overview{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
 #platform-admin .platform-users-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
@@ -5699,8 +5718,11 @@ async function myshiftLoadPlatformOrganizationMembers(card){
  if(!orgId||!panel)return;
  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const date=value=>{if(!value)return "–";const d=new Date(value);return Number.isNaN(d.getTime())?"–":d.toLocaleDateString("hu-HU");};
- const memberStatus=value=>value==="active"?"Aktív":value==="inactive"?"Inaktív":(value||"Ismeretlen");
- const invitationStatus=value=>({pending:"Függőben",accepted:"Elfogadva",revoked:"Visszavonva",expired:"Lejárt"}[value]||value||"Ismeretlen");
+ const memberStatus=value=>String(value||"").toLowerCase()==="active"?{label:"Aktív",kind:"success"}:{label:"Nem aktív",kind:"danger"};
+ const invitationStatus=value=>{const key=String(value||"").toLowerCase();return ({pending:{label:"Függőben",kind:"pending"},accepted:{label:"Elfogadva",kind:"success"},rejected:{label:"Elutasítva",kind:"danger"},revoked:{label:"Visszavonva",kind:"danger"},expired:{label:"Lejárt",kind:"danger"}}[key]||{label:value||"Ismeretlen",kind:"neutral"});};
+ const roleLabel=value=>({admin:"Céges rendszergazda",worker:"Dolgozó",manager:"Csoportvezető",accountant:"Irodai ügyintéző",owner:"Cégvezető",company_owner:"Cégvezető",company_admin:"Céges rendszergazda"}[String(value||"").toLowerCase()]||value||"Nincs megadva");
+ const statusBadge=status=>'<span class="platform-org-status is-'+status.kind+'">'+esc(status.label)+'</span>';
+ const roleBadge=value=>'<span class="platform-org-role">'+esc(roleLabel(value))+'</span>';
  card.dataset.membersLoading="true";
  panel.innerHTML='<div class="platform-org-coming">Tagok és meghívások betöltése…</div>';
  try{
@@ -5709,8 +5731,8 @@ async function myshiftLoadPlatformOrganizationMembers(card){
   if(!data||!Array.isArray(data.members)||!Array.isArray(data.invitations))throw new Error("Érvénytelen taglista-válasz.");
   const members=data.members;
   const invitations=data.invitations;
-  const memberHtml=members.length?members.map(member=>'<div class="platform-org-coming"><strong>'+esc(member.name||"Név nincs megadva")+'</strong><div>'+esc(member.email||"Nincs e-mail-cím")+'</div><div>Szerepkör: '+esc(member.role||"Nincs megadva")+' · Állapot: '+esc(memberStatus(member.status))+'</div><small>Tagság kezdete: '+esc(date(member.created_at))+'</small></div>').join(""):'<div class="company-audit-empty">Ehhez a céghez még nincs tag.</div>';
-  const invitationHtml=invitations.length?invitations.map(invite=>'<div class="platform-org-coming"><strong>'+esc(invite.email||"Ismeretlen e-mail")+'</strong><div>Szerepkör: '+esc(invite.role||"Nincs megadva")+' · Meghívás: '+esc(invitationStatus(invite.status))+'</div><small>Létrehozva: '+esc(date(invite.created_at))+' · Lejár: '+esc(date(invite.expires_at))+'</small></div>').join(""):'<div class="company-audit-empty">Nincs meghívás ehhez a céghez.</div>';
+  const memberHtml=members.length?members.map(member=>{const status=memberStatus(member.status);return '<article class="platform-org-member-row"><div class="platform-org-row-main"><div class="platform-org-person"><strong>'+esc(member.name||"Név nincs megadva")+'</strong><span>'+esc(member.email||"Nincs e-mail-cím")+'</span></div><div class="platform-org-badges">'+statusBadge(status)+roleBadge(member.role)+'</div></div><small>Tagság kezdete: '+esc(date(member.created_at))+'</small></article>';}).join(""):'<div class="company-audit-empty">Ehhez a céghez még nincs tag.</div>';
+  const invitationHtml=invitations.length?invitations.map(invite=>{const status=invitationStatus(invite.status);return '<article class="platform-org-member-row"><div class="platform-org-row-main"><div class="platform-org-person"><strong>'+esc(invite.email||"Ismeretlen e-mail")+'</strong></div><div class="platform-org-badges">'+statusBadge(status)+roleBadge(invite.role)+'</div></div><small>Létrehozva: '+esc(date(invite.created_at))+' · Lejár: '+esc(date(invite.expires_at))+'</small></article>';}).join(""):'<div class="company-audit-empty">Nincs meghívás ehhez a céghez.</div>';
   panel.innerHTML='<div class="platform-org-members-section"><h4>Tagok ('+members.length+')</h4>'+memberHtml+'</div><div class="platform-org-members-section"><h4>Meghívások ('+invitations.length+')</h4>'+invitationHtml+'</div>';
   card.dataset.membersLoaded="true";
  }catch(error){
