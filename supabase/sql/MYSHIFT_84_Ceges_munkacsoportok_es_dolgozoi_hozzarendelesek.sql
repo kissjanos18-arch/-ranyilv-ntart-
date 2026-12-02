@@ -67,7 +67,10 @@ AS $function$
         WHERE m.organization_id = p_organization_id
           AND m.user_id = auth.uid()
           AND m.status = 'active'
-          AND m.role IN ('admin', 'company_admin')
+          AND (
+            m.role IN ('admin', 'company_admin')
+            OR m.permissions ->> 'company_owner' = 'true'
+          )
       )
     );
 $function$;
