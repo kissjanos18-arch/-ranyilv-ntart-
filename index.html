@@ -3191,6 +3191,55 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 #myshiftBootLoader svg{display:block;width:min(86vw,440px);height:auto;overflow:visible}
 #myshiftBootLoader .boot-hand{transform:none!important}
 #myshiftBootLoader .boot-neon{stroke-dasharray:0 100;opacity:.35}
+
+/* MYSHIFT egységes, márkázott összecsukható fejlécek */
+#companyAuditPanel>summary,
+.company-reviewed-archive>summary{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:14px!important;list-style:none!important;list-style-type:none!important;
+  cursor:pointer!important;min-height:58px!important;padding:14px 18px!important;
+  color:var(--text,#f4f5fa)!important;-webkit-user-select:none!important;user-select:none!important;
+}
+#companyAuditPanel>summary::-webkit-details-marker,
+.company-reviewed-archive>summary::-webkit-details-marker{display:none!important}
+#companyAuditPanel>summary::marker,
+.company-reviewed-archive>summary::marker{content:""!important;font-size:0!important}
+#companyAuditPanel>summary::before,
+.company-reviewed-archive>summary::before{content:none!important;display:none!important}
+.company-audit-summary-title,.company-reviewed-archive-title{
+  display:inline-flex!important;align-items:center!important;gap:13px!important;min-width:0!important;
+}
+.company-audit-summary-title strong,.company-reviewed-archive-title strong{
+  color:#f4f5fa!important;font-size:16px!important;font-weight:800!important;letter-spacing:.01em!important;
+}
+.company-audit-heading-icon{
+  display:block!important;width:9px!important;height:9px!important;flex:0 0 9px!important;
+  background:#ff405f!important;border-radius:2px!important;
+  box-shadow:0 0 9px rgba(255,48,79,.45)!important;transform:rotate(45deg)!important;
+}
+.company-audit-summary-chevron,.company-reviewed-archive-chevron{
+  display:block!important;flex:0 0 9px!important;width:9px!important;height:9px!important;
+  margin-left:auto!important;border-right:2px solid #ff405f!important;border-bottom:2px solid #ff405f!important;
+  transform:rotate(45deg)!important;transition:transform .18s ease,filter .18s ease!important;
+  filter:drop-shadow(0 0 4px rgba(255,48,79,.3))!important;
+}
+#companyAuditPanel[open]>summary .company-audit-summary-chevron,
+.company-reviewed-archive[open]>summary .company-reviewed-archive-chevron{transform:rotate(225deg)!important}
+.company-reviewed-archive-meta{
+  margin-left:auto!important;color:#9da3b5!important;font-size:12px!important;font-weight:650!important;
+  white-space:nowrap!important;padding:5px 9px!important;border:1px solid rgba(255,255,255,.08)!important;
+  border-radius:999px!important;background:rgba(255,255,255,.035)!important;
+}
+#companyAuditPanel>summary:focus-visible,.company-reviewed-archive>summary:focus-visible{
+  outline:2px solid rgba(255,64,95,.65)!important;outline-offset:-3px!important;border-radius:14px!important;
+}
+#companyAuditPanel>summary:active,.company-reviewed-archive>summary:active{background:rgba(255,48,79,.045)!important}
+@media(max-width:600px){
+ #companyAuditPanel>summary,.company-reviewed-archive>summary{min-height:54px!important;padding:12px 14px!important}
+ .company-audit-summary-title strong,.company-reviewed-archive-title strong{font-size:14px!important}
+ .company-reviewed-archive-meta{font-size:10px!important;padding:4px 7px!important}
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -5873,7 +5922,7 @@ header #saveStatus{
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
  </div>
  <details id="companyAuditPanel" class="panel company-audit-collapsible">
-  <summary class="company-audit-summary"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></summary>
+  <summary class="company-audit-summary"><span class="company-audit-summary-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></span><span class="company-audit-summary-chevron" aria-hidden="true"></span></summary>
   <div class="company-audit-collapsible-content">
    <div class="company-audit-toolbar">
     <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
@@ -7453,7 +7502,7 @@ async function myshiftCompanyLoadWorkEntries(){
   const pendingEntries=entries.filter(e=>e.approval_status==="pending");
   const reviewedEntries=entries.filter(e=>e.approval_status==="rejected"||(e.approval_status==="approved"&&e.approved_by!==null));
   const pendingHtml=pendingEntries.length?pendingEntries.map(renderEntry).join(""):'<div class="company-audit-empty">Nincs függőben lévő munkaidő-bejegyzés.</div>';
-  const archiveHtml=reviewedEntries.length?'<details class="company-reviewed-archive"><summary><span>Elbírált kérelmek</span><small>'+reviewedEntries.length+' bejegyzés</small><i aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
+  const archiveHtml=reviewedEntries.length?'<details class="company-reviewed-archive"><summary><span class="company-reviewed-archive-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Elbírált kérelmek</strong></span><span class="company-reviewed-archive-meta">'+reviewedEntries.length+' bejegyzés</span><i class="company-reviewed-archive-chevron" aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
   target.innerHTML=pendingHtml+archiveHtml;
  }
  if(!requestsPanel||!requestsTarget)return;
