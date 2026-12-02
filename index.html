@@ -4832,13 +4832,32 @@ body.myshift-company-active nav.glass-nav{display:none!important}
 @media(max-width:600px){.company-workspace-head{padding:18px}.company-workspace-head h2{font-size:21px}.company-audit-json{grid-template-columns:1fr}}
 
 </style>
+<style>
+/* MYSHIFT – workspace switcher: dedicated, non-overlapping header row */
+.workspace-switch-row{flex:0 0 100%;display:flex;align-items:center;justify-content:flex-start;min-width:0;margin:8px 0 0;position:relative;z-index:3}
+.workspace-switch-row .workspace-switch-button{margin:0!important;max-width:100%;min-width:0}
+@media(max-width:760px){
+ header{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:start!important;gap:12px!important;min-height:0!important;padding:18px 16px 16px!important;padding-top:max(18px,env(safe-area-inset-top))!important}
+ header .brand-lockup{grid-column:1/-1!important;display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important;width:100%!important;height:auto!important;min-height:0!important;position:static!important}
+ header .brand-lockup img{display:block!important;position:static!important;width:min(174px,56vw)!important;max-width:calc(100vw - 120px)!important;height:auto!important;max-height:54px!important;object-fit:contain!important;object-position:left center!important;transform:none!important}
+ header .brand-user{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;display:flex!important;flex:1 1 120px!important;min-width:0!important;max-width:100%!important;gap:3px!important}
+ header .brand-user h1{font-size:clamp(17px,5vw,22px)!important;line-height:1.12!important;letter-spacing:0!important;overflow-wrap:anywhere!important}
+ header .brand-user span{font-size:8px!important;letter-spacing:1.1px!important}
+ header .workspace-switch-row{grid-column:1/-1!important;width:100%!important;flex:initial!important;margin:0!important;min-width:0!important}
+ header .workspace-switch-row .workspace-switch-button{display:inline-flex!important;width:auto!important;max-width:100%!important;margin:0!important;padding:9px 11px!important}
+ header .connection-status-group{position:absolute!important;top:max(14px,env(safe-area-inset-top))!important;right:14px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;margin:0!important}
+ header #saveStatus{grid-column:2!important;justify-self:end!important;align-self:center!important;position:static!important;right:auto!important;bottom:auto!important;margin:0!important;padding:4px 7px!important;font-size:8px!important;white-space:nowrap!important}
+ header #subheading{display:none!important}
+}
+</style>
+
 </head>
 <body>
 <header>
 <div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Felhasználó</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
-  <button type="button" id="workspaceSwitchButton" class="workspace-switch-button" onclick="myshiftOpenWorkspaceSwitcher()" aria-haspopup="dialog" aria-controls="workspaceSwitcherDialog"><span class="workspace-switch-icon">▦</span><span><small>MUNKATERÜLET</small><strong id="workspaceSwitchLabel">SAJÁT MYSHIFT</strong></span><span class="workspace-switch-chevron">⌄</span></button>
+  <div class="workspace-switch-row"><button type="button" id="workspaceSwitchButton" class="workspace-switch-button" onclick="myshiftOpenWorkspaceSwitcher()" aria-haspopup="dialog" aria-controls="workspaceSwitcherDialog"><span class="workspace-switch-icon">▦</span><span><small>MUNKATERÜLET</small><strong id="workspaceSwitchLabel">SAJÁT MYSHIFT</strong></span><span class="workspace-switch-chevron">⌄</span></button></div>
   <div class="connection-status-group" aria-label="Kapcsolati állapotok">
   <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
   <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
