@@ -5041,7 +5041,7 @@ header #saveStatus{
 #platform-admin .platform-org-coming{padding:16px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025);color:#aeb6c4;font-size:12px;line-height:1.6}
 #platform-admin .platform-org-coming strong{display:block;margin-bottom:5px;color:#e9edf4;font-size:13px}
 @media(max-width:600px){#platform-admin .platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#platform-admin .platform-org-expanded{padding-left:12px;padding-right:12px}#platform-admin .platform-org-card>summary{padding:15px}}
-</style>
+.platform-org-audit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}.platform-org-audit-head>div{display:grid;gap:4px}.platform-org-audit-head strong{font-size:13px}.platform-org-audit-head span{font-size:11px;color:var(--muted,#9298a8);line-height:1.45}.platform-org-audit-refresh{border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:inherit;border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer}.platform-org-audit-refresh:disabled{opacity:.55;cursor:wait}.platform-org-audit-list{display:grid;gap:9px}.platform-org-audit-item{padding:12px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:12px;background:rgba(255,255,255,.025);min-width:0}.platform-org-audit-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.platform-org-audit-item-top strong{font-size:12px;line-height:1.4}.platform-org-audit-item-top time,.platform-org-audit-item-meta{font-size:10px;color:var(--muted,#9298a8)}.platform-org-audit-item-top time{white-space:nowrap}.platform-org-audit-item-meta{margin-top:5px}.platform-org-audit-fields{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.platform-org-audit-fields span{font-size:10px;color:var(--text-secondary,#c4c8d2);background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:4px 7px}@media(max-width:560px){.platform-org-audit-head{align-items:flex-start}.platform-org-audit-item-top{flex-direction:column;gap:4px}}</style>
 
 <style id="myshift-platform-members-compact-v1">
 #platform-admin .platform-org-members-section{display:grid;gap:8px;margin-top:16px}
@@ -5838,8 +5838,45 @@ function myshiftSelectPlatformOrgTab(button,tab){
   panel.hidden=panel.getAttribute("data-org-pane")!==tab;
  });
  if(tab==="members")myshiftLoadPlatformOrganizationMembers(card);
+ if(tab==="audit")myshiftLoadPlatformOrganizationAudit(card);
 }
 
+async function myshiftLoadPlatformOrganizationAudit(card,force=false){
+ if(!card||(!force&&card.dataset.auditLoaded==="true")||card.dataset.auditLoading==="true")return;
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase)return;
+ const orgId=card.getAttribute("data-org-id");
+ const panel=card.querySelector('[data-org-pane="audit"]');
+ const target=panel?.querySelector(".platform-org-audit-list");
+ const refresh=panel?.querySelector(".platform-org-audit-refresh");
+ if(!orgId||!panel||!target)return;
+ const esc=value=>String(value??"").replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;",'\'':"&#39;"}[c]));
+ const labels={INSERT:"Létrehozás",UPDATE:"Módosítás",DELETE:"Törlés"};
+ card.dataset.auditLoading="true";
+ if(refresh){refresh.disabled=true;refresh.textContent="Betöltés…";}
+ target.innerHTML='<div class="platform-org-coming">A műveleti napló betöltése…</div>';
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_organization_audit_overview",{p_organization_id:orgId});
+  if(error)throw error;
+  if(!data||!Array.isArray(data.entries))throw new Error("Érvénytelen naplóválasz.");
+  if(!data.entries.length){target.innerHTML='<div class="platform-org-coming">Ehhez a céghez még nem tartozik naplózott módosítás.</div>';}
+  else{
+   target.innerHTML=data.entries.map(item=>{
+    const date=item.changed_at?new Date(item.changed_at):null;
+    const time=date&&!Number.isNaN(date.getTime())?date.toLocaleString("hu-HU"):"Ismeretlen időpont";
+    const fields=Array.isArray(item.changed_fields)?item.changed_fields:[];
+    const operation=labels[String(item.operation||"").toUpperCase()]||item.operation||"Esemény";
+    return '<article class="platform-org-audit-item"><div class="platform-org-audit-item-top"><strong>'+esc(operation)+" · "+esc(item.table_name||"Ismeretlen tábla")+'</strong><time>'+esc(time)+'</time></div><div class="platform-org-audit-item-meta">Végrehajtó: '+esc(item.actor_label||"Rendszer")+'</div><div class="platform-org-audit-fields">'+(fields.length?fields.map(field=>'<span>'+esc(field)+'</span>').join(""):'<span>Részletek nélkül</span>')+'</div></article>';
+   }).join("");
+  }
+  card.dataset.auditLoaded="true";
+ }catch(error){
+  target.innerHTML='<div class="platform-org-coming">A napló betöltése nem sikerült: '+esc(error?.message||"Ismeretlen hiba")+'</div>';
+  card.dataset.auditLoaded="false";
+ }finally{
+  card.dataset.auditLoading="false";
+  if(refresh){refresh.disabled=false;refresh.textContent="Frissítés";}
+ }
+}
 function myshiftHandlePlatformOrgTabKey(event,button){
  const card=button.closest(".platform-org-card");
  if(!card)return;
@@ -5998,7 +6035,7 @@ async function myshiftLoadPlatformOrganizations(){
         </div>
        </section>
        <section class="platform-org-panel" id="platformOrgPaneSubscription-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabSubscription-${safeId}" data-org-pane="subscription" tabindex="0" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
-       <section class="platform-org-panel" id="platformOrgPaneAudit-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabAudit-${safeId}" data-org-pane="audit" tabindex="0" hidden><div class="platform-org-coming"><strong>Műveleti napló</strong>A napló csak szerveroldalon rögzített, hiteles eseményeket fog megjeleníteni.</div></section>
+       <section class="platform-org-panel" id="platformOrgPaneAudit-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabAudit-${safeId}" data-org-pane="audit" tabindex="0" hidden><div class="platform-org-audit-head"><div><strong>Műveleti napló</strong><span>Legutóbbi 100 hitelesített esemény. A személyes és béradatok nem jelennek meg.</span></div><button type="button" class="platform-org-audit-refresh" onclick="myshiftLoadPlatformOrganizationAudit(this.closest(&quot;.platform-org-card&quot;),true)">Frissítés</button></div><div class="platform-org-audit-list" aria-live="polite"><div class="platform-org-coming">A napló betöltése a fül megnyitásakor indul.</div></div></section>
       </div>
      </details>`;
     }).join("");
