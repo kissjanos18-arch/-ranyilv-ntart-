@@ -9840,7 +9840,66 @@ function buildReportPage(title,m,body){
 .company-reviewed-archive-list{display:grid;gap:9px;padding:14px 14px 14px!important;background:rgba(5,8,14,.18)!important}
 .company-reviewed-archive-list .company-audit-item{background:rgba(255,255,255,.035)!important;border-color:rgba(255,255,255,.075)!important}
 .company-reviewed-archive-meta{border-color:rgba(255,64,95,.2)!important;background:rgba(255,48,79,.075)!important;color:#ff9aaa!important}
-</style></head><body>
+</style><style id="myshift-reviewed-requests-archive-v3">
+/* Elkülönített, önálló archív panel az elbírált kérelmeknek */
+#companyWorkEntriesList>.company-reviewed-archive{
+ display:block!important;position:relative!important;isolation:isolate!important;
+ margin:28px 0 8px!important;padding:0!important;overflow:hidden!important;
+ border:1px solid rgba(255,64,95,.32)!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#211d2a 0%,#171c29 52%,#111722 100%)!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.055),0 0 25px rgba(255,48,79,.07)!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive:before{
+ content:"ARCHÍVUM  /  LEZÁRT DÖNTÉSEK";display:block!important;
+ margin:0 18px!important;padding:15px 0 9px!important;
+ border-bottom:1px solid rgba(255,64,95,.15)!important;
+ color:#ff8498!important;font-size:9px!important;font-weight:900!important;letter-spacing:2px!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive>summary{
+ display:flex!important;align-items:center!important;gap:14px!important;
+ min-height:64px!important;margin:0!important;padding:12px 18px!important;
+ border-bottom:1px solid rgba(255,255,255,.075)!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive:not([open])>summary{border-bottom:0!important}
+#companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-title{gap:12px!important}
+#companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-title strong{
+ color:#fff!important;font-size:16px!important;font-weight:850!important;letter-spacing:.01em!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive .company-audit-heading-icon{
+ width:10px!important;height:10px!important;flex:0 0 10px!important;
+ background:#ff526d!important;box-shadow:0 0 13px rgba(255,64,95,.72)!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-meta{
+ margin-left:auto!important;padding:6px 11px!important;
+ border:1px solid rgba(255,91,119,.25)!important;border-radius:999px!important;
+ background:rgba(255,64,95,.11)!important;color:#ffb5c1!important;font-size:12px!important;font-weight:750!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-chevron{
+ width:9px!important;height:9px!important;border-color:#ff526d!important;
+ filter:drop-shadow(0 0 6px rgba(255,64,95,.6))!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-list{
+ display:grid!important;gap:11px!important;padding:17px 18px 19px!important;
+ background:rgba(5,9,16,.22)!important;
+}
+#companyWorkEntriesList>.company-reviewed-archive .company-audit-item{
+ margin:0!important;padding:15px 16px!important;
+ border:1px solid rgba(255,255,255,.09)!important;
+ border-left:3px solid rgba(255,82,109,.72)!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#252c3b,#1a202d)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 5px 15px rgba(0,0,0,.14)!important;
+}
+@media(max-width:600px){
+ #companyWorkEntriesList>.company-reviewed-archive{margin-top:22px!important;border-radius:14px!important}
+ #companyWorkEntriesList>.company-reviewed-archive:before{margin:0 13px!important;padding:12px 0 8px!important}
+ #companyWorkEntriesList>.company-reviewed-archive>summary{min-height:56px!important;padding:10px 13px!important;gap:9px!important}
+ #companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-title strong{font-size:14px!important}
+ #companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-meta{font-size:10px!important;padding:4px 7px!important}
+ #companyWorkEntriesList>.company-reviewed-archive .company-reviewed-archive-list{padding:12px!important;gap:8px!important}
+ #companyWorkEntriesList>.company-reviewed-archive .company-audit-item{padding:12px!important}
+}
+</style>
+</head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Felhasználó")}</strong></p>
  <p>Elszámolási hónap: <strong>${reportEscape(m)}</strong></p>
