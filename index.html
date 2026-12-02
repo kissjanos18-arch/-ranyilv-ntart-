@@ -7319,7 +7319,8 @@ function myshiftCompanyRenderCalendar(){
   const date=new Date(start);date.setDate(start.getDate()+i);
   const key=myshiftCompanyDateKey(date),items=entriesByDate.get(key)||[];
   const inMonth=date.getMonth()===month,selected=key===myshiftCompanyCalendarSelectedDate;
-  const dot=items.length?'<span style="display:block;width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';
+  const hasPending=items.some(item=>item.approval_status==="pending");
+  const dot=hasPending?'<span style="display:block;width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';
   html+='<button type="button" onclick="myshiftCompanySelectCalendarDate(\''+key+'\')" aria-label="'+key+'" aria-pressed="'+selected+'" style="min-height:48px;padding:5px 2px;border-radius:10px;border:1px solid '+(selected?'#ff304f':'rgba(255,255,255,.12)')+';background:'+(selected?'rgba(255,48,79,.16)':'rgba(255,255,255,.035)')+';color:inherit;opacity:'+(inMonth?'1':'.35')+'">'+date.getDate()+dot+'</button>';
  }
  grid.innerHTML=html;
@@ -7412,7 +7413,8 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!entries?.length){target.innerHTML='<div class="company-audit-empty">Még nincs megjeleníthető munkaidő-bejegyzés.</div>';}
  else{
   const labels={pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"};
-  target.innerHTML=entries.map(e=>{
+  const renderEntry=e=>{
+
    const own=e.user_id===myshiftCloudUser?.id;
    const status=labels[e.approval_status]||e.approval_status||"Ismeretlen";
    const date=e.work_date?new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"):"—";
@@ -7426,7 +7428,13 @@ async function myshiftCompanyLoadWorkEntries(){
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
 
    return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra'+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+approvalActions+'</div></article>';
-  }).join("");
+  
+  };
+  const pendingEntries=entries.filter(e=>e.approval_status==="pending");
+  const reviewedEntries=entries.filter(e=>e.approval_status!=="pending");
+  const pendingHtml=pendingEntries.length?pendingEntries.map(renderEntry).join(""):'<div class="company-audit-empty">Nincs függőben lévő munkaidő-bejegyzés.</div>';
+  const archiveHtml=reviewedEntries.length?'<details class="company-reviewed-archive"><summary><span>Elbírált kérelmek</span><small>'+reviewedEntries.length+' bejegyzés</small><i aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
+  target.innerHTML=pendingHtml+archiveHtml;
  }
  if(!requestsPanel||!requestsTarget)return;
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
