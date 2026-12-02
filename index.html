@@ -7099,6 +7099,13 @@ async function myshiftCompanyEditWorkEntry(entryId){
   .select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by")
   .eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
  if(loadError||!entry||entry.user_id!==myshiftCloudUser?.id){alert("A saját bejegyzés betöltése nem sikerült.");return;}
+ const approvalRequired=myshiftCompanyOrganizations.find(o=>o.id===myshiftCompanyOrganizationId)?.work_approval_required!==false;
+ const directEditAllowed=entry.approval_status==="pending"||
+  (entry.approval_status==="approved"&&entry.approved_by===null&&!approvalRequired);
+ if(!directEditAllowed){
+  alert("Ez a bejegyzés már vezető által jóváhagyott vagy zárolt. Közvetlenül nem módosítható; használj javítási kérelmet.");
+  return;
+ }
  const ask=(label,value)=>window.prompt(label,value??"");
  const workDate=ask("Munkanap (ÉÉÉÉ-HH-NN):",entry.work_date); if(workDate===null)return;
  const category=ask("Kategória:",entry.category||"Munka"); if(category===null)return;
@@ -7841,7 +7848,55 @@ function checkMilestoneCrossing(previousHours,currentHours){
  crossed.forEach(value=>{if(!unlocked.includes(value))unlocked.push(value)});
  localStorage.setItem(storageKey,JSON.stringify(unlocked));showMilestoneCelebration(highest);
 }
-function saveWork(){
+let myshiftCalendarSaveInProgress=false;
+async function myshiftCompanySyncCalendarEntry(entry){
+ // A személyes és a központi MYSHIFT naptárát nem írjuk át céges adattá.
+ if(myshiftCurrentWorkspace()!=="company")return {synced:false};
+ if(!myshiftSupabase||!myshiftCloudUser)throw new Error("A céges munkaidő mentéséhez jelentkezz be a MYSHIFT Cloud-fiókodba.");
+ const orgId=myshiftCompanyOrganizationId;
+ if(!orgId)throw new Error("Nincs kiválasztott céges munkaterület. Nyisd meg a Céges MYSHIFT felületet, és válaszd ki a céget.");
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
+ if(!membership)throw new Error("Nincs aktív tagság a kiválasztott céges munkaterületen. Válaszd ki a megfelelő céget a Céges felületen.");
+ const payload={
+  organization_id:orgId,
+  user_id:myshiftCloudUser.id,
+  created_by:myshiftCloudUser.id,
+  work_date:entry.date,
+  category:entry.category,
+  start_time:entry.start||null,
+  end_time:entry.end||null,
+  break_minutes:Number(entry.breakMinutes)||0,
+  leave_hours:Number(entry.leaveHours)||0,
+  note:[entry.workplace,entry.dailyTask].filter(Boolean).join(" · ").trim(),
+  project_id:null
+ };
+ const {data:matches,error:lookupError}=await myshiftSupabase.from("organization_work_entries")
+  .select("id,approval_status,approved_by")
+  .eq("organization_id",orgId).eq("user_id",myshiftCloudUser.id).eq("work_date",entry.date)
+  .order("created_at",{ascending:false}).limit(2);
+ if(lookupError)throw new Error("A céges bejegyzés ellenőrzése nem sikerült: "+lookupError.message);
+ if((matches||[]).length>1)throw new Error("Erre a napra több céges munkaidő-bejegyzés is tartozik. A naptári mentés nem írhatja felül ezeket; a megfelelő bejegyzést a Céges munkaidő-listában kell kiválasztani.");
+ const existing=matches?.[0]||null;
+ if(existing){
+  const approvalRequired=myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required!==false;
+  const canEdit=existing.approval_status==="pending"||
+   (existing.approval_status==="approved"&&existing.approved_by===null&&!approvalRequired);
+  if(!canEdit){
+   throw new Error("Erre a napra már van vezető által jóváhagyott vagy lezárt céges bejegyzés. Közvetlenül nem módosítható; javítási kérelmet kell benyújtani a Céges felületen.");
+  }
+  const {data,error}=await myshiftSupabase.from("organization_work_entries").update({
+   work_date:payload.work_date,category:payload.category,start_time:payload.start_time,end_time:payload.end_time,
+   break_minutes:payload.break_minutes,leave_hours:payload.leave_hours,note:payload.note
+  }).eq("id",existing.id).select("id").maybeSingle();
+  if(error)throw new Error("A céges munkaidő mentése nem sikerült: "+error.message);
+  if(!data)throw new Error("A céges munkaidő mentését a jogosultsági szabályok megakadályozták.");
+  return {synced:true,updated:true};
+ }
+ const {error}=await myshiftSupabase.from("organization_work_entries").insert(payload);
+ if(error)throw new Error("A céges munkaidő mentése nem sikerült: "+error.message);
+ return {synced:true,updated:false};
+}
+async function saveWork(){
  const breakInput=$("breakMinutes");
  const breakRaw=String(breakInput?.value??"").trim();
  if(breakRaw!==""&&(!Number.isFinite(Number(breakRaw))||Number(breakRaw)<0)){
@@ -7877,11 +7932,24 @@ function saveWork(){
   commuteTo:$("commuteTo").checked,
   commuteHome:$("commuteHome").checked
  };
+ if(myshiftCalendarSaveInProgress)return;
+ myshiftCalendarSaveInProgress=true;
+ let companySync=null;
+ try{
+  companySync=await myshiftCompanySyncCalendarEntry(e);
+ }catch(error){
+  alert(error?.message||"A céges munkaidő mentése nem sikerült. A naptárbejegyzés nem változott.");
+  return;
+ }finally{
+  myshiftCalendarSaveInProgress=false;
+ }
  works=works.filter(x=>x.date!==date);
  works.push(e);
  selectedDate=date;
  const currentTotal=getTotalWorkedHours(works);
- persist();renderAll();renderDriveGps();showSaveFeedback("Napi bejegyzés elmentve");
+ persist();renderAll();renderDriveGps();
+ showSaveFeedback(companySync?.synced?"Céges munkaidő elmentve": "Napi bejegyzés elmentve");
+ if(companySync?.synced)await myshiftCompanyLoadWorkEntries();
  checkMilestoneCrossing(previousTotal,currentTotal);
 }
 function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
