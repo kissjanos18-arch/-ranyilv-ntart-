@@ -3189,7 +3189,7 @@ body.jobfile-preview-open{overflow:hidden}
 #myshiftBootLoader{display:none;position:fixed;inset:0;z-index:2147483647;place-items:center;background:#090b12}
 html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 #myshiftBootLoader svg{display:block;width:min(86vw,440px);height:auto;overflow:visible}
-#myshiftBootLoader .boot-hand{transform-box:view-box;transform-origin:79px 80px;animation:myshiftBootClockwise 2.4s linear infinite!important}
+#myshiftBootLoader .boot-hand{transform-box:view-box;transform-origin:89px 94px;animation:myshiftBootClockwise 2.4s linear infinite!important}
 #myshiftBootLoader .boot-neon{stroke-dasharray:0 100;animation:myshiftBootNeon 2.4s linear infinite!important}
 @keyframes myshiftBootClockwise{to{transform:rotate(360deg)}}
 @keyframes myshiftBootNeon{0%{stroke-dasharray:0 100;opacity:.18}100%{stroke-dasharray:100 0;opacity:.52}}
@@ -7339,7 +7339,10 @@ function myshiftCompanyRenderCalendar(){
   const key=myshiftCompanyDateKey(date),items=entriesByDate.get(key)||[];
   const inMonth=date.getMonth()===month,selected=key===myshiftCompanyCalendarSelectedDate;
   const hasPending=items.some(item=>item.approval_status==="pending");
-  const dot=hasPending?'<span style="display:block;width:6px;height:6px;border-radius:50%;background:#ff304f;margin:4px auto 0"></span>':'';
+  const hasApproved=items.some(item=>item.approval_status==="approved");
+  const hasRejected=items.some(item=>item.approval_status==="rejected");
+  const markerColor=hasPending?"#ff304f":hasApproved?"#42d39a":hasRejected?"#e8ad58":"";
+  const dot=markerColor?'<span aria-hidden="true" style="display:block;width:7px;height:7px;border-radius:50%;background:'+markerColor+';margin:4px auto 0;box-shadow:0 0 8px '+markerColor+'66"></span>':'';
   html+='<button type="button" onclick="myshiftCompanySelectCalendarDate(\''+key+'\')" aria-label="'+key+'" aria-pressed="'+selected+'" style="min-height:48px;padding:5px 2px;border-radius:10px;border:1px solid '+(selected?'#ff304f':'rgba(255,255,255,.12)')+';background:'+(selected?'rgba(255,48,79,.16)':'rgba(255,255,255,.035)')+';color:inherit;opacity:'+(inMonth?'1':'.35')+'">'+date.getDate()+dot+'</button>';
  }
  grid.innerHTML=html;
