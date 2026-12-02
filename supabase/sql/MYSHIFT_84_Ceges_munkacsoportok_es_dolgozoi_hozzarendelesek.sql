@@ -250,15 +250,9 @@ $function$;
 REVOKE ALL ON FUNCTION public.myshift_delete_work_group(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.myshift_delete_work_group(uuid, uuid) TO authenticated;
 
--- A munkacsoport-változások is bekerülnek a meglévő céges műveleti naplóba.
-DROP TRIGGER IF EXISTS myshift_work_groups_audit
-  ON public.organization_work_groups;
-
-CREATE TRIGGER myshift_work_groups_audit
-AFTER INSERT OR UPDATE OR DELETE
-ON public.organization_work_groups
-FOR EACH ROW
-EXECUTE FUNCTION public.myshift_write_org_audit_log();
+-- A munkacsoportok auditnapló-integrációját külön lépésben kötjük be,
+-- miután a jelenlegi audit trigger-függvény teljes definícióját ellenőriztük.
+-- Ismeretlen vagy nem igazolt trigger-függvényre itt nem hivatkozunk.
 
 COMMENT ON TABLE public.organization_work_groups IS
   'MYSHIFT céges munkacsoportok; szervezetenként külön kezelve.';
