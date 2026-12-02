@@ -37,7 +37,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_organization_work_groups_one_active_leader
 ALTER TABLE public.organization_work_groups ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE public.organization_work_groups FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON COLUMN public.organization_members.work_group_id FROM PUBLIC, anon, authenticated;
 
 -- Közös jogosultságellenőrzés: platformfőadmin, Cégvezető vagy céges rendszergazda.
 CREATE OR REPLACE FUNCTION public.myshift_can_manage_work_groups(p_organization_id uuid)
