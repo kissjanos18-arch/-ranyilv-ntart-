@@ -46,19 +46,23 @@ BEGIN
         'operation', a.operation,
         'changed_at', a.changed_at,
         'changed_fields', ARRAY(
-          SELECT field_name
+          SELECT keys.field_name
           FROM (
-            SELECT jsonb_object_keys(
+            SELECT field_name
+            FROM jsonb_object_keys(
               CASE WHEN jsonb_typeof(a.old_data) = 'object'
                 THEN a.old_data ELSE '{}'::jsonb END
-            ) AS field_name
+            ) AS old_keys(field_name)
             UNION
-            SELECT jsonb_object_keys(
+            SELECT field_name
+            FROM jsonb_object_keys(
               CASE WHEN jsonb_typeof(a.new_data) = 'object'
                 THEN a.new_data ELSE '{}'::jsonb END
-            ) AS field_name
-          ) AS changed
-          ORDER BY field_name
+            ) AS new_keys(field_name)
+          ) AS keys
+          WHERE (a.old_data -> keys.field_name)
+            IS DISTINCT FROM (a.new_data -> keys.field_name)
+          ORDER BY keys.field_name
         )
       )
       ORDER BY a.changed_at DESC
