@@ -128,6 +128,7 @@ BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id
      OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
      OR NEW.user_id IS DISTINCT FROM OLD.user_id
+     OR NEW.project_id IS DISTINCT FROM OLD.project_id
      OR NEW.created_by IS DISTINCT FROM OLD.created_by
      OR NEW.created_at IS DISTINCT FROM OLD.created_at
      OR NEW.approval_status IS DISTINCT FROM OLD.approval_status
