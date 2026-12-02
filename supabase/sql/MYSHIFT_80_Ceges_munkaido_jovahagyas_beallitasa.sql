@@ -200,6 +200,7 @@ BEGIN
     WHERE o.id = OLD.organization_id;
 
     IF OLD.approval_status <> 'approved'
+       OR OLD.approved_by IS NOT NULL
        OR v_approval_required IS DISTINCT FROM false THEN
       RAISE EXCEPTION
         'Csak függőben lévő bejegyzés, illetve kikapcsolt jóváhagyás mellett automatikusan jóváhagyott saját bejegyzés módosítható.'
@@ -242,6 +243,7 @@ USING (
     approval_status = 'pending'
     OR (
       approval_status = 'approved'
+      AND approved_by IS NULL
       AND EXISTS (
         SELECT 1
         FROM public.organizations AS o
@@ -257,6 +259,7 @@ WITH CHECK (
     approval_status = 'pending'
     OR (
       approval_status = 'approved'
+      AND approved_by IS NULL
       AND EXISTS (
         SELECT 1
         FROM public.organizations AS o
@@ -288,6 +291,7 @@ USING (
     approval_status = 'pending'
     OR (
       approval_status = 'approved'
+      AND approved_by IS NULL
       AND EXISTS (
         SELECT 1
         FROM public.organizations AS o
