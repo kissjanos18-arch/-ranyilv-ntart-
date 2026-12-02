@@ -20,8 +20,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_organization_work_groups_name
   ON public.organization_work_groups (organization_id, lower(btrim(name)));
 
 ALTER TABLE public.organization_members
-  ADD COLUMN IF NOT EXISTS work_group_id uuid
-  REFERENCES public.organization_work_groups(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS work_group_id uuid;
+
+-- A kompozit idegen kulcs garantálja, hogy a dolgozó csak a saját
+-- szervezetéhez tartozó munkacsoporthoz kapcsolható.
+ALTER TABLE public.organization_members
+  DROP CONSTRAINT IF EXISTS organization_members_work_group_id_fkey;
+
+ALTER TABLE public.organization_members
+  ADD CONSTRAINT organization_members_work_group_organization_fkey
+  FOREIGN KEY (work_group_id, organization_id)
+  REFERENCES public.organization_work_groups(id, organization_id)
+  ON DELETE SET NULL (work_group_id);
 
 CREATE INDEX IF NOT EXISTS idx_organization_members_work_group
   ON public.organization_members (organization_id, work_group_id)
