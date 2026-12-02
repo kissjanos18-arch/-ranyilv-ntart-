@@ -6,6 +6,15 @@ DO $$
 DECLARE
   v_duplicate record;
 BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.organization_work_entries
+    WHERE organization_id IS NULL OR user_id IS NULL OR work_date IS NULL
+  ) THEN
+    RAISE EXCEPTION 'MYSHIFT #81: hiányzó szervezet-, dolgozó- vagy munkanap-azonosító található a céges munkaidő-bejegyzések között. Előbb rendezd a hibás rekordokat; adatot a migráció nem módosít.'
+      USING ERRCODE = '23502';
+  END IF;
+
   SELECT organization_id, user_id, work_date, count(*) AS entry_count
   INTO v_duplicate
   FROM public.organization_work_entries
