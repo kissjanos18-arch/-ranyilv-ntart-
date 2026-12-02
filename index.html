@@ -5141,6 +5141,32 @@ header #saveStatus{
  #platform-admin .platform-org-member-row{padding:8px 9px}
 }
 </style>
+
+<style id="myshift-platform-organizations-balanced-v2">
+/* Kiegyensúlyozottabb céges adatlap: rövid, rendezett fülek és kényelmesebb méretek */
+#platform-admin .platform-org-card>summary{padding:20px 21px}
+#platform-admin .platform-org-card h4{font-size:17px}
+#platform-admin .platform-org-card-id{font-size:11px}
+#platform-admin .platform-org-expanded{padding:0 21px 20px}
+#platform-admin .platform-org-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;overflow:visible;padding:15px 0 12px}
+#platform-admin .platform-org-tab{min-width:0;width:100%;padding:10px 7px;border-radius:9px;font-size:10px;letter-spacing:.01em;text-align:center;white-space:nowrap}
+#platform-admin .platform-org-panel{padding-top:9px}
+#platform-admin .platform-org-metrics{gap:11px}
+#platform-admin .platform-org-metric{padding:14px}
+#platform-admin .platform-org-metric span{font-size:10px}
+#platform-admin .platform-org-metric strong{font-size:23px;margin-top:6px}
+@media(max-width:760px){
+ #platform-admin .platform-org-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #platform-admin .platform-org-expanded{padding-left:15px;padding-right:15px}
+}
+@media(max-width:420px){
+ #platform-admin .platform-org-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #platform-admin .platform-org-card>summary{padding:16px}
+ #platform-admin .platform-org-expanded{padding-left:12px;padding-right:12px}
+ #platform-admin .platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+
 </head>
 <body>
 <header>
@@ -5844,9 +5870,9 @@ async function myshiftLoadPlatformOrganizations(){
        <nav class="platform-org-tabs" aria-label="Cégkezelési fülek">
         <button type="button" class="platform-org-tab is-active" data-org-tab="overview" onclick="myshiftSelectPlatformOrgTab(this,'overview')">Áttekintés</button>
         <button type="button" class="platform-org-tab" data-org-tab="members" onclick="myshiftSelectPlatformOrgTab(this,'members')">Tagok</button>
-        <button type="button" class="platform-org-tab" data-org-tab="settings" onclick="myshiftSelectPlatformOrgTab(this,'settings')">Beállítások</button>
-        <button type="button" class="platform-org-tab" data-org-tab="subscription" onclick="myshiftSelectPlatformOrgTab(this,'subscription')">Előfizetés</button>
-        <button type="button" class="platform-org-tab" data-org-tab="audit" onclick="myshiftSelectPlatformOrgTab(this,'audit')">Műveleti napló</button>
+        <button type="button" class="platform-org-tab" data-org-tab="settings" onclick="myshiftSelectPlatformOrgTab(this,'settings')">Beáll.</button>
+        <button type="button" class="platform-org-tab" data-org-tab="subscription" onclick="myshiftSelectPlatformOrgTab(this,'subscription')">Csomag</button>
+        <button type="button" class="platform-org-tab" data-org-tab="audit" onclick="myshiftSelectPlatformOrgTab(this,'audit')">Napló</button>
        </nav>
        <section class="platform-org-panel" data-org-pane="overview">
         <div class="platform-org-metrics">
