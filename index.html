@@ -4996,6 +4996,59 @@ header #saveStatus{
 }
 </style>
 
+
+<style id="myshift-platform-dashboard-v1">
+#platform-admin .platform-dashboard{margin-top:22px}
+#platform-admin .platform-dashboard-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+#platform-admin .platform-dashboard-top h3{margin:0 0 5px;font-size:17px;color:#f2f3f6}
+#platform-admin .platform-dashboard-top p{margin:0;color:#969eac;font-size:12px}
+#platform-admin .platform-dashboard-refresh{flex:0 0 auto;border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:10px 14px;background:linear-gradient(135deg,#a91f39,#e13b55);color:#fff;font-weight:700;cursor:pointer}
+#platform-admin .platform-dashboard-refresh:disabled{opacity:.6;cursor:wait}
+#platform-admin .platform-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#platform-admin .platform-stat-card{min-width:0;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(30,34,44,.96),rgba(17,20,28,.96));box-shadow:0 8px 24px rgba(0,0,0,.13)}
+#platform-admin .platform-stat-card span{display:block;color:#aab1bf;font-size:9px;font-weight:800;letter-spacing:1px;line-height:1.5}
+#platform-admin .platform-stat-card strong{display:block;margin:10px 0 5px;color:#fff;font-size:clamp(25px,3vw,34px);font-weight:800;font-variant-numeric:tabular-nums}
+#platform-admin .platform-stat-card small{color:#8e96a5;font-size:11px}
+#platform-admin .platform-dashboard-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;color:#929aaa;font-size:11px}
+@media(max-width:760px){#platform-admin .platform-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#platform-admin .platform-stat-card{padding:13px}#platform-admin .platform-dashboard-top{align-items:flex-start}}
+@media(max-width:380px){#platform-admin .platform-dashboard-grid{grid-template-columns:1fr}}
+</style>
+
+
+<style id="myshift-platform-organizations-v1">
+.platform-org-overview{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
+.platform-organizations-list{display:grid;gap:12px;margin-top:16px}
+.platform-org-card{padding:18px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(255,255,255,.025)}
+.platform-org-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.platform-org-card h4{margin:0;font-size:16px}
+.platform-org-card-id{font-size:11px;opacity:.55;overflow-wrap:anywhere;margin-top:5px}
+.platform-org-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.platform-org-metric{padding:12px;border-radius:11px;background:rgba(255,255,255,.035)}
+.platform-org-metric span{display:block;font-size:10px;opacity:.65;text-transform:uppercase;letter-spacing:.04em}
+.platform-org-metric strong{display:block;font-size:21px;margin-top:5px}
+@media(max-width:600px){.platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<style id="myshift-platform-users-v1">
+#platform-admin .platform-users-overview{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
+#platform-admin .platform-users-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+#platform-admin .platform-user-card{min-width:0;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:linear-gradient(145deg,rgba(30,34,44,.88),rgba(17,20,28,.96));box-shadow:0 8px 24px rgba(0,0,0,.12)}
+#platform-admin .platform-user-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#platform-admin .platform-user-identity{min-width:0}
+#platform-admin .platform-user-id{color:#ff526b;font-size:10px;font-weight:800;letter-spacing:1px}
+#platform-admin .platform-user-name{margin:5px 0;color:#f5f6f8;font-size:16px;font-weight:750;overflow-wrap:anywhere}
+#platform-admin .platform-user-email{color:#a2aaba;font-size:12px;overflow-wrap:anywhere}
+#platform-admin .platform-user-date{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);color:#929aaa;font-size:11px}
+#platform-admin .platform-user-memberships{display:grid;gap:8px;margin-top:12px}
+#platform-admin .platform-user-membership{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.035)}
+#platform-admin .platform-user-org{color:#e5e8ed;font-size:12px;font-weight:650}
+#platform-admin .platform-user-tags{display:flex;gap:6px;flex-wrap:wrap}
+#platform-admin .platform-user-tag{padding:4px 8px;border-radius:20px;background:rgba(255,255,255,.07);color:#cbd1dc;font-size:10px}
+#platform-admin .platform-user-tag.is-active{background:rgba(46,157,80,.13);color:#80d99b}
+#platform-admin .platform-user-no-membership{color:#8e96a5;font-size:11px}
+@media(max-width:680px){#platform-admin .platform-users-list{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body>
 <header>
@@ -5096,6 +5149,7 @@ header #saveStatus{
 </span>
   <span>Beállítások</span>
  </button></div>
+<div class="nav-group hidden" id="platformAdminNavGroup"><div class="nav-group-label">KÖZPONTI ADMIN</div><button data-page="platform-admin" onclick="showPage('platform-admin')"><span class="nav-icon">✦</span><span>MYSHIFT főadmin</span></button></div>
 </nav>
 <main>
 <section id="home" class="page">
@@ -5529,6 +5583,74 @@ header #saveStatus{
  </div>
 </section>
 
+<section id="platform-admin" class="page hidden">
+<div class="panel">
+<div class="company-workspace-head">
+<div>
+<span class="company-workspace-kicker">MYSHIFT / PLATFORM CONTROL</span>
+<h2>MYSHIFT központi adminisztráció</h2>
+<p>Központi főrendszergazdai hozzáférés aktív.</p>
+</div>
+</div>
+<div class="platform-dashboard">
+  <div class="platform-dashboard-top">
+    <div>
+      <h3>Rendszeráttekintés</h3>
+      <p>Élő adatok a MYSHIFT központi rendszeréből</p>
+    </div>
+    <button type="button" class="platform-dashboard-refresh" id="platformDashboardRefresh" onclick="myshiftLoadPlatformDashboard()">↻ Frissítés</button>
+  </div>
+  <div class="platform-dashboard-grid">
+    <div class="platform-stat-card"><span>REGISZTRÁLT FELHASZNÁLÓK</span><strong id="platformStatUsers">–</strong><small>Összes felhasználó</small></div>
+    <div class="platform-stat-card"><span>REGISZTRÁLT CÉGEK</span><strong id="platformStatOrganizations">–</strong><small>MYSHIFT szervezetek</small></div>
+    <div class="platform-stat-card"><span>AKTÍV CÉGES TAGSÁGOK</span><strong id="platformStatMemberships">–</strong><small>Aktív tagság</small></div>
+    <div class="platform-stat-card"><span>FÜGGŐ MEGHÍVÁSOK</span><strong id="platformStatInvitations">–</strong><small>Elfogadásra vár</small></div>
+    <div class="platform-stat-card"><span>KÖZPONTI FŐADMINOK</span><strong id="platformStatAdmins">–</strong><small>Platformszintű hozzáférés</small></div>
+    <div class="platform-stat-card"><span>KÖZPONTI NAPLÓ</span><strong id="platformStatAudit">–</strong><small>Adminisztrációs esemény</small></div>
+    <div class="platform-stat-card"><span>CÉGES NAPLÓ</span><strong id="platformStatOrgAudit">–</strong><small>Céges esemény</small></div>
+  </div>
+  <div class="platform-dashboard-footer">
+    <span id="platformDashboardStatus" role="status">Statisztikák betöltésre várnak.</span>
+    <span id="platformDashboardUpdated"></span>
+  </div>
+</div>
+
+<div class="platform-org-overview" id="platformOrganizationsOverview">
+  <div class="platform-dashboard-top">
+    <div>
+      <h3>Céges áttekintés</h3>
+      <p>Regisztrált vállalkozások és tagsági adatok</p>
+    </div>
+    <span id="platformOrganizationsCount">– cég</span>
+  </div>
+  <div id="platformOrganizationsList" class="platform-organizations-list">
+    <div class="company-audit-empty">Céges adatok betöltésre várnak.</div>
+  </div>
+  <div class="platform-dashboard-footer">
+    <span id="platformOrganizationsStatus" role="status">Céges adatok betöltésre várnak.</span>
+    <span id="platformOrganizationsUpdated"></span>
+  </div>
+</div>
+
+<div class="platform-users-overview" id="platformUsersOverview">
+  <div class="platform-dashboard-top">
+    <div>
+      <h3>Felhasználói nyilvántartás</h3>
+      <p>Regisztrált MYSHIFT-fiókok és céges jogosultságok</p>
+    </div>
+    <span id="platformUsersCount">– felhasználó</span>
+  </div>
+  <div id="platformUsersList" class="platform-users-list">
+    <div class="company-audit-empty">Felhasználói adatok betöltésre várnak.</div>
+  </div>
+  <div class="platform-dashboard-footer">
+    <span id="platformUsersStatus" role="status">Felhasználói adatok betöltésre várnak.</span>
+    <span id="platformUsersUpdated"></span>
+  </div>
+</div>
+
+</div>
+</section>
 </main>
 
 <script>
@@ -5536,9 +5658,183 @@ const $=id=>document.getElementById(id);
 
 const MYSHIFT_SUPABASE_URL="https://xhyhubjhpcnhnolbeguj.supabase.co";
 const MYSHIFT_SUPABASE_KEY="sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ";
-let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null,myshiftCloudPollTimer=null,myshiftCloudLastRemoteUpdatedAt=null,myshiftCloudBaseline=null,myshiftCloudChecking=false,myshiftCloudUploading=false,myshiftCloudSavePending=false,myshiftCloudSyncAfterSave=false,myshiftCloudRetryGeneration=0;const myshiftCloudOwnerKey="myshift_local_owner_v1";
+let myshiftSupabase=null,myshiftCloudUser=null,myshiftIsPlatformAdmin=false,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null,myshiftCloudPollTimer=null,myshiftCloudLastRemoteUpdatedAt=null,myshiftCloudBaseline=null,myshiftCloudChecking=false,myshiftCloudUploading=false,myshiftCloudSavePending=false,myshiftCloudSyncAfterSave=false,myshiftCloudRetryGeneration=0;const myshiftCloudOwnerKey="myshift_local_owner_v1";
 function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);const state=isError||/hiba|ütközés|válaszd ki|ellenőrzés szükséges|újabb adat van/i.test(message)?"is-error":/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)?"is-synced":/(ellenőrzés|mentés|belépés|létrehozása|várakozás)/i.test(message)?"is-pending":/(Kiléptél|bejelentkezés szükséges)/i.test(message)?"is-idle":"is-pending";badge.classList.remove("is-synced","is-pending","is-error","is-idle");badge.classList.add(state);}}
-function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
+function myshiftCloudSetSignedIn(user){if(!user||myshiftCloudUser?.id!==user.id)myshiftIsPlatformAdmin=false;myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";myshiftRenderPlatformAdminNav();}
+
+function myshiftRenderPlatformAdminNav(){const group=$("platformAdminNavGroup");if(group)group.classList.toggle("hidden",!myshiftIsPlatformAdmin);}
+async function myshiftRefreshPlatformAdmin(user){myshiftIsPlatformAdmin=false;myshiftRenderPlatformAdminNav();if(!user||!myshiftSupabase)return;try{const {data,error}=await myshiftSupabase.rpc("myshift_is_platform_admin");if(error)throw error;if(myshiftCloudUser?.id===user.id)myshiftIsPlatformAdmin=data===true;}catch(error){myshiftIsPlatformAdmin=false;console.warn("MYSHIFT platform admin ellenőrzési hiba:",error);}myshiftRenderPlatformAdminNav();}
+
+
+async function myshiftLoadPlatformOrganizations(){
+ const list=$("platformOrganizationsList");
+ const status=$("platformOrganizationsStatus");
+ const count=$("platformOrganizationsCount");
+ const updated=$("platformOrganizationsUpdated");
+
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase){
+  if(status)status.textContent="A központi adminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+
+ if(status)status.textContent="Céges adatok lekérése…";
+
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_organizations_overview");
+  if(error)throw error;
+  if(!data||!Array.isArray(data.organizations))throw new Error("Érvénytelen céges adatválasz.");
+
+  const fmt=new Intl.NumberFormat("hu-HU");
+  const organizations=data.organizations;
+
+  if(count)count.textContent=fmt.format(organizations.length)+" cég";
+
+  if(list){
+   if(!organizations.length){
+    list.innerHTML='<div class="company-audit-empty">Még nincs regisztrált vállalkozás.</div>';
+   }else{
+    list.innerHTML=organizations.map(org=>{
+     const safeName=String(org.name||"Névtelen szervezet")
+      .replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+     const safeId=String(org.id||"")
+      .replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+     const metric=(label,value)=>'<div class="platform-org-metric"><span>'+label+'</span><strong>'+fmt.format(Number(value)||0)+'</strong></div>';
+     return '<article class="platform-org-card"><div class="platform-org-card-head"><div><h4>'+safeName+'</h4><div class="platform-org-card-id">Azonosító: '+safeId+'</div></div></div><div class="platform-org-metrics">'+
+      metric("Összes tagság",org.total_memberships)+
+      metric("Aktív tagság",org.active_memberships)+
+      metric("Inaktív tagság",org.inactive_memberships)+
+      metric("Függő meghívás",org.pending_invitations)+
+      '</div></article>';
+    }).join("");
+   }
+  }
+
+  if(status)status.textContent="A céges áttekintés sikeresen frissült.";
+  if(updated){
+   const date=new Date(data.generated_at);
+   updated.textContent="Utolsó frissítés: "+(Number.isNaN(date.getTime())?"–":date.toLocaleString("hu-HU"));
+  }
+ }catch(error){
+  console.error("MYSHIFT céges áttekintés hiba:",error);
+  if(status)status.textContent="Nem sikerült betölteni: "+(error.message||"Ismeretlen hiba");
+ }
+}
+
+
+
+
+
+async function myshiftLoadPlatformUsers(){
+ const list=$("platformUsersList");
+ const status=$("platformUsersStatus");
+ const count=$("platformUsersCount");
+ const updated=$("platformUsersUpdated");
+
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase){
+  if(status)status.textContent="A központi adminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+
+ if(status)status.textContent="Felhasználói adatok lekérése…";
+
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_users_overview");
+  if(error)throw error;
+  if(!data||!Array.isArray(data.users))throw new Error("Érvénytelen felhasználói adatválasz.");
+
+  const users=data.users;
+  const fmt=new Intl.NumberFormat("hu-HU");
+  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  if(count)count.textContent=fmt.format(users.length)+" felhasználó";
+
+  if(list){
+   if(!users.length){
+    list.innerHTML='<div class="company-audit-empty">Még nincs regisztrált felhasználó.</div>';
+   }else{
+    list.innerHTML=users.map(user=>{
+     const memberships=Array.isArray(user.memberships)?user.memberships:[];
+     const membershipHTML=memberships.length
+      ? memberships.map(m=>{
+         const active=String(m.status||"").toLowerCase()==="aktív";
+         return '<div class="platform-user-membership">'+
+          '<span class="platform-user-org">'+esc(m.organization||"Ismeretlen cég")+'</span>'+
+          '<span class="platform-user-tags">'+
+           '<span class="platform-user-tag">'+esc(m.role||"Ismeretlen szerepkör")+'</span>'+
+           '<span class="platform-user-tag '+(active?"is-active":"")+'">'+esc(m.status||"Ismeretlen státusz")+'</span>'+
+          '</span></div>';
+        }).join("")
+      : '<div class="platform-user-no-membership">Nincs céges tagság</div>';
+
+     const date=new Date(user.registered_at);
+     const registered=Number.isNaN(date.getTime())?"–":date.toLocaleDateString("hu-HU");
+
+     return '<article class="platform-user-card">'+
+      '<div class="platform-user-head"><div class="platform-user-identity">'+
+       '<div class="platform-user-id">'+esc(user.public_id||"MY-???")+'</div>'+
+       '<h4 class="platform-user-name">'+esc(user.name||"Név nincs megadva")+'</h4>'+
+       '<div class="platform-user-email">'+esc(user.email||"E-mail nincs megadva")+'</div>'+
+      '</div></div>'+
+      '<div class="platform-user-date">Regisztráció: '+esc(registered)+'</div>'+
+      '<div class="platform-user-memberships">'+membershipHTML+'</div>'+
+     '</article>';
+    }).join("");
+   }
+  }
+
+  if(status)status.textContent="A felhasználói nyilvántartás sikeresen frissült.";
+  if(updated){
+   const date=new Date(data.generated_at);
+   updated.textContent="Utolsó frissítés: "+(Number.isNaN(date.getTime())?"–":date.toLocaleString("hu-HU"));
+  }
+ }catch(error){
+  console.error("MYSHIFT központi felhasználói lista hiba:",error);
+  if(status)status.textContent="Nem sikerült betölteni: "+(error.message||"Ismeretlen hiba");
+ }
+}
+
+async function myshiftLoadPlatformDashboard(){
+ const status=$("platformDashboardStatus");
+ const updated=$("platformDashboardUpdated");
+ const button=$("platformDashboardRefresh");
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase){
+  if(status)status.textContent="A központi adminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+ if(button){button.disabled=true;button.textContent="Betöltés…";}
+ if(status)status.textContent="Statisztikák lekérése…";
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_dashboard_stats");
+  await myshiftLoadPlatformOrganizations();
+  await myshiftLoadPlatformUsers();
+  if(error)throw error;
+  if(!data||typeof data!=="object")throw new Error("A szerver nem adott vissza érvényes statisztikát.");
+  const numberFormat=new Intl.NumberFormat("hu-HU");
+  const fields=[
+   ["platformStatUsers","registered_users"],
+   ["platformStatOrganizations","registered_organizations"],
+   ["platformStatMemberships","active_memberships"],
+   ["platformStatInvitations","pending_invitations"],
+   ["platformStatAdmins","platform_admins"],
+   ["platformStatAudit","platform_audit_entries"],
+   ["platformStatOrgAudit","organization_audit_entries"]
+  ];
+  fields.forEach(([id,key])=>{
+   const element=$(id);
+   if(element)element.textContent=numberFormat.format(Number(data[key]??0));
+  });
+  if(status)status.textContent="A központi statisztikák sikeresen frissültek.";
+  if(updated){
+   const date=new Date(data.generated_at);
+   updated.textContent="Utolsó frissítés: "+(Number.isNaN(date.getTime())?"–":date.toLocaleString("hu-HU"));
+  }
+ }catch(error){
+  console.error("MYSHIFT központi dashboard hiba:",error);
+  if(status)status.textContent="Nem sikerült betölteni a statisztikákat: "+(error.message||"Ismeretlen hiba");
+ }finally{
+  if(button){button.disabled=false;button.textContent="↻ Frissítés";}
+ }
+}
 function myshiftCloudSnapshot(){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works,drives,projects,settings,garageVehicles};}
 function myshiftCloudHasLocalData(){return works.length>0||drives.length>0||projects.length>0||garageVehicles.length>0||["works","drives","projects","settings","myshift_garage_vehicles_v1"].some(key=>localStorage.getItem(key)!==null);}
 function myshiftCloudApply(data){if(!data||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles)))throw new Error("A felhőben tárolt adatok formátuma nem érvényes.");try{const preApplyBackup=myshiftAutoBackupCapture();setTimeout(()=>{void myshiftAutoBackupSave(preApplyBackup);},0);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
@@ -5847,7 +6143,7 @@ async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),pa
 async function myshiftCloudSignOut(){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;await myshiftSupabase.auth.signOut();myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);clearTimeout(myshiftCloudTimer);myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
 async function myshiftCloudDeleteAccount(){if(!myshiftSupabase||!myshiftCloudUser){myshiftCloudStatus("A fiók törléséhez előbb jelentkezz be.",true);return;}const email=myshiftCloudUser.email||"a fiók";if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható vissza."))return;const confirmation=prompt("A végleges törlés megerősítéséhez írd be pontosan: TÖRLÉS");if(confirmation!=="TÖRLÉS"){myshiftCloudStatus("A törlés megszakítva. A fiókod és az adataid változatlanok.",true);return;}const deleteLocal=$("deleteLocalData")?.checked===true;const button=$("deleteAccountButton");if(button)button.disabled=true;++myshiftCloudRetryGeneration;myshiftCloudStatus("Fiók és felhőadatok törlése…");try{if(myshiftCloudTimer)clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);const {error}=await myshiftSupabase.functions.invoke("delete-myshift-account",{body:{}});if(error)throw error;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;try{await myshiftSupabase.auth.signOut({scope:"local"});}catch(_){}if(deleteLocal){if(typeof stopDriveTracking==="function")stopDriveTracking(true);["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));}myshiftCloudSetSignedIn(null);myshiftCloudUser=null;myshiftCloudStatus(deleteLocal?"A fiók és a felhőadatok törölve. Ezen az eszközön a helyi adatok is törlődtek.":"A fiók és a felhőadatok törölve. Az eszköz helyi adatai megmaradtak.");if(deleteLocal){setTimeout(()=>location.reload(),900);}}catch(error){if(button)button.disabled=false;myshiftCloudStatus("A fiók törlése nem sikerült: "+(error.message||"Ismeretlen hiba")+". A fiók törlését a szerver nem erősítette meg.",true);}}
 let myshiftPasswordRecovery=false;
-async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);myshiftSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(event==="SIGNED_IN"&&session?.user){setTimeout(()=>{void myshiftCompanyAcceptPendingInvite();if(myshiftCurrentWorkspace()==="company")void myshiftSelectWorkspace("company",{restore:true});},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(data.session.user);myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();await myshiftCompanyAcceptPendingInvite();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery)myshiftCloudCheckRemote();});window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery)myshiftCloudCheckRemote();});}
+async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);myshiftSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(session?.user)setTimeout(()=>{void myshiftRefreshPlatformAdmin(session.user);},0);if(event==="SIGNED_IN"&&session?.user){setTimeout(()=>{void myshiftCompanyAcceptPendingInvite();if(myshiftCurrentWorkspace()==="company")void myshiftSelectWorkspace("company",{restore:true});},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(data.session.user);await myshiftRefreshPlatformAdmin(data.session.user);myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();await myshiftCompanyAcceptPendingInvite();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery)myshiftCloudCheckRemote();});window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery)myshiftCloudCheckRemote();});}
 
 const today=()=>{
  let d=new Date();
@@ -6284,6 +6580,7 @@ async function myshiftCompanyLoadAudit(organizationId){
 
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
 function showPage(p){
+ if(p==="platform-admin"&&!myshiftIsPlatformAdmin){showPage("home");return;}
  const target=$(p);
  if(!target || !target.classList.contains("page")) return;
 
@@ -6313,6 +6610,7 @@ function showPage(p){
  });
  // Keep the mobile category visibly selected for the currently open page.
  syncMobileActiveGroup(p);
+ if(p==="platform-admin")void myshiftLoadPlatformDashboard();
 
  if(p==="timeline")renderDailyTimeline();
  if(p==="garage")renderGarage();
@@ -6338,7 +6636,7 @@ function syncMobileActiveGroup(page){
  const pageGroups={
   "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS",
   "garage":"JÁRMŰVEK","monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
-  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER"
+  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER","platform-admin":"KÖZPONTI ADMIN"
  };
  const activeLabel=pageGroups[page]||"";
  nav.querySelectorAll(".nav-group").forEach(group=>{
@@ -6389,7 +6687,7 @@ function setupMobileGroupNavigation(){
  const configs={
   "MUNKAVÉGZÉS":["Munkavégzés","work"],"JÁRMŰVEK":["Járművek","driving"],
   "PÉNZÜGYEK":["Pénzügyek","money"],"ELEMZÉSEK":["Elemzések","insights"],
-  "PROJEKTEK":["Projektek","folder"],"RENDSZER":["Rendszer","system"]
+  "PROJEKTEK":["Projektek","folder"],"RENDSZER":["Rendszer","system"],"KÖZPONTI ADMIN":["MYSHIFT főadmin","system"]
  };
  const groups=[...nav.querySelectorAll(".nav-group")];
  groups.forEach(group=>{
