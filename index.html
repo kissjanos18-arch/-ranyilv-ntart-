@@ -5809,6 +5809,7 @@ header #saveStatus{
    </div>
    <p id="companyInviteStatus" class="muted" aria-live="polite">A meghívó 7 napig érvényes.</p>
   </div>
+  <p id="companyMembersStatus" class="muted" role="status" aria-live="polite"></p>
   <div id="companyMembersList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkatársak betöltése…</div></div>
 
  </div>
@@ -7102,14 +7103,31 @@ async function myshiftCompanySetOwnerCapability(userId,enabled){
  }
 }
 async function myshiftCompanyUpdateMember(id,field,value){
- if(!["admin","company_admin"].includes(myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role)||!["role","status"].includes(field))return;
+ const orgId=myshiftCompanyOrganizationId,status=$("companyMembersStatus");
+ if(!["admin","company_admin"].includes(myshiftCompanyMemberships.find(x=>x.organization_id===orgId)?.role)||!["role","status"].includes(field))return;
  if(!(field==="role"?["worker","group_leader","office_admin","company_admin",...(myshiftIsPlatformAdmin?["company_owner"]:[])]:["active","suspended"]).includes(value))return;
- const {data:m,error:checkError}=await myshiftSupabase.from("organization_members").select("user_id").eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
- if(checkError||!m){alert("A tagság ellenőrzése nem sikerült: "+(checkError?.message||"Nem található."));await myshiftCompanyLoadMembers();return;}
- if(m.user_id===myshiftCloudUser?.id){alert("A saját Admin-tagságodat innen nem módosíthatod.");await myshiftCompanyLoadMembers();return;}
- const {error}=await myshiftSupabase.from("organization_members").update({[field]:value}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);
- if(error){alert("A módosítás nem sikerült: "+error.message);await myshiftCompanyLoadMembers();return;}
- await myshiftCompanyLoadMembers();await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
+ if(status)status.textContent="Módosítás mentése…";
+ try{
+  const {data:m,error:checkError}=await myshiftSupabase.from("organization_members").select("user_id,email").eq("id",id).eq("organization_id",orgId).maybeSingle();
+  if(checkError||!m)throw new Error("A tagság ellenőrzése nem sikerült: "+(checkError?.message||"Nem található."));
+  if(m.user_id===myshiftCloudUser?.id)throw new Error("A saját Admin-tagságodat innen nem módosíthatod.");
+  if(field==="role"&&myshiftIsPlatformAdmin){
+   if(!m.email)throw new Error("A szerepkör módosításához nem található a munkatárs e-mail-címe.");
+   const {error}=await myshiftSupabase.rpc("myshift_platform_update_company_member_role",{p_organization_id:orgId,p_user_email:m.email,p_role:value});
+   if(error)throw error;
+  }else{
+   const {data:updated,error}=await myshiftSupabase.from("organization_members").update({[field]:value}).eq("id",id).eq("organization_id",orgId).select("id").maybeSingle();
+   if(error)throw error;
+   if(!updated)throw new Error("A módosítás nem mentődött el. A szerver nem adott vissza módosított tagságot; ellenőrizni kell a céges UPDATE jogosultságot.");
+  }
+  if(status)status.textContent=field==="role"?"A munkatárs szerepköre sikeresen módosult.":"A tagság állapota sikeresen módosult.";
+  await myshiftCompanyLoadMembers();
+  await myshiftCompanyLoadAudit(orgId);
+ }catch(error){
+  if(status)status.textContent="A módosítás nem sikerült: "+(error.message||"Ismeretlen hiba");
+  else alert("A módosítás nem sikerült: "+(error.message||"Ismeretlen hiba"));
+  await myshiftCompanyLoadMembers();
+ }
 }
 
 let myshiftCompanyCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
