@@ -5856,7 +5856,7 @@ header #saveStatus{
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
  </div>
  <details id="companyAuditPanel" class="panel company-audit-collapsible">
-  <summary class="company-audit-summary"><strong>Módosítási napló</strong><span class="company-audit-chevron" aria-hidden="true">⌄</span></summary>
+  <summary class="company-audit-summary"><strong>Módosítási napló</strong></summary>
   <div class="company-audit-collapsible-content">
    <div class="company-audit-toolbar">
     <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
@@ -9715,12 +9715,13 @@ function buildReportPage(title,m,body){
 
 /* Céges kezdőlap: a munkacsoportok közvetlenül az áttekintés alatt jelenjenek meg. */
 .company-audit-collapsible{padding:0!important;overflow:hidden;min-height:0!important;height:auto!important}
-.company-audit-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;list-style-type:none;cursor:pointer;padding:11px 16px!important;min-height:0!important;height:auto!important;line-height:1.35!important;-webkit-user-select:none!important;user-select:none!important;color:var(--text,#f4f5f7);font-size:13px;font-weight:750;letter-spacing:.01em}
+.company-audit-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none!important;list-style-type:none!important;cursor:pointer;padding:10px 16px!important;min-height:0!important;height:auto!important;line-height:1.3!important;-webkit-user-select:none!important;user-select:none!important;color:var(--text,#f4f5f7);font-size:13px;font-weight:700;letter-spacing:.01em}
 .company-audit-summary::-webkit-details-marker{display:none!important}
-.company-audit-summary::marker{content:""}
+.company-audit-summary::marker{content:none!important;display:none!important}
+.company-audit-summary::before{content:none!important;display:none!important}
+.company-audit-summary::after{content:"⌄";display:block;margin-left:auto;color:#ff304f;font-size:19px;font-weight:800;line-height:1;transition:transform .18s ease}
+.company-audit-collapsible[open] .company-audit-summary::after{transform:rotate(180deg)}
 .company-audit-summary::selection,.company-audit-summary *::selection{background:transparent;color:inherit}
-.company-audit-chevron{font-size:16px;line-height:1;color:var(--muted,#9aa3b2);transition:transform .18s ease;pointer-events:none}
-.company-audit-collapsible[open] .company-audit-chevron{transform:rotate(180deg)}
 .company-audit-collapsible-content{padding:0 16px 16px}
 .company-audit-collapsible .company-audit-toolbar{justify-content:flex-end}
 .company-audit-collapsible .company-audit-toolbar select{max-width:280px}
