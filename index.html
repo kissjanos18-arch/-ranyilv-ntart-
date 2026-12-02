@@ -4829,7 +4829,9 @@ body.myshift-platform-active nav.glass-nav{display:none!important}
  .company-member-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
  .company-member-controls select{max-width:170px;min-width:125px;background:#171d28;color:#f4f5fa;border-color:#ffffff20}
  .company-member-controls select:disabled{opacity:.55}
- @media(max-width:650px){.company-member-item{grid-template-columns:1fr}.company-member-controls{display:grid;grid-template-columns:1fr 1fr}.company-member-controls select{max-width:none;width:100%}}
+ .company-owner-capability{display:flex;align-items:center;gap:7px;color:#ff6b7d;font-size:10px;font-weight:700;white-space:nowrap}
+ .company-owner-capability input{accent-color:#ff304f;width:15px;height:15px;margin:0}
+ @media(max-width:650px){.company-member-item{grid-template-columns:1fr}.company-member-controls{display:grid;grid-template-columns:1fr 1fr}.company-member-controls select{max-width:none;width:100%}.company-owner-capability{grid-column:1/-1;white-space:normal}}
 @media(max-width:600px){.company-workspace-head{padding:18px}.company-workspace-head h2{font-size:21px}.company-audit-json{grid-template-columns:1fr}}
 
 </style>
@@ -6805,7 +6807,7 @@ async function myshiftCompanyLoadMembers(){
  if(!target||!orgId||!myshiftSupabase)return;
  if(myshiftCompanyMemberships.find(x=>x.organization_id===orgId)?.role!=="admin"){target.innerHTML='<div class="company-audit-empty">A munkatársak kezeléséhez Admin jogosultság szükséges.</div>';return;}
  target.innerHTML='<div class="company-audit-empty">Munkatársak betöltése…</div>';
- const {data,error}=await myshiftSupabase.from("organization_members").select("id,user_id,role,status,created_at").eq("organization_id",orgId).order("created_at",{ascending:true});
+ const {data,error}=await myshiftSupabase.from("organization_members").select("id,user_id,role,status,permissions,created_at").eq("organization_id",orgId).order("created_at",{ascending:true});
  if(error){target.innerHTML='<div class="company-audit-empty">Betöltési hiba: '+myshiftCompanyEscape(error.message)+'</div>';return;}
  if(!data?.length){target.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető tagság.</div>';return;}
  target.innerHTML=data.map(m=>{
@@ -6814,8 +6816,9 @@ async function myshiftCompanyLoadMembers(){
   const states=[["active","Aktív"],["suspended","Felfüggesztett"]];
   const ro=roles.map(([v,l])=>'<option value="'+v+'"'+(m.role===v?' selected':'')+'>'+l+'</option>').join("");
   const so=states.map(([v,l])=>'<option value="'+v+'"'+(m.status===v?' selected':'')+'>'+l+'</option>').join("");
-  const identity=self?(myshiftCloudUser?.email||"Saját fiók"):('Munkatárs · '+String(m.user_id).slice(0,8));
-  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div></article>';
+  const identity=self?(myshiftCloudUser?.email||"Saját fiók"):("Munkatárs · "+String(m.user_id).slice(0,8));
+  const ownerControl=myshiftIsPlatformAdmin&&self?'<label class="company-owner-capability"><input type="checkbox" '+(m.permissions?.company_owner===true?"checked":"")+' onchange="myshiftCompanySetOwnerCapability(\''+myshiftCompanyEscape(m.user_id)+'\',this.checked)"> Külön Cégvezetői jogosultság</label>':"";
+  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div>'+ownerControl+'</article>';
  }).join("");
 }
 async function myshiftCompanySendInvite(){
@@ -6860,6 +6863,25 @@ async function myshiftCompanyAcceptPendingInvite(){
   await myshiftSelectWorkspace("company",{restore:true});
  }catch(error){alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
  finally{myshiftCompanyAcceptInFlight=false;}
+}
+async function myshiftCompanySetOwnerCapability(userId,enabled){
+ const orgId=myshiftCompanyOrganizationId;
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||userId!==myshiftCloudUser.id||!orgId||!myshiftSupabase)return;
+ const target=$("companyMembersList");
+ if(target)target.querySelectorAll(".company-owner-capability input").forEach(input=>input.disabled=true);
+ try{
+  const {error}=await myshiftSupabase.rpc("myshift_set_org_owner_capability",{
+   p_organization_id:orgId,
+   p_user_id:userId,
+   p_enabled:enabled===true
+  });
+  if(error)throw error;
+  await myshiftCompanyLoadMembers();
+  await myshiftCompanyLoadAudit(orgId);
+ }catch(error){
+  alert("A külön Cégvezetői jogosultság módosítása nem sikerült: "+(error.message||"Ismeretlen hiba"));
+  await myshiftCompanyLoadMembers();
+ }
 }
 async function myshiftCompanyUpdateMember(id,field,value){
  if(myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role!=="admin"||!["role","status"].includes(field))return;
