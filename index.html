@@ -7070,9 +7070,9 @@ async function myshiftCompanyLoadWorkEntries(){
    const date=e.work_date?new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"):"—";
    const time=[e.start_time||"",e.end_time||""].filter(Boolean).join("–");
    const canDirectEdit=own&&(e.approval_status==="pending"||(e.approval_status==="approved"&&e.approved_by===null&&myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required===false));
-   const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\\')">Bejegyzés javítása</button>':"";
+   const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
-    ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\\')">Javítás kérése</button>':"";
+    ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
    return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(e.category||"Munka")+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra'+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+'</div></article>';
   }).join("");
  }
