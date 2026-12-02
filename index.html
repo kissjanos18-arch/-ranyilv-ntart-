@@ -3189,7 +3189,7 @@ body.jobfile-preview-open{overflow:hidden}
 #myshiftBootLoader{display:none;position:fixed;inset:0;z-index:2147483647;place-items:center;background:#090b12}
 html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 #myshiftBootLoader svg{display:block;width:min(86vw,440px);height:auto;overflow:visible}
-#myshiftBootLoader .boot-hand{transform-origin:79px 80px;animation:myshiftBootClockwise 2.4s linear infinite!important}
+#myshiftBootLoader .boot-hand{transform-box:view-box;transform-origin:79px 80px;animation:myshiftBootClockwise 2.4s linear infinite!important}
 #myshiftBootLoader .boot-neon{stroke-dasharray:0 100;animation:myshiftBootNeon 2.4s linear infinite!important}
 @keyframes myshiftBootClockwise{to{transform:rotate(360deg)}}
 @keyframes myshiftBootNeon{0%{stroke-dasharray:0 100;opacity:.18}100%{stroke-dasharray:100 0;opacity:.52}}
@@ -7450,7 +7450,7 @@ async function myshiftCompanyLoadWorkEntries(){
   
   };
   const pendingEntries=entries.filter(e=>e.approval_status==="pending");
-  const reviewedEntries=entries.filter(e=>e.approval_status!=="pending");
+  const reviewedEntries=entries.filter(e=>e.approval_status==="rejected"||(e.approval_status==="approved"&&e.approved_by!==null));
   const pendingHtml=pendingEntries.length?pendingEntries.map(renderEntry).join(""):'<div class="company-audit-empty">Nincs függőben lévő munkaidő-bejegyzés.</div>';
   const archiveHtml=reviewedEntries.length?'<details class="company-reviewed-archive"><summary><span>Elbírált kérelmek</span><small>'+reviewedEntries.length+' bejegyzés</small><i aria-hidden="true"></i></summary><div class="company-reviewed-archive-list">'+reviewedEntries.map(renderEntry).join("")+'</div></details>':"";
   target.innerHTML=pendingHtml+archiveHtml;
