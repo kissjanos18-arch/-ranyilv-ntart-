@@ -7243,8 +7243,8 @@ async function myshiftCompanyLoadWorkEntries(){
   .select("id,user_id,project_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by,created_at")
   .eq("organization_id",orgId).order("work_date",{ascending:false}).limit(100);
  if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
- const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+ const approvalMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
+ const isOwner=approvalMembership?.role==="company_owner"||approvalMembership?.permissions?.company_owner===true;
  let managerProjectIds=new Set();
  if(!isOwner){
   const {data:managerAssignments}=await myshiftSupabase.from("organization_project_members").select("project_id")
