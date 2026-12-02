@@ -218,6 +218,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_groups jsonb;
+  v_members jsonb;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.myshift_can_manage_work_groups(p_organization_id) THEN
     RAISE EXCEPTION 'Nincs jogosultság a vállalkozás munkacsoportjainak megtekintéséhez.'
@@ -235,9 +236,9 @@ BEGIN
             jsonb_build_object(
               'user_id', m.user_id,
               'name', COALESCE(
-                NULLIF(btrim(d.data #>> '{settings,name}'), ''),
                 NULLIF(btrim(u.raw_user_meta_data ->> 'name'), ''),
                 NULLIF(btrim(u.raw_user_meta_data ->> 'full_name'), ''),
+                NULLIF(btrim(u.raw_user_meta_data ->> 'display_name'), ''),
                 'Munkatárs'
               ),
               'email', u.email,
@@ -247,7 +248,6 @@ BEGIN
           )
           FROM public.organization_members m
           LEFT JOIN auth.users u ON u.id = m.user_id
-          LEFT JOIN public.myshift_user_data d ON d.user_id = m.user_id
           WHERE m.organization_id = g.organization_id
             AND m.work_group_id = g.id
             AND m.status = 'active'
@@ -261,7 +261,31 @@ BEGIN
   FROM public.organization_work_groups g
   WHERE g.organization_id = p_organization_id;
 
-  RETURN jsonb_build_object('groups', v_groups);
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'user_id', m.user_id,
+        'name', COALESCE(
+          NULLIF(btrim(u.raw_user_meta_data ->> 'name'), ''),
+          NULLIF(btrim(u.raw_user_meta_data ->> 'full_name'), ''),
+          NULLIF(btrim(u.raw_user_meta_data ->> 'display_name'), ''),
+          'Munkatárs'
+        ),
+        'email', u.email,
+        'role', m.role,
+        'work_group_id', m.work_group_id
+      )
+      ORDER BY lower(COALESCE(u.email, ''))
+    ),
+    '[]'::jsonb
+  )
+  INTO v_members
+  FROM public.organization_members m
+  LEFT JOIN auth.users u ON u.id = m.user_id
+  WHERE m.organization_id = p_organization_id
+    AND m.status = 'active';
+
+  RETURN jsonb_build_object('groups', v_groups, 'members', v_members);
 END;
 $function$;
 
