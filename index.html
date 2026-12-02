@@ -7649,8 +7649,12 @@ function myshiftCompanyShowPage(page){
  const panelIds=["companyHomePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
- if(page==="home")$("companyHomePanel")?.classList.remove("hidden");
- else if(page==="calendar"){
+ if(page==="home"){
+  $("companyHomePanel")?.classList.remove("hidden");
+  const canManageWorkGroups=myshiftCompanyCanManageWorkGroups();
+  $("companyWorkGroupsPanel")?.classList.toggle("hidden",!canManageWorkGroups);
+  if(canManageWorkGroups)void myshiftCompanyLoadWorkGroups();
+ }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadCalendar();
