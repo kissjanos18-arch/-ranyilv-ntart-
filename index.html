@@ -5688,6 +5688,37 @@ function myshiftSelectPlatformOrgTab(button,tab){
  card.querySelectorAll("[data-org-pane]").forEach(panel=>{
   panel.hidden=panel.getAttribute("data-org-pane")!==tab;
  });
+ if(tab==="members")myshiftLoadPlatformOrganizationMembers(card);
+}
+
+async function myshiftLoadPlatformOrganizationMembers(card){
+ if(!card||card.dataset.membersLoaded==="true"||card.dataset.membersLoading==="true")return;
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase)return;
+ const orgId=card.getAttribute("data-org-id");
+ const panel=card.querySelector('[data-org-pane="members"]');
+ if(!orgId||!panel)return;
+ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const date=value=>{if(!value)return "–";const d=new Date(value);return Number.isNaN(d.getTime())?"–":d.toLocaleDateString("hu-HU");};
+ const memberStatus=value=>value==="active"?"Aktív":value==="inactive"?"Inaktív":(value||"Ismeretlen");
+ const invitationStatus=value=>({pending:"Függőben",accepted:"Elfogadva",revoked:"Visszavonva",expired:"Lejárt"}[value]||value||"Ismeretlen");
+ card.dataset.membersLoading="true";
+ panel.innerHTML='<div class="platform-org-coming">Tagok és meghívások betöltése…</div>';
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_organization_members_overview",{p_organization_id:orgId});
+  if(error)throw error;
+  if(!data||!Array.isArray(data.members)||!Array.isArray(data.invitations))throw new Error("Érvénytelen taglista-válasz.");
+  const members=data.members;
+  const invitations=data.invitations;
+  const memberHtml=members.length?members.map(member=>'<div class="platform-org-coming"><strong>'+esc(member.name||"Név nincs megadva")+'</strong><div>'+esc(member.email||"Nincs e-mail-cím")+'</div><div>Szerepkör: '+esc(member.role||"Nincs megadva")+' · Állapot: '+esc(memberStatus(member.status))+'</div><small>Tagság kezdete: '+esc(date(member.created_at))+'</small></div>').join(""):'<div class="company-audit-empty">Ehhez a céghez még nincs tag.</div>';
+  const invitationHtml=invitations.length?invitations.map(invite=>'<div class="platform-org-coming"><strong>'+esc(invite.email||"Ismeretlen e-mail")+'</strong><div>Szerepkör: '+esc(invite.role||"Nincs megadva")+' · Meghívás: '+esc(invitationStatus(invite.status))+'</div><small>Létrehozva: '+esc(date(invite.created_at))+' · Lejár: '+esc(date(invite.expires_at))+'</small></div>').join(""):'<div class="company-audit-empty">Nincs meghívás ehhez a céghez.</div>';
+  panel.innerHTML='<div class="platform-org-members-section"><h4>Tagok ('+members.length+')</h4>'+memberHtml+'</div><div class="platform-org-members-section"><h4>Meghívások ('+invitations.length+')</h4>'+invitationHtml+'</div>';
+  card.dataset.membersLoaded="true";
+ }catch(error){
+  console.error("MYSHIFT központi céges taglista hiba:",error);
+  panel.innerHTML='<div class="platform-org-coming">Nem sikerült betölteni a tagokat: '+esc(error.message||"Ismeretlen hiba")+'</div><button type="button" class="platform-org-tab" onclick="myshiftLoadPlatformOrganizationMembers(this.closest(\'.platform-org-card\'))">Újrapróbálás</button>';
+ }finally{
+  card.dataset.membersLoading="false";
+ }
 }
 
 async function myshiftLoadPlatformOrganizations(){
@@ -5723,7 +5754,7 @@ async function myshiftLoadPlatformOrganizations(){
      const safeId=String(org.id||"")
       .replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
      const metric=(label,value)=>'<div class="platform-org-metric"><span>'+label+'</span><strong>'+fmt.format(Number(value)||0)+'</strong></div>';
-     return `<details class="platform-org-card">
+     return `<details class="platform-org-card" data-org-id="${safeId}">
       <summary><div><h4>${safeName}</h4><div class="platform-org-card-id">Céges adatlap</div></div></summary>
       <div class="platform-org-expanded">
        <nav class="platform-org-tabs" aria-label="Cégkezelési fülek">
@@ -5741,7 +5772,7 @@ async function myshiftLoadPlatformOrganizations(){
          ${metric("Függő meghívás",org.pending_invitations)}
         </div>
        </section>
-       <section class="platform-org-panel" data-org-pane="members" hidden><div class="platform-org-coming"><strong>Tagkezelés</strong>A tagok és szerepkörök részletes kezelését a központi, szerveroldali jogosultságellenőrzéshez kapcsoljuk. A meglévő meghívási folyamatot változatlanul hagyjuk.</div></section>
+       <section class="platform-org-panel" data-org-pane="members" hidden><div class="platform-org-coming">Válaszd ki a Tagok fület a tagok és meghívások betöltéséhez.</div></section>
        <section class="platform-org-panel" data-org-pane="settings" hidden><div class="platform-org-coming"><strong>Cégbeállítások</strong>A cégadatok módosítását csak a tényleges adatbázismezők és engedélyezett műveletek ellenőrzése után aktiváljuk.</div></section>
        <section class="platform-org-panel" data-org-pane="subscription" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
        <section class="platform-org-panel" data-org-pane="audit" hidden><div class="platform-org-coming"><strong>Műveleti napló</strong>A napló csak szerveroldalon rögzített, hiteles eseményeket fog megjeleníteni.</div></section>
