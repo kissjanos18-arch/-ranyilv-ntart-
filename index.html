@@ -7240,9 +7240,17 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!orgId||!target||!myshiftSupabase)return;
  target.innerHTML='<div class="company-audit-empty">Munkaidő-bejegyzések betöltése…</div>';
  const {data:entries,error}=await myshiftSupabase.from("organization_work_entries")
-  .select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by,created_at")
+  .select("id,user_id,project_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by,created_at")
   .eq("organization_id",orgId).order("work_date",{ascending:false}).limit(100);
  if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
+ const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+ let managerProjectIds=new Set();
+ if(!isOwner){
+  const {data:managerAssignments}=await myshiftSupabase.from("organization_project_members").select("project_id")
+   .eq("organization_id",orgId).eq("user_id",myshiftCloudUser.id).eq("project_role","manager");
+  managerProjectIds=new Set((managerAssignments||[]).map(item=>item.project_id).filter(Boolean));
+ }
  if(!entries?.length){target.innerHTML='<div class="company-audit-empty">Még nincs megjeleníthető munkaidő-bejegyzés.</div>';}
  else{
   const labels={pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"};
@@ -7255,7 +7263,11 @@ async function myshiftCompanyLoadWorkEntries(){
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
-   return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(e.category||"Munka")+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra'+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+'</div></article>';
+   const canApprove=!own&&e.approval_status==="pending"&&(isOwner||(!!e.project_id&&managerProjectIds.has(e.project_id)));
+   const approvalActions=canApprove
+    ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\\''+myshiftCompanyEscape(e.id)+'\\',\\'approved\\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\\''+myshiftCompanyEscape(e.id)+'\\',\\'rejected\\')">Elutasítás</button>':"";
+
+   return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(e.category||"Munka")+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra'+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+approvalActions+'</div></article>';
   }).join("");
  }
  if(!requestsPanel||!requestsTarget)return;
@@ -7276,6 +7288,18 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!requests?.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs függőben lévő javítási kérelem.</div>';return;}
  requestsTarget.innerHTML=requests.map(r=>'<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'approved\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'rejected\')">Elutasítás</button></div></article>').join("");
 }
+async function myshiftCompanyReviewWorkEntry(entryId,decision){
+ if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser)return;
+ const action=decision==="approved"?"jóváhagyni":"elutasítani";
+ if(!confirm("Biztosan szeretnéd "+action+" ezt a céges munkaidő-bejegyzést?"))return;
+ const {error}=await myshiftSupabase.rpc("myshift_review_pending_work_entry",{p_work_entry_id:entryId,p_decision:decision});
+ if(error){alert("A döntés mentése nem sikerült: "+error.message);return;}
+ alert(decision==="approved"?"A céges munkaidő-bejegyzést jóváhagytuk.":"A céges munkaidő-bejegyzést elutasítottuk.");
+ await myshiftCompanyLoadCalendar();
+ await myshiftCompanyLoadWorkEntries();
+ await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
+}
+
 async function myshiftCompanyEditWorkEntry(entryId){
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const {data:entry,error:loadError}=await myshiftSupabase.from("organization_work_entries")
