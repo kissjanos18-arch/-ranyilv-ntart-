@@ -3133,6 +3133,48 @@ body.jobfile-preview-open{overflow:hidden}
 @media(max-width:700px){.jobfile-toolbar{grid-template-columns:1fr}.jobfile-columns{grid-template-columns:1fr}.jobfile-panel{padding:14px}}
 @media(max-width:420px){.jobfile-folder-tools{grid-template-columns:1fr}.jobfile-folder-tools button{width:100%}}
 
+
+
+/* MYSHIFT MOBILE STABILITY — stop residual motion on touch layouts.
+   Keeps the existing visual design; disables only motion that can make the
+   viewport appear to jump, pulse, or flicker on phones. */
+@media (max-width: 760px) {
+  html, body {
+    scroll-behavior: auto !important;
+    overflow-anchor: none;
+  }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  button:hover,
+  button:active,
+  .page button:hover,
+  .page button:active,
+  nav.glass-nav button:hover,
+  nav.glass-nav button:active,
+  #home .dashboard-metrics > *:hover,
+  #home .cmd-panel:hover,
+  .panel:hover,
+  .card:hover,
+  .metric:hover {
+    transform: none !important;
+    filter: none !important;
+  }
+  .drive-motion-panel::before,
+  .drive-road-glow,
+  .drive-road-car,
+  .drive-road-line,
+  .drive-odometer strong,
+  #saveStatus.saved-pulse,
+  #myshift-save-toast,
+  #myshift-save-toast.visible {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
