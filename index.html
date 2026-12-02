@@ -7344,6 +7344,7 @@ async function myshiftCompanyEditWorkEntry(entryId){
 }
 
 async function myshiftCompanyRequestEntryEdit(entryId){
+ if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const reason=window.prompt("Miért szükséges a javítás? (legalább 3 karakter)");
  if(reason===null)return;
  if(reason.trim().length<3){alert("A javítás okát legalább 3 karakterben add meg.");return;}
@@ -7353,6 +7354,7 @@ async function myshiftCompanyRequestEntryEdit(entryId){
  await myshiftCompanyLoadWorkEntries();
 }
 async function myshiftCompanyReviewEditRequest(requestId,decision){
+ if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const label=decision==="approved"?"engedélyezni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+label+" a javítási kérelmet?"))return;
  const {error}=await myshiftSupabase.rpc("myshift_review_work_entry_edit_request",{p_request_id:requestId,p_decision:decision});
