@@ -7,6 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const ALLOWED_COMPANY_ROLES = ["worker", "group_leader", "office_admin", "company_admin"] as const;
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -51,13 +53,13 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email || "").trim().toLowerCase();
       const role = String(body.role || "worker");
       if (!organizationId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adj meg érvényes e-mail-címet." }, 400);
-      if (!["manager", "worker", "accountant"].includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
+      if (!(ALLOWED_COMPANY_ROLES as readonly string[]).includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
 
       const { data: membership, error: membershipError } = await userClient
         .from("organization_members").select("id")
         .eq("organization_id", organizationId).eq("user_id", actor.id)
-        .eq("role", "admin").eq("status", "active").maybeSingle();
-      if (membershipError || !membership) return json({ error: "Csak az aktív céges Admin küldhet meghívót." }, 403);
+        .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
+      if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
 
       // Do not disclose whether the address already has an account or membership.
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -93,6 +95,7 @@ Deno.serve(async (req: Request) => {
       const { data: invitation, error: invitationError } = await invitationQuery.maybeSingle();
       if (invitationError || !invitation) return json({ error: "A meghívó nem található vagy már nem érvényes." }, 404);
       if (invitation.email.toLowerCase() !== actor.email.toLowerCase()) return json({ error: "A meghívó másik e-mail-címhez szól." }, 403);
+      if (!(ALLOWED_COMPANY_ROLES as readonly string[]).includes(invitation.role)) return json({ error: "A meghívóban szereplő céges szerepkör már nem engedélyezett." }, 400);
       if (invitation.revoked_at || new Date(invitation.expires_at).getTime() < Date.now()) return json({ error: "A meghívó lejárt vagy visszavonták." }, 410);
 
       const { data: existingMembership } = await admin.from("organization_members")
