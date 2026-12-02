@@ -7199,6 +7199,19 @@ async function myshiftCompanySaveWorkEntry(event){
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
  try{
+  const {data:existingEntries,error:existingError}=await myshiftSupabase
+   .from("organization_work_entries")
+   .select("id,approval_status")
+   .eq("organization_id",myshiftCompanyOrganizationId)
+   .eq("user_id",myshiftCloudUser.id)
+   .eq("work_date",date)
+   .limit(2);
+  if(existingError)throw existingError;
+  if(existingEntries?.length){
+   throw new Error(existingEntries.length>1
+    ?"Erre a napra már több céges bejegyzés is található. Új mentés helyett ellenőrzés szükséges."
+    :"Erre a napra már van céges bejegyzés. A meglévő bejegyzést keresd meg a céges munkaidő-listában, és a jogosultságod szerint javítsd vagy kérj javítást.");
+  }
   const {error}=await myshiftSupabase.from("organization_work_entries").insert(payload);
   if(error)throw error;
   myshiftCompanyCalendarMonth=new Date(Number(date.slice(0,4)),Number(date.slice(5,7))-1,1);
