@@ -5951,7 +5951,7 @@ header #saveStatus{
   <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
   <div class="company-route-shortcuts">
    <button type="button" class="primary" onclick="showPage('calendar')">Céges naptár és munkaidő</button>
-   <button type="button" class="secondary" onclick="showPage('settings')">Céges beállítások</button>
+   <button type="button" class="secondary" onclick="showPage('settings')">Céges beállítások</button><button type="button" class="secondary" onclick="showPage('daily-report')">Napi jelentés</button>
   </div>
   <div id="companyWorkGroupsPanel" class="panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
@@ -5965,6 +5965,13 @@ header #saveStatus{
  <div class="company-audit-toolbar"><label for="companyTimelineMemberSelect">Munkatárs</label><select id="companyTimelineMemberSelect" class="hidden" aria-label="Idővonal munkatárs kiválasztása" onchange="myshiftCompanyRenderTimeline()"></select><span id="companyTimelineScope" class="muted">Saját céges nap</span></div>
  <div id="companyTimelineSummary" class="timeline-summary"></div><div class="panel timeline-main-panel"><div class="timeline-section-head"><div><span class="timeline-eyebrow">A NAP MENETE</span><h3 id="companyTimelineDateTitle">Mai nap</h3></div></div><div id="companyTimelineContent" aria-live="polite"><div class="company-audit-empty">Az idővonal betöltésre vár.</div></div></div>
  <p class="timeline-footnote">Az adatok kizárólag a kiválasztott céges munkaterületből származnak. A személyes MYSHIFT adatait nem érinti.</p>
+</div>
+<div id="companyDailyReportPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY DAILY REPORT</p><h2>Céges napi jelentés</h2><p class="timeline-lead">A kiválasztott nap munkaidő-bejegyzései dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyDailyReportMove(-1)" aria-label="Előző nap">‹</button><input type="date" id="companyDailyReportDate" onchange="myshiftCompanyLoadDailyReport()"><button type="button" onclick="myshiftCompanyDailyReportMove(1)" aria-label="Következő nap">›</button></div></div>
+ <div class="company-audit-toolbar"><label for="companyDailyReportMemberSelect">Munkatárs</label><select id="companyDailyReportMemberSelect" class="hidden" aria-label="Jelentés munkatárs szűrő" onchange="myshiftCompanyLoadDailyReport()"><option value="">Minden jogosult munkatárs</option></select><span class="muted">Céges napi összesítés</span></div>
+ <div id="companyDailyReportSummary" class="timeline-summary"></div>
+ <div id="companyDailyReportContent" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napi jelentés betöltésre vár.</div></div>
+ <p class="timeline-footnote">A jelentés kizárólag a kiválasztott céges munkaterület adataiból készül. A személyes MYSHIFT adatait nem érinti.</p>
 </div>
 <div id="companyProjectsPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY PROJECTS</p><h2>Céges projektkezelés</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei és a hozzájuk rendelt munkatársak.</p></div></div>
@@ -8065,7 +8072,8 @@ function myshiftCompanyShowPage(page){
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
   calendar:{title:"Munkaidő-naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
-  timeline:{title:"Céges napi idővonal",description:"A napi céges munkavégzés idővonalának külön céges megjelenítése a következő fejlesztési lépésben készül el."},
+  timeline:{title:"Céges napi idővonal",description:"A kiválasztott munkatárs céges munkanapjának időbeli áttekintése."},
+  "daily-report":{title:"Céges napi jelentés",description:"Dolgozónkénti és projektenkénti napi munkaidő-jelentés."},
   driving:{title:"Céges vezetés",description:"A céges utak és kilométerek külön céges nyilvántartása a következő fejlesztési lépésben készül el."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
   monthly:{title:"Céges havi kimutatás",description:"A havi munkaidő- és bérkimutatás a céges bejegyzésekből fog készülni."},
@@ -8091,7 +8099,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyHomePanel","companyTimelinePanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyHomePanel","companyTimelinePanel","companyDailyReportPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -8105,6 +8113,9 @@ function myshiftCompanyShowPage(page){
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
+ }else if(page==="daily-report"){
+  $("companyDailyReportPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadDailyReport();
  }else if(page==="projects"){
   $("companyProjectsPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadProjects();
