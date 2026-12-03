@@ -148,3 +148,27 @@ with check (
     )
   )
 );
+
+-- A már elindított saját GPS-session frissíthető marad akkor is,
+-- ha a járművet később inaktiválják; másik szervezet járműve nem kapcsolható hozzá.
+drop policy if exists organization_drive_sessions_update_own on public.organization_drive_sessions;
+create policy organization_drive_sessions_update_own
+on public.organization_drive_sessions for update to authenticated
+using (user_id = auth.uid())
+with check (
+  user_id = auth.uid()
+  and exists (
+    select 1 from public.organization_members m
+    where m.organization_id = organization_drive_sessions.organization_id
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+  )
+  and (
+    vehicle_id is null
+    or exists (
+      select 1 from public.organization_vehicles v
+      where v.id = organization_drive_sessions.vehicle_id
+        and v.organization_id = organization_drive_sessions.organization_id
+    )
+  )
+);
