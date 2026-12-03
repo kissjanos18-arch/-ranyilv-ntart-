@@ -7413,6 +7413,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  await myshiftCompanyLoadWorkEntries();
  await myshiftCompanyLoadCalendar();
  if(isAdmin)await myshiftCompanyLoadMembers();
+ await myshiftCompanyCheckInspectionAlerts();
 }
 async function myshiftCompanyLoadMembers(){
  const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
@@ -8378,6 +8379,62 @@ async function myshiftCompanyStopGpsDrive(cancelled=false){
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
 function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
+
+let myshiftCompanyPendingInspectionAlerts=[];
+function myshiftCompanyInspectionStage(days){
+ if(days<=1)return 1;
+ if(days<=7)return 7;
+ if(days<=14)return 14;
+ return 0;
+}
+async function myshiftCompanyCheckInspectionAlerts(){
+ const orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id;
+ if(!orgId||!userId||!myshiftSupabase)return;
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
+ const canReceive=myshiftIsPlatformAdmin||membership?.role==="company_owner"||membership?.permissions?.company_owner===true||["admin","company_admin"].includes(membership?.role);
+ if(!canReceive)return;
+ const {data:vehicles,error}=await myshiftSupabase.from("organization_vehicles")
+  .select("id,plate,inspection_expiry_date,is_active")
+  .eq("organization_id",orgId).eq("is_active",true).not("inspection_expiry_date","is",null);
+ if(error){console.warn("MYSHIFT: műszaki figyelmeztetések betöltése nem sikerült:",error.message);return;}
+ let seen={};
+ const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
+ try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
+ const pending=[];
+ (vehicles||[]).forEach(vehicle=>{
+  const days=myshiftCompanyInspectionDaysLeft(vehicle);
+  const stage=myshiftCompanyInspectionStage(days);
+  if(!stage)return;
+  const key=vehicle.id+":"+stage;
+  if(seen[key])return;
+  pending.push({id:vehicle.id,plate:vehicle.plate,days,stage});
+ });
+ if(!pending.length)return;
+ myshiftCompanyPendingInspectionAlerts=pending;
+ const list=$("myshiftCompanyInspectionList"),modal=$("myshiftCompanyInspectionModal");
+ if(!list||!modal)return;
+ list.replaceChildren();
+ pending.forEach(item=>{
+  const row=document.createElement("div");row.className="myshift-inspection-item";
+  const title=document.createElement("strong");title.textContent=item.plate||"Céges jármű";
+  const detail=document.createElement("span");
+  detail.textContent=item.days<0?"A műszaki vizsga lejárt "+Math.abs(item.days)+" napja":item.days===0?"A műszaki vizsga ma jár le":item.days+" nap múlva lejár a műszaki vizsga";
+  row.append(title,detail);list.appendChild(row);
+ });
+ modal.classList.add("open");
+}
+function myshiftCompanyDismissInspectionAlerts(){
+ const userId=myshiftCloudUser?.id,orgId=myshiftCompanyOrganizationId;
+ if(userId&&orgId){
+  const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
+  let seen={};try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
+  myshiftCompanyPendingInspectionAlerts.forEach(item=>{seen[item.id+":"+item.stage]=new Date().toISOString();});
+  try{localStorage.setItem(storageKey,JSON.stringify(seen));}catch(error){}
+ }
+ myshiftCompanyPendingInspectionAlerts=[];
+ $("myshiftCompanyInspectionModal")?.classList.remove("open");
+}
+
 function myshiftCompanyInspectionDaysLeft(v){if(!v.inspection_expiry_date)return null;const parts=String(v.inspection_expiry_date).split("-").map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;const expiry=Date.UTC(parts[0],parts[1]-1,parts[2]);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((expiry-today)/86400000);}
 function myshiftCompanyInspectionWarning(v){const days=myshiftCompanyInspectionDaysLeft(v);return days!==null&&days<=14;}
 async function myshiftCompanyLoadVehicles(){
@@ -8395,14 +8452,6 @@ async function myshiftCompanyLoadVehicles(){
  const inspectionWarnings=myshiftCompanyVehicles.filter(myshiftCompanyInspectionWarning);
  $("companyVehicleTotal").textContent=String(myshiftCompanyVehicles.length);
  $("companyVehicleServiceDue").textContent=String(inspectionWarnings.length);
- const alert=$("companyVehicleInspectionAlert");
- if(alert){
-  alert.classList.toggle("hidden",!canReceiveInspectionAlert||inspectionWarnings.length===0);
-  if(canReceiveInspectionAlert&&inspectionWarnings.length){
-   const lines=inspectionWarnings.map(v=>{const days=myshiftCompanyInspectionDaysLeft(v);return v.plate+" – "+(days<0?"lejárt "+Math.abs(days)+" napja":days===0?"ma jár le":"lejár "+days+" napon belül");});
-   alert.innerHTML="<strong>Figyelem: műszaki vizsga lejárata</strong><br>"+lines.map(x=>x.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")).join("<br>");
-  }else alert.textContent="";
- }
  myshiftCompanyRenderVehicleOptions();host.replaceChildren();
  if(!myshiftCompanyVehicles.length){host.textContent="Még nincs céges jármű rögzítve.";return;}
  myshiftCompanyVehicles.forEach(v=>{
@@ -11396,6 +11445,31 @@ if ("serviceWorker" in navigator) {
 
 /* MYSHIFT COMPANY DRIVE — reuse the personal DRIVE visual language with company-scoped data */
 #companyDrivingPanel .drive-motion-panel{margin-bottom:18px}#companyDrivingPanel .drive-entry-panel{min-width:0}#companyDrivingPanel .drive-workspace{align-items:start}@media(max-width:760px){#companyDrivingPanel .drive-workspace{grid-template-columns:1fr!important}#companyDrivingPanel .drive-calendar-card,#companyDrivingPanel .drive-entry-panel{width:100%;min-width:0}}
+
+/* MYSHIFT company vehicle inspection expiry popup */
+.myshift-inspection-modal{display:none;position:fixed;inset:0;z-index:12000;background:rgba(5,7,12,.82);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);padding:18px;align-items:center;justify-content:center}
+.myshift-inspection-modal.open{display:flex}
+.myshift-inspection-dialog{width:min(520px,100%);max-height:min(82vh,720px);overflow:auto;padding:22px;border:1px solid rgba(255,82,111,.45);border-radius:20px;background:linear-gradient(145deg,#1b202b,#10141d);box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 34px rgba(239,48,79,.14);color:#f5f6f8}
+.myshift-inspection-kicker{display:block;color:#ff526f;font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
+.myshift-inspection-dialog h2{margin:8px 0 6px;font-size:22px;color:#fff}
+.myshift-inspection-dialog>p{margin:0 0 16px;color:#aab1bd;font-size:13px;line-height:1.5}
+.myshift-inspection-list{display:grid;gap:9px;margin:0 0 18px}
+.myshift-inspection-item{padding:12px 13px;border:1px solid rgba(255,255,255,.09);border-left:3px solid #ff405f;border-radius:12px;background:rgba(255,255,255,.035)}
+.myshift-inspection-item strong{display:block;color:#fff;font-size:14px}
+.myshift-inspection-item span{display:block;margin-top:4px;color:#ff7187;font-size:12px;font-weight:800}
+.myshift-inspection-actions{display:flex;justify-content:flex-end;gap:9px}
+.myshift-inspection-actions button{min-width:120px}
+@media(max-width:600px){.myshift-inspection-modal{padding:10px}.myshift-inspection-dialog{padding:17px;border-radius:17px}.myshift-inspection-dialog h2{font-size:19px}}
 </style>
+
+<div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
+ <div class="myshift-inspection-dialog">
+  <span class="myshift-inspection-kicker">MYSHIFT / JÁRMŰFIGYELŐ</span>
+  <h2 id="myshiftCompanyInspectionTitle">Közeleg a műszaki vizsga lejárata</h2>
+  <p>A céges járművek közül az alábbiak műszaki vizsgája hamarosan lejár. Kérjük, intézkedjetek időben.</p>
+  <div id="myshiftCompanyInspectionList" class="myshift-inspection-list"></div>
+  <div class="myshift-inspection-actions"><button type="button" class="primary" onclick="myshiftCompanyDismissInspectionAlerts()">Rendben</button></div>
+ </div>
+</div>
 </body>
 </html>
