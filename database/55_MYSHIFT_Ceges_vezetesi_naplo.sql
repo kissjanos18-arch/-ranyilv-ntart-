@@ -39,7 +39,25 @@ using (
       select 1 from public.organization_members m
       where m.organization_id = organization_drives.organization_id
         and m.user_id = auth.uid()
-        and m.role in ('company_owner','company_admin','admin')
+        and (
+        m.role in ('company_owner','company_admin','admin')
+        or (
+          m.role = 'group_leader'
+          and exists (
+            select 1
+            from public.organization_members own_member
+            where own_member.organization_id = m.organization_id
+              and own_member.user_id = auth.uid()
+              and own_member.work_group_id is not null
+              and own_member.work_group_id = (
+                select target_member.work_group_id
+                from public.organization_members target_member
+                where target_member.organization_id = organization_drives.organization_id
+                  and target_member.user_id = organization_drives.user_id
+              )
+          )
+        )
+      )
     )
   )
 );
