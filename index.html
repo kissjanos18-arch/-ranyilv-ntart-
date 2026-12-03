@@ -6016,6 +6016,7 @@ header #saveStatus{
     <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="08:00"></label>
     <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
     <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="0"></label>
+    <label id="companyWorkProjectWrap">Céges projekt<select id="companyWorkProject"><option value="">Nincs projekthez rendelve</option></select></label>
     <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
     <label style="grid-column:1/-1">Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
     <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -7501,12 +7502,48 @@ async function myshiftCompanyLoadCalendar(){
   .order("work_date",{ascending:true}).limit(1000);
  if(error){if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">A céges naptár betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
  myshiftCompanyCalendarEntries=data||[];
+ await myshiftCompanyLoadWorkEntryProjects();
  if(!myshiftCompanyCalendarSelectedDate||!myshiftCompanyCalendarSelectedDate.startsWith(year+"-"+String(month+1).padStart(2,"0"))){
   myshiftCompanyCalendarSelectedDate=myshiftCompanyDateKey(new Date());
   if(!myshiftCompanyCalendarSelectedDate.startsWith(year+"-"+String(month+1).padStart(2,"0")))myshiftCompanyCalendarSelectedDate=from;
  }
  myshiftCompanyRenderCalendar();
 }
+async function myshiftCompanyLoadWorkEntryProjects(){
+ const select=$("companyWorkProject");
+ const wrap=$("companyWorkProjectWrap");
+ if(!select||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ if(wrap)wrap.classList.remove("hidden");
+ select.innerHTML='<option value="">Nincs projekthez rendelve</option>';
+ try{
+  const {data:projects,error}=await myshiftSupabase.from("organization_projects")
+   .select("id,name,status").eq("organization_id",myshiftCompanyOrganizationId).order("name",{ascending:true}).limit(200);
+  if(error)throw error;
+  (projects||[]).forEach(project=>{
+   const option=document.createElement("option");
+   option.value=project.id;
+   option.textContent=project.name||"Névtelen projekt";
+   select.appendChild(option);
+  });
+  select.disabled=false;
+  if(!projects?.length){
+   const option=document.createElement("option");
+   option.value="";
+   option.textContent="Nincs hozzárendelt vagy elérhető projekt";
+   option.disabled=true;
+   select.appendChild(option);
+  }
+ }catch(error){
+  select.disabled=true;
+  const option=document.createElement("option");
+  option.value="";
+  option.textContent="A projektek betöltése nem sikerült";
+  select.appendChild(option);
+  const status=$("companyWorkSaveStatus");
+  if(status)status.textContent="A projektlista nem tölthető be: "+(error?.message||"Ismeretlen hiba");
+ }
+}
+
 async function myshiftCompanySaveWorkEntry(event){
  event?.preventDefault();
  const status=$("companyWorkSaveStatus"),button=$("companyWorkSaveButton");
@@ -7528,7 +7565,7 @@ async function myshiftCompanySaveWorkEntry(event){
   if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>endMinutes-startMinutes){if(status)status.textContent="A szünet nem lehet negatív vagy hosszabb a munkaidőnél.";return;}
  }
  if((category==="Szabadság"||category==="Betegszabadság")&&(!Number.isFinite(leaveHours)||leaveHours<0||leaveHours>24)){if(status)status.textContent="A távolléti órák 0 és 24 között lehetnek.";return;}
- const payload={organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:null};
+ const payload={organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:isWork?($("companyWorkProject")?.value||null):null};
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
  try{
@@ -7543,6 +7580,7 @@ async function myshiftCompanySaveWorkEntry(event){
   myshiftCompanyCalendarMonth=new Date(Number(date.slice(0,4)),Number(date.slice(5,7))-1,1);
   myshiftCompanyCalendarSelectedDate=date;
   if($("companyWorkNote"))$("companyWorkNote").value="";
+  if($("companyWorkProject"))$("companyWorkProject").value="";
   if(status)status.textContent="A céges bejegyzés elmentve. A jóváhagyási szabály érvényesült.";
   await myshiftCompanyLoadCalendar();await myshiftCompanyLoadWorkEntries();
  }catch(error){if(status)status.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
