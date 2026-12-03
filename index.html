@@ -5997,6 +5997,7 @@ header #saveStatus{
   </div>
  </details>
  <div id="companyCalendarPanel" class="panel">
+  <div class="company-calendar-toolbar"><label for="companyCalendarMemberSelect">Naptár megtekintése</label><select id="companyCalendarMemberSelect" aria-label="Dolgozó naptárának kiválasztása" onchange="myshiftCompanyCalendarMemberChanged()"></select><span id="companyCalendarScope" class="muted">Saját céges naptár</span></div>
   <div id="companyCalendarMetrics" class="company-calendar-metrics" aria-live="polite"></div>
   <div class="company-calendar-month-panel">
    <div class="company-calendar-month-heading">
@@ -7403,6 +7404,47 @@ async function myshiftCompanyUpdateMember(id,field,value){
 let myshiftCompanyCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 let myshiftCompanyCalendarEntries=[];
 let myshiftCompanyCalendarSelectedDate="";
+let myshiftCompanyCalendarMembers=[];
+let myshiftCompanyCalendarMembersOrganizationId="";
+let myshiftCompanyCalendarSelectedUserId="";
+async function myshiftCompanyLoadCalendarMembers(){
+ const select=$("companyCalendarMemberSelect"),scope=$("companyCalendarScope");
+ if(!select||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ if(myshiftCompanyCalendarMembersOrganizationId===myshiftCompanyOrganizationId&&myshiftCompanyCalendarMembers.length){
+  if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===myshiftCompanyCalendarSelectedUserId))myshiftCompanyCalendarSelectedUserId=myshiftCloudUser.id;
+  select.innerHTML=myshiftCompanyCalendarMembers.map(x=>'<option value="'+myshiftCompanyEscape(x.user_id)+'">'+myshiftCompanyEscape(x.name||"Munkatárs")+(x.user_id===myshiftCloudUser.id?" · Saját naptár":"")+'</option>').join("");
+  select.value=myshiftCompanyCalendarSelectedUserId;select.classList.toggle("hidden",myshiftCompanyCalendarMembers.length<2);
+  return;
+ }
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active"),role=membership?.role||"worker";
+ const wide=["admin","company_admin","company_owner"].includes(role)||membership?.permissions?.company_owner===true;
+ const self={user_id:myshiftCloudUser.id,name:myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját naptár"};
+ let members=[self];
+ if(wide||role==="group_leader"){
+  try{
+   const {data,error}=await myshiftSupabase.rpc("myshift_company_work_groups_overview",{p_organization_id:myshiftCompanyOrganizationId});
+   if(error)throw error;
+   const all=Array.isArray(data?.members)?data.members:[];
+   if(wide)members=all.filter(x=>x.user_id).map(x=>({...x,name:x.name||x.email||"Munkatárs"}));
+   else{
+    const own=all.find(x=>x.user_id===myshiftCloudUser.id);
+    if(own?.work_group_id)members=all.filter(x=>x.user_id&&x.work_group_id===own.work_group_id).map(x=>({...x,name:x.name||x.email||"Munkatárs"}));
+   }
+  }catch(error){members=[self];}
+ }
+ if(!members.some(x=>x.user_id===myshiftCloudUser.id))members.unshift(self);
+ const unique=new Map();members.forEach(x=>{if(x.user_id&&!unique.has(x.user_id))unique.set(x.user_id,x);});
+ myshiftCompanyCalendarMembers=[...unique.values()];myshiftCompanyCalendarMembersOrganizationId=myshiftCompanyOrganizationId;
+ if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===myshiftCompanyCalendarSelectedUserId))myshiftCompanyCalendarSelectedUserId=myshiftCloudUser.id;
+ select.innerHTML=myshiftCompanyCalendarMembers.map(x=>'<option value="'+myshiftCompanyEscape(x.user_id)+'">'+myshiftCompanyEscape(x.name||"Munkatárs")+(x.user_id===myshiftCloudUser.id?" · Saját naptár":"")+'</option>').join("");
+ select.value=myshiftCompanyCalendarSelectedUserId;select.classList.toggle("hidden",myshiftCompanyCalendarMembers.length<2);
+ if(scope)scope.textContent=wide?"Céges dolgozók – külön naptárak":role==="group_leader"?"Saját munkacsoport – külön naptárak":"Saját céges naptár";
+}
+function myshiftCompanyCalendarMemberChanged(){
+ const select=$("companyCalendarMemberSelect"),next=select?.value||myshiftCloudUser?.id||"";
+ if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===next))return;
+ myshiftCompanyCalendarSelectedUserId=next;void myshiftCompanyLoadCalendar();
+}
 function myshiftCompanyCategoryToDb(value){
  const map={"Munka":"work","Szabadság":"vacation","Betegszabadság":"sick_leave","Nem dolgoztam":"not_worked",work:"work",vacation:"vacation",sick_leave:"sick_leave",not_worked:"not_worked"};
  return map[String(value||"").trim()]||"";
@@ -7492,13 +7534,16 @@ function myshiftCompanyRenderCalendar(){
 async function myshiftCompanyLoadCalendar(){
  const grid=$("companyCalendarGrid");
  if(!myshiftCompanyOrganizationId||!myshiftSupabase||!myshiftCloudUser){if(grid)grid.innerHTML='<div class="company-audit-empty">Jelentkezz be a céges naptár megnyitásához.</div>';return;}
+ await myshiftCompanyLoadCalendarMembers();
+ const selectedUserId=myshiftCompanyCalendarSelectedUserId||myshiftCloudUser.id;
+ if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===selectedUserId)){if(grid)grid.innerHTML='<div class="company-audit-empty">Ehhez a naptárhoz nincs megtekintési jogosultság.</div>';return;}
  const year=myshiftCompanyCalendarMonth.getFullYear(),month=myshiftCompanyCalendarMonth.getMonth();
  const from=myshiftCompanyDateKey(new Date(year,month,1));
  const to=myshiftCompanyDateKey(new Date(year,month+1,0));
  if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">Naptár betöltése…</div>';
  const {data,error}=await myshiftSupabase.from("organization_work_entries")
   .select("id,user_id,created_by,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status")
-  .eq("organization_id",myshiftCompanyOrganizationId).gte("work_date",from).lte("work_date",to)
+  .eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",selectedUserId).gte("work_date",from).lte("work_date",to)
   .order("work_date",{ascending:true}).limit(1000);
  if(error){if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">A céges naptár betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
  myshiftCompanyCalendarEntries=data||[];
@@ -10605,5 +10650,54 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+<style id="myshift-company-calendar-personal-style-v2">
+/* A céges naptár a személyes MYSHIFT naptár vizuális rendszerét követi. */
+#companyCalendarPanel{display:block!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:13px 16px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(150deg,#1c1e28,#11131a)}
+#companyCalendarPanel .company-calendar-toolbar label{color:#aab4c4;font-size:11px;font-weight:800}
+#companyCalendarMemberSelect{min-width:190px;max-width:100%;padding:10px 12px;border:1px solid #ffffff18;border-radius:11px;background:#0d1017;color:#f5f5f7;font-size:13px}
+#companyCalendarPanel>.company-calendar-month-panel{position:relative;isolation:auto;overflow:visible;padding:clamp(15px,2vw,22px)!important;border:1px solid #ffffff12!important;border-radius:20px!important;background:linear-gradient(150deg,#1c1e28,#11131a)!important;box-shadow:none!important}
+#companyCalendarPanel>.company-calendar-month-panel:before{display:none!important}
+.company-calendar-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.company-calendar-metric{padding:14px 16px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#1c1e28,#11131a);box-shadow:none}
+.company-calendar-metric small{color:#9296a5;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:none}
+.company-calendar-metric strong{margin-top:7px;color:#ff536e;font-size:23px;font-weight:850}
+.company-calendar-month-heading{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;gap:10px!important;margin:0 0 18px!important}
+.company-calendar-month-heading h2{margin:0!important;color:#f5f5f7!important;font-size:clamp(22px,2.4vw,30px)!important;font-weight:900!important;letter-spacing:-1px!important;text-align:center!important;text-transform:capitalize}
+.company-calendar-month-heading button{display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:1px solid #ffffff18!important;border-radius:13px!important;background:#202431!important;color:#f5f5f7!important;font-size:24px!important;box-shadow:none!important}
+.company-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(5px,.8vw,10px)!important;width:100%;max-width:100%;box-sizing:border-box}
+.company-calendar-grid .dayname{display:block;min-width:0;padding:8px 0!important;color:#8792a4!important;font-size:11px!important;font-weight:800!important;letter-spacing:1px!important;text-align:center!important;text-transform:uppercase}
+.company-calendar-grid>.calendar-day-empty{display:block!important;min-width:0;width:100%;height:clamp(46px,5.2vw,66px)!important;min-height:0;padding:0;margin:0;background:transparent!important;border:0!important;box-shadow:none!important}
+.company-calendar-grid>.day{display:flex!important;position:relative!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;height:clamp(58px,6.2vw,78px)!important;min-height:0!important;padding:5px 2px!important;margin:0!important;box-sizing:border-box!important;border-radius:9px 16px 9px 9px!important;border:1px solid #ffffff0d!important;background:#1b2230!important;color:#dce3ee!important;font-size:14px!important;font-weight:800!important;line-height:1.1!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease!important}
+.company-calendar-grid>.day.work{background:linear-gradient(145deg,#702234,#391522)!important;color:#ff9aaa!important;border-color:#c92c4b88!important}
+.company-calendar-grid>.day.vacation{background:linear-gradient(145deg,#164b37,#123326)!important;color:#8ce5b2!important;border-color:#39b97888!important}
+.company-calendar-grid>.day.sick{background:linear-gradient(145deg,#67451c,#382812)!important;color:#ffd18a!important;border-color:#c58a3888!important}
+.company-calendar-grid>.day.off{background:linear-gradient(145deg,#303846,#202733)!important;color:#c0c8d4!important;border-color:#8792a433!important}
+.company-calendar-grid>.day.today:not(.selected){box-shadow:inset 0 0 0 2px #e5e9f2!important}
+.company-calendar-grid>.day.selected{outline:3px solid #fff!important;outline-offset:2px;background:linear-gradient(135deg,#d51d42,#ff4966)!important;color:#fff!important;z-index:1}
+.company-calendar-grid .calendar-day-number{font-size:14px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+.company-calendar-grid .calendar-day-hours{font-size:10px;line-height:1.1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.company-calendar-status-dot{width:5px;height:5px;margin-top:1px}
+@media(max-width:680px){
+ .company-calendar-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .company-calendar-metric{padding:10px 7px}
+ .company-calendar-metric small{font-size:9px}
+ .company-calendar-metric strong{font-size:16px}
+ .company-calendar-month-heading{gap:7px!important}
+ .company-calendar-month-heading h2{font-size:20px!important}
+ .company-calendar-grid{gap:4px!important}
+ .company-calendar-grid .dayname{font-size:9px!important;padding:5px 0!important}
+ .company-calendar-grid>.day{height:clamp(55px,13vw,68px)!important;border-radius:8px!important}
+ .company-calendar-grid .calendar-day-number{font-size:12px}
+ .company-calendar-grid .calendar-day-hours{font-size:8px}
+}
+@media(max-width:390px){
+ .company-calendar-metric small{font-size:8px}
+ .company-calendar-metric strong{font-size:14px}
+ .company-calendar-grid>.day{height:54px!important}
+ .company-calendar-grid .calendar-day-hours{font-size:7px}
+}
+</style>
 </body>
 </html>
