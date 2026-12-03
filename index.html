@@ -8415,10 +8415,10 @@ async function myshiftCompanyLoadInspectionExpiryDashboard(){
   const card=document.createElement("article");card.className="drive-record-card";
   const title=document.createElement("strong");title.textContent=[v.plate,v.make,v.model].filter(Boolean).join(" · ");card.appendChild(title);
   const date=document.createElement("p");date.className="drive-record-note";date.textContent="Műszaki vizsga lejárata: "+new Date(v.inspection_expiry_date+"T00:00:00").toLocaleDateString("hu-HU");card.appendChild(date);
-  const status=document.createElement("p");status.className="drive-record-note";
-  if(v.days<0){status.style.color="#ff526f";status.style.fontWeight="800";status.textContent="Lejárt "+Math.abs(v.days)+" napja";}
-  else if(v.days<=14){status.style.color="#ff526f";status.style.fontWeight="800";status.textContent=v.days===0?"Ma jár le":v.days+" napon belül lejár";}
-  else status.textContent=v.days+" nap van hátra";
+  const status=document.createElement("div");status.className="inspection-expiry-status";
+  if(v.days<0){status.classList.add("is-expired");status.textContent="Műszaki lejárt "+Math.abs(v.days)+" napja";}
+  else if(v.days<=14){status.classList.add("is-upcoming");status.textContent=v.days===0?"Ma jár le a műszaki":v.days+" napon belül lejár";}
+  else{status.classList.add("is-normal");status.textContent=v.days+" nap van hátra";}
   card.appendChild(status);
   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Jármű megnyitása a GARAGE-ban";
   edit.addEventListener("click",()=>showPage("garage"));card.appendChild(edit);
@@ -11508,6 +11508,15 @@ if ("serviceWorker" in navigator) {
 .myshift-inspection-actions{display:flex;justify-content:flex-end;gap:9px}
 .myshift-inspection-actions button{min-width:120px}
 @media(max-width:600px){.myshift-inspection-modal{padding:10px}.myshift-inspection-dialog{padding:17px;border-radius:17px}.myshift-inspection-dialog h2{font-size:19px}}
+
+.inspection-expiry-status{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:9px 0 4px;padding:7px 12px;border:1px solid rgba(255,70,95,.32);border-radius:999px;background:rgba(255,48,79,.12);color:#ff7187;font-size:12px;font-weight:800;line-height:1.25;letter-spacing:.1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.025)}
+.inspection-expiry-status:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#ff526f;box-shadow:0 0 8px rgba(255,82,111,.35)}
+.inspection-expiry-status.is-expired{background:rgba(255,48,79,.19);border-color:rgba(255,70,95,.52);color:#ff526f}
+.inspection-expiry-status.is-expired:before{background:#ff304f}
+.inspection-expiry-status.is-upcoming{background:rgba(255,48,79,.10)}
+.inspection-expiry-status.is-normal{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.10);color:var(--text-secondary,#aab1bd);font-weight:650}
+.inspection-expiry-status.is-normal:before{background:#8c96a6;box-shadow:none}
+@media(max-width:600px){.inspection-expiry-status{font-size:11px;padding:7px 10px}}
 </style>
 
 <div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
