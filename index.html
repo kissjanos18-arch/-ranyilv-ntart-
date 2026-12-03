@@ -6103,8 +6103,9 @@ header #saveStatus{
 </div>
 <div id="companyGaragePanel" class="panel hidden">
  <div class="garage-intro"><div><span class="garage-kicker">MYSHIFT / COMPANY FLEET</span><h3>Céges járműpark</h3><p>A vállalkozás járműveinek nyilvántartása. A járművek csak ebben a céges munkaterületben érhetők el.</p></div><div class="garage-intro-mark" aria-hidden="true">⌁</div></div>
- <div class="garage-summary"><div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong id="companyVehicleTotal">0</strong></div><div><small>SZERVIZFIGYELMEZTETÉS</small><strong id="companyVehicleServiceDue">0</strong></div></div>
- <form id="companyVehicleForm" class="panel garage-form-panel" onsubmit="myshiftCompanySaveVehicle(event)"><h3 id="companyVehicleFormTitle">Új céges jármű</h3><input type="hidden" id="companyVehicleId"><div class="grid"><div><label for="companyVehiclePlate">Rendszám</label><input id="companyVehiclePlate" maxlength="20" placeholder="pl. ABC-123" required></div><div><label for="companyVehicleMake">Márka</label><input id="companyVehicleMake" maxlength="60" placeholder="pl. Ford" required></div><div><label for="companyVehicleModel">Típus</label><input id="companyVehicleModel" maxlength="80" placeholder="pl. Transit"></div><div><label for="companyVehicleName">Megnevezés</label><input id="companyVehicleName" maxlength="100" placeholder="pl. Szervizautó"></div><div><label for="companyVehicleOdometer">Jelenlegi kilométeróra-állás (km)</label><input id="companyVehicleOdometer" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 185000"></div><div><label for="companyVehicleNextServiceKm">Következő szerviz kilométeróra-állása (km)</label><input id="companyVehicleNextServiceKm" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 200000"></div><div><label for="companyVehicleNextServiceDate">Következő szerviz dátuma</label><input id="companyVehicleNextServiceDate" type="date"></div></div><div><label for="companyVehicleNote">Megjegyzés</label><input id="companyVehicleNote" maxlength="300" placeholder="Opcionális megjegyzés"></div><label class="checkbox-row"><input id="companyVehicleIsActive" type="checkbox" checked> Aktív jármű</label><div class="drive-gps-actions"><button class="primary" id="companyVehicleSaveButton" type="submit">Jármű mentése</button><button class="secondary" type="button" onclick="myshiftCompanyResetVehicleForm()">Mégse / űrlap ürítése</button></div><p id="companyVehicleStatus" class="muted" role="status" aria-live="polite"></p></form>
+ <div class="garage-summary"><div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong id="companyVehicleTotal">0</strong></div><div><small>MŰSZAKI FIGYELMEZTETÉS</small><strong id="companyVehicleServiceDue">0</strong></div></div>
+ <div id="companyVehicleInspectionAlert" class="company-route-status hidden" role="status" aria-live="polite"></div>
+ <form id="companyVehicleForm" class="panel garage-form-panel" onsubmit="myshiftCompanySaveVehicle(event)"><h3 id="companyVehicleFormTitle">Új céges jármű</h3><input type="hidden" id="companyVehicleId"><div class="grid"><div><label for="companyVehiclePlate">Rendszám</label><input id="companyVehiclePlate" maxlength="20" placeholder="pl. ABC-123" required></div><div><label for="companyVehicleMake">Márka</label><input id="companyVehicleMake" maxlength="60" placeholder="pl. Ford" required></div><div><label for="companyVehicleModel">Típus</label><input id="companyVehicleModel" maxlength="80" placeholder="pl. Transit"></div><div><label for="companyVehicleName">Megnevezés</label><input id="companyVehicleName" maxlength="100" placeholder="pl. Szervizautó"></div><div><label for="companyVehicleOdometer">Jelenlegi kilométeróra-állás (km)</label><input id="companyVehicleOdometer" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 185000"></div><div><label for="companyVehicleNextServiceKm">Következő szerviz kilométeróra-állása (km)</label><input id="companyVehicleNextServiceKm" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 200000"></div><div><label for="companyVehicleInspectionExpiryDate">Műszaki vizsga lejárata</label><input id="companyVehicleInspectionExpiryDate" type="date"></div></div><div><label for="companyVehicleNote">Megjegyzés</label><input id="companyVehicleNote" maxlength="300" placeholder="Opcionális megjegyzés"></div><label class="checkbox-row"><input id="companyVehicleIsActive" type="checkbox" checked> Aktív jármű</label><div class="drive-gps-actions"><button class="primary" id="companyVehicleSaveButton" type="submit">Jármű mentése</button><button class="secondary" type="button" onclick="myshiftCompanyResetVehicleForm()">Mégse / űrlap ürítése</button></div><p id="companyVehicleStatus" class="muted" role="status" aria-live="polite"></p></form>
  <div class="panel drive-history-panel"><h3>Nyilvántartott járművek</h3><div id="companyVehicleList" aria-live="polite"><div class="company-audit-empty">Járművek betöltése…</div></div></div>
 </div>
 <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
@@ -7412,6 +7413,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  await myshiftCompanyLoadWorkEntries();
  await myshiftCompanyLoadCalendar();
  if(isAdmin)await myshiftCompanyLoadMembers();
+ await myshiftCompanyCheckInspectionAlerts();
 }
 async function myshiftCompanyLoadMembers(){
  const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
@@ -8377,12 +8379,109 @@ async function myshiftCompanyStopGpsDrive(cancelled=false){
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
 function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
-function myshiftCompanyVehicleServiceDue(v){const today=new Date(),todayKey=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0"),current=Number(v.current_odometer_km)||0,nextKm=Number(v.next_service_odometer_km)||0;return (!!nextKm&&!!current&&current>=nextKm)||!!(v.next_service_date&&v.next_service_date<=todayKey);}
-async function myshiftCompanyLoadVehicles(){const host=$("companyVehicleList");if(!host||!myshiftSupabase||!myshiftCompanyOrganizationId)return;host.innerHTML='<div class="company-audit-empty">Járművek betöltése…</div>';const {data:membership,error:membershipError}=await myshiftSupabase.from("organization_members").select("role,permissions,status").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","active").maybeSingle();if(membershipError||!membership){host.textContent="Nincs aktív céges tagság.";return;}const canManage=myshiftIsPlatformAdmin||membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role);let query=myshiftSupabase.from("organization_vehicles").select("id,plate,make,model,display_name,note,is_active,current_odometer_km,next_service_odometer_km,next_service_date,created_at").eq("organization_id",myshiftCompanyOrganizationId).order("plate",{ascending:true});if(!canManage)query=query.eq("is_active",true);const {data,error}=await query;if(error){host.textContent="A járműpark nem tölthető be: "+error.message;return;}myshiftCompanyVehicles=data||[];$("companyVehicleTotal").textContent=String(myshiftCompanyVehicles.length);$("companyVehicleServiceDue").textContent=String(myshiftCompanyVehicles.filter(myshiftCompanyVehicleServiceDue).length);myshiftCompanyRenderVehicleOptions();host.replaceChildren();if(!myshiftCompanyVehicles.length){host.textContent="Még nincs céges jármű rögzítve.";return;}myshiftCompanyVehicles.forEach(v=>{const card=document.createElement("article");card.className="drive-record-card";const title=document.createElement("strong");title.textContent=[v.plate,v.make,v.model].filter(Boolean).join(" · ");card.appendChild(title);const detail=document.createElement("p");detail.className="drive-record-note";detail.textContent=[v.display_name,v.note].filter(Boolean).join(" — ")||"Nincs további adat";card.appendChild(detail);const state=document.createElement("p");state.className="drive-record-note";state.textContent=v.is_active?"Aktív":"Inaktív";card.appendChild(state);const odo=document.createElement("p");odo.className="drive-record-note";odo.textContent="Jelenlegi kilométeróra-állás: "+(v.current_odometer_km==null?"Nincs megadva":Number(v.current_odometer_km).toLocaleString("hu-HU")+" km");card.appendChild(odo);const serviceKm=document.createElement("p");serviceKm.className="drive-record-note";serviceKm.textContent="Következő szerviz kilométeróra-állása: "+(v.next_service_odometer_km==null?"Nincs megadva":Number(v.next_service_odometer_km).toLocaleString("hu-HU")+" km");card.appendChild(serviceKm);const serviceDate=document.createElement("p");serviceDate.className="drive-record-note";serviceDate.textContent="Következő szerviz dátuma: "+(v.next_service_date?new Date(v.next_service_date+"T00:00:00").toLocaleDateString("hu-HU"):"Nincs megadva");card.appendChild(serviceDate);if(myshiftCompanyVehicleServiceDue(v)){const warning=document.createElement("p");warning.className="drive-record-note";warning.style.color="#ff8795";warning.textContent="Szerviz esedékes vagy a megadott határérték elérve";card.appendChild(warning);}if(canManage){const actions=document.createElement("div");actions.className="drive-record-actions";const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Szerkesztés";edit.addEventListener("click",()=>myshiftCompanyEditVehicle(v.id));const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=v.is_active?"Inaktiválás":"Aktiválás";toggle.addEventListener("click",()=>void myshiftCompanyToggleVehicle(v.id,!v.is_active));actions.append(edit,toggle);card.appendChild(actions);}host.appendChild(card);});$("companyVehicleForm").classList.toggle("hidden",!canManage);}
+
+let myshiftCompanyPendingInspectionAlerts=[];
+function myshiftCompanyInspectionStage(days){
+ if(days<=1)return 1;
+ if(days<=7)return 7;
+ if(days<=14)return 14;
+ return 0;
+}
+async function myshiftCompanyCheckInspectionAlerts(){
+ const orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id;
+ if(!orgId||!userId||!myshiftSupabase)return;
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
+ const canReceive=myshiftIsPlatformAdmin||membership?.role==="company_owner"||membership?.permissions?.company_owner===true||["admin","company_admin"].includes(membership?.role);
+ if(!canReceive)return;
+ const {data:vehicles,error}=await myshiftSupabase.from("organization_vehicles")
+  .select("id,plate,inspection_expiry_date,is_active")
+  .eq("organization_id",orgId).eq("is_active",true).not("inspection_expiry_date","is",null);
+ if(error){console.warn("MYSHIFT: műszaki figyelmeztetések betöltése nem sikerült:",error.message);return;}
+ let seen={};
+ const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
+ try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
+ const pending=[];
+ (vehicles||[]).forEach(vehicle=>{
+  const days=myshiftCompanyInspectionDaysLeft(vehicle);
+  const stage=myshiftCompanyInspectionStage(days);
+  if(!stage)return;
+  const key=vehicle.id+":"+stage;
+  if(seen[key])return;
+  pending.push({id:vehicle.id,plate:vehicle.plate,days,stage});
+ });
+ if(!pending.length)return;
+ myshiftCompanyPendingInspectionAlerts=pending;
+ const list=$("myshiftCompanyInspectionList"),modal=$("myshiftCompanyInspectionModal");
+ if(!list||!modal)return;
+ list.replaceChildren();
+ pending.forEach(item=>{
+  const row=document.createElement("div");row.className="myshift-inspection-item";
+  const title=document.createElement("strong");title.textContent=item.plate||"Céges jármű";
+  const detail=document.createElement("span");
+  detail.textContent=item.days<0?"A műszaki vizsga lejárt "+Math.abs(item.days)+" napja":item.days===0?"A műszaki vizsga ma jár le":item.days+" nap múlva lejár a műszaki vizsga";
+  row.append(title,detail);list.appendChild(row);
+ });
+ modal.classList.add("open");
+}
+function myshiftCompanyDismissInspectionAlerts(){
+ const userId=myshiftCloudUser?.id,orgId=myshiftCompanyOrganizationId;
+ if(userId&&orgId){
+  const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
+  let seen={};try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
+  myshiftCompanyPendingInspectionAlerts.forEach(item=>{seen[item.id+":"+item.stage]=new Date().toISOString();});
+  try{localStorage.setItem(storageKey,JSON.stringify(seen));}catch(error){}
+ }
+ myshiftCompanyPendingInspectionAlerts=[];
+ $("myshiftCompanyInspectionModal")?.classList.remove("open");
+}
+
+function myshiftCompanyInspectionDaysLeft(v){if(!v.inspection_expiry_date)return null;const parts=String(v.inspection_expiry_date).split("-").map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;const expiry=Date.UTC(parts[0],parts[1]-1,parts[2]);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((expiry-today)/86400000);}
+function myshiftCompanyInspectionWarning(v){const days=myshiftCompanyInspectionDaysLeft(v);return days!==null&&days<=14;}
+async function myshiftCompanyLoadVehicles(){
+ const host=$("companyVehicleList");if(!host||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ host.innerHTML='<div class="company-audit-empty">Járművek betöltése…</div>';
+ const {data:membership,error:membershipError}=await myshiftSupabase.from("organization_members").select("role,permissions,status").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","active").maybeSingle();
+ if(membershipError||!membership){host.textContent="Nincs aktív céges tagság.";return;}
+ const canManage=myshiftIsPlatformAdmin||membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role);
+ const canReceiveInspectionAlert=myshiftIsPlatformAdmin||membership.role==="company_owner"||["admin","company_admin"].includes(membership.role);
+ let query=myshiftSupabase.from("organization_vehicles").select("id,plate,make,model,display_name,note,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date,created_at").eq("organization_id",myshiftCompanyOrganizationId).order("plate",{ascending:true});
+ if(!canManage)query=query.eq("is_active",true);
+ const {data,error}=await query;
+ if(error){host.textContent="A járműpark nem tölthető be: "+error.message;return;}
+ myshiftCompanyVehicles=data||[];
+ const inspectionWarnings=myshiftCompanyVehicles.filter(myshiftCompanyInspectionWarning);
+ $("companyVehicleTotal").textContent=String(myshiftCompanyVehicles.length);
+ $("companyVehicleServiceDue").textContent=String(inspectionWarnings.length);
+ myshiftCompanyRenderVehicleOptions();host.replaceChildren();
+ if(!myshiftCompanyVehicles.length){host.textContent="Még nincs céges jármű rögzítve.";return;}
+ myshiftCompanyVehicles.forEach(v=>{
+  const card=document.createElement("article");card.className="drive-record-card";
+  const title=document.createElement("strong");title.textContent=[v.plate,v.make,v.model].filter(Boolean).join(" · ");card.appendChild(title);
+  const detail=document.createElement("p");detail.className="drive-record-note";detail.textContent=[v.display_name,v.note].filter(Boolean).join(" — ")||"Nincs további adat";card.appendChild(detail);
+  const state=document.createElement("p");state.className="drive-record-note";state.textContent=v.is_active?"Aktív":"Inaktív";card.appendChild(state);
+  const odo=document.createElement("p");odo.className="drive-record-note";odo.textContent="Jelenlegi kilométeróra-állás: "+(v.current_odometer_km==null?"Nincs megadva":Number(v.current_odometer_km).toLocaleString("hu-HU")+" km");card.appendChild(odo);
+  const serviceKm=document.createElement("p");serviceKm.className="drive-record-note";serviceKm.textContent="Következő szerviz kilométeróra-állása: "+(v.next_service_odometer_km==null?"Nincs megadva":Number(v.next_service_odometer_km).toLocaleString("hu-HU")+" km");card.appendChild(serviceKm);
+  const expiry=document.createElement("p");expiry.className="drive-record-note";expiry.textContent="Műszaki vizsga lejárata: "+(v.inspection_expiry_date?new Date(v.inspection_expiry_date+"T00:00:00").toLocaleDateString("hu-HU"):"Nincs megadva");card.appendChild(expiry);
+  if(myshiftCompanyInspectionWarning(v)){
+   const warning=document.createElement("p");warning.className="drive-record-note";warning.style.color="#ff526f";warning.style.fontWeight="800";
+   const days=myshiftCompanyInspectionDaysLeft(v);
+   warning.textContent=days<0?"Műszaki vizsga lejárt":days===0?"Ma lejár a műszaki vizsga":"Közeleg a műszaki vizsga lejárata";
+   card.appendChild(warning);
+  }
+  if(canManage){
+   const actions=document.createElement("div");actions.className="drive-record-actions";
+   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Szerkesztés";edit.addEventListener("click",()=>myshiftCompanyEditVehicle(v.id));
+   const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=v.is_active?"Inaktiválás":"Aktiválás";toggle.addEventListener("click",()=>void myshiftCompanyToggleVehicle(v.id,!v.is_active));
+   actions.append(edit,toggle);card.appendChild(actions);
+  }
+  host.appendChild(card);
+ });
+ $("companyVehicleForm").classList.toggle("hidden",!canManage);
+}
 function myshiftCompanyRenderVehicleOptions(){const opts=myshiftCompanyVehicles.filter(v=>v.is_active).map(v=>({value:v.id,label:[v.plate,v.make,v.model].filter(Boolean).join(" · ")}));[["companyDriveVehicle","companyDriveVehicleManual"],["companyDriveGpsVehicle","companyDriveGpsVehicleManual"]].forEach(([id,manualId])=>{const select=$(id);if(!select)return;const previous=select.value;select.replaceChildren(new Option("Jármű kiválasztása",""));opts.forEach(o=>select.add(new Option(o.label,o.value)));select.add(new Option("Egyéb jármű – kézi megadás","__manual__"));if(opts.some(o=>o.value===previous)||previous==="__manual__")select.value=previous;const manual=$(manualId);if(manual)manual.classList.toggle("hidden",select.value!=="__manual__");select.onchange=()=>{if(manual)manual.classList.toggle("hidden",select.value!=="__manual__");};});}
 function myshiftCompanyResetVehicleForm(){const form=$("companyVehicleForm");if(!form)return;form.reset();$("companyVehicleId").value="";$("companyVehicleFormTitle").textContent="Új céges jármű";$("companyVehicleIsActive").checked=true;$("companyVehicleStatus").textContent="";}
-function myshiftCompanyEditVehicle(id){const v=myshiftCompanyVehicles.find(x=>x.id===id);if(!v)return;$("companyVehicleId").value=v.id;$("companyVehiclePlate").value=v.plate||"";$("companyVehicleMake").value=v.make||"";$("companyVehicleModel").value=v.model||"";$("companyVehicleName").value=v.display_name||"";$("companyVehicleOdometer").value=v.current_odometer_km??"";$("companyVehicleNextServiceKm").value=v.next_service_odometer_km??"";$("companyVehicleNextServiceDate").value=v.next_service_date||"";$("companyVehicleNote").value=v.note||"";$("companyVehicleIsActive").checked=!!v.is_active;$("companyVehicleFormTitle").textContent="Céges jármű szerkesztése";$("companyVehicleStatus").textContent="";$("companyVehicleForm").scrollIntoView({block:"start",behavior:"auto"});}
-async function myshiftCompanySaveVehicle(event){event.preventDefault();const status=$("companyVehicleStatus");if(!myshiftCompanyCanManageVehicles()){status.textContent="A járműpark kezeléséhez cégvezetői vagy céges rendszergazdai jogosultság szükséges.";return;}const id=$("companyVehicleId").value,plate=$("companyVehiclePlate").value.trim().toUpperCase(),make=$("companyVehicleMake").value.trim(),model=$("companyVehicleModel").value.trim(),display_name=$("companyVehicleName").value.trim(),note=$("companyVehicleNote").value.trim(),is_active=$("companyVehicleIsActive").checked,odometerRaw=$("companyVehicleOdometer").value,nextServiceKmRaw=$("companyVehicleNextServiceKm").value,nextServiceDate=$("companyVehicleNextServiceDate").value;if(!plate||!make){status.textContent="A rendszám és a márka megadása kötelező.";return;}const current_odometer_km=odometerRaw===""?null:Number(odometerRaw),next_service_odometer_km=nextServiceKmRaw===""?null:Number(nextServiceKmRaw);if((current_odometer_km!==null&&(!Number.isSafeInteger(current_odometer_km)||current_odometer_km<0))||(next_service_odometer_km!==null&&(!Number.isSafeInteger(next_service_odometer_km)||next_service_odometer_km<0))){status.textContent="A kilométeróra-állásokat nulla vagy pozitív egész kilométerben add meg.";return;}const payload={organization_id:myshiftCompanyOrganizationId,plate,make,model:model||null,display_name:display_name||null,note:note||null,is_active,current_odometer_km,next_service_odometer_km,next_service_date:nextServiceDate||null};const q=id?myshiftSupabase.from("organization_vehicles").update(payload).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId):myshiftSupabase.from("organization_vehicles").insert({...payload,created_by:myshiftCloudUser.id});const {error}=await q;if(error){status.textContent="Mentési hiba: "+error.message;return;}myshiftCompanyResetVehicleForm();status.textContent="A céges jármű mentése sikerült.";await myshiftCompanyLoadVehicles();}
+function myshiftCompanyEditVehicle(id){const v=myshiftCompanyVehicles.find(x=>x.id===id);if(!v)return;$("companyVehicleId").value=v.id;$("companyVehiclePlate").value=v.plate||"";$("companyVehicleMake").value=v.make||"";$("companyVehicleModel").value=v.model||"";$("companyVehicleName").value=v.display_name||"";$("companyVehicleOdometer").value=v.current_odometer_km??"";$("companyVehicleNextServiceKm").value=v.next_service_odometer_km??"";$("companyVehicleInspectionExpiryDate").value=v.inspection_expiry_date||"";$("companyVehicleNote").value=v.note||"";$("companyVehicleIsActive").checked=!!v.is_active;$("companyVehicleFormTitle").textContent="Céges jármű szerkesztése";$("companyVehicleStatus").textContent="";$("companyVehicleForm").scrollIntoView({block:"start",behavior:"auto"});}
+async function myshiftCompanySaveVehicle(event){event.preventDefault();const status=$("companyVehicleStatus");if(!myshiftCompanyCanManageVehicles()){status.textContent="A járműpark kezeléséhez cégvezetői vagy céges rendszergazdai jogosultság szükséges.";return;}const id=$("companyVehicleId").value,plate=$("companyVehiclePlate").value.trim().toUpperCase(),make=$("companyVehicleMake").value.trim(),model=$("companyVehicleModel").value.trim(),display_name=$("companyVehicleName").value.trim(),note=$("companyVehicleNote").value.trim(),is_active=$("companyVehicleIsActive").checked,odometerRaw=$("companyVehicleOdometer").value,nextServiceKmRaw=$("companyVehicleNextServiceKm").value,inspectionExpiryDate=$("companyVehicleInspectionExpiryDate").value;if(!plate||!make){status.textContent="A rendszám és a márka megadása kötelező.";return;}const current_odometer_km=odometerRaw===""?null:Number(odometerRaw),next_service_odometer_km=nextServiceKmRaw===""?null:Number(nextServiceKmRaw);if((current_odometer_km!==null&&(!Number.isSafeInteger(current_odometer_km)||current_odometer_km<0))||(next_service_odometer_km!==null&&(!Number.isSafeInteger(next_service_odometer_km)||next_service_odometer_km<0))){status.textContent="A kilométeróra-állásokat nulla vagy pozitív egész kilométerben add meg.";return;}const payload={organization_id:myshiftCompanyOrganizationId,plate,make,model:model||null,display_name:display_name||null,note:note||null,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date:inspectionExpiryDate||null};const q=id?myshiftSupabase.from("organization_vehicles").update(payload).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId):myshiftSupabase.from("organization_vehicles").insert({...payload,created_by:myshiftCloudUser.id});const {error}=await q;if(error){status.textContent="Mentési hiba: "+error.message;return;}myshiftCompanyResetVehicleForm();status.textContent="A céges jármű mentése sikerült.";await myshiftCompanyLoadVehicles();}
 async function myshiftCompanyToggleVehicle(id,is_active){if(!myshiftCompanyCanManageVehicles())return;const {error}=await myshiftSupabase.from("organization_vehicles").update({is_active}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);if(error){$("companyVehicleStatus").textContent="Állapotmódosítási hiba: "+error.message;return;}await myshiftCompanyLoadVehicles();}
 
 function myshiftCompanyShowPage(page){
@@ -11346,6 +11445,31 @@ if ("serviceWorker" in navigator) {
 
 /* MYSHIFT COMPANY DRIVE — reuse the personal DRIVE visual language with company-scoped data */
 #companyDrivingPanel .drive-motion-panel{margin-bottom:18px}#companyDrivingPanel .drive-entry-panel{min-width:0}#companyDrivingPanel .drive-workspace{align-items:start}@media(max-width:760px){#companyDrivingPanel .drive-workspace{grid-template-columns:1fr!important}#companyDrivingPanel .drive-calendar-card,#companyDrivingPanel .drive-entry-panel{width:100%;min-width:0}}
+
+/* MYSHIFT company vehicle inspection expiry popup */
+.myshift-inspection-modal{display:none;position:fixed;inset:0;z-index:12000;background:rgba(5,7,12,.82);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);padding:18px;align-items:center;justify-content:center}
+.myshift-inspection-modal.open{display:flex}
+.myshift-inspection-dialog{width:min(520px,100%);max-height:min(82vh,720px);overflow:auto;padding:22px;border:1px solid rgba(255,82,111,.45);border-radius:20px;background:linear-gradient(145deg,#1b202b,#10141d);box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 34px rgba(239,48,79,.14);color:#f5f6f8}
+.myshift-inspection-kicker{display:block;color:#ff526f;font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
+.myshift-inspection-dialog h2{margin:8px 0 6px;font-size:22px;color:#fff}
+.myshift-inspection-dialog>p{margin:0 0 16px;color:#aab1bd;font-size:13px;line-height:1.5}
+.myshift-inspection-list{display:grid;gap:9px;margin:0 0 18px}
+.myshift-inspection-item{padding:12px 13px;border:1px solid rgba(255,255,255,.09);border-left:3px solid #ff405f;border-radius:12px;background:rgba(255,255,255,.035)}
+.myshift-inspection-item strong{display:block;color:#fff;font-size:14px}
+.myshift-inspection-item span{display:block;margin-top:4px;color:#ff7187;font-size:12px;font-weight:800}
+.myshift-inspection-actions{display:flex;justify-content:flex-end;gap:9px}
+.myshift-inspection-actions button{min-width:120px}
+@media(max-width:600px){.myshift-inspection-modal{padding:10px}.myshift-inspection-dialog{padding:17px;border-radius:17px}.myshift-inspection-dialog h2{font-size:19px}}
 </style>
+
+<div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
+ <div class="myshift-inspection-dialog">
+  <span class="myshift-inspection-kicker">MYSHIFT / JÁRMŰFIGYELŐ</span>
+  <h2 id="myshiftCompanyInspectionTitle">Közeleg a műszaki vizsga lejárata</h2>
+  <p>A céges járművek közül az alábbiak műszaki vizsgája hamarosan lejár. Kérjük, intézkedjetek időben.</p>
+  <div id="myshiftCompanyInspectionList" class="myshift-inspection-list"></div>
+  <div class="myshift-inspection-actions"><button type="button" class="primary" onclick="myshiftCompanyDismissInspectionAlerts()">Rendben</button></div>
+ </div>
+</div>
 </body>
 </html>
