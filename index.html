@@ -5450,6 +5450,21 @@ header #saveStatus{
 @media(max-width:980px){.company-payroll-content{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.company-payroll-content{grid-template-columns:minmax(0,1fr)}.company-payroll-content>.company-payroll-card[open]{grid-column:1}.company-payroll-content .company-daily-report-details{grid-template-columns:repeat(2,minmax(0,1fr))}.company-payroll-card>summary{min-height:70px;padding:13px}}
 </style>
+<style id="company-my-payroll-styles">
+.company-my-payroll-hero{display:flex;flex-direction:column;gap:7px;padding:24px;border:1px solid rgba(255,48,79,.32);border-radius:18px;background:linear-gradient(135deg,rgba(255,48,79,.13),rgba(255,255,255,.025));margin:18px 0}
+.company-my-payroll-hero small,.company-my-payroll-hero span,.company-my-payroll-grid small,.company-my-payroll-grid span{color:var(--muted,#a1a1aa)}
+.company-my-payroll-hero strong{font-size:clamp(28px,5vw,42px);color:var(--text,#fff);letter-spacing:-.04em}
+.company-my-payroll-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.company-my-payroll-grid article{min-width:0;padding:16px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:14px;background:rgba(255,255,255,.035);display:flex;flex-direction:column;gap:6px}
+.company-my-payroll-grid article strong{font-size:20px;overflow-wrap:anywhere}
+.company-my-payroll-breakdown{padding:18px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:16px;background:rgba(255,255,255,.025)}
+.company-my-payroll-breakdown h3{margin:0 0 12px}
+.company-my-payroll-breakdown>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.company-my-payroll-breakdown>div strong{text-align:right}
+.company-my-payroll-breakdown .company-my-payroll-total{border:0;border-top:1px solid rgba(255,48,79,.35);margin-top:5px;padding-top:15px;font-size:17px}
+.company-my-payroll-status{margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);color:var(--muted,#a1a1aa)}
+@media(max-width:600px){.company-my-payroll-grid{grid-template-columns:1fr 1fr}.company-my-payroll-grid article{padding:12px}.company-my-payroll-grid article strong{font-size:17px}.company-my-payroll-breakdown{padding:14px}}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -5525,7 +5540,7 @@ header #saveStatus{
   <span>Vezetés</span>
  </button></div>
   <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button></div>
-<div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
+<div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="my-payroll" onclick="showPage('my-payroll')"><span class="nav-icon">₣</span><span>Saját béradataim</span></button><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <rect x="3" y="5" width="18" height="15" rx="2"/>
@@ -6020,6 +6035,11 @@ header #saveStatus{
   <div id="companyPayrollContent" class="company-audit-list company-payroll-content"></div>
   <p class="company-payroll-note">Elkülönített céges adatok · A túlóra- és ünnepnapi órákat a vezető adja meg. A kimutatás becslés, nem bérjegyzék.</p>
  </section></div>
+<div id="companyMyPayrollPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / MY PAYROLL</p><h2>Saját béradataim</h2><p class="timeline-lead">Kizárólag a saját céges bérbeállításaid és havi elszámolásod.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMyPayrollMove(-1)" aria-label="Előző hónap">‹</button><input type="month" id="companyMyPayrollMonth" onchange="myshiftCompanyLoadMyPayroll()"><button type="button" onclick="myshiftCompanyMyPayrollMove(1)" aria-label="Következő hónap">›</button></div></div>
+ <div id="companyMyPayrollContent" class="company-my-payroll-content" aria-live="polite"><div class="company-audit-empty">Béradatok betöltése…</div></div>
+ <p class="company-payroll-note">Csak a jóváhagyott céges munkaidő-bejegyzésekből számol. Ez tájékoztató becslés, nem hivatalos bérjegyzék.</p>
+</div>
 <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
   <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
   <h3 id="companyRouteTitle">Céges funkció</h3>
@@ -8138,6 +8158,37 @@ async function myshiftCompanyLoadPayrollReport(){
  }).join("");
  access.textContent="Havi becslés · "+y+". "+m+". hónap · csak jóváhagyott céges bejegyzésekből. A hiányzó órabér 0 Ft-tal számol.";
 }
+function myshiftCompanyMyPayrollMove(delta){
+ const el=$("companyMyPayrollMonth");if(!el)return;
+ const [y,m]=(el.value||myshiftCompanyDateKey(new Date()).slice(0,7)).split("-").map(Number);
+ const d=new Date(y,m-1+delta,1);el.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+ void myshiftCompanyLoadMyPayroll();
+}
+async function myshiftCompanyLoadMyPayroll(){
+ const out=$("companyMyPayrollContent");if(!out||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ if(!membership||membership.status!=="active"){out.textContent="Nincs aktív céges tagság.";return;}
+ const monthEl=$("companyMyPayrollMonth");
+ if(monthEl&&!/^\\d{4}-\\d{2}$/.test(monthEl.value||""))monthEl.value=myshiftCompanyDateKey(new Date()).slice(0,7);
+ const month=monthEl?.value||myshiftCompanyDateKey(new Date()).slice(0,7),[y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
+ out.innerHTML="<div class='company-audit-empty'>Saját béradatok betöltése…</div>";
+ const [sr,ar,er]=await Promise.all([
+  myshiftSupabase.from("organization_payroll_settings").select("hourly_rate,pay_basis,overtime_percent,sick_leave_percent,holiday_percent").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).maybeSingle(),
+  myshiftSupabase.from("organization_payroll_monthly_adjustments").select("overtime_hours,holiday_hours,other_allowance").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("payroll_month",from).maybeSingle(),
+  myshiftSupabase.from("organization_work_entries").select("category,start_time,end_time,break_minutes,leave_hours,approval_status").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).gte("work_date",from).lte("work_date",to).limit(1000)
+ ]);
+ const err=sr.error||ar.error||er.error;if(err){out.textContent="A saját béradatok betöltése nem sikerült: "+err.message;return;}
+ const settings=sr.data||{},adjust=ar.data||{},entries=er.data||[],approved=entries.filter(e=>e.approval_status==="approved"),pending=entries.filter(e=>e.approval_status==="pending").length;
+ const hours=(rows,cat)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===cat).reduce((n,e)=>n+(cat==="work"?Math.max(0,((Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5))+Number(e.break_minutes||0)))/60):Number(e.leave_hours||0)),0);
+ const work=hours(approved,"work"),sick=hours(approved,"sick_leave"),vac=hours(approved,"vacation"),rate=Number(settings.hourly_rate||0),otPct=Number(settings.overtime_percent??150),sickPct=Number(settings.sick_leave_percent??70),holidayPct=Number(settings.holiday_percent??100),ot=Math.min(work,Number(adjust.overtime_hours||0)),holiday=Math.min(Math.max(0,work-ot),Number(adjust.holiday_hours||0)),regular=Math.max(0,work-ot-holiday),other=Number(adjust.other_allowance||0),total=rate*regular+rate*ot*otPct/100+rate*holiday*holidayPct/100+rate*sick*sickPct/100+other,basis=settings.pay_basis==="gross"?"bruttó":"nettó";
+ const fmt=n=>Number(n).toLocaleString("hu-HU",{maximumFractionDigits:2}),money=n=>Math.round(n).toLocaleString("hu-HU")+" Ft";
+ const rateText=sr.data?money(rate)+"/óra":"Nincs még beállítva",rateType=sr.data?basis+" órabér":"A cég még nem rögzített órabért";
+ out.innerHTML='<section class="company-my-payroll-hero"><small>'+y+'. '+String(m).padStart(2,"0")+'. havi becslés</small><strong>'+money(total)+'</strong><span>Becsült '+basis+' összeg · jóváhagyott adatok alapján</span></section>'+
+ '<div class="company-my-payroll-grid"><article><small>Saját órabéred</small><strong>'+rateText+'</strong><span>'+rateType+'</span></article><article><small>Túlóra díjazása</small><strong>'+fmt(otPct)+'%</strong><span>'+fmt(ot)+' elszámolt túlóra</span></article><article><small>Betegszabadság</small><strong>'+fmt(sickPct)+'%</strong><span>'+fmt(sick)+' óra</span></article><article><small>Ünnepnapi díj</small><strong>'+fmt(holidayPct)+'%</strong><span>'+fmt(holiday)+' óra</span></article></div>'+
+ '<div class="company-my-payroll-breakdown"><h3>Havi részletek</h3><div><span>Normál munkaidő</span><strong>'+fmt(regular)+' óra</strong></div><div><span>Túlóra</span><strong>'+fmt(ot)+' óra</strong></div><div><span>Ünnepnapi munka</span><strong>'+fmt(holiday)+' óra</strong></div><div><span>Szabadság</span><strong>'+fmt(vac)+' óra</strong></div><div><span>Betegszabadság</span><strong>'+fmt(sick)+' óra</strong></div><div><span>Egyéb pótlék</span><strong>'+money(other)+'</strong></div><div class="company-my-payroll-total"><span>Becsült havi összeg</span><strong>'+money(total)+'</strong></div></div>'+
+ '<p class="company-my-payroll-status">'+(pending?pending+" bejegyzés még jóváhagyásra vár. Ezek a becslésben nem szerepelnek.":"A havi bejegyzések jóváhagyási állapota alapján frissül.")+'</p>'+
+ '<p class="company-payroll-note">A bérbeállításokat a cég kezeli. Ezen az oldalon csak megtekinteni tudod a saját adataidat.</p>';
+}
 async function myshiftCompanySavePayrollMember(id,monthStart){
  const status=$("pr_status_"+id);if(!myshiftCompanyCanManagePayroll()){if(status)status.textContent="Nincs jogosultság.";return;}
  const v=k=>Number($("pr_"+k+"_"+id)?.value),rate=v("rate"),ot=v("ot"),sick=v("sick"),holiday=v("holiday"),oth=v("oth"),hh=v("hh"),other=v("other"),basis=$("pr_basis_"+id)?.value;
@@ -8158,6 +8209,7 @@ function myshiftCompanyShowPage(page){
   driving:{title:"Céges vezetés",description:"A céges utak és kilométerek külön céges nyilvántartása a következő fejlesztési lépésben készül el."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
   monthly:{title:"Céges havi kimutatás",description:"Havi céges munkaidő-összesítés dolgozónként és projektenként."},
+  "my-payroll":{title:"Saját béradataim",description:"A saját céges órabéred, pótlékaid és havi bérkimutatásod."},
   statistics:{title:"Céges statisztikák",description:"A statisztikák kizárólag a kiválasztott vállalkozás adataiból készülnek majd."},
   yearly:{title:"Céges éves kimutatás",description:"Az éves összesítés a céges munkaidő-adatokra épül majd."},
   projects:{title:"Céges projektkezelés",description:"A céges projektek és munkahelyek külön céges adatként lesznek kezelve."},
@@ -8180,7 +8232,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyHomePanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyHomePanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -8200,6 +8252,9 @@ function myshiftCompanyShowPage(page){
  }else if(page==="monthly"){
   $("companyMonthlyReportPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadMonthlyReport();
+ }else if(page==="my-payroll"){
+  $("companyMyPayrollPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadMyPayroll();
  }else if(page==="projects"){
   $("companyProjectsPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadProjects();
