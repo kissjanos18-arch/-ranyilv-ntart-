@@ -26,7 +26,7 @@ create policy organization_drive_sessions_select_scope on public.organization_dr
  (user_id=auth.uid() or exists(select 1 from public.organization_members m where m.organization_id=organization_drive_sessions.organization_id and m.user_id=auth.uid() and (
  m.role in ('company_owner','company_admin','admin') or (m.role='group_leader' and exists(
  select 1 from public.organization_members own_member join public.organization_members target_member on target_member.organization_id=own_member.organization_id and target_member.work_group_id=own_member.work_group_id
- where own_member.organization_id=organization_drive_sessions.organization_id and own_member.user_id=auth.uid() and own_member.work_group_id is not null and target_member.user_id=organization_drive_sessions.user_id))))
+ where own_member.organization_id=organization_drive_sessions.organization_id and own_member.user_id=auth.uid() and own_member.work_group_id is not null and target_member.user_id=organization_drive_sessions.user_id)))))
 );
 drop policy if exists organization_drive_sessions_insert_own on public.organization_drive_sessions;
 create policy organization_drive_sessions_insert_own on public.organization_drive_sessions for insert to authenticated with check(user_id=auth.uid() and created_by=auth.uid() and exists(select 1 from public.organization_members m where m.organization_id=organization_drive_sessions.organization_id and m.user_id=auth.uid() and m.status='active'));
