@@ -8313,7 +8313,7 @@ async function myshiftCompanySaveDrive(event){
  if(!myshiftCompanyIsValidDateKey(date)||kmRaw===""||!Number.isFinite(km)||km<0||km>1000000||!/^([01]\d|2[0-3]):[0-5]\d$/.test(departure)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival)||myshiftCompanyDriveDuration(departure,arrival)<=0||myshiftCompanyDriveDuration(departure,arrival)>24){if(status)status.textContent="Ellenőrizd a dátumot, kilométert és az indulási/érkezési időt.";return;}
  if(button){button.disabled=true;button.textContent="Mentés…";}
  let projectName="";if(projectId){const opt=$("companyDriveProject")?.selectedOptions?.[0];projectName=opt?.textContent||"";}
- const {error}=await myshiftSupabase.from("organization_drives").insert({organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,drive_date:date,km,departure_time:departure,arrival_time:arrival,vehicle_name:vehicle||null,vehicle_id:vehicleId||null,project_id:projectId||null,project_name:projectName||null,route_note:note||null});
+ const {error}=await myshiftSupabase.from("organization_drives").insert({organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,drive_date:date,km,departure_time:departure,arrival_time:arrival,vehicle_name:vehicle||null,vehicle_id:vehicleId&&vehicleId!=="__manual__"?vehicleId:null,project_id:projectId||null,project_name:projectName||null,route_note:note||null});
  if(button){button.disabled=false;button.textContent="Vezetési bejegyzés mentése";}
  if(error){if(status)status.textContent="Mentési hiba: "+error.message;return;}
  if(status)status.textContent="A céges út sikeresen mentve.";if($("companyDriveKmInput"))$("companyDriveKmInput").value="";if($("companyDriveNote"))$("companyDriveNote").value="";await myshiftCompanyLoadDrives();
@@ -8386,7 +8386,7 @@ function myshiftCompanyShowPage(page){
   const canManageWorkGroups=myshiftCompanyCanManageWorkGroups();
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!canManageWorkGroups);
   if(canManageWorkGroups)void myshiftCompanyLoadWorkGroups();
- }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();myshiftCompanyGpsInitMap();void myshiftCompanyGpsRestore();
+ }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();void myshiftCompanyLoadVehicles();myshiftCompanyGpsInitMap();void myshiftCompanyGpsRestore();
  }else if(page==="garage"){
   $("companyGaragePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadVehicles();
