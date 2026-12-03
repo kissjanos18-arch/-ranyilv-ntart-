@@ -7864,7 +7864,7 @@ async function myshiftCompanyProjectCreate(event){
  if(!name){if(status)status.textContent="A projekt neve kötelező.";return;}
  if(button){button.disabled=true;button.textContent="Létrehozás…";}
  try{
-  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,status:"active",created_by:myshiftCloudUser.id});
+  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,created_by:myshiftCloudUser.id});
   if(error)throw error;
   if($("companyProjectCreateForm"))$("companyProjectCreateForm").reset();
   if(status)status.textContent="A céges projekt létrejött.";
