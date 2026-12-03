@@ -1236,6 +1236,11 @@ nav.glass-nav:after{content:"MANAGEMENT SUITE  •  v1.0";display:block;margin:a
 @media(max-width:760px){
  nav.glass-nav{overflow:visible!important;max-height:none!important;height:auto!important;min-height:70px!important;justify-content:space-around!important;gap:3px!important;padding:7px 5px calc(7px + env(safe-area-inset-bottom))!important}
  nav.glass-nav>button[data-page="home"]{display:flex!important;min-width:0!important;flex:1 1 0!important;margin:0!important}
+ nav.glass-nav>button.mobile-direct-page{display:flex!important;min-width:0!important;min-height:49px!important;flex:1 1 0!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:3px!important;margin:0!important;padding:4px 2px!important;border-radius:9px!important;color:#9298a7!important;font-size:8px!important;line-height:1.1!important;white-space:normal!important}
+ nav.glass-nav>button.mobile-direct-page .nav-icon{width:20px!important;height:20px!important;flex:0 0 20px!important;font-size:16px!important;color:inherit!important}
+ nav.glass-nav>button.mobile-direct-page.active{position:relative!important;color:#fff!important;background:linear-gradient(135deg,rgba(241,43,75,.48),rgba(168,14,45,.32))!important;border:1px solid rgba(255,91,117,.85)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 0 0 1px rgba(238,35,69,.18),0 0 22px rgba(241,43,75,.28)!important;font-weight:900!important}
+ nav.glass-nav>button.mobile-direct-page.active:after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:4px;background:#ff526f;box-shadow:0 0 9px rgba(255,82,111,.75)}
+ nav.glass-nav>button.mobile-direct-page.active .nav-icon{color:#fff!important;filter:drop-shadow(0 0 6px rgba(255,91,117,.7))!important}
  nav.glass-nav .nav-group{display:none!important;position:absolute;left:9px;right:9px;bottom:calc(100% + 9px);z-index:30;max-height:min(55vh,390px);overflow-y:auto;gap:5px!important;padding:10px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;background:rgba(13,16,23,.98)!important;box-shadow:0 18px 48px rgba(0,0,0,.5)!important;backdrop-filter:blur(18px)}
  nav.glass-nav .nav-group.mobile-open{display:flex!important}
  nav.glass-nav .nav-group-label{display:block!important;padding:4px 10px 7px!important;color:#ff7185!important}
@@ -8589,6 +8594,7 @@ function setupMobileGroupNavigation(){
   const key=pageIcons[button.dataset.page];
   const icon=button.querySelector(".nav-icon");
   if(key&&icon)icon.innerHTML=svg(key);
+  if(button.dataset.page==="garage"&&button.parentElement===nav)button.classList.add("mobile-direct-page");
  });
  const configs={
   "MUNKAVÉGZÉS":["Munkavégzés","work"],"JÁRMŰVEK":["Járművek","driving"],
