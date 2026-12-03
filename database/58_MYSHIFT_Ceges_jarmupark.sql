@@ -32,6 +32,7 @@ using (
     select 1 from public.organization_members m
     where m.organization_id = organization_vehicles.organization_id
       and m.user_id = auth.uid()
+      and m.status = 'active'
   )
   and (
     is_active
@@ -39,6 +40,7 @@ using (
       select 1 from public.organization_members m
       where m.organization_id = organization_vehicles.organization_id
         and m.user_id = auth.uid()
+        and m.status = 'active'
         and m.role in ('company_owner', 'company_admin', 'admin')
     )
   )
@@ -53,6 +55,7 @@ with check (
     select 1 from public.organization_members m
     where m.organization_id = organization_vehicles.organization_id
       and m.user_id = auth.uid()
+      and m.status = 'active'
       and m.role in ('company_owner', 'company_admin', 'admin')
   )
 );
