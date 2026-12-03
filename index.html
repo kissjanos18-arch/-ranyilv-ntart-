@@ -5465,6 +5465,16 @@ header #saveStatus{
 .company-my-payroll-status{margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);color:var(--muted,#a1a1aa)}
 @media(max-width:600px){.company-my-payroll-grid{grid-template-columns:1fr 1fr}.company-my-payroll-grid article{padding:12px}.company-my-payroll-grid article strong{font-size:17px}.company-my-payroll-breakdown{padding:14px}}
 </style>
+<style>
+/* MYSHIFT COMPANY — consistent payroll section heading */
+#company-workspace #companyPayrollSection .company-payroll-heading{align-items:center}
+#company-workspace #companyPayrollSection .company-payroll-title{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding-left:15px}
+#company-workspace #companyPayrollSection .company-payroll-title:before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:4px;background:#ff304f;box-shadow:0 0 9px rgba(255,48,79,.32)}
+#company-workspace #companyPayrollSection .company-payroll-title:after{content:none!important;display:none!important}
+#company-workspace #companyPayrollSection .company-payroll-title strong{font-size:17px;font-weight:850;letter-spacing:-.25px;color:#f5f6fa;line-height:1.3}
+#company-workspace #companyPayrollSection .company-payroll-title small{font-size:11px;line-height:1.4;color:#9298a8}
+@media(max-width:600px){#company-workspace #companyPayrollSection .company-payroll-heading{align-items:stretch;flex-direction:column;gap:12px}#company-workspace #companyPayrollSection .company-payroll-load{width:100%}}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -6026,7 +6036,7 @@ header #saveStatus{
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
 </div>
 <div id="companyMonthlyReportPanel" class="panel hidden"><div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY MONTHLY REPORT</p><h2>Céges havi munkaidő-kimutatás</h2><p class="timeline-lead">Havi összesítés dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMonthlyReportMove(-1)">‹</button><input type="month" id="companyMonthlyReportMonth" onchange="myshiftCompanyLoadMonthlyReport()"><button type="button" onclick="myshiftCompanyMonthlyReportMove(1)">›</button></div></div><div class="company-audit-toolbar"><label for="companyMonthlyReportMemberSelect">Munkatárs</label><select id="companyMonthlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadMonthlyReport()"><option value="">Minden jogosult munkatárs</option></select></div><div id="companyMonthlyReportSummary" class="timeline-summary"></div><div id="companyMonthlyReportContent" class="company-audit-list" aria-live="polite"></div><section class="company-payroll-section" id="companyPayrollSection">
-  <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Második fázis · becsült havi bérköltség</small></div><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div>
+  <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Céges béradatok és becsült havi bérköltség</small></div><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div>
   <div class="company-payroll-access-row"><span class="company-payroll-lock" aria-hidden="true">▣</span><span id="companyPayrollAccess" class="muted">A béradatok csak a Cégvezető és a Céges rendszergazda számára érhetők el.</span></div>
   <div id="companyPayrollContent" class="company-audit-list company-payroll-content"></div>
   <p class="company-payroll-note">Elkülönített céges adatok · A túlóra- és ünnepnapi órákat a vezető adja meg. A kimutatás becslés, nem bérjegyzék.</p>
