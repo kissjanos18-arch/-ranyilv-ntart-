@@ -10,6 +10,11 @@ try {
   const savedWorkspace = localStorage.getItem("myshift_last_workspace_v1");
   if (savedWorkspace === "company" || savedWorkspace === "platform") {
     document.documentElement.classList.add("myshift-workspace-booting");
+    // Biztonsági feloldás: a betöltő ne takarja el korlátlan ideig az alkalmazást,
+    // ha a felhőkapcsolat vagy a munkaterület visszaállítása elakad.
+    window.setTimeout(() => {
+      document.documentElement.classList.remove("myshift-workspace-booting");
+    }, 12000);
   }
 } catch (error) {}
 </script>
