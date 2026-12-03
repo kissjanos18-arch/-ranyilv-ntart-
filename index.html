@@ -5475,6 +5475,32 @@ header #saveStatus{
 #company-workspace #companyPayrollSection .company-payroll-title small{font-size:11px;line-height:1.4;color:#9298a8}
 @media(max-width:600px){#company-workspace #companyPayrollSection .company-payroll-heading{align-items:stretch;flex-direction:column;gap:12px}#company-workspace #companyPayrollSection .company-payroll-load{width:100%}}
 </style>
+<style>
+/* MYSHIFT COMPANY — replace native white disclosure triangle in monthly report */
+#company-workspace #companyMonthlyReportContent .company-member-item details>summary{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  list-style:none;
+  cursor:pointer;
+}
+#company-workspace #companyMonthlyReportContent .company-member-item details>summary::-webkit-details-marker{
+  display:none;
+}
+#company-workspace #companyMonthlyReportContent .company-member-item details>summary::marker{
+  content:"";
+}
+#company-workspace #companyMonthlyReportContent .company-member-item details>summary::before{
+  content:"";
+  display:inline-block;
+  flex:0 0 3px;
+  width:3px;
+  height:16px;
+  border-radius:3px;
+  background:#ff304f;
+  box-shadow:0 0 8px rgba(255,48,79,.28);
+}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
