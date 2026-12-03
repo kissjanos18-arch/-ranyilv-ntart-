@@ -13,6 +13,8 @@ try {
     // Biztonsági feloldás: ne takarja el a felületet, ha a felhőindítás elakad.
     window.setTimeout(() => {
       document.documentElement.classList.remove("myshift-workspace-booting");
+      const loader = document.getElementById("myshiftBootLoader");
+      if (loader) loader.style.display = "none";
     }, 12000);
   }
 } catch (error) {}
@@ -3262,6 +3264,7 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
  .company-reviewed-archive-meta{font-size:10px!important;padding:4px 7px!important}
 }
 
+</style>
 <style id="myshift-company-calendar-identity-v1">
 #companyCalendarPanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 #companyCalendarPanel>.company-calendar-month-panel{position:relative!important;isolation:isolate!important;overflow:hidden!important;padding:22px!important;border:1px solid rgba(255,255,255,.105)!important;border-radius:15px!important;background:radial-gradient(ellipse at 92% 3%,rgba(242,61,91,.13),transparent 34%),linear-gradient(145deg,#171d28 0%,#111722 58%,#171923 100%)!important;box-shadow:0 22px 54px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035)!important}
@@ -3291,7 +3294,6 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 @media(max-width:760px){.company-calendar-metrics{gap:6px;margin-bottom:10px}.company-calendar-metric{padding:9px}.company-calendar-metric strong{font-size:16px}#companyCalendarPanel>.company-calendar-month-panel{padding:15px!important;border-radius:13px!important}.company-calendar-month-heading{grid-template-columns:42px minmax(0,1fr) 42px!important;gap:8px!important;margin-bottom:14px!important}.company-calendar-month-heading h2{font-size:19px!important}.company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}.company-calendar-grid{gap:4px!important}.company-calendar-grid .dayname{font-size:9px!important;letter-spacing:.5px!important;padding:7px 0 9px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:clamp(52px,12.5vw,65px)!important}.company-calendar-grid>.day{border-radius:9px!important;gap:4px!important;padding:5px 1px!important}.company-calendar-grid>.day:before{left:5px;right:5px;height:2px}.company-calendar-grid .calendar-day-number{font-size:13px!important}.company-calendar-grid .calendar-day-hours{font-size:8px!important;letter-spacing:-.2px!important}.company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
 @media(max-width:380px){.company-calendar-grid{gap:3px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:49px!important}.company-calendar-grid .calendar-day-hours{font-size:7px!important}}
 @media(prefers-reduced-motion:reduce){.company-calendar-grid>.day,.company-calendar-month-heading button{transition:none!important}}
-</style>
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
