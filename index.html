@@ -6072,6 +6072,20 @@ header #saveStatus{
  <div id="companyMyPayrollContent" class="company-my-payroll-content" aria-live="polite"><div class="company-audit-empty">Béradatok betöltése…</div></div>
  <p class="company-payroll-note">Csak a jóváhagyott céges munkaidő-bejegyzésekből számol. Ez tájékoztató becslés, nem hivatalos bérjegyzék.</p>
 </div>
+
+<div id="companyDrivingPanel" class="panel hidden">
+ <div class="drive-motion-panel" aria-label="Havi céges vezetési összesítő">
+  <div class="drive-motion-top"><div><span class="drive-motion-kicker">MYSHIFT DRIVE / COMPANY</span><h3>Az utak, egy helyen.</h3><p>A kiválasztott céges munkaterület rögzített útjai.</p></div><div class="drive-odometer"><span>Megtett távolság</span><strong id="companyDriveKm">0 km</strong><small>ebben a hónapban</small></div></div>
+  <div class="drive-road" aria-hidden="true"><div class="drive-road-glow"></div><div class="drive-road-line"></div><div class="drive-road-car">🚘</div><span class="drive-road-start">START</span><span class="drive-road-end">CÉL</span></div>
+  <div class="drive-motion-stats"><div><span>Rögzített utak</span><strong id="companyDriveTrips">0</strong></div><div><span>Vezetési idő</span><strong id="companyDriveHours">0 óra</strong></div><div><span>Adatforrás</span><strong>Céges</strong></div></div>
+ </div>
+ <div class="drive-workspace">
+  <div class="drive-calendar-card"><div class="drive-calendar-head"><strong id="companyDriveMonthTitle">Vezetési napok</strong><div class="drive-calendar-nav"><button type="button" onclick="myshiftCompanyDriveMoveMonth(-1)">‹</button><button type="button" onclick="myshiftCompanyDriveMoveMonth(1)">›</button></div></div><div class="drive-weekdays"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div><div id="companyDriveCalendarGrid" class="drive-calendar-grid"></div><p id="companyDriveSelectedDate" class="drive-selected-date"></p></div>
+  <form class="panel drive-entry-panel" onsubmit="myshiftCompanySaveDrive(event)"><h3>Új vezetési bejegyzés</h3><label>Dátum</label><input id="companyDriveDate" type="date" required><label>Használt jármű</label><input id="companyDriveVehicle" maxlength="120" placeholder="Céges jármű megnevezése / rendszáma"><label>Kapcsolódó projekt (nem kötelező)</label><select id="companyDriveProject"><option value="">Nincs projekthez rendelve</option></select><label>Megtett kilométer</label><input id="companyDriveKmInput" type="number" min="0" max="1000000" step="0.1" placeholder="Pl. 125" required><label>Hová mentél? / Útvonal</label><input id="companyDriveNote" maxlength="500" placeholder="Pl. Budapest – Győr"><div class="drive-time-fields"><div><label>Indulás</label><input id="companyDriveDeparture" type="time" value="08:00" required></div><div><label>Érkezés</label><input id="companyDriveArrival" type="time" value="09:00" required></div></div><button id="companyDriveSaveButton" class="primary" type="submit">Vezetési bejegyzés mentése</button><p id="companyDriveStatus" class="muted" role="status"></p></form>
+ </div>
+ <div class="panel drive-history-panel"><h3>Korábbi vezetési napok</h3><div id="companyDrivingList"></div></div>
+ <p class="timeline-footnote">A bejegyzések kizárólag a céges adatbázisban tárolódnak. A személyes MYSHIFT vezetési naplóját nem használják és nem módosítják.</p>
+</div>
 <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
   <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
   <h3 id="companyRouteTitle">Céges funkció</h3>
@@ -8232,13 +8246,58 @@ async function myshiftCompanySavePayrollMember(id,monthStart){
  ]);
  if(a.error||b.error){if(status)status.textContent="Mentési hiba: "+(a.error||b.error).message;return;}if(status)status.textContent="Mentve.";await myshiftCompanyLoadPayrollReport();
 }
+
+let myshiftCompanyDrivesMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let myshiftCompanyDrivesSelectedDate="";
+let myshiftCompanyDrives=[];
+function myshiftCompanyDriveDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function myshiftCompanyDriveEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function myshiftCompanyDriveDuration(a,b){if(!a||!b)return 0;const [ah,am]=a.split(":").map(Number),[bh,bm]=b.split(":").map(Number);let n=bh*60+bm-(ah*60+am);if(n<=0)n+=1440;return n/60;}
+function myshiftCompanyDriveMoveMonth(delta){myshiftCompanyDrivesMonth=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+delta,1);myshiftCompanyDrivesSelectedDate=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth);void myshiftCompanyLoadDrives();}
+async function myshiftCompanyLoadDrives(){
+ const host=$("companyDrivingList");if(!host||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ const from=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth),last=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+1,0),to=myshiftCompanyDriveDateKey(last);
+ const title=$("companyDriveMonthTitle");if(title)title.textContent=myshiftCompanyDrivesMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+ host.innerHTML='<div class="company-audit-empty">Céges utak betöltése…</div>';
+ const {data,error}=await myshiftSupabase.from("organization_drives").select("id,user_id,drive_date,km,departure_time,arrival_time,vehicle_name,project_id,project_name,route_note,created_at").eq("organization_id",myshiftCompanyOrganizationId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).limit(1000);
+ if(error){host.innerHTML='<div class="company-audit-empty">A céges vezetési napló nem tölthető be: '+myshiftCompanyDriveEscape(error.message)+'</div>';return;}
+ myshiftCompanyDrives=data||[];
+ const km=myshiftCompanyDrives.reduce((n,x)=>n+Number(x.km||0),0),hours=myshiftCompanyDrives.reduce((n,x)=>n+myshiftCompanyDriveDuration(x.departure_time,x.arrival_time),0);
+ $("companyDriveKm")&&( $("companyDriveKm").textContent=km.toLocaleString("hu-HU",{maximumFractionDigits:1})+" km");
+ $("companyDriveTrips")&&($("companyDriveTrips").textContent=String(myshiftCompanyDrives.length));
+ $("companyDriveHours")&&($("companyDriveHours").textContent=hours.toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra");
+ const project=$("companyDriveProject");if(project){const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';const {data:projects}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",myshiftCompanyOrganizationId).order("name");(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;}
+ myshiftCompanyRenderDriveCalendar();
+ host.innerHTML=myshiftCompanyDrives.length?myshiftCompanyDrives.map(x=>'<article class="panel drive-record"><div class="drive-record-head"><span class="drive-record-date">'+myshiftCompanyDriveEscape(new Date(x.drive_date+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"short",day:"numeric"}))+'</span><strong class="drive-record-km">'+Number(x.km||0).toLocaleString("hu-HU")+" km</strong></div><div class="drive-record-meta"><span>'+myshiftCompanyDriveEscape(x.departure_time||"—")+" → "+myshiftCompanyDriveEscape(x.arrival_time||"—")+'</span><span>'+myshiftCompanyDriveDuration(x.departure_time,x.arrival_time).toLocaleString("hu-HU",{maximumFractionDigits:1})+' óra</span></div>'+(x.vehicle_name?'<p class="drive-record-note">Jármű: '+myshiftCompanyDriveEscape(x.vehicle_name)+'</p>':"")+(x.project_name?'<p class="drive-record-note">Projekt: '+myshiftCompanyDriveEscape(x.project_name)+'</p>':"")+(x.route_note?'<p class="drive-record-note">'+myshiftCompanyDriveEscape(x.route_note)+'</p>':"")+(x.user_id===myshiftCloudUser.id?'<div class="drive-record-actions"><button type="button" class="danger" onclick="myshiftCompanyDeleteDrive(\''+x.id+'\')">Bejegyzés törlése</button></div>':"")+'</article>').join(""):'<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>A naptárban válassz napot, majd rögzítsd az utat.</div>';
+}
+function myshiftCompanyRenderDriveCalendar(){
+ const grid=$("companyDriveCalendarGrid");if(!grid)return;const y=myshiftCompanyDrivesMonth.getFullYear(),m=myshiftCompanyDrivesMonth.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();let html="";
+ for(let i=0;i<offset;i++)html+='<div class="drive-calendar-empty"></div>';
+ for(let day=1;day<=days;day++){const date=y+"-"+String(m+1).padStart(2,"0")+"-"+String(day).padStart(2,"0"),items=myshiftCompanyDrives.filter(x=>x.drive_date===date),km=items.reduce((n,x)=>n+Number(x.km||0),0);html+='<button type="button" class="drive-day '+(items.length?'has-drive ':'')+(date===myshiftCompanyDrivesSelectedDate?'selected':'')+'" onclick="myshiftCompanySelectDriveDate(\''+date+'\')"><span class="drive-day-number">'+day+'</span>'+(items.length?'<span class="drive-day-km">'+Math.round(km)+' km</span>':"")+'</button>';}
+ grid.innerHTML=html;const label=$("companyDriveSelectedDate");if(label)label.textContent="Kiválasztott nap: "+new Date((myshiftCompanyDrivesSelectedDate||myshiftCompanyDriveDateKey(new Date()))+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"});
+}
+function myshiftCompanySelectDriveDate(date){myshiftCompanyDrivesSelectedDate=date;const input=$("companyDriveDate");if(input)input.value=date;myshiftCompanyRenderDriveCalendar();}
+async function myshiftCompanySaveDrive(event){
+ event?.preventDefault();const status=$("companyDriveStatus"),button=$("companyDriveSaveButton");
+ if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId){if(status)status.textContent="Nincs aktív céges kapcsolat.";return;}
+ const date=$("companyDriveDate")?.value||"",kmRaw=$("companyDriveKmInput")?.value||"",km=Number(kmRaw),departure=$("companyDriveDeparture")?.value||"",arrival=$("companyDriveArrival")?.value||"",vehicle=$("companyDriveVehicle")?.value.trim()||"",note=$("companyDriveNote")?.value.trim()||"",projectId=$("companyDriveProject")?.value||"";
+ if(!myshiftCompanyIsValidDateKey(date)||kmRaw===""||!Number.isFinite(km)||km<0||km>1000000||!/^([01]\d|2[0-3]):[0-5]\d$/.test(departure)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival)||myshiftCompanyDriveDuration(departure,arrival)<=0||myshiftCompanyDriveDuration(departure,arrival)>24){if(status)status.textContent="Ellenőrizd a dátumot, kilométert és az indulási/érkezési időt.";return;}
+ if(button){button.disabled=true;button.textContent="Mentés…";}
+ let projectName="";if(projectId){const opt=$("companyDriveProject")?.selectedOptions?.[0];projectName=opt?.textContent||"";}
+ const {error}=await myshiftSupabase.from("organization_drives").insert({organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,drive_date:date,km,departure_time:departure,arrival_time:arrival,vehicle_name:vehicle||null,project_id:projectId||null,project_name:projectName||null,route_note:note||null});
+ if(button){button.disabled=false;button.textContent="Vezetési bejegyzés mentése";}
+ if(error){if(status)status.textContent="Mentési hiba: "+error.message;return;}
+ if(status)status.textContent="A céges út sikeresen mentve.";if($("companyDriveKmInput"))$("companyDriveKmInput").value="";if($("companyDriveNote"))$("companyDriveNote").value="";await myshiftCompanyLoadDrives();
+}
+async function myshiftCompanyDeleteDrive(id){if(!confirm("Biztosan törlöd ezt a céges vezetési bejegyzést?"))return;const {error}=await myshiftSupabase.from("organization_drives").delete().eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id);if(error){alert("A törlés nem sikerült: "+error.message);return;}await myshiftCompanyLoadDrives();}
+
 function myshiftCompanyShowPage(page){
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
   calendar:{title:"Munkaidő-naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
   timeline:{title:"Céges napi idővonal",description:"A kiválasztott munkatárs céges munkanapjának időbeli áttekintése."},
   "daily-report":{title:"Céges napi jelentés",description:"Dolgozónkénti és projektenkénti napi munkaidő-jelentés."},
-  driving:{title:"Céges vezetés",description:"A céges utak és kilométerek külön céges nyilvántartása a következő fejlesztési lépésben készül el."},
+  driving:{title:"Céges vezetési napló",description:"A céges utak, kilométerek és vezetési idők nyilvántartása."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
   monthly:{title:"Céges havi kimutatás",description:"Havi céges munkaidő-összesítés dolgozónként és projektenként."},
   "my-payroll":{title:"Saját béradataim",description:"A saját céges órabéred, pótlékaid és havi bérkimutatásod."},
@@ -8264,7 +8323,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyHomePanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyHomePanel","companyDrivingPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -8275,6 +8334,7 @@ function myshiftCompanyShowPage(page){
   const canManageWorkGroups=myshiftCompanyCanManageWorkGroups();
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!canManageWorkGroups);
   if(canManageWorkGroups)void myshiftCompanyLoadWorkGroups();
+ }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
@@ -11185,6 +11245,9 @@ if ("serviceWorker" in navigator) {
  #companyCalendarPanel .company-calendar-grid>.calendar-day-empty,#companyCalendarPanel .company-calendar-grid>.day{height:48px!important}
 }
 @media(hover:none){#companyCalendarPanel .company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
+
+/* MYSHIFT COMPANY DRIVE — reuse the personal DRIVE visual language with company-scoped data */
+#companyDrivingPanel .drive-motion-panel{margin-bottom:18px}#companyDrivingPanel .drive-entry-panel{min-width:0}#companyDrivingPanel .drive-workspace{align-items:start}@media(max-width:760px){#companyDrivingPanel .drive-workspace{grid-template-columns:1fr!important}#companyDrivingPanel .drive-calendar-card,#companyDrivingPanel .drive-entry-panel{width:100%;min-width:0}}
 </style>
 </body>
 </html>
