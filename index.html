@@ -8510,7 +8510,8 @@ async function myshiftCompanyLoadVehicles(){
    const actions=document.createElement("div");actions.className="drive-record-actions";
    const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Szerkesztés";edit.addEventListener("click",()=>myshiftCompanyEditVehicle(v.id));
    const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=v.is_active?"Inaktiválás":"Aktiválás";toggle.addEventListener("click",()=>void myshiftCompanyToggleVehicle(v.id,!v.is_active));
-   actions.append(edit,toggle);card.appendChild(actions);
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Törlés";remove.style.color="#ff7185";remove.addEventListener("click",()=>void myshiftCompanyDeleteVehicle(v.id));
+   actions.append(edit,toggle,remove);card.appendChild(actions);
   }
   host.appendChild(card);
  });
@@ -8521,6 +8522,20 @@ function myshiftCompanyResetVehicleForm(){const form=$("companyVehicleForm");if(
 function myshiftCompanyEditVehicle(id){const v=myshiftCompanyVehicles.find(x=>x.id===id);if(!v)return;$("companyVehicleId").value=v.id;$("companyVehiclePlate").value=v.plate||"";$("companyVehicleMake").value=v.make||"";$("companyVehicleModel").value=v.model||"";$("companyVehicleName").value=v.display_name||"";$("companyVehicleOdometer").value=v.current_odometer_km??"";$("companyVehicleNextServiceKm").value=v.next_service_odometer_km??"";$("companyVehicleInspectionExpiryDate").value=v.inspection_expiry_date||"";$("companyVehicleNote").value=v.note||"";$("companyVehicleIsActive").checked=!!v.is_active;$("companyVehicleFormTitle").textContent="Céges jármű szerkesztése";$("companyVehicleStatus").textContent="";$("companyVehicleForm").scrollIntoView({block:"start",behavior:"auto"});}
 async function myshiftCompanySaveVehicle(event){event.preventDefault();const status=$("companyVehicleStatus");if(!myshiftCompanyCanManageVehicles()){status.textContent="A járműpark kezeléséhez cégvezetői vagy céges rendszergazdai jogosultság szükséges.";return;}const id=$("companyVehicleId").value,plate=$("companyVehiclePlate").value.trim().toUpperCase(),make=$("companyVehicleMake").value.trim(),model=$("companyVehicleModel").value.trim(),display_name=$("companyVehicleName").value.trim(),note=$("companyVehicleNote").value.trim(),is_active=$("companyVehicleIsActive").checked,odometerRaw=$("companyVehicleOdometer").value,nextServiceKmRaw=$("companyVehicleNextServiceKm").value,inspectionExpiryDate=$("companyVehicleInspectionExpiryDate").value;if(!plate||!make){status.textContent="A rendszám és a márka megadása kötelező.";return;}const current_odometer_km=odometerRaw===""?null:Number(odometerRaw),next_service_odometer_km=nextServiceKmRaw===""?null:Number(nextServiceKmRaw);if((current_odometer_km!==null&&(!Number.isSafeInteger(current_odometer_km)||current_odometer_km<0))||(next_service_odometer_km!==null&&(!Number.isSafeInteger(next_service_odometer_km)||next_service_odometer_km<0))){status.textContent="A kilométeróra-állásokat nulla vagy pozitív egész kilométerben add meg.";return;}const payload={organization_id:myshiftCompanyOrganizationId,plate,make,model:model||null,display_name:display_name||null,note:note||null,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date:inspectionExpiryDate||null};const q=id?myshiftSupabase.from("organization_vehicles").update(payload).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId):myshiftSupabase.from("organization_vehicles").insert({...payload,created_by:myshiftCloudUser.id});const {error}=await q;if(error){status.textContent="Mentési hiba: "+error.message;return;}myshiftCompanyResetVehicleForm();status.textContent="A céges jármű mentése sikerült.";await myshiftCompanyLoadVehicles();}
 async function myshiftCompanyToggleVehicle(id,is_active){if(!myshiftCompanyCanManageVehicles())return;const {error}=await myshiftSupabase.from("organization_vehicles").update({is_active}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);if(error){$("companyVehicleStatus").textContent="Állapotmódosítási hiba: "+error.message;return;}await myshiftCompanyLoadVehicles();}
+async function myshiftCompanyDeleteVehicle(id){
+ if(!myshiftCompanyCanManageVehicles())return;
+ const vehicle=myshiftCompanyVehicles.find(v=>v.id===id);
+ if(!vehicle)return;
+ const label=[vehicle.plate,vehicle.make,vehicle.model].filter(Boolean).join(" · ");
+ if(!confirm("Biztosan törlöd ezt a járművet?\n\n"+label+"\n\nA járműhöz kapcsolódó vezetési naplókat és GPS-útvonalakat a rendszer megőrzi, csak a járműkapcsolat szűnik meg."))return;
+ const status=$("companyVehicleStatus");
+ const {data,error}=await myshiftSupabase.from("organization_vehicles").delete().eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).select("id").maybeSingle();
+ if(error){if(status)status.textContent="Törlési hiba: "+error.message;return;}
+ if(!data){if(status)status.textContent="A jármű nem törölhető: nincs megfelelő jogosultság vagy a jármű már nem található.";return;}
+ if($("companyVehicleId").value===id)myshiftCompanyResetVehicleForm();
+ if(status)status.textContent="A jármű törlése sikerült.";
+ await myshiftCompanyLoadVehicles();
+}
 
 function myshiftCompanyCanViewInspectionDashboard(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
