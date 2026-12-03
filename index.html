@@ -5580,7 +5580,7 @@ header #saveStatus{
 </span>
   <span>Vezetés</span>
  </button></div>
-  <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button></div>
+  <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button><button data-page="inspection-expiries" onclick="showPage('inspection-expiries')"><span class="nav-icon">◷</span><span>Műszaki lejáratok</span></button></div>
 <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -6107,6 +6107,11 @@ header #saveStatus{
  <div id="companyVehicleInspectionAlert" class="company-route-status hidden" role="status" aria-live="polite"></div>
  <form id="companyVehicleForm" class="panel garage-form-panel" onsubmit="myshiftCompanySaveVehicle(event)"><h3 id="companyVehicleFormTitle">Új céges jármű</h3><input type="hidden" id="companyVehicleId"><div class="grid"><div><label for="companyVehiclePlate">Rendszám</label><input id="companyVehiclePlate" maxlength="20" placeholder="pl. ABC-123" required></div><div><label for="companyVehicleMake">Márka</label><input id="companyVehicleMake" maxlength="60" placeholder="pl. Ford" required></div><div><label for="companyVehicleModel">Típus</label><input id="companyVehicleModel" maxlength="80" placeholder="pl. Transit"></div><div><label for="companyVehicleName">Megnevezés</label><input id="companyVehicleName" maxlength="100" placeholder="pl. Szervizautó"></div><div><label for="companyVehicleOdometer">Jelenlegi kilométeróra-állás (km)</label><input id="companyVehicleOdometer" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 185000"></div><div><label for="companyVehicleNextServiceKm">Következő szerviz kilométeróra-állása (km)</label><input id="companyVehicleNextServiceKm" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 200000"></div><div><label for="companyVehicleInspectionExpiryDate">Műszaki vizsga lejárata</label><input id="companyVehicleInspectionExpiryDate" type="date"></div></div><div><label for="companyVehicleNote">Megjegyzés</label><input id="companyVehicleNote" maxlength="300" placeholder="Opcionális megjegyzés"></div><label class="checkbox-row"><input id="companyVehicleIsActive" type="checkbox" checked> Aktív jármű</label><div class="drive-gps-actions"><button class="primary" id="companyVehicleSaveButton" type="submit">Jármű mentése</button><button class="secondary" type="button" onclick="myshiftCompanyResetVehicleForm()">Mégse / űrlap ürítése</button></div><p id="companyVehicleStatus" class="muted" role="status" aria-live="polite"></p></form>
  <div class="panel drive-history-panel"><h3>Nyilvántartott járművek</h3><div id="companyVehicleList" aria-live="polite"><div class="company-audit-empty">Járművek betöltése…</div></div></div>
+</div>
+<div id="companyInspectionExpiriesPanel" class="panel hidden">
+ <div class="garage-intro"><div><span class="garage-kicker">MYSHIFT / VEHICLE COMPLIANCE</span><h3>Műszaki lejáratok</h3><p>A céges járművek műszaki vizsgáinak központi áttekintése.</p></div><div class="garage-intro-mark" aria-hidden="true">◷</div></div>
+ <div class="garage-summary"><div><small>LEJÁRT MŰSZAKI</small><strong id="companyInspectionExpiredCount">0</strong></div><div><small>14 NAPON BELÜL LEJÁR</small><strong id="companyInspectionUpcomingCount">0</strong></div><div><small>ÖSSZES NYILVÁNTARTOTT</small><strong id="companyInspectionTrackedCount">0</strong></div></div>
+ <div id="companyInspectionExpiryList" class="drive-history-panel" aria-live="polite"><div class="company-audit-empty">Műszaki adatok betöltése…</div></div>
 </div>
 <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
   <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
@@ -8387,6 +8392,37 @@ function myshiftCompanyInspectionStage(days){
  if(days<=14)return 14;
  return 0;
 }
+async function myshiftCompanyLoadInspectionExpiryDashboard(){
+ const host=$("companyInspectionExpiryList");
+ if(!host||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ if(!myshiftCompanyCanManageVehicles()){host.textContent="Ehhez a nézethez cégvezetői vagy céges rendszergazdai jogosultság szükséges.";return;}
+ host.innerHTML='<div class="company-audit-empty">Műszaki adatok betöltése…</div>';
+ const {data,error}=await myshiftSupabase.from("organization_vehicles")
+  .select("id,plate,make,model,display_name,is_active,inspection_expiry_date")
+  .eq("organization_id",myshiftCompanyOrganizationId).eq("is_active",true);
+ if(error){host.textContent="A műszaki lejáratok betöltése nem sikerült: "+error.message;return;}
+ const vehicles=(data||[]).filter(v=>v.inspection_expiry_date).map(v=>({...v,days:myshiftCompanyInspectionDaysLeft(v)})).sort((a,b)=>a.days-b.days);
+ const expired=vehicles.filter(v=>v.days<0).length;
+ const upcoming=vehicles.filter(v=>v.days>=0&&v.days<=14).length;
+ $("companyInspectionExpiredCount").textContent=String(expired);
+ $("companyInspectionUpcomingCount").textContent=String(upcoming);
+ $("companyInspectionTrackedCount").textContent=String(vehicles.length);
+ host.replaceChildren();
+ if(!vehicles.length){host.innerHTML='<div class="company-audit-empty">Még nincs műszaki lejárati dátum megadva egyetlen aktív járműhöz sem.</div>';return;}
+ vehicles.forEach(v=>{
+  const card=document.createElement("article");card.className="drive-record-card";
+  const title=document.createElement("strong");title.textContent=[v.plate,v.make,v.model].filter(Boolean).join(" · ");card.appendChild(title);
+  const date=document.createElement("p");date.className="drive-record-note";date.textContent="Műszaki vizsga lejárata: "+new Date(v.inspection_expiry_date+"T00:00:00").toLocaleDateString("hu-HU");card.appendChild(date);
+  const status=document.createElement("p");status.className="drive-record-note";
+  if(v.days<0){status.style.color="#ff526f";status.style.fontWeight="800";status.textContent="Lejárt "+Math.abs(v.days)+" napja";}
+  else if(v.days<=14){status.style.color="#ff526f";status.style.fontWeight="800";status.textContent=v.days===0?"Ma jár le":v.days+" napon belül lejár";}
+  else status.textContent=v.days+" nap van hátra";
+  card.appendChild(status);
+  const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Jármű megnyitása a GARAGE-ban";
+  edit.addEventListener("click",()=>showPage("garage"));card.appendChild(edit);
+  host.appendChild(card);
+ });
+}
 async function myshiftCompanyCheckInspectionAlerts(){
  const orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id;
  if(!orgId||!userId||!myshiftSupabase)return;
@@ -8405,9 +8441,9 @@ async function myshiftCompanyCheckInspectionAlerts(){
   const days=myshiftCompanyInspectionDaysLeft(vehicle);
   const stage=myshiftCompanyInspectionStage(days);
   if(!stage)return;
-  const key=vehicle.id+":"+stage;
+  const key=vehicle.id+":"+vehicle.inspection_expiry_date+":"+stage;
   if(seen[key])return;
-  pending.push({id:vehicle.id,plate:vehicle.plate,days,stage});
+  pending.push({id:vehicle.id,plate:vehicle.plate,expiryDate:vehicle.inspection_expiry_date,days,stage});
  });
  if(!pending.length)return;
  myshiftCompanyPendingInspectionAlerts=pending;
@@ -8428,7 +8464,7 @@ function myshiftCompanyDismissInspectionAlerts(){
  if(userId&&orgId){
   const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
   let seen={};try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
-  myshiftCompanyPendingInspectionAlerts.forEach(item=>{seen[item.id+":"+item.stage]=new Date().toISOString();});
+  myshiftCompanyPendingInspectionAlerts.forEach(item=>{seen[item.id+":"+item.expiryDate+":"+item.stage]=new Date().toISOString();});
   try{localStorage.setItem(storageKey,JSON.stringify(seen));}catch(error){}
  }
  myshiftCompanyPendingInspectionAlerts=[];
@@ -8485,6 +8521,7 @@ async function myshiftCompanySaveVehicle(event){event.preventDefault();const sta
 async function myshiftCompanyToggleVehicle(id,is_active){if(!myshiftCompanyCanManageVehicles())return;const {error}=await myshiftSupabase.from("organization_vehicles").update({is_active}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);if(error){$("companyVehicleStatus").textContent="Állapotmódosítási hiba: "+error.message;return;}await myshiftCompanyLoadVehicles();}
 
 function myshiftCompanyShowPage(page){
+ if(page==="inspection-expiries"&&!myshiftCompanyCanManageVehicles()){page="home";}
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
   calendar:{title:"Munkaidő-naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
@@ -8492,6 +8529,7 @@ function myshiftCompanyShowPage(page){
   "daily-report":{title:"Céges napi jelentés",description:"Dolgozónkénti és projektenkénti napi munkaidő-jelentés."},
   driving:{title:"Céges vezetési napló",description:"A céges utak, kilométerek és vezetési idők nyilvántartása."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
+  "inspection-expiries":{title:"Műszaki lejáratok",description:"A céges járművek műszaki vizsgáinak áttekintése."},
   monthly:{title:"Céges havi kimutatás",description:"Havi céges munkaidő-összesítés dolgozónként és projektenként."},
   "my-payroll":{title:"Saját béradataim",description:"A saját céges órabéred, pótlékaid és havi bérkimutatásod."},
   statistics:{title:"Céges statisztikák",description:"A statisztikák kizárólag a kiválasztott vállalkozás adataiból készülnek majd."},
@@ -8516,7 +8554,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyHomePanel","companyDrivingPanel","companyGaragePanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyHomePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -8531,6 +8569,9 @@ function myshiftCompanyShowPage(page){
  }else if(page==="garage"){
   $("companyGaragePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadVehicles();
+ }else if(page==="inspection-expiries"){
+  $("companyInspectionExpiriesPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadInspectionExpiryDashboard();
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
@@ -8568,7 +8609,7 @@ function myshiftCompanyShowPage(page){
   $("companyRoutePlaceholder")?.classList.remove("hidden");
  }
  document.querySelectorAll("nav button[data-page]").forEach(button=>{
-  if(button.dataset.page==="garage"){const group=button.closest(".garage-nav-group");if(group)group.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());}
+  if(["garage","inspection-expiries"].includes(button.dataset.page)){const group=button.closest(".garage-nav-group");if(group)group.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());}
   const active=button.dataset.page===page;
   button.classList.toggle("active",active);
   button.setAttribute("aria-current",active?"page":"false");
@@ -8646,7 +8687,7 @@ function showPage(p){
 function syncMobileActiveGroup(page){
  const nav=document.querySelector("nav.glass-nav");if(!nav)return;
  const pageGroups={
-  "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS","garage":"JÁRMŰVEK",
+  "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS","garage":"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",
   "monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
   "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER","platform-admin":"KÖZPONTI ADMIN"
  };
