@@ -8276,7 +8276,7 @@ async function myshiftCompanyLoadDrives(){
  $("companyDriveKm")&&( $("companyDriveKm").textContent=km.toLocaleString("hu-HU",{maximumFractionDigits:1})+" km");
  $("companyDriveTrips")&&($("companyDriveTrips").textContent=String(myshiftCompanyDrives.length));
  $("companyDriveHours")&&($("companyDriveHours").textContent=hours.toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra");
- const project=$("companyDriveProject");if(project){const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';const {data:projects}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",myshiftCompanyOrganizationId).order("name");(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;}
+ const {data:projects}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",myshiftCompanyOrganizationId).order("name");["companyDriveProject","companyDriveGpsProject"].forEach(id=>{const project=$(id);if(!project)return;const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;});
  myshiftCompanyRenderDriveCalendar();
  host.innerHTML="";
  if(!myshiftCompanyDrives.length){host.innerHTML='<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>A naptárban válassz napot, majd rögzítsd az utat.</div>';}
