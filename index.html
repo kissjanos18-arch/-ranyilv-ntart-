@@ -8169,7 +8169,7 @@ async function myshiftCompanyLoadMyPayroll(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
  if(!membership||membership.status!=="active"){out.textContent="Nincs aktív céges tagság.";return;}
  const monthEl=$("companyMyPayrollMonth");
- if(monthEl&&!/^\\d{4}-\\d{2}$/.test(monthEl.value||""))monthEl.value=myshiftCompanyDateKey(new Date()).slice(0,7);
+ if(monthEl&&!/^\d{4}-\d{2}$/.test(monthEl.value||""))monthEl.value=myshiftCompanyDateKey(new Date()).slice(0,7);
  const month=monthEl?.value||myshiftCompanyDateKey(new Date()).slice(0,7),[y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
  out.innerHTML="<div class='company-audit-empty'>Saját béradatok betöltése…</div>";
  const [sr,ar,er]=await Promise.all([
