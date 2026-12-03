@@ -5575,7 +5575,7 @@ header #saveStatus{
 </span>
   <span>Vezetés</span>
  </button></div>
-  <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button></div>
+  <button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button>
 <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -8427,7 +8427,7 @@ function myshiftCompanyShowPage(page){
   $("companyRoutePlaceholder")?.classList.remove("hidden");
  }
  document.querySelectorAll("nav button[data-page]").forEach(button=>{
-  if(button.dataset.page==="garage"){const group=button.closest(".garage-nav-group");if(group)group.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());}
+  if(button.dataset.page==="garage")button.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());
   const active=button.dataset.page===page;
   button.classList.toggle("active",active);
   button.setAttribute("aria-current",active?"page":"false");
@@ -8506,7 +8506,7 @@ function syncMobileActiveGroup(page){
  const nav=document.querySelector("nav.glass-nav");if(!nav)return;
  const pageGroups={
   "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS",
-  "garage":"JÁRMŰVEK","monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
+  "monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
   "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER","platform-admin":"KÖZPONTI ADMIN"
  };
  const activeLabel=pageGroups[page]||"";
