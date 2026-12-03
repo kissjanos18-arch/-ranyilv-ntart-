@@ -3262,7 +3262,7 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 #companyCalendarPanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 #companyCalendarPanel>.company-calendar-month-panel{position:relative!important;isolation:isolate!important;overflow:hidden!important;padding:22px!important;border:1px solid rgba(255,255,255,.105)!important;border-radius:15px!important;background:radial-gradient(ellipse at 92% 3%,rgba(242,61,91,.13),transparent 34%),linear-gradient(145deg,#171d28 0%,#111722 58%,#171923 100%)!important;box-shadow:0 22px 54px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035)!important}
 #companyCalendarPanel>.company-calendar-month-panel:before{content:"MYSHIFT / COMPANY MONTHLY PLANNER";display:block;margin:0 0 17px;padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.085);color:#788598;font-size:9px;font-weight:900;letter-spacing:2px}
-.company-calendar-month-heading{display:grid!important;grid-template-columns:46px minmax(0,1fr) 46px!important;align-items:center!important;gap:12px!important;margin:0 0 18px!important}
+.company-calendar-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 14px}.company-calendar-metric{padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(145deg,rgba(35,42,57,.8),rgba(17,22,32,.8))}.company-calendar-metric small{display:block;color:#9da8b8;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.company-calendar-metric strong{display:block;margin-top:6px;color:#f4f5f8;font-size:19px;font-weight:900}.company-calendar-month-heading{display:grid!important;grid-template-columns:46px minmax(0,1fr) 46px!important;align-items:center!important;gap:12px!important;margin:0 0 18px!important}
 .company-calendar-month-heading h2{margin:0!important;color:#f4f5f8!important;font-size:clamp(21px,2vw,27px)!important;font-weight:900!important;letter-spacing:-.8px!important;text-align:center!important}
 .company-calendar-month-heading button{display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.11)!important;background:linear-gradient(145deg,#252d3b,#171e29)!important;color:#f5f6fa!important;font-size:26px!important;box-shadow:0 5px 13px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)!important}
 .company-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:7px!important}
@@ -3284,7 +3284,7 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 .company-calendar-legend{display:flex!important;flex-wrap:wrap!important;gap:9px 15px!important;margin:18px 0 0!important;padding:13px 0 0!important;border-top:1px solid rgba(255,255,255,.075)!important}
 .company-calendar-legend span{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#9da8b8!important;font-size:10px!important;font-weight:750!important}.company-calendar-legend i{width:8px!important;height:8px!important;border-radius:3px!important;box-shadow:0 0 9px currentColor!important}
 .company-calendar-legend i.work,.company-calendar-legend i.pending{background:#f23d5b;color:#f23d5b}.company-calendar-legend i.vacation,.company-calendar-legend i.approved{background:#45bd83;color:#45bd83}.company-calendar-legend i.sick,.company-calendar-legend i.rejected{background:#d6a354;color:#d6a354}.company-calendar-legend i.off{background:#8e9eb5;color:#8e9eb5}
-@media(max-width:760px){#companyCalendarPanel>.company-calendar-month-panel{padding:15px!important;border-radius:13px!important}.company-calendar-month-heading{grid-template-columns:42px minmax(0,1fr) 42px!important;gap:8px!important;margin-bottom:14px!important}.company-calendar-month-heading h2{font-size:19px!important}.company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}.company-calendar-grid{gap:4px!important}.company-calendar-grid .dayname{font-size:9px!important;letter-spacing:.5px!important;padding:7px 0 9px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:clamp(52px,12.5vw,65px)!important}.company-calendar-grid>.day{border-radius:9px!important;gap:4px!important;padding:5px 1px!important}.company-calendar-grid>.day:before{left:5px;right:5px;height:2px}.company-calendar-grid .calendar-day-number{font-size:13px!important}.company-calendar-grid .calendar-day-hours{font-size:8px!important;letter-spacing:-.2px!important}.company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
+@media(max-width:760px){.company-calendar-metrics{gap:6px;margin-bottom:10px}.company-calendar-metric{padding:9px}.company-calendar-metric strong{font-size:16px}#companyCalendarPanel>.company-calendar-month-panel{padding:15px!important;border-radius:13px!important}.company-calendar-month-heading{grid-template-columns:42px minmax(0,1fr) 42px!important;gap:8px!important;margin-bottom:14px!important}.company-calendar-month-heading h2{font-size:19px!important}.company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}.company-calendar-grid{gap:4px!important}.company-calendar-grid .dayname{font-size:9px!important;letter-spacing:.5px!important;padding:7px 0 9px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:clamp(52px,12.5vw,65px)!important}.company-calendar-grid>.day{border-radius:9px!important;gap:4px!important;padding:5px 1px!important}.company-calendar-grid>.day:before{left:5px;right:5px;height:2px}.company-calendar-grid .calendar-day-number{font-size:13px!important}.company-calendar-grid .calendar-day-hours{font-size:8px!important;letter-spacing:-.2px!important}.company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
 @media(max-width:380px){.company-calendar-grid{gap:3px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:49px!important}.company-calendar-grid .calendar-day-hours{font-size:7px!important}}
 @media(prefers-reduced-motion:reduce){.company-calendar-grid>.day,.company-calendar-month-heading button{transition:none!important}}
 </style>
@@ -5965,6 +5965,7 @@ header #saveStatus{
   </div>
  </details>
  <div id="companyCalendarPanel" class="panel">
+  <div id="companyCalendarMetrics" class="company-calendar-metrics" aria-live="polite"></div>
   <div class="company-calendar-month-panel">
    <div class="company-calendar-month-heading">
     <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(-1)" aria-label="Előző hónap">‹</button>
@@ -6999,6 +7000,7 @@ function myshiftCloseWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog
 let myshiftCompanyOrganizations=[];
 let myshiftCompanyMemberships=[];
 let myshiftCompanyOrganizationId="";
+let myshiftCompanyMemberNames={};
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function myshiftCompanyRoleLabel(role){return ({admin:"Céges rendszergazda",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",group_leader:"Csoportvezető",manager:"Csoportvezető",worker:"Dolgozó",office_admin:"Irodai ügyintéző",accountant:"Irodai ügyintéző"})[role]||role||"Cégtag";}
 async function myshiftCreateCompanyWorkspace(){
@@ -7424,8 +7426,10 @@ function myshiftCompanyRenderCalendar(){
   html+='<button type="button" class="day '+cls+' '+today+' '+(selected?"selected":"")+'" onclick="myshiftCompanySelectCalendarDate(\''+key+'\')" title="'+myshiftCompanyEscape(title)+'" aria-label="'+key+' — '+myshiftCompanyEscape(title)+'" aria-pressed="'+selected+'"><span class="calendar-day-number">'+day+'</span>'+detail+dot+'</button>';
  }
  grid.innerHTML=html;
+ const monthEntries=myshiftCompanyCalendarEntries,worked=monthEntries.filter(e=>e.category==="Munka"),totalHours=worked.reduce((n,e)=>n+Math.max(0,(Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5)))-Number(e.break_minutes||0))/60,0),pendingCount=monthEntries.filter(e=>e.approval_status==="pending").length;
+ const metrics=$("companyCalendarMetrics");if(metrics)metrics.innerHTML='<div class="company-calendar-metric"><small>Ledolgozott idő</small><strong>'+(Number.isInteger(totalHours)?totalHours:totalHours.toFixed(1))+' óra</strong></div><div class="company-calendar-metric"><small>Munkanapok</small><strong>'+worked.length+' nap</strong></div><div class="company-calendar-metric"><small>Jóváhagyásra vár</small><strong>'+pendingCount+' db</strong></div>';
  const selected=myshiftCompanyCalendarSelectedDate||myshiftCompanyDateKey(new Date()),items=entriesByDate.get(selected)||[],target=$("companyCalendarDayEntries");
- if(target)target.innerHTML='<div class="company-audit-item"><strong>'+new Date(selected+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"})+'</strong>'+(items.length?items.map(e=>'<div class="company-audit-meta" style="margin-top:7px">'+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+' · '+myshiftCompanyEscape([e.start_time,e.end_time].filter(Boolean).join("–")||"Időpont nélkül")+' · '+myshiftCompanyEscape(String(e.leave_hours??0))+' óra · '+myshiftCompanyEscape(({pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"})[e.approval_status]||e.approval_status||"")+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")).join(""):'<div class="company-audit-meta" style="margin-top:7px">Erre a napra még nincs céges bejegyzés.</div>')+'</div>';
+ if(target)target.innerHTML='<div class="company-audit-item"><strong>'+new Date(selected+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"})+'</strong>'+(items.length?items.map(e=>{const minutes=e.category==="Munka"?Math.max(0,(Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5)))-Number(e.break_minutes||0)):Number(e.leave_hours||0)*60;const person=myshiftCompanyMemberNames[e.created_by||e.user_id]||myshiftCompanyMemberNames[e.user_id]||"Dolgozó";const status=({pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"})[e.approval_status]||e.approval_status||"";return '<div class="company-audit-meta" style="margin-top:9px"><strong>'+myshiftCompanyEscape(person)+'</strong> · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+' · '+myshiftCompanyEscape([e.start_time,e.end_time].filter(Boolean).join("–")||"Időpont nélkül")+' · '+(minutes/60).toLocaleString("hu-HU",{maximumFractionDigits:1})+' óra · '+myshiftCompanyEscape(status)+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")}).join(""):'<div class="company-audit-meta" style="margin-top:7px">Erre a napra még nincs céges bejegyzés.</div>')+'</div>';
  if($("companyWorkDate")&&myshiftCompanyCalendarSelectedDate)$("companyWorkDate").value=myshiftCompanyCalendarSelectedDate;
 }
 async function myshiftCompanyLoadCalendar(){
@@ -7436,7 +7440,7 @@ async function myshiftCompanyLoadCalendar(){
  const to=myshiftCompanyDateKey(new Date(year,month+1,0));
  if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">Naptár betöltése…</div>';
  const {data,error}=await myshiftSupabase.from("organization_work_entries")
-  .select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status")
+  .select("id,user_id,created_by,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status")
   .eq("organization_id",myshiftCompanyOrganizationId).gte("work_date",from).lte("work_date",to)
   .order("work_date",{ascending:true}).limit(1000);
  if(error){if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">A céges naptár betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
@@ -7499,11 +7503,13 @@ async function myshiftCompanyLoadWorkEntries(){
  target.innerHTML='<div class="company-audit-empty">Munkaidő-bejegyzések betöltése…</div>';
  if(archiveTarget){archiveTarget.classList.add("hidden");archiveTarget.innerHTML="";}
  const {data:entries,error}=await myshiftSupabase.from("organization_work_entries")
-  .select("id,user_id,project_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by,created_at")
+  .select("id,user_id,created_by,project_id,work_date,category,start_time,end_time,break_minutes,leave_hours,note,approval_status,approved_by,created_at")
   .eq("organization_id",orgId).order("work_date",{ascending:false}).limit(100);
  if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';if(archiveTarget){archiveTarget.classList.add("hidden");archiveTarget.innerHTML="";}return;}
  const approvalMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
  const isApprovalOwner=approvalMembership?.role==="company_owner"||approvalMembership?.permissions?.company_owner===true;
+ myshiftCompanyMemberNames={};
+ if(["admin","company_admin","company_owner"].includes(approvalMembership?.role)||isApprovalOwner){const {data:memberOverview}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});(memberOverview?.members||[]).forEach(member=>{const label=member.name||member.email||"Dolgozó";if(member.user_id)myshiftCompanyMemberNames[member.user_id]=label;});}
  const isApprovalGroupLeader=approvalMembership?.role==="group_leader";
  let managerProjectIds=new Set();
  if(!isApprovalOwner){
@@ -7520,6 +7526,9 @@ async function myshiftCompanyLoadWorkEntries(){
    const status=labels[e.approval_status]||e.approval_status||"Ismeretlen";
    const date=e.work_date?new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"):"—";
    const time=[e.start_time||"",e.end_time||""].filter(Boolean).join("–");
+   const creator=myshiftCompanyMemberNames[e.created_by||e.user_id]||myshiftCompanyMemberNames[e.user_id]||"Dolgozó";
+   const durationMinutes=e.category==="Munka"?Math.max(0,(Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5)))-Number(e.break_minutes||0)):Number(e.leave_hours||0)*60;
+   const durationText=(durationMinutes/60).toLocaleString("hu-HU",{maximumFractionDigits:1});
    const canDirectEdit=own&&(e.approval_status==="pending"||e.approval_status==="rejected"||(e.approval_status==="approved"&&e.approved_by===null&&myshiftCompanyOrganizations.find(o=>o.id===orgId)?.work_approval_required===false));
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
@@ -7528,7 +7537,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const approvalActions=canApprove
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
 
-   return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(String(e.leave_hours??"—"))+' óra'+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+approvalActions+'</div></article>';
+   return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(durationText)+' óra · Rögzítette: '+myshiftCompanyEscape(creator)+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+approvalActions+'</div></article>';
   
   };
   const pendingEntries=entries.filter(e=>e.approval_status==="pending");
