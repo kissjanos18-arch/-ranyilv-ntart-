@@ -7851,7 +7851,7 @@ function myshiftCompanyShowPage(page){
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
- else if(page==="calendar"){
+ }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
   const entriesHeading=$("companyWorkEntriesPanel")?.querySelector("h3");if(entriesHeading)entriesHeading.textContent="Céges munkaidő-bejegyzések";
