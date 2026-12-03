@@ -5937,14 +5937,11 @@ header #saveStatus{
 
 <section id="company-workspace" class="page hidden">
  <div class="company-workspace-head">
-  <div>
-   <span class="company-workspace-kicker">MYSHIFT / COMPANY WORKSPACE</span>
-   <h2 id="companyWorkspaceName">Céges munkaterület</h2>
-   <p id="companyWorkspaceRole">Céges hozzáférés</p>
+  <div class="company-workspace-heading-copy">
+   <h2 id="companyWorkspacePageTitle">Céges kezdőlap</h2>
+   <p><strong id="companyWorkspaceName">Céges munkaterület</strong><span aria-hidden="true"> · </span><span id="companyWorkspaceRole">Céges hozzáférés</span></p>
   </div>
-  <div class="company-workspace-actions">
-   <button type="button" class="secondary" onclick="myshiftOpenWorkspaceSwitcher()">Munkaterület váltása</button>
-  </div>
+  <span class="company-workspace-page-tag">MYSHIFT / WORKSPACE</span>
  </div>
  <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
 
@@ -5999,39 +5996,50 @@ header #saveStatus{
    <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
   </div>
  </details>
- <div id="companyCalendarPanel" class="panel">
-  <div class="company-calendar-toolbar"><label for="companyCalendarMemberSelect">Naptár megtekintése</label><select id="companyCalendarMemberSelect" aria-label="Dolgozó naptárának kiválasztása" onchange="myshiftCompanyCalendarMemberChanged()"></select><span id="companyCalendarScope" class="muted">Saját céges naptár</span></div>
-  <div id="companyCalendarMetrics" class="company-calendar-metrics" aria-live="polite"></div>
-  <div class="company-calendar-month-panel">
-   <div class="company-calendar-month-heading">
-    <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(-1)" aria-label="Előző hónap">‹</button>
-    <h2 id="companyCalendarMonth"></h2>
-    <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(1)" aria-label="Következő hónap">›</button>
-   </div>
-   <div id="companyCalendarGrid" class="company-calendar-grid"></div>
-   <div class="company-calendar-legend"><span><i class="work"></i>Munka</span><span><i class="vacation"></i>Szabadság</span><span><i class="sick"></i>Betegszabadság</span><span><i class="off"></i>Nem dolgozott</span><span><i class="pending"></i>Függőben</span><span><i class="approved"></i>Jóváhagyva</span><span><i class="rejected"></i>Elutasítva</span></div>
+ <div id="companyCalendarPanel" class="company-calendar-page">
+  <div class="company-calendar-toolbar">
+   <label for="companyCalendarMemberSelect">Naptár megtekintése</label>
+   <select id="companyCalendarMemberSelect" aria-label="Dolgozó naptárának kiválasztása" onchange="myshiftCompanyCalendarMemberChanged()"></select>
+   <span id="companyCalendarScope" class="muted">Saját céges naptár</span>
   </div>
-  <div id="companyCalendarDayEntries" class="company-audit-list" aria-live="polite"></div>
-  <div style="border-top:1px solid var(--border,rgba(255,255,255,.12));margin-top:18px;padding-top:18px">
-   <h3 id="companyWorkFormTitle">Céges munkaidő rögzítése</h3>
-   <form id="companyWorkEntryForm" onsubmit="myshiftCompanySaveWorkEntry(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
-    <label>Dátum<input id="companyWorkDate" type="date" required></label>
-    <label>Nap típusa<select id="companyWorkCategory" onchange="myshiftCompanyWorkCategoryChanged()"><option>Munka</option><option>Szabadság</option><option>Betegszabadság</option><option>Nem dolgoztam</option></select></label>
-    <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="08:00"></label>
-    <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
-    <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="0"></label>
-    <label id="companyWorkProjectWrap">Céges projekt<select id="companyWorkProject"><option value="">Nincs projekthez rendelve</option></select></label>
-    <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
-    <label style="grid-column:1/-1">Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
-    <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-     <button id="companyWorkSaveButton" type="submit">Céges bejegyzés mentése</button>
-     <span id="companyWorkSaveStatus" class="muted" role="status" aria-live="polite"></span>
+  <div id="companyCalendarMetrics" class="company-calendar-metrics" aria-live="polite"></div>
+  <div class="company-calendar-workspace">
+   <div class="company-calendar-left-column">
+    <div class="company-calendar-month-panel">
+     <div class="company-calendar-month-heading">
+      <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(-1)" aria-label="Előző hónap">‹</button>
+      <h2 id="companyCalendarMonth"></h2>
+      <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(1)" aria-label="Következő hónap">›</button>
+     </div>
+     <div id="companyCalendarGrid" class="company-calendar-grid"></div>
+     <div class="company-calendar-legend">
+      <span><i class="work"></i>Munka</span><span><i class="vacation"></i>Szabadság</span><span><i class="sick"></i>Betegszabadság</span>
+      <span><i class="off"></i>Nem dolgozott</span><span><i class="pending"></i>Függőben</span><span><i class="approved"></i>Jóváhagyva</span><span><i class="rejected"></i>Elutasítva</span>
+     </div>
     </div>
-   </form>
-   <p class="muted" style="margin-top:10px">A mentés közvetlenül a kiválasztott céghez történik. Nem módosítja a személyes MYSHIFT naptáradat.</p>
+    <div id="companyCalendarDayEntries" class="company-calendar-day-entries" aria-live="polite"></div>
+   </div>
+   <div id="companyCalendarEditorPanel" class="panel company-calendar-editor-panel">
+    <div class="company-calendar-editor-heading">
+     <span class="company-workspace-kicker">MYSHIFT / DAILY ENTRY</span>
+     <h3 id="companyWorkFormTitle">Napi bejegyzés</h3>
+    </div>
+    <form id="companyWorkEntryForm" onsubmit="myshiftCompanySaveWorkEntry(event)">
+     <label>Dátum<input id="companyWorkDate" type="date" required></label>
+     <label>Nap típusa<select id="companyWorkCategory" onchange="myshiftCompanyWorkCategoryChanged()"><option>Munka</option><option>Szabadság</option><option>Betegszabadság</option><option>Nem dolgoztam</option></select></label>
+     <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="08:00"></label>
+     <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
+     <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="0"></label>
+     <label id="companyWorkProjectWrap">Céges projekt<select id="companyWorkProject"><option value="">Nincs projekthez rendelve</option></select></label>
+     <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
+     <label>Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
+     <button id="companyWorkSaveButton" class="primary" type="submit">Céges bejegyzés mentése</button>
+     <span id="companyWorkSaveStatus" class="muted" role="status" aria-live="polite"></span>
+    </form>
+    <p class="muted company-calendar-editor-footnote">A mentés közvetlenül a kiválasztott céghez történik. Nem módosítja a személyes MYSHIFT naptáradat.</p>
+   </div>
   </div>
  </div>
-
  <div id="companyWorkEntriesPanel" class="panel">
   <div class="company-audit-toolbar">
    <div><h3>Céges munkaidő-bejegyzések</h3><p class="muted">Saját bejegyzéseid és a rád vonatkozó javítási kérelmek.</p></div>
@@ -7520,11 +7528,20 @@ function myshiftCompanyRenderCalendar(){
  grid.innerHTML=html;
  const monthEntries=myshiftCompanyCalendarEntries.filter(e=>e.approval_status==="approved");
  const worked=monthEntries.filter(e=>myshiftCompanyCategoryToDb(e.category)==="work");
+ const vacations=monthEntries.filter(e=>myshiftCompanyCategoryToDb(e.category)==="vacation");
+ const sickLeaves=monthEntries.filter(e=>myshiftCompanyCategoryToDb(e.category)==="sick_leave");
  const totalMinutes=worked.reduce((n,e)=>n+workMinutes(e),0),totalHours=totalMinutes/60;
  const workDays=new Set(worked.map(e=>e.work_date)).size;
+ const vacationDays=new Set(vacations.map(e=>e.work_date)).size;
+ const sickDays=new Set(sickLeaves.map(e=>e.work_date)).size;
  const pendingCount=myshiftCompanyCalendarEntries.filter(e=>e.approval_status==="pending").length;
  const metrics=$("companyCalendarMetrics");
- if(metrics)metrics.innerHTML='<div class="company-calendar-metric"><small>Ledolgozott idő</small><strong>'+(Number.isInteger(totalHours)?totalHours:totalHours.toFixed(1))+' óra</strong></div><div class="company-calendar-metric"><small>Munkanapok</small><strong>'+workDays+' nap</strong></div><div class="company-calendar-metric"><small>Jóváhagyásra vár</small><strong>'+pendingCount+' db</strong></div>';
+ if(metrics)metrics.innerHTML=
+  '<div class="company-calendar-metric work"><small>Ledolgozott idő</small><strong>'+(Number.isInteger(totalHours)?totalHours:totalHours.toFixed(1))+' óra</strong></div>'+
+  '<div class="company-calendar-metric days"><small>Munkanapok</small><strong>'+workDays+' nap</strong></div>'+
+  '<div class="company-calendar-metric vacation"><small>Szabadság</small><strong>'+vacationDays+' nap</strong></div>'+
+  '<div class="company-calendar-metric sick"><small>Betegszabadság</small><strong>'+sickDays+' nap</strong></div>'+
+  '<div class="company-calendar-metric pending"><small>Jóváhagyásra vár</small><strong>'+pendingCount+' db</strong></div>';
  const selected=myshiftCompanyCalendarSelectedDate||myshiftCompanyDateKey(new Date()),items=entriesByDate.get(selected)||[],target=$("companyCalendarDayEntries");
  if(target)target.innerHTML='<div class="company-audit-item"><strong>'+new Date(selected+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"})+'</strong>'+(items.length?items.map(e=>{
   const category=myshiftCompanyCategoryToDb(e.category),minutes=category==="work"?workMinutes(e):Number(e.leave_hours||0)*60;
@@ -8045,7 +8062,7 @@ async function myshiftCompanyRenderTimeline(){
 function myshiftCompanyShowPage(page){
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
-  calendar:{title:"Céges naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
+  calendar:{title:"Munkaidő-naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
   timeline:{title:"Céges napi idővonal",description:"A napi céges munkavégzés idővonalának külön céges megjelenítése a következő fejlesztési lépésben készül el."},
   driving:{title:"Céges vezetés",description:"A céges utak és kilométerek külön céges nyilvántartása a következő fejlesztési lépésben készül el."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
@@ -8059,6 +8076,8 @@ function myshiftCompanyShowPage(page){
   settings:{title:"Céges beállítások",description:"A jogosultságnak megfelelő céges beállítások és adminisztráció."}
  };
  if(!routes[page])page="home";
+ const pageTitle=$("companyWorkspacePageTitle");
+ if(pageTitle)pageTitle.textContent=routes[page].title;
  document.querySelectorAll(".page").forEach(section=>{
   section.classList.add("hidden");
   section.style.setProperty("display","none","important");
@@ -10864,6 +10883,102 @@ if ("serviceWorker" in navigator) {
  #company-workspace .company-audit-item:hover,#company-workspace .company-member-item:hover{transform:none!important;filter:none!important}
 }
 @media(prefers-reduced-motion:reduce){#company-workspace *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<style id="myshift-company-layout-parity-v1">
+/* A céges felület ugyanazt az oldalcímet, fejlécet, kártyasort és naptár-elrendezést használja, mint a személyes MYSHIFT. */
+#company-workspace>.company-workspace-head{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;min-height:94px!important;margin:8px 0 24px!important;padding:17px 24px!important;overflow:hidden!important;border:1px solid rgba(241,43,75,.18)!important;border-radius:8px 18px 8px 18px!important;background:linear-gradient(112deg,#171923 0%,#20131d 58%,#351522 100%)!important;box-shadow:0 12px 30px rgba(0,0,0,.2)!important}
+#company-workspace>.company-workspace-head:before{content:none!important;display:none!important}
+#company-workspace>.company-workspace-head:after{content:""!important;position:absolute!important;left:24px!important;right:auto!important;top:50%!important;bottom:auto!important;width:5px!important;height:44px!important;transform:translateY(-50%)!important;border-radius:8px!important;background:linear-gradient(180deg,#ff6a75,#b91f32)!important;box-shadow:0 0 18px rgba(237,70,84,.28)!important}
+#company-workspace .company-workspace-heading-copy{position:relative;z-index:1;min-width:0;margin-left:19px}
+#company-workspace .company-workspace-head h2{margin:0 0 5px!important;color:#fff!important;font-size:clamp(25px,3vw,34px)!important;font-weight:850!important;letter-spacing:-1.1px!important;line-height:1.15!important}
+#company-workspace .company-workspace-head p{margin:0!important;color:#aeb1bc!important;font-size:11px!important;line-height:1.45}
+#company-workspace .company-workspace-head p strong{color:#e8eaf0!important;font-weight:750}
+#company-workspace .company-workspace-page-tag{position:relative;z-index:1;flex:none;padding:6px 11px;border:1px solid rgba(241,43,75,.25);border-radius:7px;background:rgba(241,43,75,.07);color:#ff647b;font-size:9px;font-weight:900;letter-spacing:1.6px}
+#companyCalendarPanel.hidden{display:none!important}
+#companyCalendarPanel:not(.hidden){display:block!important}
+#companyCalendarPanel{width:100%;max-width:100%;min-width:0;margin:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-toolbar{display:flex!important;align-items:center!important;gap:10px 14px!important;flex-wrap:wrap!important;min-width:0;margin:0 0 14px!important;padding:13px 16px!important;border:1px solid #ffffff12!important;border-radius:14px!important;background:linear-gradient(150deg,#1c1e28,#11131a)!important}
+#companyCalendarPanel .company-calendar-toolbar label{margin:0!important;color:#aeb4c0!important;font-size:11px!important;font-weight:800!important}
+#companyCalendarMemberSelect{flex:1 1 240px;min-width:190px;max-width:100%;padding:10px 12px;border:1px solid #ffffff18;border-radius:11px;background:#0d1017;color:#f5f5f7;font-size:13px}
+#companyCalendarPanel .company-calendar-toolbar .muted{flex:1 1 100%;margin:0!important;color:#9298a8!important;font-size:11px!important}
+#companyCalendarPanel .company-calendar-metrics{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;margin:0 0 18px!important;padding:0!important}
+#companyCalendarPanel .company-calendar-metric{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;min-height:112px;padding:17px 18px!important;overflow:hidden;border:1px solid rgba(255,255,255,.09)!important;border-top:2px solid var(--metric-accent,#ff526f)!important;border-radius:16px!important;background:linear-gradient(145deg,#252934,#191c23)!important;box-shadow:0 8px 20px rgba(0,0,0,.17)!important}
+#companyCalendarPanel .company-calendar-metric:after{content:"";position:absolute;right:-20px;top:-35px;width:95px;height:95px;border:1px solid rgba(255,255,255,.055);border-radius:50%;box-shadow:0 0 0 17px rgba(255,255,255,.012);pointer-events:none}
+#companyCalendarPanel .company-calendar-metric small{position:relative;z-index:1;display:block;color:#aeb4c0!important;font-size:10px!important;font-weight:800!important;letter-spacing:1px!important;text-transform:uppercase!important;line-height:1.35}
+#companyCalendarPanel .company-calendar-metric strong{position:relative;z-index:1;display:block;margin:0!important;color:#f5f5f8!important;font-size:clamp(19px,2vw,27px)!important;font-weight:900!important;letter-spacing:-.7px!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#companyCalendarPanel .company-calendar-metric.work{--metric-accent:#ff526f}
+#companyCalendarPanel .company-calendar-metric.work small,#companyCalendarPanel .company-calendar-metric.work strong{color:#ff8294!important}
+#companyCalendarPanel .company-calendar-metric.days{--metric-accent:#77869b}
+#companyCalendarPanel .company-calendar-metric.vacation{--metric-accent:#45bd83}
+#companyCalendarPanel .company-calendar-metric.vacation strong{color:#85dfad!important}
+#companyCalendarPanel .company-calendar-metric.sick{--metric-accent:#d6a354}
+#companyCalendarPanel .company-calendar-metric.sick strong{color:#f0c47e!important}
+#companyCalendarPanel .company-calendar-metric.pending{--metric-accent:#ff526f}
+#companyCalendarPanel .company-calendar-workspace{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;gap:20px!important;align-items:start!important;min-width:0}
+#companyCalendarPanel .company-calendar-left-column{display:grid;gap:16px;min-width:0}
+#companyCalendarPanel .company-calendar-month-panel,#companyCalendarPanel #companyCalendarEditorPanel{position:relative;min-width:0;margin:0!important;padding:clamp(17px,2.4vw,25px)!important;border:1px solid #ffffff12!important;border-radius:20px!important;background:linear-gradient(150deg,#1c1e28,#11131a)!important;box-shadow:0 12px 35px rgba(0,0,0,.24)!important}
+#companyCalendarPanel .company-calendar-month-panel:before{content:"MYSHIFT / MONTHLY PLANNER"!important;display:block;margin:0 0 17px;padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.085);color:#788598;font-size:9px;font-weight:900;letter-spacing:2px}
+#companyCalendarPanel .company-calendar-month-heading{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;gap:10px!important;margin:0 0 18px!important}
+#companyCalendarPanel .company-calendar-month-heading h2{margin:0!important;color:#f5f5f7!important;font-size:clamp(20px,2.2vw,28px)!important;font-weight:900!important;letter-spacing:-.8px!important;text-align:center!important;text-transform:capitalize}
+#companyCalendarPanel .company-calendar-month-heading button{display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:1px solid #ffffff18!important;border-radius:13px!important;background:#202431!important;color:#f5f5f7!important;font-size:24px!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(5px,.8vw,9px)!important;width:100%;max-width:100%}
+#companyCalendarPanel .company-calendar-grid .dayname{padding:8px 0!important;color:#8792a4!important;font-size:10px!important;font-weight:800!important;letter-spacing:1px!important;text-align:center!important;text-transform:uppercase!important}
+#companyCalendarPanel .company-calendar-grid>.calendar-day-empty{display:block!important;width:100%;height:clamp(48px,5.4vw,68px)!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-grid>.day{display:flex!important;position:relative!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;height:clamp(58px,6.2vw,76px)!important;min-height:0!important;padding:5px 2px!important;margin:0!important;border-radius:9px 16px 9px 9px!important;border:1px solid #ffffff0d!important;background:#1b2230!important;color:#dce3ee!important;font-size:14px!important;font-weight:800!important;line-height:1.1!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease!important}
+#companyCalendarPanel .company-calendar-grid>.day.work{background:linear-gradient(145deg,#702234,#391522)!important;color:#ff9aaa!important;border-color:#c92c4b88!important}
+#companyCalendarPanel .company-calendar-grid>.day.vacation{background:linear-gradient(145deg,#164b37,#123326)!important;color:#8ce5b2!important;border-color:#39b97888!important}
+#companyCalendarPanel .company-calendar-grid>.day.sick{background:linear-gradient(145deg,#67451c,#382812)!important;color:#ffd18a!important;border-color:#c58a3888!important}
+#companyCalendarPanel .company-calendar-grid>.day.off{background:linear-gradient(145deg,#303846,#202733)!important;color:#c0c8d4!important;border-color:#8792a433!important}
+#companyCalendarPanel .company-calendar-grid>.day.today:not(.selected){box-shadow:inset 0 0 0 2px #e5e9f2!important}
+#companyCalendarPanel .company-calendar-grid>.day.selected{outline:2px solid #fff!important;outline-offset:2px;background:linear-gradient(135deg,#d51d42,#ff4966)!important;color:#fff!important;z-index:1}
+#companyCalendarPanel .company-calendar-grid .calendar-day-number{font-size:14px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+#companyCalendarPanel .company-calendar-grid .calendar-day-hours{font-size:10px;line-height:1.1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+#companyCalendarPanel .company-calendar-grid .company-calendar-status-dot{width:6px;height:6px;margin-top:1px}
+#companyCalendarPanel .company-calendar-legend{display:flex;flex-wrap:wrap;gap:9px 13px;margin:17px 0 0;padding-top:13px;border-top:1px solid #ffffff12;color:#aeb2c0;font-size:10px}
+#companyCalendarPanel .company-calendar-legend span{display:inline-flex;align-items:center;gap:6px}
+#companyCalendarPanel .company-calendar-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+#companyCalendarPanel .company-calendar-day-entries{min-width:0}
+#companyCalendarPanel .company-calendar-day-entries:empty{display:none}
+#companyCalendarPanel .company-calendar-day-entries .company-audit-item{margin:0!important;padding:16px!important;border:1px solid #ffffff12!important;border-radius:15px!important;background:linear-gradient(145deg,#171f2c,#10151e 72%)!important}
+#companyCalendarPanel #companyCalendarEditorPanel h3{margin:6px 0 18px!important;padding:0!important;border:0!important;color:#f4f5f8!important;font-size:18px!important}
+#companyCalendarPanel #companyCalendarEditorPanel h3:before{display:none!important;content:none!important}
+#companyCalendarPanel .company-calendar-editor-heading .company-workspace-kicker{margin:0 0 6px}
+#companyCalendarPanel #companyWorkEntryForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important}
+#companyCalendarPanel #companyWorkEntryForm label{display:block;margin:10px 0 5px!important;color:#aeb2c0!important;font-size:11px!important;font-weight:700!important}
+#companyCalendarPanel #companyWorkEntryForm input:not([type=checkbox]),#companyCalendarPanel #companyWorkEntryForm select,#companyCalendarPanel #companyWorkEntryForm textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:45px;padding:11px 12px!important;border:1px solid #ffffff18!important;border-radius:11px!important;background:#0d1017!important;color:#f5f5f7!important;font-family:inherit;font-size:14px!important;box-sizing:border-box}
+#companyCalendarPanel #companyWorkEntryForm button.primary{width:100%;margin:15px 0 0!important}
+#companyCalendarPanel .company-calendar-editor-footnote{margin:14px 0 0!important;font-size:11px!important}
+#companyCalendarPanel #companyWorkSaveStatus{display:block;min-height:18px;margin-top:5px}
+@media(max-width:1100px){#companyCalendarPanel .company-calendar-workspace{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:760px){
+ #company-workspace>.company-workspace-head{min-height:0!important;margin:8px 0 18px!important;padding:16px!important;border-radius:8px 16px!important}
+ #company-workspace>.company-workspace-head:after{left:16px!important;height:36px!important}
+ #company-workspace .company-workspace-heading-copy{margin-left:15px}
+ #company-workspace .company-workspace-head h2{font-size:clamp(23px,6vw,29px)!important}
+ #company-workspace .company-workspace-page-tag{font-size:8px;padding:5px 7px;letter-spacing:1px}
+ #companyCalendarPanel .company-calendar-toolbar{align-items:flex-start!important;gap:7px!important;padding:11px 12px!important}
+ #companyCalendarPanel .company-calendar-toolbar label{width:100%}
+ #companyCalendarMemberSelect{flex:1 1 100%;min-width:0}
+ #companyCalendarPanel .company-calendar-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-bottom:12px!important}
+ #companyCalendarPanel .company-calendar-metric{min-height:88px;padding:12px!important}
+ #companyCalendarPanel .company-calendar-metric small{font-size:9px!important}
+ #companyCalendarPanel .company-calendar-metric strong{font-size:19px!important}
+ #companyCalendarPanel .company-calendar-month-panel,#companyCalendarPanel #companyCalendarEditorPanel{padding:16px!important;border-radius:16px!important}
+ #companyCalendarPanel .company-calendar-grid{gap:4px!important}
+ #companyCalendarPanel .company-calendar-grid .dayname{font-size:9px!important;padding:6px 0!important}
+ #companyCalendarPanel .company-calendar-grid>.calendar-day-empty,#companyCalendarPanel .company-calendar-grid>.day{height:clamp(49px,12vw,62px)!important}
+ #companyCalendarPanel .company-calendar-month-heading{grid-template-columns:38px minmax(0,1fr) 38px!important;gap:7px!important;margin-bottom:13px!important}
+ #companyCalendarPanel .company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
+ #companyCalendarPanel .company-calendar-month-heading h2{font-size:19px!important}
+ #companyCalendarPanel .company-calendar-legend{gap:8px 11px!important}
+}
+@media(max-width:390px){
+ #companyCalendarPanel .company-calendar-metrics{gap:6px!important}
+ #companyCalendarPanel .company-calendar-metric{padding:10px!important}
+ #companyCalendarPanel .company-calendar-metric strong{font-size:17px!important}
+ #companyCalendarPanel .company-calendar-grid>.calendar-day-empty,#companyCalendarPanel .company-calendar-grid>.day{height:48px!important}
+}
+@media(hover:none){#companyCalendarPanel .company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
 </style>
 </body>
 </html>
