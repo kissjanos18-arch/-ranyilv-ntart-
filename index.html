@@ -8268,7 +8268,20 @@ async function myshiftCompanyLoadDrives(){
  $("companyDriveHours")&&($("companyDriveHours").textContent=hours.toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra");
  const project=$("companyDriveProject");if(project){const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';const {data:projects}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",myshiftCompanyOrganizationId).order("name");(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;}
  myshiftCompanyRenderDriveCalendar();
- host.innerHTML=myshiftCompanyDrives.length?myshiftCompanyDrives.map(x=>'<article class="panel drive-record"><div class="drive-record-head"><span class="drive-record-date">'+myshiftCompanyDriveEscape(new Date(x.drive_date+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"short",day:"numeric"}))+'</span><strong class="drive-record-km">'+Number(x.km||0).toLocaleString("hu-HU")+" km</strong></div><div class="drive-record-meta"><span>'+myshiftCompanyDriveEscape(x.departure_time||"—")+" → "+myshiftCompanyDriveEscape(x.arrival_time||"—")+'</span><span>'+myshiftCompanyDriveDuration(x.departure_time,x.arrival_time).toLocaleString("hu-HU",{maximumFractionDigits:1})+' óra</span></div>'+(x.vehicle_name?'<p class="drive-record-note">Jármű: '+myshiftCompanyDriveEscape(x.vehicle_name)+'</p>':"")+(x.project_name?'<p class="drive-record-note">Projekt: '+myshiftCompanyDriveEscape(x.project_name)+'</p>':"")+(x.route_note?'<p class="drive-record-note">'+myshiftCompanyDriveEscape(x.route_note)+'</p>':"")+(x.user_id===myshiftCloudUser.id?'<div class="drive-record-actions"><button type="button" class="danger" onclick="myshiftCompanyDeleteDrive(\''+x.id+'\')">Bejegyzés törlése</button></div>':"")+'</article>').join(""):'<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>A naptárban válassz napot, majd rögzítsd az utat.</div>';
+ host.innerHTML="";
+ if(!myshiftCompanyDrives.length){host.innerHTML='<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>A naptárban válassz napot, majd rögzítsd az utat.</div>';}
+ else myshiftCompanyDrives.forEach(x=>{
+  const card=document.createElement("article");card.className="panel drive-record";
+  const head=document.createElement("div");head.className="drive-record-head";
+  const date=document.createElement("span");date.className="drive-record-date";date.textContent=myshiftCompanyDriveEscape(new Date(x.drive_date+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"short",day:"numeric"}));
+  const km=document.createElement("strong");km.className="drive-record-km";km.textContent=Number(x.km||0).toLocaleString("hu-HU")+" km";head.append(date,km);card.appendChild(head);
+  const meta=document.createElement("div");meta.className="drive-record-meta";
+  const times=document.createElement("span");times.textContent=(x.departure_time||"—")+" → "+(x.arrival_time||"—");
+  const duration=document.createElement("span");duration.textContent=myshiftCompanyDriveDuration(x.departure_time,x.arrival_time).toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra";meta.append(times,duration);card.appendChild(meta);
+  [["Jármű: ",x.vehicle_name],["Projekt: ",x.project_name],["",x.route_note]].forEach(([label,value])=>{if(value){const note=document.createElement("p");note.className="drive-record-note";note.textContent=label+value;card.appendChild(note);}});
+  if(x.user_id===myshiftCloudUser.id){const actions=document.createElement("div");actions.className="drive-record-actions";const button=document.createElement("button");button.type="button";button.className="danger";button.textContent="Bejegyzés törlése";button.addEventListener("click",()=>void myshiftCompanyDeleteDrive(x.id));actions.appendChild(button);card.appendChild(actions);}
+  host.appendChild(card);
+ });
 }
 function myshiftCompanyRenderDriveCalendar(){
  const grid=$("companyDriveCalendarGrid");if(!grid)return;const y=myshiftCompanyDrivesMonth.getFullYear(),m=myshiftCompanyDrivesMonth.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();let html="";
