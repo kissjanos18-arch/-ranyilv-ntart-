@@ -5988,8 +5988,12 @@ header #saveStatus{
  <div id="companyProjectsList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div>
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
 </div>
-<div id="companyMonthlyReportPanel" class="panel hidden"><div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY MONTHLY REPORT</p><h2>Céges havi munkaidő-kimutatás</h2><p class="timeline-lead">Havi összesítés dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMonthlyReportMove(-1)">‹</button><input type="month" id="companyMonthlyReportMonth" onchange="myshiftCompanyLoadMonthlyReport()"><button type="button" onclick="myshiftCompanyMonthlyReportMove(1)">›</button></div></div><div class="company-audit-toolbar"><label for="companyMonthlyReportMemberSelect">Munkatárs</label><select id="companyMonthlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadMonthlyReport()"><option value="">Minden jogosult munkatárs</option></select></div><div id="companyMonthlyReportSummary" class="timeline-summary"></div><div id="companyMonthlyReportContent" class="company-audit-list" aria-live="polite"></div><p class="timeline-footnote">Csak céges adatokat használ. Személyes MYSHIFT-adatot és személyes bérbeállítást nem használ.</p>
- <section class="company-member-item" id="companyPayrollSection"><div class="company-work-group-row"><div><strong>Céges bérszámítás</strong><small>Második fázis · becsült havi bérköltség</small></div><button type="button" class="secondary" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div><div id="companyPayrollAccess" class="muted">A béradatok csak a Cégvezető és a Céges rendszergazda számára érhetők el.</div><div id="companyPayrollContent" class="company-audit-list"></div><p class="timeline-footnote">A túlóra- és ünnepnapi órákat a vezető adja meg, mert nincs beállított szerződéses munkaidőkeret vagy automatikus ünnepnapi besorolás. Ez becslés, nem bérjegyzék.</p></section></div>
+<div id="companyMonthlyReportPanel" class="panel hidden"><div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY MONTHLY REPORT</p><h2>Céges havi munkaidő-kimutatás</h2><p class="timeline-lead">Havi összesítés dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMonthlyReportMove(-1)">‹</button><input type="month" id="companyMonthlyReportMonth" onchange="myshiftCompanyLoadMonthlyReport()"><button type="button" onclick="myshiftCompanyMonthlyReportMove(1)">›</button></div></div><div class="company-audit-toolbar"><label for="companyMonthlyReportMemberSelect">Munkatárs</label><select id="companyMonthlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadMonthlyReport()"><option value="">Minden jogosult munkatárs</option></select></div><div id="companyMonthlyReportSummary" class="timeline-summary"></div><div id="companyMonthlyReportContent" class="company-audit-list" aria-live="polite"></div><section class="company-payroll-section" id="companyPayrollSection">
+  <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Második fázis · becsült havi bérköltség</small></div><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div>
+  <div class="company-payroll-access-row"><span class="company-payroll-lock" aria-hidden="true">▣</span><span id="companyPayrollAccess" class="muted">A béradatok csak a Cégvezető és a Céges rendszergazda számára érhetők el.</span></div>
+  <div id="companyPayrollContent" class="company-audit-list company-payroll-content"></div>
+  <p class="company-payroll-note">Elkülönített céges adatok · A túlóra- és ünnepnapi órákat a vezető adja meg. A kimutatás becslés, nem bérjegyzék.</p>
+ </section></div>
 <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
   <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
   <h3 id="companyRouteTitle">Céges funkció</h3>
@@ -10370,7 +10374,29 @@ function buildReportPage(title,m,body){
  #companyReviewedArchivePanel .company-reviewed-archive-list{padding:10px!important}
 }
 </style>
-</head><body>
+<style>
+/* MYSHIFT COMPANY PAYROLL — compact premium section */
+#companyPayrollSection.company-payroll-section{display:block!important;margin:22px 0 0!important;padding:20px 22px!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(31,34,43,.98),rgba(17,19,25,.98))!important;box-shadow:0 12px 30px rgba(0,0,0,.14)!important;min-width:0}
+.company-payroll-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;min-width:0}
+.company-payroll-title{display:flex;flex-direction:column;gap:5px;min-width:0;padding-left:13px;position:relative}
+.company-payroll-title:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:3px;border-radius:4px;background:#ff304f;box-shadow:0 0 10px rgba(255,48,79,.28)}
+.company-payroll-title strong{font-size:17px;font-weight:850;letter-spacing:-.25px;color:#f5f6fa}
+.company-payroll-title small{font-size:11px;color:#9298a8;line-height:1.35}
+.company-payroll-load{flex:0 0 auto;min-height:40px;padding:0 17px!important;border-radius:11px!important;white-space:nowrap}
+.company-payroll-access-row{display:flex;align-items:center;gap:8px;margin:13px 0 4px;padding:9px 11px;border:1px solid rgba(255,255,255,.055);border-radius:10px;background:rgba(255,255,255,.025);min-width:0}
+.company-payroll-lock{color:#ff5969;font-size:13px;flex:0 0 auto}
+.company-payroll-access-row .muted{font-size:11px;line-height:1.4;margin:0}
+.company-payroll-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.company-payroll-content>.company-member-item{display:block!important;min-width:0;padding:15px!important;border-radius:14px!important;background:linear-gradient(145deg,#1b202a,#121720)!important}
+.company-payroll-content .company-work-group-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.company-payroll-content .company-work-group-row strong:last-child{color:#ff6978}
+.company-payroll-content .company-daily-report-details{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px!important;margin:13px 0!important}
+.company-payroll-content .company-daily-report-details label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:10px;color:#aeb4c2}
+.company-payroll-content .company-daily-report-details input,.company-payroll-content .company-daily-report-details select{width:100%;min-width:0;box-sizing:border-box;font-size:12px!important;padding:9px 8px!important}
+.company-payroll-content article>p{margin:10px 0 4px}
+.company-payroll-note{margin:13px 0 0!important;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-size:10px;line-height:1.5;color:#7f8796}
+@media(max-width:760px){#companyPayrollSection.company-payroll-section{padding:16px!important;margin-top:18px!important}.company-payroll-heading{align-items:flex-start;flex-direction:column;gap:12px}.company-payroll-load{width:100%;min-height:42px}.company-payroll-content{grid-template-columns:minmax(0,1fr)}.company-payroll-content .company-daily-report-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Felhasználó")}</strong></p>
  <p>Elszámolási hónap: <strong>${reportEscape(m)}</strong></p>
