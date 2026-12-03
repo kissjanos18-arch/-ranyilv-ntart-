@@ -5990,10 +5990,6 @@ header #saveStatus{
   <span class="company-workspace-kicker">CÉGES ÁTTEKINTÉS</span>
   <h3 style="margin-top:8px">Üdvözlünk a céges MYSHIFT-ben</h3>
   <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
-  <div class="company-route-shortcuts">
-   <button type="button" class="primary" onclick="showPage('calendar')">Céges naptár és munkaidő</button>
-   <button type="button" class="secondary" onclick="showPage('settings')">Céges beállítások</button><button type="button" class="secondary" onclick="showPage('my-payroll')">Saját béradataim</button><button type="button" class="secondary" onclick="showPage('daily-report')">Napi jelentés</button>
-  </div>
   <div id="companyWorkGroupsPanel" class="panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
   <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
@@ -8237,12 +8233,6 @@ function myshiftCompanyShowPage(page){
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
   $("companyHomePanel")?.classList.remove("hidden");
-  const canReviewCompanyWork=myshiftCompanyCanManageApproval();
-  $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canReviewCompanyWork);
-  if(canReviewCompanyWork){const heading=$("companyWorkEntriesPanel")?.querySelector("h3");if(heading)heading.textContent="Munkaidő-jóváhagyás";void myshiftCompanyLoadWorkEntries();}
-  const canManageWorkGroups=myshiftCompanyCanManageWorkGroups();
-  $("companyWorkGroupsPanel")?.classList.toggle("hidden",!canManageWorkGroups);
-  if(canManageWorkGroups)void myshiftCompanyLoadWorkGroups();
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
