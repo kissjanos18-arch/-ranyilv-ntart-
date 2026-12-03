@@ -10703,5 +10703,167 @@ if ("serviceWorker" in navigator) {
 }
 </style>
 
+<style id="myshift-company-full-visual-v1">
+/* MYSHIFT COMPANY — a személyes felület grafit/fekete/piros dizájnrendszere. Csak #company-workspace megjelenését módosítja. */
+#company-workspace{max-width:1100px;margin:0 auto;color:var(--text,#f4f5fa)}
+#company-workspace .company-workspace-head{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+ min-height:235px;overflow:hidden;margin:0 0 26px;padding:34px clamp(20px,4vw,48px)!important;
+ border:1px solid rgba(241,43,75,.19)!important;border-radius:22px!important;
+ background:linear-gradient(112deg,#171923 0%,#20131d 58%,#3a1020 100%)!important;
+ box-shadow:0 24px 65px rgba(0,0,0,.24)!important;
+}
+#company-workspace .company-workspace-head:before{
+ content:"";position:absolute;right:13%;top:-190px;width:430px;height:430px;pointer-events:none;
+ border:1px solid rgba(255,255,255,.075);border-radius:50%;
+ box-shadow:0 0 0 35px rgba(255,255,255,.018),0 0 0 75px rgba(255,255,255,.014);
+}
+#company-workspace .company-workspace-head:after{
+ content:"";position:absolute;right:0;bottom:0;width:38%;height:3px;
+ background:linear-gradient(90deg,transparent,#f12b4b,transparent);
+}
+#company-workspace .company-workspace-head>div{position:relative;z-index:1;min-width:0}
+#company-workspace .company-workspace-kicker{display:block;color:#ff647b!important;font-size:9px!important;font-weight:850!important;letter-spacing:2px!important}
+#company-workspace .company-workspace-head h2{
+ margin:17px 0 9px!important;color:#fff!important;font-size:clamp(30px,4vw,46px)!important;
+ font-weight:900!important;letter-spacing:-1.6px!important;line-height:1.04!important;
+}
+#company-workspace .company-workspace-head p{margin:0;color:#aeb1bc!important;font-size:13px!important;letter-spacing:.15px}
+#company-workspace .company-workspace-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#company-workspace .company-workspace-actions button{width:auto!important;min-width:0}
+
+/* Ugyanaz a sötét, üveges panelrendszer, mint a személyes MYSHIFT oldalain. */
+#company-workspace .panel:not(#companyCalendarPanel){
+ position:relative;min-width:0;max-width:100%;overflow:hidden;
+ padding:26px!important;margin-bottom:18px;
+ border:1px solid #ffffff12!important;border-radius:8px 22px 8px 22px!important;
+ background:linear-gradient(145deg,#171f2c,#10151e 72%)!important;
+ box-shadow:0 18px 48px #0005,inset 0 1px #ffffff08!important;color:#f4f5fa;
+}
+#company-workspace .panel:not(#companyCalendarPanel) h3{color:#f6f6fb!important;font-weight:800!important;letter-spacing:-.3px!important}
+#company-workspace .panel:not(#companyCalendarPanel) p,
+#company-workspace .panel:not(#companyCalendarPanel) .muted{color:#9da3b5}
+#company-workspace #companyHomePanel{border-color:rgba(241,43,75,.18)!important;background:linear-gradient(145deg,#171923 0%,#20131d 62%,#21141d 100%)!important}
+#company-workspace .company-route-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#company-workspace .company-route-shortcuts button{width:auto;min-width:190px;flex:0 1 auto}
+#company-workspace .company-route-status{display:grid;gap:7px;margin-top:16px;padding:14px 16px;border:1px solid rgba(255,82,111,.18);border-radius:13px;background:rgba(196,33,62,.07);color:#9da3b5}
+#company-workspace .company-route-status strong{color:#ff8297!important}
+
+/* Projektek, munkatársak, jóváhagyási tételek és napló a személyes projektkártyákhoz igazítva. */
+#company-workspace .company-project-create,
+#company-workspace .company-invite-form{
+ min-width:0;padding:18px!important;margin:0 0 18px;
+ border:1px solid rgba(255,255,255,.10)!important;border-radius:8px 20px 8px 8px!important;
+ background:linear-gradient(145deg,#1b2432,#111721)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+#company-workspace .company-project-create h3,#company-workspace .company-invite-form h4{margin:0 0 12px;color:#fff!important;font-size:16px;font-weight:800}
+#company-workspace .company-project-create form{display:grid;gap:10px}
+#company-workspace .company-project-card,
+#company-workspace .company-audit-item,
+#company-workspace .company-member-item,
+#company-workspace .company-project-member{
+ min-width:0;max-width:100%;padding:16px!important;
+ border:1px solid #ffffff12!important;border-radius:8px 18px 8px 8px!important;
+ background:linear-gradient(145deg,#1b2432,#111721)!important;
+ box-shadow:0 0 10px rgba(255,48,79,.06)!important;color:#f4f5fa!important;
+}
+#company-workspace .company-project-card{display:grid;gap:13px}
+#company-workspace .company-project-card-head h3,
+#company-workspace .company-audit-item-head strong,
+#company-workspace .company-member-identity strong{color:#f4f5fa!important}
+#company-workspace .company-project-card-head h3{font-size:16px;font-weight:800}
+#company-workspace .company-project-status,
+#company-workspace .company-audit-item summary{color:#ff7188!important}
+#company-workspace .company-audit-item-head time,
+#company-workspace .company-audit-meta,
+#company-workspace .company-member-identity small,
+#company-workspace .company-project-member small{color:#9da3b5!important}
+#company-workspace .company-audit-item details{border-color:#ffffff12!important}
+#company-workspace .company-audit-json pre{border:1px solid #ffffff10;background:#090d14;color:#d8deea}
+#company-workspace .company-audit-empty{padding:22px;border:1px dashed #ffffff25!important;border-radius:15px!important;background:rgba(255,255,255,.018);color:#aab1c0!important;text-align:center;line-height:1.6}
+#company-workspace .company-members-list,#company-workspace .company-audit-list{display:grid;gap:10px;min-width:0}
+#company-workspace .company-project-member{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#company-workspace .company-project-actions,#company-workspace .company-project-member-actions,#company-workspace .company-member-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#company-workspace .company-owner-capability{color:#ff7188}
+
+/* Űrlapok és gombok: azonos sötét mezők, piros fókuszkeret és MYSHIFT-piros akciógombok. */
+#company-workspace label{display:block;color:#aeb2c0!important;font-size:11px;font-weight:700}
+#company-workspace input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+#company-workspace select,#company-workspace textarea{
+ min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #ffffff18!important;
+ border-radius:11px!important;background:#0d1017!important;color:#f5f5f7!important;font-family:inherit;box-shadow:none;
+}
+#company-workspace input::placeholder,#company-workspace textarea::placeholder{color:#737b90!important}
+#company-workspace input:focus,#company-workspace select:focus,#company-workspace textarea:focus{
+ border-color:#ff304f!important;background:#111522!important;box-shadow:0 0 0 3px rgba(255,48,79,.25)!important;outline:none!important;
+}
+#company-workspace button.primary,#company-workspace button.secondary,#company-workspace button.danger,
+#company-workspace .company-project-create button,#company-workspace .company-project-card button,#company-workspace .company-invite-form button{
+ min-height:44px;border-radius:13px!important;font-family:inherit;font-weight:750!important;
+}
+#company-workspace button.primary,#company-workspace .company-project-create button,#company-workspace .company-invite-form button{
+ border:0!important;background:linear-gradient(135deg,#c20e37,#ff3658)!important;color:#fff!important;box-shadow:0 5px 22px rgba(255,48,79,.25)!important;
+}
+#company-workspace button.secondary{border:1px solid rgba(255,255,255,.09)!important;background:#252a39!important;color:#f3f4fa!important;box-shadow:none!important}
+#company-workspace button.danger{border:1px solid rgba(255,48,79,.25)!important;background:rgba(255,48,79,.12)!important;color:#ff7188!important;box-shadow:none!important}
+#company-workspace input[type=checkbox],#company-workspace input[type=radio]{accent-color:#ff304f}
+#company-workspace table{border:1px solid #ffffff12;border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden}
+#company-workspace th{background:#242a38;color:#f3f4fa;border-color:#ffffff12}
+#company-workspace td{background:#141a24;color:#d9deea;border-color:#ffffff12}
+#company-workspace hr{border-color:#ffffff12!important}
+
+/* Céges naptár: a személyes naptár rácsa, kártyái és színkódjai. */
+#companyCalendarPanel{color:#f4f5fa}
+#companyCalendarPanel .company-calendar-toolbar{border-color:#ffffff12;background:linear-gradient(150deg,#1c1e28,#11131a)}
+#companyCalendarPanel .company-calendar-toolbar label{color:#aeb2c0}
+#companyCalendarPanel .company-calendar-metric{
+ border:1px solid rgba(255,65,95,.18);background:linear-gradient(145deg,rgba(43,30,48,.95),rgba(22,25,38,.95));box-shadow:0 12px 35px rgba(0,0,0,.28);
+}
+#companyCalendarPanel .company-calendar-metric small{color:#9da3b5}
+#companyCalendarPanel .company-calendar-metric strong{color:#ff526f;text-shadow:0 0 16px rgba(255,48,79,.25)}
+#companyCalendarPanel .company-calendar-month-panel{background:linear-gradient(150deg,#1c1e28,#11131a)!important;border-color:#ffffff12!important}
+#companyCalendarPanel .company-calendar-grid>.day.work{background:#183c30!important;color:#7ce0ae!important;border-color:#286b50!important}
+#companyCalendarPanel .company-calendar-grid>.day.overtime{background:#54202c!important;color:#ff8297!important;border-color:#8f3548!important}
+#companyCalendarPanel .company-calendar-grid>.day.vacation{background:#173e32!important;color:#6fe0a4!important;border-color:#286b50!important}
+#companyCalendarPanel .company-calendar-grid>.day.sick{background:#50351d!important;color:#ffc078!important;border-color:#805a2c!important}
+#companyCalendarPanel .company-calendar-grid>.day.off{background:#292c35!important;color:#aeb3c0!important;border-color:#454a56!important}
+#companyCalendarPanel .company-calendar-grid>.day.selected{background:linear-gradient(135deg,#a90e32,#ff3658)!important;color:#fff!important;outline:2px solid #ff536e!important;outline-offset:2px}
+#companyCalendarPanel .company-calendar-legend{color:#aeb2c0}
+#companyCalendarPanel .company-calendar-legend i{box-shadow:0 0 7px currentColor}
+
+/* A céges idővonal ugyanazokat a személyes idővonal-komponenseket használja. */
+#company-workspace .timeline-page-head h2{color:#f6f6fb}
+#company-workspace .timeline-lead,#company-workspace .timeline-footnote{color:#9298a8}
+#company-workspace .timeline-stat,#company-workspace .timeline-event-card{border-color:#30333c;background:linear-gradient(145deg,#20232b,#15171d)}
+#company-workspace .timeline-event-card strong,#company-workspace .timeline-event-time{color:#f5f5f7}
+#company-workspace .timeline-event-card small{color:#9ba1b0}
+
+/* Mobilnézet: ugyanaz a rendezett MYSHIFT ritmus, kilógás és villogó hover nélkül. */
+@media(max-width:760px){
+ #company-workspace{padding-left:0;padding-right:0}
+ #company-workspace .company-workspace-head{min-height:0;padding:22px 18px!important;margin-bottom:20px;border-radius:18px 6px 18px 6px!important}
+ #company-workspace .company-workspace-head h2{font-size:clamp(25px,7vw,34px)!important;letter-spacing:-1px!important}
+ #company-workspace .company-workspace-actions{width:100%}
+ #company-workspace .company-workspace-actions button{width:100%!important}
+ #company-workspace .panel:not(#companyCalendarPanel){padding:18px!important}
+ #company-workspace .company-project-edit-grid,#company-workspace .company-audit-json{grid-template-columns:minmax(0,1fr)!important}
+ #company-workspace .company-project-edit-grid .wide{grid-column:auto!important}
+ #company-workspace .company-member-item{grid-template-columns:minmax(0,1fr)!important}
+ #company-workspace .company-member-controls{display:flex!important;flex-wrap:wrap!important}
+ #company-workspace .company-member-controls select{flex:1 1 140px;min-width:0;max-width:100%}
+ #company-workspace .company-invite-fields{display:grid;grid-template-columns:minmax(0,1fr)!important}
+ #company-workspace .company-invite-fields>*{width:100%;min-width:0}
+ #company-workspace .company-route-shortcuts{display:grid;grid-template-columns:minmax(0,1fr)}
+ #company-workspace .company-route-shortcuts button{width:100%;min-width:0}
+ #company-workspace .company-audit-item-head{align-items:flex-start}
+ #company-workspace .company-project-member{align-items:flex-start;flex-wrap:wrap}
+ #companyCalendarPanel .company-calendar-metric{padding:10px 7px}
+}
+@media(hover:none){
+ #company-workspace button:hover,#company-workspace .company-project-card:hover,
+ #company-workspace .company-audit-item:hover,#company-workspace .company-member-item:hover{transform:none!important;filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){#company-workspace *{scroll-behavior:auto!important;transition:none!important}}
+</style>
 </body>
 </html>
