@@ -8,7 +8,9 @@
 drop policy if exists organization_drives_select_scope on public.organization_drives;
 
 create policy organization_drives_select_scope
-on public.organization_drives for select to authenticated
+on public.organization_drives
+for select
+to authenticated
 using (
   exists (
     select 1
@@ -17,7 +19,7 @@ using (
       and m.user_id = auth.uid()
   )
   and (
-    user_id = auth.uid()
+    organization_drives.user_id = auth.uid()
     or exists (
       select 1
       from public.organization_members m
