@@ -5424,6 +5424,32 @@ header #saveStatus{
  }
 }
 </style>
+<style>
+/* Expandable employee payroll cards — main app stylesheet */
+.company-payroll-content{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;align-items:start}
+.company-payroll-content>.company-payroll-card{display:block;min-width:0;margin:0;padding:0;overflow:hidden;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(145deg,#1b202a,#121720);box-shadow:0 7px 18px rgba(0,0,0,.12);transition:border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.company-payroll-content>.company-payroll-card[open]{grid-column:1/-1;border-color:rgba(255,48,79,.48);background:linear-gradient(145deg,#20232d,#121720);box-shadow:0 10px 26px rgba(0,0,0,.2),0 0 0 1px rgba(255,48,79,.08)}
+.company-payroll-card>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;padding:14px 15px;cursor:pointer;list-style:none}
+.company-payroll-card>summary::-webkit-details-marker{display:none}
+.company-payroll-card>summary:after{content:"";position:absolute}
+.company-payroll-card-main,.company-payroll-card-total{display:flex;flex-direction:column;gap:5px;min-width:0}
+.company-payroll-card-main>strong{font-size:14px;font-weight:800;color:#f2f3f7;overflow-wrap:anywhere}
+.company-payroll-card-main>small,.company-payroll-card-total>small{font-size:10px;line-height:1.4;color:#929aaa}
+.company-payroll-card-total{text-align:right;align-items:flex-end;flex:0 0 auto}
+.company-payroll-card-total>strong{font-size:15px;color:#ff6978;font-weight:850;white-space:nowrap}
+.company-payroll-chevron{display:inline-block;color:#ff5969;font-size:15px;transition:transform .18s ease}
+.company-payroll-card[open] .company-payroll-chevron{transform:rotate(180deg)}
+.company-payroll-card-body{padding:0 15px 15px;border-top:1px solid rgba(255,255,255,.07)}
+.company-payroll-card-hours{padding:12px 0 2px;font-size:11px;color:#aeb6c5}
+.company-payroll-card-hours span{color:#ff5969;padding:0 3px}
+.company-payroll-content .company-daily-report-details{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px!important;margin:13px 0!important}
+.company-payroll-content .company-daily-report-details label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:10px;color:#aeb4c2}
+.company-payroll-content .company-daily-report-details input,.company-payroll-content .company-daily-report-details select{width:100%;min-width:0;box-sizing:border-box;font-size:12px!important;padding:9px 8px!important}
+.company-payroll-card-actions{display:flex;align-items:center;gap:10px;padding-top:4px}
+.company-payroll-card-actions small{font-size:11px;color:#9da6b6}
+@media(max-width:980px){.company-payroll-content{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.company-payroll-content{grid-template-columns:minmax(0,1fr)}.company-payroll-content>.company-payroll-card[open]{grid-column:1}.company-payroll-content .company-daily-report-details{grid-template-columns:repeat(2,minmax(0,1fr))}.company-payroll-card>summary{min-height:70px;padding:13px}}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -8108,7 +8134,7 @@ async function myshiftCompanyLoadPayrollReport(){
  out.innerHTML=members.map(member=>{
   const id=member.user_id,s=sm.get(id)||{},a=am.get(id)||{},rows=entries.filter(e=>e.user_id===id),work=getHours(rows,"work"),sick=getHours(rows,"sick_leave"),vac=getHours(rows,"vacation"),ot=Math.min(work,Number(a.overtime_hours||0)),holiday=Math.min(Math.max(0,work-ot),Number(a.holiday_hours||0)),regular=Math.max(0,work-ot-holiday),rate=Number(s.hourly_rate||0),otPct=Number(s.overtime_percent??150),sickPct=Number(s.sick_leave_percent??70),holidayPct=Number(s.holiday_percent??100),other=Number(a.other_allowance||0),total=rate*regular+rate*ot*otPct/100+rate*holiday*holidayPct/100+rate*sick*sickPct/100+other,basis=s.pay_basis==="gross"?"bruttó":"nettó";
   const safe=myshiftCompanyEscape(id);
-  return '<article class="company-member-item"><div class="company-work-group-row"><strong>'+myshiftCompanyEscape(member.name||"Munkatárs")+'</strong><strong>'+money(total)+' becsült '+basis+'</strong></div><p class="muted">Munka: '+fmt(work)+' óra · Szabadság: '+fmt(vac)+' óra · Betegszabadság: '+fmt(sick)+' óra</p><div class="company-daily-report-details"><label>Órabér (Ft)<input type="number" min="0" id="pr_rate_'+safe+'" value="'+(s.hourly_rate??0)+'"></label><label>Típus<select id="pr_basis_'+safe+'"><option value="net"'+(s.pay_basis!=="gross"?" selected":"")+'>Nettó</option><option value="gross"'+(s.pay_basis==="gross"?" selected":"")+'>Bruttó</option></select></label><label>Túlóra (%)<input type="number" min="100" max="500" id="pr_ot_'+safe+'" value="'+otPct+'"></label><label>Betegszabadság (%)<input type="number" min="0" max="100" id="pr_sick_'+safe+'" value="'+sickPct+'"></label><label>Ünnepnapi díj (%)<input type="number" min="100" max="500" id="pr_holiday_'+safe+'" value="'+holidayPct+'"></label><label>Túlóra (óra)<input type="number" min="0" step=".25" id="pr_oth_'+safe+'" value="'+(a.overtime_hours??0)+'"></label><label>Ünnepnapi óra<input type="number" min="0" step=".25" id="pr_hh_'+safe+'" value="'+(a.holiday_hours??0)+'"></label><label>Egyéb pótlék (Ft)<input type="number" min="0" id="pr_other_'+safe+'" value="'+(a.other_allowance??0)+'"></label></div><small>Normál: '+fmt(regular)+' óra · Túlóra: '+fmt(ot)+' óra · Ünnepnap: '+fmt(holiday)+' óra</small><p><button type="button" class="secondary" onclick="myshiftCompanySavePayrollMember(\''+safe+'\',\''+from+'\')">Mentés</button> <small id="pr_status_'+safe+'"></small></p></article>';
+  return '<details class="company-payroll-card"><summary><span class="company-payroll-card-main"><strong>'+myshiftCompanyEscape(member.name||"Munkatárs")+'</strong><small>Munka: '+fmt(work)+' óra · Szabadság: '+fmt(vac)+' óra · Betegszabadság: '+fmt(sick)+' óra</small></span><span class="company-payroll-card-total"><strong>'+money(total)+'</strong><small>Becsült '+basis+' · részletek <span class="company-payroll-chevron">⌄</span></small></span></summary><div class="company-payroll-card-body"><div class="company-payroll-card-hours">Normál: '+fmt(regular)+' óra <span>·</span> Túlóra: '+fmt(ot)+' óra <span>·</span> Ünnepnap: '+fmt(holiday)+' óra</div><div class="company-daily-report-details"><label>Órabér (Ft)<input type="number" min="0" id="pr_rate_'+safe+'" value="'+(s.hourly_rate??0)+'"></label><label>Típus<select id="pr_basis_'+safe+'"><option value="net"'+(s.pay_basis!=="gross"?" selected":"")+'>Nettó</option><option value="gross"'+(s.pay_basis==="gross"?" selected":"")+'>Bruttó</option></select></label><label>Túlóra (%)<input type="number" min="100" max="500" id="pr_ot_'+safe+'" value="'+otPct+'"></label><label>Betegszabadság (%)<input type="number" min="0" max="100" id="pr_sick_'+safe+'" value="'+sickPct+'"></label><label>Ünnepnapi díj (%)<input type="number" min="100" max="500" id="pr_holiday_'+safe+'" value="'+holidayPct+'"></label><label>Túlóra (óra)<input type="number" min="0" step=".25" id="pr_oth_'+safe+'" value="'+(a.overtime_hours??0)+'"></label><label>Ünnepnapi óra<input type="number" min="0" step=".25" id="pr_hh_'+safe+'" value="'+(a.holiday_hours??0)+'"></label><label>Egyéb pótlék (Ft)<input type="number" min="0" id="pr_other_'+safe+'" value="'+(a.other_allowance??0)+'"></label></div><div class="company-payroll-card-actions"><button type="button" class="secondary" onclick="myshiftCompanySavePayrollMember(\''+safe+'\',\''+from+'\')">Mentés</button><small id="pr_status_'+safe+'"></small></div></div></details>';
  }).join("");
  access.textContent="Havi becslés · "+y+". "+m+". hónap · csak jóváhagyott céges bejegyzésekből. A hiányzó órabér 0 Ft-tal számol.";
 }
