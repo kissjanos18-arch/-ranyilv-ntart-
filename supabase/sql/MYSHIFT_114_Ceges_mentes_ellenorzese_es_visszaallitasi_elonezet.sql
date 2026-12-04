@@ -41,6 +41,7 @@ DECLARE
   v_declared_total bigint;
   v_organization_id uuid;
   v_organization_name text;
+  v_current_organization_name text;
   v_created_at text;
   v_verified_counts jsonb := '{}'::jsonb;
 BEGIN
@@ -148,6 +149,25 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  SELECT o.name
+    INTO v_current_organization_name
+  FROM public.organizations o
+  WHERE o.id = v_organization_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'A mentéshez tartozó vállalkozás jelenleg nem található a rendszerben.'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_array_elements(v_tables -> 'organization_invitations') AS invitation(row_data)
+    WHERE invitation.row_data ? 'token_hash'
+  ) THEN
+    RAISE EXCEPTION 'A mentés meghívólistája tiltott token_hash mezőt tartalmaz.'
+      USING ERRCODE = '22023';
+  END IF;
+
   v_organization_name := COALESCE(p_backup #>> '{organization,name}', 'Névtelen vállalkozás');
   v_created_at := p_backup ->> 'created_at';
 
@@ -155,6 +175,7 @@ BEGIN
     'valid', true,
     'organization_id', v_organization_id,
     'organization_name', v_organization_name,
+    'current_organization_name', v_current_organization_name,
     'created_at', v_created_at,
     'table_count', 15,
     'total_records', v_total,
