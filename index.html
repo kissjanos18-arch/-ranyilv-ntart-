@@ -7458,7 +7458,9 @@ async function myshiftCompanySelectOrganization(organizationId){
 async function myshiftCompanyLoadMembers(){
  const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
- if(!["admin","company_admin"].includes(myshiftCompanyMemberships.find(x=>x.organization_id===orgId)?.role)){target.innerHTML='<div class="company-audit-empty">A munkatársak kezeléséhez Céges rendszergazda jogosultság szükséges.</div>';return;}
+ const callerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
+ const canManageMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
+ if(!canManageMembers){target.innerHTML='<div class="company-audit-empty">A munkatársak kezeléséhez Cégvezető vagy Céges rendszergazda jogosultság szükséges.</div>';return;}
  target.innerHTML='<div class="company-audit-empty">Munkatársak betöltése…</div>';
  const {data:overview,error}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
  const data=overview?.members;
