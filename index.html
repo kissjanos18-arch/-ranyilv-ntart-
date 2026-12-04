@@ -6232,6 +6232,7 @@ header #saveStatus{
      <option value="group_leader">Csoportvezető</option>
      <option value="office_admin">Irodai ügyintéző</option>
      <option value="company_admin">Céges rendszergazda</option>
+     <option value="company_owner" hidden>Cégvezető</option>
     </select>
     <button id="companyInviteButton" type="button" onclick="myshiftCompanySendInvite()">Meghívó küldése</button>
    </div>
@@ -6326,7 +6327,7 @@ function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus")
 function myshiftCloudSetSignedIn(user){if(!user||myshiftCloudUser?.id!==user.id)myshiftIsPlatformAdmin=false;myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";myshiftRenderPlatformAdminNav();}
 
 function myshiftRenderPlatformAdminNav(){const group=$("platformAdminNavGroup");if(group)group.classList.add("hidden");const choice=$("platformWorkspaceChoice");if(choice)choice.classList.toggle("hidden",!myshiftIsPlatformAdmin);}
-async function myshiftRefreshPlatformAdmin(user){myshiftIsPlatformAdmin=false;myshiftRenderPlatformAdminNav();if(!user||!myshiftSupabase)return;try{const {data,error}=await myshiftSupabase.rpc("myshift_is_platform_admin");if(error)throw error;if(myshiftCloudUser?.id===user.id)myshiftIsPlatformAdmin=data===true;}catch(error){myshiftIsPlatformAdmin=false;console.warn("MYSHIFT platform admin ellenőrzési hiba:",error);}myshiftRenderPlatformAdminNav();}
+async function myshiftRefreshPlatformAdmin(user){myshiftIsPlatformAdmin=false;myshiftRenderPlatformAdminNav();const ownerInviteOption=$("companyInviteRole")?.querySelector('option[value="company_owner"]');if(ownerInviteOption)ownerInviteOption.hidden=true;if(!user||!myshiftSupabase)return;try{const {data,error}=await myshiftSupabase.rpc("myshift_is_platform_admin");if(error)throw error;if(myshiftCloudUser?.id===user.id)myshiftIsPlatformAdmin=data===true;}catch(error){myshiftIsPlatformAdmin=false;console.warn("MYSHIFT platform admin ellenőrzési hiba:",error);}if(ownerInviteOption)ownerInviteOption.hidden=!myshiftIsPlatformAdmin;myshiftRenderPlatformAdminNav();}
 
 
 function myshiftSelectPlatformOrgTab(button,tab){
