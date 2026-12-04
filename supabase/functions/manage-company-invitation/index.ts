@@ -69,10 +69,21 @@ Deno.serve(async (req: Request) => {
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
       const tokenHash = await sha256(rawToken);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const { data: invitation, error: insertError } = await admin.from("organization_invitations")
-        .insert({ organization_id: organizationId, email, role, token_hash: tokenHash, invited_by: actor.id, expires_at: expiresAt })
-        .select("id").single();
-      if (insertError) return json({ error: "A meghívás mentése nem sikerült: " + insertError.message }, 400);
+      const { data: invitationId, error: insertError } = await admin.rpc("myshift_create_company_invitation", {
+        p_organization_id: organizationId,
+        p_email: email,
+        p_role: role,
+        p_token_hash: tokenHash,
+        p_invited_by: actor.id,
+        p_expires_at: expiresAt,
+      });
+      if (insertError || !invitationId) {
+        const message = insertError?.code === "23505"
+          ? "Ehhez az e-mail-címhez már van érvényes, függő meghívó ebben a cégben. Új meghívó előtt a régit vissza kell vonni vagy meg kell várni a lejáratát."
+          : "A meghívás mentése nem sikerült: " + (insertError?.message || "Ismeretlen adatbázishiba.");
+        return json({ error: message }, insertError?.code === "23505" ? 409 : 400);
+      }
+      const invitation = { id: invitationId };
 
       const redirectTo = "https://kissjanos18-arch.github.io/-ranyilv-ntart-/?company_invite=" + rawToken;
       const { error: mailError } = await admin.auth.admin.inviteUserByEmail(email, {
