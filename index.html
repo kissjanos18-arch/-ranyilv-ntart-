@@ -11592,6 +11592,11 @@ if ("serviceWorker" in navigator) {
  nav.glass-nav .nav-group>button .nav-icon svg{width:19px!important;height:19px!important}
  nav.glass-nav .nav-group.is-collapsed>button{display:flex!important}
 }
+/* Slightly wider desktop sidebar for longer Hungarian labels; mobile remains unchanged. */
+@media(min-width:761px){
+ nav.glass-nav{width:270px!important}
+ header{margin-left:270px!important}
+}
 </style>
 
 <div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
