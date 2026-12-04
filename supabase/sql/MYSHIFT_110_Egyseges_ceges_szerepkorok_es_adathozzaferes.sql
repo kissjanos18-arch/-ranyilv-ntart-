@@ -368,77 +368,38 @@ AS $function$
 $function$;
 
 -- ---------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------
 -- 4. Munkaidő SELECT: a company_admin is megkapja a neki szánt teljes céges nézetet
 -- ---------------------------------------------------------------------------
 
-DROP POLICY IF EXISTS "MYSHIFT: jogosultak láthatják a munkaidőket"
+DROP POLICY IF EXISTS "MYSHIFT: céges admin teljes munkaidő olvasás"
   ON public.organization_work_entries;
 
-CREATE POLICY "MYSHIFT: jogosultak láthatják a munkaidőket"
+CREATE POLICY "MYSHIFT: céges admin teljes munkaidő olvasás"
 ON public.organization_work_entries
 FOR SELECT
 TO authenticated
-USING (
-  (
-    user_id = (SELECT auth.uid())
-    AND public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
-  )
-  OR public.myshift_is_org_manager(organization_id)
-  OR public.myshift_is_org_accountant(organization_id)
-  OR (
-    project_id IS NOT NULL
-    AND public.myshift_is_project_manager(project_id)
-  )
-);
+USING (public.myshift_is_org_manager(organization_id));
 
 -- ---------------------------------------------------------------------------
--- 5. Vezetési napló: aktív tagság, pontos céges és csoportvezetői scope
+-- 5. Vezetési napló: meglévő szerepkör-scope megtartása, aktív tagság kötelező
 -- ---------------------------------------------------------------------------
 
-DROP POLICY IF EXISTS organization_drives_select_scope
+DROP POLICY IF EXISTS "MYSHIFT: vezetési napló csak aktív cégtagnak"
   ON public.organization_drives;
 
-CREATE POLICY organization_drives_select_scope
+CREATE POLICY "MYSHIFT: vezetési napló csak aktív cégtagnak"
 ON public.organization_drives
-FOR SELECT
+AS RESTRICTIVE
+FOR ALL
 TO authenticated
 USING (
   public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
-  AND (
-    user_id = (SELECT auth.uid())
-    OR public.myshift_is_org_owner(organization_id)
-    OR public.myshift_is_org_manager(organization_id)
-    OR public.myshift_is_org_accountant(organization_id)
-    OR public.myshift_is_group_leader_for_work_entry(organization_id, user_id)
-  )
-);
-
-DROP POLICY IF EXISTS organization_drives_insert_own
-  ON public.organization_drives;
-
-CREATE POLICY organization_drives_insert_own
-ON public.organization_drives
-FOR INSERT
-TO authenticated
+)
 WITH CHECK (
-  user_id = (SELECT auth.uid())
-  AND created_by = (SELECT auth.uid())
-  AND public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
+  public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
 );
 
-DROP POLICY IF EXISTS organization_drives_delete_scope
-  ON public.organization_drives;
-
-CREATE POLICY organization_drives_delete_scope
-ON public.organization_drives
-FOR DELETE
-TO authenticated
-USING (
-  user_id = (SELECT auth.uid())
-  AND public.myshift_is_active_org_member(organization_id, (SELECT auth.uid()))
-);
-
--- ---------------------------------------------------------------------------
 -- 6. A régi jóváhagyó RPC is az aktuális, teljesen védett logikát használja
 -- ---------------------------------------------------------------------------
 
