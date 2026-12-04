@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ALLOWED_COMPANY_ROLES = ["worker", "group_leader", "office_admin", "company_admin"] as const;
+const ALLOWED_COMPANY_ROLES = ["worker", "group_leader", "office_admin", "company_admin", "company_owner"] as const;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -54,6 +54,10 @@ Deno.serve(async (req: Request) => {
       const role = String(body.role || "worker");
       if (!organizationId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adj meg érvényes e-mail-címet." }, 400);
       if (!(ALLOWED_COMPANY_ROLES as readonly string[]).includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
+      if (role === "company_owner") {
+        const { data: isPlatformAdmin, error: platformAdminError } = await userClient.rpc("myshift_is_platform_admin");
+        if (platformAdminError || isPlatformAdmin !== true) return json({ error: "Cégvezetői meghívást kizárólag a MYSHIFT platformfőadmin küldhet." }, 403);
+      }
 
       const { data: membership, error: membershipError } = await userClient
         .from("organization_members").select("id")
