@@ -5573,7 +5573,7 @@ header #saveStatus{
  </svg>
 </span>
   <span>Naptár</span>
- </button><button data-page="timeline" onclick="showPage('timeline')"><span class="nav-icon">◷</span><span>Napi idővonal</span></button><button data-page="driving" onclick="showPage('driving')">
+ </button><button data-page="timeline" onclick="showPage('timeline')"><span class="nav-icon">◷</span><span>Napi idővonal</span></button><button data-page="employees" onclick="showPage('employees')"><span class="nav-icon">♙</span><span>Munkatársak</span></button><button data-page="driving" onclick="showPage('driving')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <path d="M5 11l1.5-5h11L19 11"/>
@@ -6219,6 +6219,15 @@ header #saveStatus{
    Kötelező vezetői jóváhagyás az új munkaidő-bejegyzésekhez
   </label>
   <p id="companyWorkApprovalStatus" class="muted" aria-live="polite"></p>
+ </div>
+ <div id="companyEmployeeProfilePanel" class="panel hidden">
+  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY PEOPLE</p><h2>Munkatársak</h2><p class="timeline-lead">A kiválasztott céges munkatárs adatlapja és összesített tevékenységei.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadEmployeeProfile()">Frissítés</button></div>
+  <div class="company-employee-toolbar">
+   <label for="companyEmployeeMemberSelect">Munkatárs</label><select id="companyEmployeeMemberSelect" aria-label="Munkatárs kiválasztása" onchange="myshiftCompanyLoadEmployeeProfile()"></select>
+   <label for="companyEmployeeMonth">Hónap</label><input id="companyEmployeeMonth" type="month" onchange="myshiftCompanyLoadEmployeeProfile()">
+  </div>
+  <div id="companyEmployeeProfileContent" aria-live="polite"><div class="company-audit-empty">Munkatársi adatlap betöltésre vár.</div></div>
+  <p class="timeline-footnote">Az adatlap kizárólag a kiválasztott céges munkaterület adatait használja. A megjeleníthető munkatársak köre a meglévő céges jogosultságokhoz igazodik.</p>
  </div>
  <div id="companyMembersPanel" class="panel company-members-panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkatársak</h3><p class="muted">Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadMembers()">Lista frissítése</button></div>
@@ -8629,6 +8638,50 @@ async function myshiftCompanyDeleteVehicle(id){
  await myshiftCompanyLoadVehicles();
 }
 
+
+let myshiftCompanyEmployeeSelectedUserId="";
+async function myshiftCompanyLoadEmployeeProfile(){
+ const host=$("companyEmployeeProfileContent"),select=$("companyEmployeeMemberSelect"),monthInput=$("companyEmployeeMonth");
+ if(!host||!select||!monthInput||!myshiftCompanyOrganizationId||!myshiftSupabase||!myshiftCloudUser)return;
+ host.innerHTML='<div class="company-audit-empty">Munkatársi adatok betöltése…</div>';
+ await myshiftCompanyLoadCalendarMembers();
+ const members=Array.isArray(myshiftCompanyCalendarMembers)?myshiftCompanyCalendarMembers:[];
+ if(!members.length){host.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető munkatárs.</div>';return;}
+ select.innerHTML=members.map(member=>'<option value="'+myshiftCompanyEscape(member.user_id)+'">'+myshiftCompanyEscape(member.name||member.email||"Munkatárs")+(member.user_id===myshiftCloudUser.id?" · Saját adatlap":"")+'</option>').join("");
+ if(!members.some(member=>member.user_id===myshiftCompanyEmployeeSelectedUserId))myshiftCompanyEmployeeSelectedUserId=myshiftCloudUser.id;
+ if(!members.some(member=>member.user_id===myshiftCompanyEmployeeSelectedUserId))myshiftCompanyEmployeeSelectedUserId=members[0].user_id;
+ select.value=myshiftCompanyEmployeeSelectedUserId;
+ const now=new Date(),defaultMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ if(!/^\d{4}-\d{2}$/.test(monthInput.value||""))monthInput.value=defaultMonth;
+ const [year,month]=monthInput.value.split("-").map(Number),from=monthInput.value+"-01",to=new Date(year,month,0).getFullYear()+"-"+String(new Date(year,month,0).getMonth()+1).padStart(2,"0")+"-"+String(new Date(year,month,0).getDate()).padStart(2,"0");
+ const userId=select.value,member=members.find(item=>item.user_id===userId);
+ if(!member){host.innerHTML='<div class="company-audit-empty">Ehhez a munkatárshoz nincs megtekintési jogosultság.</div>';return;}
+ myshiftCompanyEmployeeSelectedUserId=userId;
+ const [workResult,driveResult]=await Promise.all([
+  myshiftSupabase.from("organization_work_entries").select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,project_id,note").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",userId).gte("work_date",from).lte("work_date",to).order("work_date",{ascending:false}).limit(300),
+  myshiftSupabase.from("organization_drives").select("id,drive_date,km,departure_time,arrival_time,project_id,project_name,route_note").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",userId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).limit(200)
+ ]);
+ if(workResult.error){host.innerHTML='<div class="company-audit-empty">A munkaidő-adatok betöltése nem sikerült: '+myshiftCompanyEscape(workResult.error.message)+'</div>';return;}
+ const entries=workResult.data||[],drives=driveResult.error?[]:(driveResult.data||[]);
+ const category=e=>myshiftCompanyCategoryToDb(e.category)||String(e.category||"");
+ const hours=e=>{
+  if(category(e)==="work"){
+   const start=String(e.start_time||"00:00").split(":").map(Number),end=String(e.end_time||"00:00").split(":").map(Number);
+   return Math.max(0,(end[0]*60+end[1])-(start[0]*60+start[1])-Number(e.break_minutes||0))/60;
+  }
+  return ["vacation","sick_leave"].includes(category(e))?Math.max(0,Number(e.leave_hours||0)):0;
+ };
+ const total=entries.reduce((sum,e)=>sum+hours(e),0),work=entries.filter(e=>category(e)==="work").reduce((sum,e)=>sum+hours(e),0),vacation=entries.filter(e=>category(e)==="vacation").reduce((sum,e)=>sum+hours(e),0),sick=entries.filter(e=>category(e)==="sick_leave").reduce((sum,e)=>sum+hours(e),0);
+ const pending=entries.filter(e=>e.approval_status==="pending").length,approved=entries.filter(e=>e.approval_status==="approved").length,km=drives.reduce((sum,d)=>sum+Number(d.km||0),0),projectIds=new Set([...entries.map(e=>e.project_id),...drives.map(d=>d.project_id)].filter(Boolean));
+ const fmt=n=>n.toLocaleString("hu-HU",{maximumFractionDigits:2}),roleLabels={worker:"Dolgozó",group_leader:"Csoportvezető",office_admin:"Irodai ügyintéző",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",admin:"Céges rendszergazda"};
+ const name=member.name||member.email||"Munkatárs",role=roleLabels[member.role]||"Céges munkatárs";
+ const metrics=[["Munkaidő",fmt(total)+" óra","◷"],["Ledolgozott idő",fmt(work)+" óra","▤"],["Szabadság",fmt(vacation)+" óra","⌁"],["Betegszabadság",fmt(sick)+" óra","＋"],["Jóváhagyásra vár",String(pending),"…"],["Jóváhagyva",String(approved),"✓"],["Vezetett utak",String(drives.length),"↗"],["Megtett út",fmt(km)+" km","⌖"],["Kapcsolódó projektek",String(projectIds.size),"◇"]];
+ const statusLabels={pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"};
+ const categoryLabels={work:"Munka",vacation:"Szabadság",sick_leave:"Betegszabadság",not_worked:"Nem dolgozott"};
+ const recent=entries.slice(0,12).map(entry=>'<article class="company-employee-entry"><div><strong>'+myshiftCompanyEscape(new Date(entry.work_date+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"short",day:"numeric"}))+'</strong><small>'+myshiftCompanyEscape(categoryLabels[category(entry)]||category(entry))+(entry.project_id?" · Projekthez kapcsolódó":"")+'</small></div><div class="company-employee-entry-meta"><strong>'+fmt(hours(entry))+' óra</strong><small>'+myshiftCompanyEscape(statusLabels[entry.approval_status]||"Rögzítve")+'</small></div></article>').join("");
+ host.innerHTML='<section class="company-employee-identity"><div><span class="company-workspace-kicker">DOLGOZÓI ADATLAP</span><h3>'+myshiftCompanyEscape(name)+'</h3><p>'+myshiftCompanyEscape(role)+(member.email?" · "+myshiftCompanyEscape(member.email):"")+'</p></div><span class="company-employee-month">'+myshiftCompanyEscape(monthInput.value)+'</span></section><div class="company-employee-metrics">'+metrics.map(([label,value,icon])=>'<article class="company-employee-metric"><span>'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong></article>').join("")+'</div><section class="company-employee-history"><div class="timeline-section-head"><div><span class="timeline-eyebrow">MUNKAIDŐ-ELŐZMÉNYEK</span><h3>Legutóbbi bejegyzések</h3></div><span class="muted">'+entries.length+' bejegyzés ebben a hónapban</span></div>'+(recent||'<div class="company-audit-empty">Ebben a hónapban még nincs munkaidő-bejegyzés.</div>')+'</section>'+(driveResult.error?'<p class="muted">A vezetési adatok most nem érhetők el.</p>':"");
+}
+
 function myshiftCompanyCanViewInspectionDashboard(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
  return !!membership&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
@@ -8640,6 +8693,7 @@ function myshiftCompanyShowPage(page){
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
   calendar:{title:"Munkaidő-naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
   timeline:{title:"Céges napi idővonal",description:"A kiválasztott munkatárs céges munkanapjának időbeli áttekintése."},
+  employees:{title:"Munkatársak",description:"A jogosultságod alapján elérhető céges munkatársak adatlapja és tevékenységei."},
   "daily-report":{title:"Céges napi jelentés",description:"Dolgozónkénti és projektenkénti napi munkaidő-jelentés."},
   driving:{title:"Céges vezetési napló",description:"A céges utak, kilométerek és vezetési idők nyilvántartása."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
@@ -8668,7 +8722,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -8687,6 +8741,9 @@ function myshiftCompanyShowPage(page){
   $("companyInspectionExpiriesPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadInspectionExpiryDashboard();
  }else if(page==="notifications"){$("companyNotificationsPanel")?.classList.remove("hidden");void myshiftCompanyLoadNotifications();
+ }else if(page==="employees"){
+  $("companyEmployeeProfilePanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadEmployeeProfile();
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
@@ -8803,7 +8860,7 @@ function showPage(p){
 function syncMobileActiveGroup(page){
  const nav=document.querySelector("nav.glass-nav");if(!nav)return;
  const pageGroups={
-  "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS","garage":"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",
+  "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","employees":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS","garage":"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",
   "monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
   "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER","platform-admin":"KÖZPONTI ADMIN"
  };
@@ -11671,5 +11728,28 @@ body.myshift-company-active .myshift-header-notification-wrap{display:flex}
   <div class="myshift-inspection-actions"><button type="button" class="primary" onclick="myshiftCompanyDismissInspectionAlerts()">Rendben</button></div>
  </div>
 </div>
+<style id="myshift-company-employee-profile-v1">
+#companyEmployeeProfilePanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.company-employee-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 14px;padding:13px 15px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(150deg,#1c1e28,#11131a)}
+.company-employee-toolbar label{color:#aab4c4;font-size:11px;font-weight:800}
+.company-employee-toolbar select,.company-employee-toolbar input{min-width:170px;max-width:100%;padding:10px 12px;border:1px solid #ffffff18;border-radius:11px;background:#0d1017;color:#f5f5f7;font-size:13px}
+.company-employee-identity{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;padding:19px;border:1px solid #ffffff12;border-radius:16px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-employee-identity h3{margin:6px 0;color:#f5f5f7;font-size:20px;font-weight:900}
+.company-employee-identity p{margin:0;color:#9da8b8;font-size:12px;overflow-wrap:anywhere}
+.company-employee-month{padding:7px 10px;border:1px solid #ff536e44;border-radius:999px;color:#ff7188;font-size:11px;font-weight:800;white-space:nowrap}
+.company-employee-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.company-employee-metric{min-width:0;padding:14px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-employee-metric>span{display:block;color:#ff536e;font-size:16px;font-weight:900}
+.company-employee-metric small{display:block;margin-top:7px;color:#929bad;font-size:10px;font-weight:750}
+.company-employee-metric strong{display:block;margin-top:5px;color:#f4f5f8;font-size:20px;font-weight:900;overflow-wrap:anywhere}
+.company-employee-history{padding:17px;border:1px solid #ffffff12;border-radius:16px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-employee-history .timeline-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.company-employee-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1px solid #ffffff0d}
+.company-employee-entry>div,.company-employee-entry-meta{display:grid;gap:4px;min-width:0}
+.company-employee-entry strong{color:#f3f5f8;font-size:12px}
+.company-employee-entry small{color:#9da8b8;font-size:10px;overflow-wrap:anywhere}
+.company-employee-entry-meta{text-align:right}
+@media(max-width:620px){.company-employee-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.company-employee-metric{padding:11px}.company-employee-metric strong{font-size:17px}.company-employee-identity{align-items:flex-start;padding:15px}.company-employee-identity h3{font-size:17px}.company-employee-history{padding:13px}.company-employee-history .timeline-section-head{align-items:flex-start;flex-direction:column}}
+</style>
 </body>
 </html>
