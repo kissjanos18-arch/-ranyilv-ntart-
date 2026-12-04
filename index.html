@@ -8117,6 +8117,10 @@ async function myshiftCompanyLoadProjects(){
   if(isAdmin){
    const {data:overview,error:overviewError}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
    if(!overviewError)myshiftCompanyProjectMembers=overview?.members||[];
+  }else if(myshiftCompanyProjectAssignments.some(a=>a.user_id===myshiftCloudUser.id&&a.project_role==="manager")){
+   const {data:options,error:optionsError}=await myshiftSupabase.rpc("myshift_company_project_member_options",{p_organization_id:orgId});
+   if(optionsError)throw optionsError;
+   myshiftCompanyProjectMembers=options?.members||[];
   }
   myshiftCompanyRenderProjects();
  }catch(error){
@@ -8132,13 +8136,14 @@ function myshiftCompanyRenderProjects(){
   const isManager=assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
   const canEdit=isAdmin||isManager;
   const canDelete=isAdmin;
+  const canAssignMembers=isAdmin||isManager;
   const members=assignments.map(a=>{
    const known=myshiftCompanyProjectMembers.find(m=>m.user_id===a.user_id);
    const name=a.user_id===myId?(known?.name||myshiftCloudUser?.email||"Saját fiók"):(known?.name||known?.email||"Csapattag");
    const canRemove=isAdmin||(isManager&&a.project_role==="worker");
    return '<div class="company-project-member"><span>'+myshiftCompanyEscape(name)+' <small>· '+(a.project_role==="manager"?"Projektfelelős":"Dolgozó")+'</small></span>'+(canRemove?'<button type="button" class="secondary" onclick="myshiftCompanyProjectRemoveMember(\''+myshiftCompanyEscape(a.id)+'\')">Eltávolítás</button>':"")+'</div>';
   }).join("");
-  const memberSelect=isAdmin?'<div class="company-project-member-actions"><select id="companyProjectMember_'+project.id+'" aria-label="Munkatárs kiválasztása"><option value="">Munkatárs kiválasztása</option>'+myshiftCompanyProjectMembers.filter(m=>m.user_id&&m.status!=="suspended"&&!assignments.some(a=>a.user_id===m.user_id)).map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("")+'</select><select id="companyProjectRole_'+project.id+'" aria-label="Projektbeli szerepkör"><option value="worker">Dolgozó</option><option value="manager">Projektfelelős</option></select><button type="button" class="secondary" onclick="myshiftCompanyProjectAddMember(\''+myshiftCompanyEscape(project.id)+'\')">Hozzárendelés</button></div>':"";
+  const memberSelect=canAssignMembers?'<div class="company-project-member-actions"><select id="companyProjectMember_'+project.id+'" aria-label="Munkatárs kiválasztása"><option value="">Munkatárs kiválasztása</option>'+myshiftCompanyProjectMembers.filter(m=>m.user_id&&m.status==="active"&&!assignments.some(a=>a.user_id===m.user_id)).map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("")+'</select>'+(isAdmin?'<select id="companyProjectRole_'+project.id+'" aria-label="Projektbeli szerepkör"><option value="worker">Dolgozó</option><option value="manager">Projektfelelős</option></select>':'')+'<button type="button" class="secondary" onclick="myshiftCompanyProjectAddMember(\''+myshiftCompanyEscape(project.id)+'\')">Hozzárendelés</button></div>':"";
   return '<article class="company-project-card"><div class="company-project-card-head"><div><h3>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</h3><div class="company-project-status">'+myshiftCompanyEscape(project.status||"Állapot nincs megadva")+'</div></div><small class="muted">'+assignments.length+' hozzárendelés</small></div>'+
    (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
    '<div><strong style="display:block;margin-bottom:8px;color:#cbd2df;font-size:12px">Projektcsapat</strong><div class="company-project-member-list">'+(members||'<div class="company-audit-empty">Nincs megjeleníthető hozzárendelés.</div>')+'</div></div>'+memberSelect+'</article>';
@@ -8182,8 +8187,9 @@ async function myshiftCompanyProjectDelete(projectId){
  }catch(error){alert("A projekt törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectAddMember(projectId){
- if(!myshiftCompanyProjectIsAdmin()){alert("Dolgozó hozzárendeléséhez Céges rendszergazda jogosultság szükséges.");return;}
- const userId=$("companyProjectMember_"+projectId)?.value,role=$("companyProjectRole_"+projectId)?.value||"worker";
+ const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager"),isAdmin=myshiftCompanyProjectIsAdmin();
+ if(!isAdmin&&!isManager){alert("Dolgozó hozzárendeléséhez a saját projekted projektfelelősi jogosultsága szükséges.");return;}
+ const userId=$("companyProjectMember_"+projectId)?.value,role=isAdmin?($("companyProjectRole_"+projectId)?.value||"worker"):"worker";
  if(!userId){alert("Válassz munkatársat.");return;}
  try{
   const {error}=await myshiftSupabase.from("organization_project_members").insert({organization_id:myshiftCompanyOrganizationId,project_id:projectId,user_id:userId,project_role:role});
