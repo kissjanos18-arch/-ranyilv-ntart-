@@ -8507,8 +8507,8 @@ async function myshiftCompanyLoadVehicles(){
    card.appendChild(warning);
   }
   const detailButton=document.createElement("button");detailButton.type="button";detailButton.className="secondary";detailButton.textContent="Adatlap és vezetési előzmények";detailButton.setAttribute("aria-expanded","false");card.appendChild(detailButton);
-  const detail=document.createElement("div");detail.className="company-vehicle-detail hidden";detail.setAttribute("aria-live","polite");card.appendChild(detail);
-  detailButton.addEventListener("click",()=>{const opening=detail.classList.contains("hidden");detail.classList.toggle("hidden",!opening);detailButton.setAttribute("aria-expanded",String(opening));detailButton.textContent=opening?"Adatlap bezárása":"Adatlap és vezetési előzmények";if(opening&&!detail.dataset.loaded)void myshiftCompanyLoadVehicleHistory(v,detail);});
+  const historyPanel=document.createElement("div");historyPanel.className="company-vehicle-detail hidden";historyPanel.setAttribute("aria-live","polite");card.appendChild(historyPanel);
+  detailButton.addEventListener("click",()=>{const opening=historyPanel.classList.contains("hidden");historyPanel.classList.toggle("hidden",!opening);detailButton.setAttribute("aria-expanded",String(opening));detailButton.textContent=opening?"Adatlap bezárása":"Adatlap és vezetési előzmények";if(opening&&!historyPanel.dataset.loaded)void myshiftCompanyLoadVehicleHistory(v,historyPanel);});
   if(canManage){
    const actions=document.createElement("div");actions.className="drive-record-actions";
    const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Szerkesztés";edit.addEventListener("click",()=>myshiftCompanyEditVehicle(v.id));
