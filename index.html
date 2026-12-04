@@ -5581,6 +5581,7 @@ header #saveStatus{
   <span>Vezetés</span>
  </button></div>
   <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button><button data-page="inspection-expiries" onclick="showPage('inspection-expiries')"><span class="nav-icon">◷</span><span>Műszaki lejáratok</span></button></div>
+<div class="nav-group"><div class="nav-group-label">ÉRTESÍTÉSEK</div><button data-page="notifications" onclick="showPage('notifications')"><span class="nav-icon">♧</span><span>Értesítési központ</span><span id="companyNotificationBadge" class="company-notification-badge hidden">0</span></button></div>
 <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -6113,6 +6114,7 @@ header #saveStatus{
  <div class="garage-summary"><div><small>LEJÁRT MŰSZAKI</small><strong id="companyInspectionExpiredCount">0</strong></div><div><small>14 NAPON BELÜL LEJÁR</small><strong id="companyInspectionUpcomingCount">0</strong></div><div><small>ÖSSZES NYILVÁNTARTOTT</small><strong id="companyInspectionTrackedCount">0</strong></div></div>
  <div id="companyInspectionExpiryList" class="drive-history-panel" aria-live="polite"><div class="company-audit-empty">Műszaki adatok betöltése…</div></div>
 </div>
+<div id="companyNotificationsPanel" class="panel hidden"><div class="company-notifications-head"><h3>Értesítési központ</h3><button type="button" class="secondary" onclick="myshiftCompanyLoadNotifications()">Frissítés</button></div><div class="company-notifications-toolbar"><span id="companyNotificationSummary" class="muted">Betöltés…</span><button type="button" class="secondary" id="companyNotificationMarkAll" onclick="myshiftCompanyMarkAllNotificationsRead()">Összes olvasottnak jelölése</button></div><div id="companyNotificationList" class="company-notification-list" aria-live="polite"></div></div>
 <div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
   <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
   <h3 id="companyRouteTitle">Céges funkció</h3>
@@ -8426,52 +8428,34 @@ async function myshiftCompanyLoadInspectionExpiryDashboard(){
  });
 }
 async function myshiftCompanyCheckInspectionAlerts(){
- const orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id;
- if(!orgId||!userId||!myshiftSupabase)return;
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
- const canReceive=myshiftIsPlatformAdmin||membership?.role==="company_owner"||membership?.permissions?.company_owner===true||["admin","company_admin"].includes(membership?.role);
- if(!canReceive)return;
- const {data:vehicles,error}=await myshiftSupabase.from("organization_vehicles")
-  .select("id,plate,inspection_expiry_date,is_active")
-  .eq("organization_id",orgId).eq("is_active",true).not("inspection_expiry_date","is",null);
- if(error){console.warn("MYSHIFT: műszaki figyelmeztetések betöltése nem sikerült:",error.message);return;}
- let seen={};
- const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
- try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
- const pending=[];
- (vehicles||[]).forEach(vehicle=>{
-  const days=myshiftCompanyInspectionDaysLeft(vehicle);
-  const stage=myshiftCompanyInspectionStage(days);
-  if(!stage)return;
-  const key=vehicle.id+":"+vehicle.inspection_expiry_date+":"+stage;
-  if(seen[key])return;
-  pending.push({id:vehicle.id,plate:vehicle.plate,expiryDate:vehicle.inspection_expiry_date,days,stage});
+ const org=myshiftCompanyOrganizationId;if(!org||!myshiftCloudUser?.id||!myshiftSupabase)return;
+ const m=myshiftCompanyMemberships.find(x=>x.organization_id===org&&x.status==="active");
+ if(!(m?.role==="company_owner"||m?.permissions?.company_owner===true||["admin","company_admin"].includes(m?.role)))return;
+ const {data:vehicles,error}=await myshiftSupabase.from("organization_vehicles").select("id,plate,inspection_expiry_date").eq("organization_id",org).eq("is_active",true).not("inspection_expiry_date","is",null);
+ if(error)return console.warn("Műszaki értesítés:",error.message);
+ const {data:members,error:memberError}=await myshiftSupabase.from("organization_members").select("user_id,role,permissions,status").eq("organization_id",org).eq("status","active");
+ if(memberError)return console.warn("Értesítési címzettek:",memberError.message);
+ const recipients=(members||[]).filter(x=>["company_owner","company_admin","admin"].includes(x.role)||x.permissions?.company_owner===true).map(x=>x.user_id),rows=[];
+ (vehicles||[]).forEach(v=>{const days=myshiftCompanyInspectionDaysLeft(v),stage=myshiftCompanyInspectionStage(days);if(!stage)return;
+ const title=days<0?"Lejárt műszaki vizsga":days===0?"Ma lejár a műszaki vizsga":"Közeleg a műszaki vizsga lejárata";
+ const body=(v.plate||"Céges jármű")+" – "+(days<0?"A műszaki vizsga "+Math.abs(days)+" napja lejárt.":days===0?"A műszaki vizsga ma jár le.":days+" nap múlva lejár a műszaki vizsga.");
+ recipients.forEach(user=>rows.push({organization_id:org,recipient_user_id:user,notification_type:"vehicle_inspection",title,body,source_key:"inspection:"+v.id+":"+v.inspection_expiry_date+":"+stage,entity_type:"vehicle",entity_id:v.id,metadata:{plate:v.plate||"",expiry_date:v.inspection_expiry_date,days_remaining:days,stage}}));
  });
- if(!pending.length)return;
- myshiftCompanyPendingInspectionAlerts=pending;
- const list=$("myshiftCompanyInspectionList"),modal=$("myshiftCompanyInspectionModal");
- if(!list||!modal)return;
- list.replaceChildren();
- pending.forEach(item=>{
-  const row=document.createElement("div");row.className="myshift-inspection-item";
-  const title=document.createElement("strong");title.textContent=item.plate||"Céges jármű";
-  const detail=document.createElement("span");
-  detail.textContent=item.days<0?"A műszaki vizsga lejárt "+Math.abs(item.days)+" napja":item.days===0?"A műszaki vizsga ma jár le":item.days+" nap múlva lejár a műszaki vizsga";
-  row.append(title,detail);list.appendChild(row);
- });
- modal.classList.add("open");
+ if(rows.length){const {error:e}=await myshiftSupabase.from("organization_notifications").upsert(rows,{onConflict:"organization_id,recipient_user_id,source_key",ignoreDuplicates:true});if(e)console.warn("Értesítések mentése:",e.message);}
+ await myshiftCompanyRefreshNotificationBadge();
 }
-function myshiftCompanyDismissInspectionAlerts(){
- const userId=myshiftCloudUser?.id,orgId=myshiftCompanyOrganizationId;
- if(userId&&orgId){
-  const storageKey="myshift_company_inspection_alerts_"+userId+"_"+orgId;
-  let seen={};try{seen=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(error){seen={};}
-  myshiftCompanyPendingInspectionAlerts.forEach(item=>{seen[item.id+":"+item.expiryDate+":"+item.stage]=new Date().toISOString();});
-  try{localStorage.setItem(storageKey,JSON.stringify(seen));}catch(error){}
- }
- myshiftCompanyPendingInspectionAlerts=[];
- $("myshiftCompanyInspectionModal")?.classList.remove("open");
+async function myshiftCompanyRefreshNotificationBadge(){const el=$("companyNotificationBadge"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;if(!el||!org||!user||!myshiftSupabase)return;const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);if(error){el.classList.add("hidden");return;}el.textContent=String(count||0);el.classList.toggle("hidden",!(count>0));}
+async function myshiftCompanyLoadNotifications(){
+ const host=$("companyNotificationList"),sum=$("companyNotificationSummary"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;if(!host||!org||!user||!myshiftSupabase)return;
+ host.innerHTML='<div class="company-audit-empty">Értesítések betöltése…</div>';
+ const {data,error}=await myshiftSupabase.from("organization_notifications").select("id,title,body,entity_type,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user).order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent="Betöltési hiba: "+error.message;return;}const items=data||[],unread=items.filter(x=>!x.read_at).length;if(sum)sum.textContent=items.length+" értesítés · "+unread+" olvasatlan";const all=$("companyNotificationMarkAll");if(all)all.disabled=!unread;
+ if(!items.length){host.innerHTML='<div class="company-audit-empty">Még nincs céges értesítés.</div>';await myshiftCompanyRefreshNotificationBadge();return;}host.replaceChildren();
+ items.forEach(x=>{const card=document.createElement("article");card.className="company-notification-item "+(x.read_at?"is-read":"is-unread");const title=document.createElement("strong");title.textContent=x.title;const body=document.createElement("p");body.textContent=x.body;const foot=document.createElement("div");foot.className="company-notification-foot";const time=document.createElement("time");time.dateTime=x.created_at;time.textContent=new Date(x.created_at).toLocaleString("hu-HU");foot.append(time);if(!x.read_at){const btn=document.createElement("button");btn.className="secondary";btn.type="button";btn.textContent="Olvasottnak jelölés";btn.onclick=()=>myshiftCompanyMarkNotificationRead(x.id);foot.append(btn);}if(x.entity_type==="vehicle"){const btn=document.createElement("button");btn.className="secondary";btn.type="button";btn.textContent="GARAGE";btn.onclick=()=>showPage("garage");foot.append(btn);}card.append(title,body,foot);host.append(card);});await myshiftCompanyRefreshNotificationBadge();
 }
+async function myshiftCompanyMarkNotificationRead(id){const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(error){alert(error.message);return;}await myshiftCompanyLoadNotifications();}
+async function myshiftCompanyMarkAllNotificationsRead(){const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("organization_id",myshiftCompanyOrganizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(error){alert(error.message);return;}await myshiftCompanyLoadNotifications();}
+function myshiftCompanyDismissInspectionAlerts(){myshiftCompanyPendingInspectionAlerts=[];$("myshiftCompanyInspectionModal")?.classList.remove("open");void myshiftCompanyLoadNotifications();}
 
 function myshiftCompanyInspectionDaysLeft(v){if(!v.inspection_expiry_date)return null;const parts=String(v.inspection_expiry_date).split("-").map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;const expiry=Date.UTC(parts[0],parts[1]-1,parts[2]);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((expiry-today)/86400000);}
 function myshiftCompanyInspectionWarning(v){const days=myshiftCompanyInspectionDaysLeft(v);return days!==null&&days<=14;}
@@ -8589,7 +8573,7 @@ function myshiftCompanyShowPage(page){
   "daily-report":{title:"Céges napi jelentés",description:"Dolgozónkénti és projektenkénti napi munkaidő-jelentés."},
   driving:{title:"Céges vezetési napló",description:"A céges utak, kilométerek és vezetési idők nyilvántartása."},
   garage:{title:"Céges járművek",description:"A céges járművek és azok adatai külön céges nyilvántartást kapnak."},
-  "inspection-expiries":{title:"Műszaki lejáratok",description:"A céges járművek műszaki vizsgáinak áttekintése."},
+  "inspection-expiries":{title:"Műszaki lejáratok",description:"A céges járművek műszaki vizsgáinak áttekintése."},notifications:{title:"Értesítési központ",description:"A céges értesítések."},
   monthly:{title:"Céges havi kimutatás",description:"Havi céges munkaidő-összesítés dolgozónként és projektenként."},
   "my-payroll":{title:"Saját béradataim",description:"A saját céges órabéred, pótlékaid és havi bérkimutatásod."},
   statistics:{title:"Céges statisztikák",description:"A statisztikák kizárólag a kiválasztott vállalkozás adataiból készülnek majd."},
@@ -8614,7 +8598,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyHomePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -8632,6 +8616,7 @@ function myshiftCompanyShowPage(page){
  }else if(page==="inspection-expiries"){
   $("companyInspectionExpiriesPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadInspectionExpiryDashboard();
+ }else if(page==="notifications"){$("companyNotificationsPanel")?.classList.remove("hidden");void myshiftCompanyLoadNotifications();
  }else if(page==="timeline"){
   $("companyTimelinePanel")?.classList.remove("hidden");
   void myshiftCompanyLoadTimeline();
@@ -11571,6 +11556,8 @@ if ("serviceWorker" in navigator) {
 .inspection-expiry-status.is-normal{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.10);color:var(--text-secondary,#aab1bd);font-weight:650}
 .inspection-expiry-status.is-normal:before{background:#8c96a6;box-shadow:none}
 @media(max-width:600px){.inspection-expiry-status{font-size:11px;padding:7px 10px}}
+
+.company-notifications-head,.company-notifications-toolbar,.company-notification-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.company-notification-list{display:grid;gap:10px}.company-notification-item{padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.035)}.company-notification-item.is-unread{border-left:3px solid #ff405c}.company-notification-item p{color:var(--text-secondary,#aab1bd);margin:8px 0}.company-notification-foot{font-size:12px;color:var(--text-secondary,#aab1bd);justify-content:flex-start}.company-notification-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff304f;color:white;font-size:11px;font-weight:800}.company-notification-badge.hidden{display:none}
 </style>
 
 <div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
