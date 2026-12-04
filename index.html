@@ -5625,6 +5625,50 @@ header #saveStatus{
  </button></div>
 
 </nav>
+
+<script>
+/* Desktop sidebar accordion: keep the current page's group open automatically. */
+(function(){
+ const nav=document.querySelector('nav.glass-nav');
+ if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
+ const groups=Array.from(nav.querySelectorAll('.nav-group'));
+ const setOpen=(group,open)=>{
+  if(!group) return;
+  groups.forEach(item=>{
+   const expanded=item===group && open;
+   item.classList.toggle('is-collapsed',!expanded);
+   item.classList.toggle('is-expanded',expanded);
+   const label=item.querySelector('.nav-group-label');
+   if(label) label.setAttribute('aria-expanded',String(expanded));
+  });
+ };
+ groups.forEach(group=>{
+  const label=group.querySelector('.nav-group-label');
+  if(!label) return;
+  label.setAttribute('role','button');
+  label.setAttribute('tabindex','0');
+  label.setAttribute('aria-expanded','false');
+  label.addEventListener('click',()=>setOpen(group,group.classList.contains('is-collapsed')));
+  label.addEventListener('keydown',event=>{
+   if(event.key==='Enter' || event.key===' '){
+    event.preventDefault();
+    setOpen(group,group.classList.contains('is-collapsed'));
+   }
+  });
+  group.classList.add('is-collapsed');
+ });
+ const openActiveGroup=()=>{
+  const active=nav.querySelector('.nav-group>button.active, .nav-group>button[aria-current="page"]');
+  if(active) setOpen(active.closest('.nav-group'),true);
+ };
+ openActiveGroup();
+ const observer=new MutationObserver(records=>{
+  if(records.some(record=>record.target.matches && record.target.matches('button[data-page]'))) openActiveGroup();
+ });
+ observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['class','aria-current']});
+})();
+</script>
+
 <main>
 <section id="home" class="page">
  <div id="garageServiceAlert" class="garage-home-alert" hidden></div>
@@ -11558,6 +11602,83 @@ if ("serviceWorker" in navigator) {
 @media(max-width:600px){.inspection-expiry-status{font-size:11px;padding:7px 10px}}
 
 .company-notifications-head,.company-notifications-toolbar,.company-notification-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.company-notification-list{display:grid;gap:10px}.company-notification-item{padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.035)}.company-notification-item.is-unread{border-left:3px solid #ff405c}.company-notification-item p{color:var(--text-secondary,#aab1bd);margin:8px 0}.company-notification-foot{font-size:12px;color:var(--text-secondary,#aab1bd);justify-content:flex-start}.company-notification-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff304f;color:white;font-size:11px;font-weight:800}.company-notification-badge.hidden{display:none}
+
+/* MYSHIFT compact desktop sidebar: collapsible groups and tighter vertical rhythm */
+@media(min-width:761px){
+ nav.glass-nav{
+  gap:4px!important;
+  padding:18px 14px!important;
+ }
+ nav.glass-nav:before{
+  padding:4px 10px 13px!important;
+  margin-bottom:5px!important;
+ }
+ nav.glass-nav:after{
+  padding-top:9px!important;
+  margin: auto 8px 4px!important;
+ }
+ nav.glass-nav>button[data-page="home"]{
+  min-height:46px!important;
+  margin-bottom:2px!important;
+  padding:6px 10px!important;
+  flex-direction:row!important;
+  justify-content:flex-start!important;
+  gap:11px!important;
+  font-size:12px!important;
+ }
+ nav.glass-nav .nav-group{
+  gap:3px!important;
+  margin-top:3px!important;
+  padding-top:7px!important;
+ }
+ nav.glass-nav .nav-group-label{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  min-height:25px!important;
+  padding:2px 9px!important;
+  border-radius:7px!important;
+  cursor:pointer!important;
+  user-select:none!important;
+  font-size:9px!important;
+  letter-spacing:1.35px!important;
+  transition:background-color .15s ease,color .15s ease!important;
+ }
+ nav.glass-nav .nav-group-label:hover{
+  color:#ff8295!important;
+  background:rgba(255,255,255,.035)!important;
+ }
+ nav.glass-nav .nav-group-label:after{
+  content:"⌄";
+  color:#788092;
+  font-size:13px;
+  line-height:1;
+  transition:transform .15s ease;
+ }
+ nav.glass-nav .nav-group.is-collapsed .nav-group-label:after{
+  transform:rotate(-90deg);
+ }
+ nav.glass-nav .nav-group>button{
+  min-height:43px!important;
+  padding:5px 9px!important;
+  flex-direction:row!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+  gap:10px!important;
+  font-size:12px!important;
+ }
+ nav.glass-nav .nav-group>button .nav-icon{
+  width:22px!important;
+  height:22px!important;
+  flex:0 0 22px!important;
+ }
+ nav.glass-nav .nav-group.is-collapsed>button{
+  display:none!important;
+ }
+ nav.glass-nav .nav-group.is-expanded .nav-group-label{
+  color:#ff8295!important;
+ }
+}
 </style>
 
 <div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
