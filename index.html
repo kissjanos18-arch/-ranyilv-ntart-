@@ -7386,9 +7386,11 @@ async function myshiftCompanySetWorkApprovalRequired(required){
  }
 }
 let myshiftCompanyAuditAccess=false;
+let myshiftCompanyProjectManagerAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  myshiftCompanyAuditAccess=false;
+ myshiftCompanyProjectManagerAccess=false;
  myshiftCompanyOrganizationId=organizationId;
  try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
@@ -7407,7 +7409,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
  const isGroupLeader=membership?.role==="group_leader";
  let isProjectManager=false;
- if(!isAdmin){
+ {
   const {data:managerAssignments,error:managerError}=await myshiftSupabase
    .from("organization_project_members")
    .select("project_id")
@@ -7422,6 +7424,7 @@ async function myshiftCompanySelectOrganization(organizationId){
    return;
   }
   isProjectManager=!!managerAssignments?.length;
+  myshiftCompanyProjectManagerAccess=isProjectManager;
  }
  // A csoportvezető a munkaidő-jóváhagyási RPC/RLS útvonalon kapja meg
  // kizárólag a saját csoportjához tartozó bejegyzéseket; a teljes céges
@@ -8815,7 +8818,7 @@ function myshiftCompanyCanReviewWork(){
  if(!membership||membership.status!=="active")return false;
  const role=membership.role;
  return role==="company_owner"||membership.permissions?.company_owner===true
-  ||role==="group_leader"||myshiftCompanyAuditAccess;
+  ||role==="group_leader"||myshiftCompanyProjectManagerAccess;
 }
 function myshiftCompanyCanManageApproval(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
