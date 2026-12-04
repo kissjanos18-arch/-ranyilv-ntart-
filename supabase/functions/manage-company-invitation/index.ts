@@ -65,6 +65,25 @@ Deno.serve(async (req: Request) => {
         .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
       if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
 
+      // Prevent repeated pending invitations for the same company and email.
+      // The database trigger below is the concurrency-safe final guard.
+      const { data: pendingInvitation, error: pendingInvitationError } = await admin
+        .from("organization_invitations")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .eq("email", email)
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .limit(1)
+        .maybeSingle();
+      if (pendingInvitationError) {
+        return json({ error: "A korábbi meghívások ellenőrzése nem sikerült: " + pendingInvitationError.message }, 500);
+      }
+      if (pendingInvitation) {
+        return json({ error: "Ehhez az e-mail-címhez már van érvényes, függő meghívó ebben a cégben." }, 409);
+      }
+
       // Do not disclose whether the address already has an account or membership.
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
       const tokenHash = await sha256(rawToken);
@@ -72,6 +91,9 @@ Deno.serve(async (req: Request) => {
       const { data: invitation, error: insertError } = await admin.from("organization_invitations")
         .insert({ organization_id: organizationId, email, role, token_hash: tokenHash, invited_by: actor.id, expires_at: expiresAt })
         .select("id").single();
+      if (insertError?.code === "23505") {
+        return json({ error: "Ehhez az e-mail-címhez már van érvényes, függő meghívó ebben a cégben." }, 409);
+      }
       if (insertError) return json({ error: "A meghívás mentése nem sikerült: " + insertError.message }, 400);
 
       const redirectTo = "https://kissjanos18-arch.github.io/-ranyilv-ntart-/?company_invite=" + rawToken;
