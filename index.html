@@ -5526,6 +5526,12 @@ header #saveStatus{
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
   <div id="saveStatus">● Adatok mentve</div>
   <div class="workspace-switch-row"><button type="button" id="workspaceSwitchButton" class="workspace-switch-button" onclick="myshiftOpenWorkspaceSwitcher()" aria-haspopup="dialog" aria-controls="workspaceSwitcherDialog"><span class="workspace-switch-icon">▦</span><span><small>MUNKATERÜLET</small><strong id="workspaceSwitchLabel">SAJÁT MYSHIFT</strong></span><span class="workspace-switch-chevron">⌄</span></button></div>
+  <div class="myshift-header-notification-wrap">
+  <button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="myshiftCompanyOpenNotifications()" aria-label="Értesítések" title="Értesítések">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+   <span id="companyNotificationBadge" class="company-notification-badge hidden">0</span>
+  </button>
+ </div>
   <div class="connection-status-group" aria-label="Kapcsolati állapotok">
   <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
   <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
@@ -5581,7 +5587,6 @@ header #saveStatus{
   <span>Vezetés</span>
  </button></div>
   <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button><button data-page="inspection-expiries" onclick="showPage('inspection-expiries')"><span class="nav-icon">◷</span><span>Műszaki lejáratok</span></button></div>
-<div class="nav-group"><div class="nav-group-label">ÉRTESÍTÉSEK</div><button data-page="notifications" onclick="showPage('notifications')"><span class="nav-icon">♧</span><span>Értesítési központ</span><span id="companyNotificationBadge" class="company-notification-badge hidden">0</span></button></div>
 <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -8463,7 +8468,32 @@ async function myshiftCompanyCheckInspectionAlerts(){
  if(rows.length){const {error:e}=await myshiftSupabase.rpc("myshift_company_create_notifications",{p_notifications:rows});if(e)console.warn("Értesítések mentése:",e.message);}
  await myshiftCompanyRefreshNotificationBadge();
 }
-async function myshiftCompanyRefreshNotificationBadge(){const el=$("companyNotificationBadge"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;if(!el||!org||!user||!myshiftSupabase)return;const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);if(error){el.classList.add("hidden");return;}el.textContent=String(count||0);el.classList.toggle("hidden",!(count>0));}
+async function myshiftCompanyRefreshNotificationBadge(){
+ const el=$("companyNotificationBadge"),button=$("myshiftHeaderNotificationButton"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;
+ if(!el||!org||!user||!myshiftSupabase)return;
+ const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);
+ if(error){el.classList.add("hidden");return;}
+ const next=Number(count)||0,previous=window.myshiftCompanyUnreadNotificationCount;
+ el.textContent=next>99?"99+":String(next);
+ el.classList.toggle("hidden",!(next>0));
+ button?.classList.toggle("has-unread",next>0);
+ button?.setAttribute("aria-label",next?("Értesítések, "+next+" olvasatlan"):"Értesítések");
+ if(previous!==null&&previous!==undefined&&next>previous&&button){
+  button.classList.remove("is-arriving");
+  void button.offsetWidth;
+  button.classList.add("is-arriving");
+ }
+ window.myshiftCompanyUnreadNotificationCount=next;
+ if(!window.myshiftCompanyNotificationPoll){
+  window.myshiftCompanyNotificationPoll=window.setInterval(()=>{
+   if(myshiftCurrentWorkspace()==="company"&&myshiftCompanyOrganizationId&&myshiftCloudUser?.id)void myshiftCompanyRefreshNotificationBadge();
+  },30000);
+ }
+}
+function myshiftCompanyOpenNotifications(){
+ if(myshiftCurrentWorkspace()!=="company")return;
+ myshiftCompanyShowPage("notifications");
+}
 function myshiftCompanyNotificationCategory(x){
  const type=String(x.notification_type||"").toLowerCase(),entity=String(x.entity_type||"").toLowerCase();
  if(entity==="vehicle"||type.includes("vehicle")||type.includes("inspection"))return "vehicle";
@@ -11597,6 +11627,17 @@ if ("serviceWorker" in navigator) {
 .inspection-expiry-status.is-normal:before{background:#8c96a6;box-shadow:none}
 @media(max-width:600px){.inspection-expiry-status{font-size:11px;padding:7px 10px}}
 
+/* MYSHIFT header notification bell — shared by every company role */
+.myshift-header-notification-wrap{display:none;align-items:center;justify-content:flex-start;margin:14px 0 0}
+body.myshift-company-active .myshift-header-notification-wrap{display:flex}
+.myshift-header-notification-button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(145deg,#252a39,#151a25);color:#f5f6fa;box-shadow:0 5px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06)}
+.myshift-header-notification-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.myshift-header-notification-button.has-unread{border-color:rgba(255,48,79,.42);box-shadow:0 0 18px rgba(255,48,79,.12),inset 0 1px 0 rgba(255,255,255,.06)}
+.myshift-header-notification-button .company-notification-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border:2px solid #17121b;border-radius:20px;background:#ff304f;color:#fff;font-size:10px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 12px rgba(255,48,79,.32)}
+.myshift-header-notification-button.is-arriving{animation:myshift-bell-arrive .72s ease both}
+@keyframes myshift-bell-arrive{0%,100%{transform:rotate(0)}12%,36%,60%,84%{transform:rotate(-11deg)}24%,48%,72%{transform:rotate(11deg)}}
+@media(prefers-reduced-motion:reduce){.myshift-header-notification-button.is-arriving{animation:none}}
+@media(max-width:600px){.myshift-header-notification-wrap{margin-top:11px}.myshift-header-notification-button{width:43px;height:43px;min-width:43px}}
 .company-notifications-head,.company-notifications-toolbar,.company-notification-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.company-notification-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.company-notification-filters button{min-height:36px;padding:7px 13px}.company-notification-filters button.is-active{border-color:#ff405c;color:#fff;background:rgba(255,48,79,.14)}.company-notification-list{display:grid;gap:10px}.company-notification-item{padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.035)}.company-notification-item.is-unread{border-left:3px solid #ff405c}.company-notification-item p{color:var(--text-secondary,#aab1bd);margin:8px 0}.company-notification-foot{font-size:12px;color:var(--text-secondary,#aab1bd);justify-content:flex-start}.company-notification-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff304f;color:white;font-size:11px;font-weight:800}.company-notification-badge.hidden{display:none}.company-notifications-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.company-notification-foot .danger{min-height:36px;padding:7px 11px}.company-notification-foot .secondary{min-height:36px;padding:7px 11px}
 
 /* MYSHIFT desktop sidebar: keep the original always-visible navigation, sized to fit. */
