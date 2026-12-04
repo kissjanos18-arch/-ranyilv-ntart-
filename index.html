@@ -5627,7 +5627,7 @@ header #saveStatus{
 </nav>
 
 <script>
-/* Desktop sidebar: moderate density; groups stay visible and can be collapsed independently. */
+/* Desktop sidebar: one expanded group at a time to avoid a long scrolling menu. */
 (function(){
  const nav=document.querySelector('nav.glass-nav');
  if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
@@ -5645,11 +5645,18 @@ header #saveStatus{
  groups.forEach(group=>{
   const label=group.querySelector('.nav-group-label');
   if(!label) return;
-  group.classList.remove('is-collapsed');
+  group.classList.add('is-collapsed');
   sync(group);
   const toggle=()=>{
-   group.classList.toggle('is-collapsed');
-   sync(group);
+   const opening=group.classList.contains('is-collapsed');
+   groups.forEach(other=>{
+    other.classList.add('is-collapsed');
+    sync(other);
+   });
+   if(opening){
+    group.classList.remove('is-collapsed');
+    sync(group);
+   }
   };
   label.addEventListener('click',toggle);
   label.addEventListener('keydown',event=>{
