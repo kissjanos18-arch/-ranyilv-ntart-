@@ -5586,7 +5586,6 @@ header #saveStatus{
 </span>
   <span>Vezetés</span>
  </button></div>
-  <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button><button data-page="inspection-expiries" onclick="showPage('inspection-expiries')"><span class="nav-icon">◷</span><span>Műszaki lejáratok</span></button></div>
 <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -5610,15 +5609,7 @@ header #saveStatus{
 </span>
   <span>Éves</span>
  </button></div>
-  <div class="nav-group"><div class="nav-group-label">PROJEKTEK</div><button data-page="projects" onclick="showPage('projects')">
-  <span class="nav-icon">
- <svg viewBox="0 0 24 24">
-  <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/>
-  <path d="M3 10h18"/>
- </svg>
-</span>
-  <span>Projektkezelés</span>
- </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M8 12h8M8 15.5h8M8 19h5"/></svg></span><span>JOB FILE</span></button></div>
+
   <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button data-page="vault" onclick="showPage('vault')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings" onclick="showPage('settings')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -6061,7 +6052,15 @@ header #saveStatus{
    <span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista, adatlapok és havi áttekintések</small></span>
    <span class="company-employee-home-arrow" aria-hidden="true">›</span>
   </button>
-  <div id="companyWorkGroupsPanel" class="panel hidden">
+
+  <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
+   <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon" aria-hidden="true">⌘</span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('projects')"><span class="company-employee-home-icon" aria-hidden="true">▱</span><span class="company-employee-home-copy"><strong>Projektek</strong><small>Céges projektek és munkahelyek</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('project-map')"><span class="company-employee-home-icon" aria-hidden="true">⌖</span><span class="company-employee-home-copy"><strong>Projektek térképe</strong><small>Helyszínek térképes áttekintése</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('job-file')"><span class="company-employee-home-icon" aria-hidden="true">▤</span><span class="company-employee-home-copy"><strong>JOB FILE</strong><small>Projektmappák és munkalapok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeGarageCard" onclick="showPage('garage')" hidden><span class="company-employee-home-icon" aria-hidden="true">◈</span><span class="company-employee-home-copy"><strong>Járműpark · GARAGE</strong><small>Céges járművek és futásteljesítmény</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeInspectionCard" onclick="showPage('inspection-expiries')" hidden><span class="company-employee-home-icon" aria-hidden="true">◷</span><span class="company-employee-home-copy"><strong>Műszaki lejáratok</strong><small>Vizsgák és közelgő határidők</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+  </div>  <div id="companyWorkGroupsPanel" class="panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
   <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
   <div id="companyWorkGroupsList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkacsoportok betöltésre várnak.</div></div>
@@ -7409,6 +7408,12 @@ async function myshiftCompanySelectOrganization(organizationId){
  if(garageGroup)garageGroup.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());
  const inspectionNavButton=document.querySelector('nav.glass-nav button[data-page="inspection-expiries"]');
  if(inspectionNavButton)inspectionNavButton.classList.toggle("hidden",!myshiftCompanyCanViewInspectionDashboard());
+ const workGroupsCard=$("companyHomeWorkGroupsCard");
+ if(workGroupsCard)workGroupsCard.hidden=!myshiftCompanyCanManageWorkGroups();
+ const garageCard=$("companyHomeGarageCard");
+ if(garageCard)garageCard.hidden=!myshiftCompanyCanManageVehicles();
+ const inspectionCard=$("companyHomeInspectionCard");
+ if(inspectionCard)inspectionCard.hidden=!myshiftCompanyCanViewInspectionDashboard();
  const isAdmin=["admin","company_admin"].includes(membership?.role);
  const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
  const isGroupLeader=membership?.role==="group_leader";
@@ -8691,6 +8696,16 @@ function myshiftCompanyCanViewInspectionDashboard(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
  return !!membership&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
 }
+function myshiftCompanyOpenHomeQuickPanel(panelId){
+ if(panelId!=="companyWorkGroupsPanel"||!myshiftCompanyCanManageWorkGroups())return;
+ myshiftCompanyShowPage("home");
+ const panel=$(panelId);
+ if(!panel)return;
+ panel.classList.remove("hidden");
+ void myshiftCompanyLoadWorkGroups();
+ requestAnimationFrame(()=>panel.scrollIntoView({block:"start",behavior:"auto"}));
+}
+
 function myshiftCompanyShowPage(page){
  void myshiftCompanyRefreshNotificationBadge();
  if(page==="inspection-expiries"&&!myshiftCompanyCanViewInspectionDashboard()){page="home";}
@@ -8735,9 +8750,7 @@ function myshiftCompanyShowPage(page){
   const canReviewCompanyWork=myshiftCompanyCanManageApproval();
   $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canReviewCompanyWork);
   if(canReviewCompanyWork){const heading=$("companyWorkEntriesPanel")?.querySelector("h3");if(heading)heading.textContent="Munkaidő-jóváhagyás";void myshiftCompanyLoadWorkEntries();}
-  const canManageWorkGroups=myshiftCompanyCanManageWorkGroups();
-  $("companyWorkGroupsPanel")?.classList.toggle("hidden",!canManageWorkGroups);
-  if(canManageWorkGroups)void myshiftCompanyLoadWorkGroups();
+  $("companyWorkGroupsPanel")?.classList.add("hidden");
  }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();void myshiftCompanyLoadVehicles();myshiftCompanyGpsInitMap();void myshiftCompanyGpsRestore();
  }else if(page==="garage"){
   $("companyGaragePanel")?.classList.remove("hidden");
@@ -11766,6 +11779,17 @@ body.myshift-company-active .myshift-header-notification-wrap{display:flex}
 .company-employee-home-copy small{color:#9da8b8;font-size:10px;line-height:1.4}
 .company-employee-home-arrow{color:#ff536e;font-size:23px;line-height:1}
 @media(max-width:620px){.company-employee-home-card{max-width:none;margin:13px 0;padding:11px 12px}}
+</style>
+
+<style id="myshift-company-home-quick-grid-v1">
+.company-home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0 22px}
+.company-home-quick-grid .company-employee-home-card{max-width:none;min-width:0;margin:0;padding:11px 12px;gap:9px;min-height:66px}
+.company-home-quick-grid .company-employee-home-icon{flex-basis:32px;width:32px;height:32px;font-size:18px}
+.company-home-quick-grid .company-employee-home-copy strong{font-size:12px}
+.company-home-quick-grid .company-employee-home-copy small{font-size:9px}
+.company-home-quick-grid .company-employee-home-arrow{font-size:20px}
+@media(max-width:760px){.company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.company-home-quick-grid .company-employee-home-card{padding:10px 9px;min-height:68px;gap:7px}.company-home-quick-grid .company-employee-home-copy small{font-size:9px}}
+@media(max-width:360px){.company-home-quick-grid .company-employee-home-card{gap:6px;padding:9px 7px}.company-home-quick-grid .company-employee-home-icon{flex-basis:28px;width:28px;height:28px}}
 </style>
 </body>
 </html>
