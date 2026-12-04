@@ -6330,6 +6330,44 @@ function myshiftRenderPlatformAdminNav(){const group=$("platformAdminNavGroup");
 async function myshiftRefreshPlatformAdmin(user){myshiftIsPlatformAdmin=false;myshiftRenderPlatformAdminNav();const ownerInviteOption=$("companyInviteRole")?.querySelector('option[value="company_owner"]');if(ownerInviteOption)ownerInviteOption.hidden=true;if(!user||!myshiftSupabase)return;try{const {data,error}=await myshiftSupabase.rpc("myshift_is_platform_admin");if(error)throw error;if(myshiftCloudUser?.id===user.id)myshiftIsPlatformAdmin=data===true;}catch(error){myshiftIsPlatformAdmin=false;console.warn("MYSHIFT platform admin ellenőrzési hiba:",error);}if(ownerInviteOption)ownerInviteOption.hidden=!myshiftIsPlatformAdmin;myshiftRenderPlatformAdminNav();}
 
 
+async function myshiftDownloadPlatformOrganizationBackup(button){
+ const card=button?.closest(".platform-org-card");
+ const organizationId=card?.getAttribute("data-org-id")||"";
+ const status=card?.querySelector(".platform-org-backup-status");
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase||!organizationId){
+  if(status)status.textContent="A központi főadminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+ const previous=button.textContent;
+ button.disabled=true;
+ button.textContent="Mentés készítése…";
+ if(status)status.textContent="A céges adatok összeállítása…";
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_export_organization_backup",{p_organization_id:organizationId});
+  if(error)throw error;
+  if(!data||data.format!=="MYSHIFT_COMPANY_BACKUP"||!data.tables)throw new Error("A mentés formátuma érvénytelen.");
+  const json=JSON.stringify(data,null,2);
+  const blob=new Blob([json],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const safeName=String(data.organization?.name||"ceg").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"ceg";
+  const date=new Date().toISOString().slice(0,10);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="MYSHIFT-"+safeName+"-mentes-"+date+".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(status)status.textContent="A céges mentés elkészült és letöltésre került.";
+ }catch(error){
+  console.error("MYSHIFT céges mentés hiba:",error);
+  if(status)status.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");
+ }finally{
+  button.disabled=false;
+  button.textContent=previous;
+ }
+}
+
 function myshiftSelectPlatformOrgTab(button,tab){
  const card=button.closest(".platform-org-card");
  if(!card)return;
@@ -6537,6 +6575,12 @@ async function myshiftLoadPlatformOrganizations(){
          </div>
          <p class="platform-org-settings-hint">A módosítás szerveroldali főadmin-ellenőrzéssel történik, és bekerül a céges módosítási naplóba. A technikai azonosító és a létrehozó adatai nem módosíthatók.</p>
          <div class="platform-org-name-status" role="status" aria-live="polite"></div>
+         <div class="platform-org-backup">
+          <div class="platform-org-settings-heading"><div><strong>Céges adatmentés</strong><span>Ingyenes, kézi JSON-mentés a kiválasztott vállalkozásról.</span></div></div>
+          <button type="button" class="platform-org-save-name" onclick="myshiftDownloadPlatformOrganizationBackup(this)">Céges mentés letöltése</button>
+          <p class="platform-org-settings-hint">A mentést csak a központi MYSHIFT főadminisztrátor indíthatja. A fájl a céges adatokat tartalmazza, jelszavakat és hitelesítési adatokat nem.</p>
+          <div class="platform-org-backup-status" role="status" aria-live="polite"></div>
+         </div>
         </div>
        </section>
        <section class="platform-org-panel" id="platformOrgPaneSubscription-${safeId}" role="tabpanel" aria-labelledby="platformOrgTabSubscription-${safeId}" data-org-pane="subscription" tabindex="0" hidden><div class="platform-org-coming"><strong>Előfizetés</strong>Az előfizetési állapot és csomagkezelés a többvállalkozásos rendszer következő biztonságos bővítése lesz.</div></section>
