@@ -7876,7 +7876,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
-   const canApprove=!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
+   const canApprove=approvalMembership?.role!=="office_admin"&&!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
    const approvalActions=canApprove
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
 
@@ -8432,7 +8432,7 @@ async function myshiftCompanyStopGpsDrive(cancelled=false){
 
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
-function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
+function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&m.status==="active"&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
 
 let myshiftCompanyPendingInspectionAlerts=[];
 function myshiftCompanyInspectionStage(days){
@@ -8829,7 +8829,7 @@ function myshiftCompanyCanViewWorkEntries(){
 }
 function myshiftCompanyCanReviewWork(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- if(!membership||membership.status!=="active")return false;
+ if(!membership||membership.status!=="active"||membership.role==="office_admin")return false;
  return membership.role==="company_owner"||membership.permissions?.company_owner===true
   ||membership.role==="group_leader"||myshiftCompanyProjectManagerAccess;
 }
