@@ -8749,9 +8749,16 @@ function myshiftCompanyShowPage(page){
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
   $("companyHomePanel")?.classList.remove("hidden");
+  const canViewCompanyWork=myshiftCompanyCanViewWorkEntries();
   const canReviewCompanyWork=myshiftCompanyCanReviewWork();
-  $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canReviewCompanyWork);
-  if(canReviewCompanyWork){const heading=$("companyWorkEntriesPanel")?.querySelector("h3");if(heading)heading.textContent="Munkaidő-jóváhagyás";void myshiftCompanyLoadWorkEntries();}
+  $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canViewCompanyWork);
+  if(canViewCompanyWork){
+   const heading=$("companyWorkEntriesPanel")?.querySelector("h3");
+   const description=$("companyWorkEntriesPanel")?.querySelector(".company-audit-toolbar p");
+   if(heading)heading.textContent=canReviewCompanyWork?"Munkaidő-jóváhagyás":"Céges munkaidő-bejegyzések";
+   if(description)description.textContent=canReviewCompanyWork?"A jogosultságodnak megfelelő munkaidő-bejegyzések és jóváhagyási kérelmek.":"A céges munkaidő-bejegyzések és jóváhagyási állapotok megtekintése. Döntést nem hozhatsz.";
+   void myshiftCompanyLoadWorkEntries();
+  }
   $("companyWorkGroupsPanel")?.classList.add("hidden");
  }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();void myshiftCompanyLoadVehicles();myshiftCompanyGpsInitMap();void myshiftCompanyGpsRestore();
  }else if(page==="garage"){
@@ -8813,12 +8820,18 @@ function myshiftCompanyShowPage(page){
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 }
 function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
-function myshiftCompanyCanReviewWork(){
+function myshiftCompanyCanViewWorkEntries(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
  if(!membership||membership.status!=="active")return false;
  const role=membership.role;
- return role==="company_owner"||membership.permissions?.company_owner===true
-  ||role==="group_leader"||myshiftCompanyProjectManagerAccess;
+ return ["office_admin","company_owner","group_leader"].includes(role)
+  ||membership.permissions?.company_owner===true||myshiftCompanyProjectManagerAccess;
+}
+function myshiftCompanyCanReviewWork(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ if(!membership||membership.status!=="active")return false;
+ return membership.role==="company_owner"||membership.permissions?.company_owner===true
+  ||membership.role==="group_leader"||myshiftCompanyProjectManagerAccess;
 }
 function myshiftCompanyCanManageApproval(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
