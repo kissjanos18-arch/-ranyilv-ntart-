@@ -7423,7 +7423,10 @@ async function myshiftCompanySelectOrganization(organizationId){
   }
   isProjectManager=!!managerAssignments?.length;
  }
- const canViewAudit=isAdmin||isOwner||isProjectManager||isGroupLeader;
+ // A csoportvezető a munkaidő-jóváhagyási RPC/RLS útvonalon kapja meg
+ // kizárólag a saját csoportjához tartozó bejegyzéseket; a teljes céges
+ // módosítási napló nem része ennek a szerepkörnek.
+ const canViewAudit=isAdmin||isOwner||isProjectManager;
  myshiftCompanyAuditAccess=canViewAudit;
  const approvalPanel=$("companyApprovalPanel");
  const approvalControl=$("companyWorkApprovalRequired");
@@ -8804,7 +8807,13 @@ function myshiftCompanyShowPage(page){
 function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
 function myshiftCompanyCanManageApproval(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- return membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+ if(!membership||membership.status!=="active")return false;
+ const role=membership.role;
+ const isOwner=role==="company_owner"||membership.permissions?.company_owner===true;
+ const isAdmin=["admin","company_admin"].includes(role);
+ const isGroupLeader=role==="group_leader";
+ const isProjectManager=myshiftCompanyAuditAccess&&!isAdmin;
+ return isOwner||isGroupLeader||isProjectManager;
 }
 function myshiftCompanyCanManageMembers(){
  const role=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role;
