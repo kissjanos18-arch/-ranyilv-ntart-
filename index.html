@@ -7386,9 +7386,11 @@ async function myshiftCompanySetWorkApprovalRequired(required){
  }
 }
 let myshiftCompanyAuditAccess=false;
+let myshiftCompanyProjectManagerAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  myshiftCompanyAuditAccess=false;
+ myshiftCompanyProjectManagerAccess=false;
  myshiftCompanyOrganizationId=organizationId;
  try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
@@ -7407,7 +7409,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  const isOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
  const isGroupLeader=membership?.role==="group_leader";
  let isProjectManager=false;
- if(!isAdmin){
+ {
   const {data:managerAssignments,error:managerError}=await myshiftSupabase
    .from("organization_project_members")
    .select("project_id")
@@ -7422,8 +7424,12 @@ async function myshiftCompanySelectOrganization(organizationId){
    return;
   }
   isProjectManager=!!managerAssignments?.length;
+  myshiftCompanyProjectManagerAccess=isProjectManager;
  }
- const canViewAudit=isAdmin||isOwner||isProjectManager||isGroupLeader;
+ // A csoportvezető a munkaidő-jóváhagyási RPC/RLS útvonalon kapja meg
+ // kizárólag a saját csoportjához tartozó bejegyzéseket; a teljes céges
+ // módosítási napló nem része ennek a szerepkörnek.
+ const canViewAudit=isAdmin||isOwner||isProjectManager;
  myshiftCompanyAuditAccess=canViewAudit;
  const approvalPanel=$("companyApprovalPanel");
  const approvalControl=$("companyWorkApprovalRequired");
@@ -7449,19 +7455,24 @@ async function myshiftCompanySelectOrganization(organizationId){
  }
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  $("companyAuditPanel")?.classList.remove("hidden");
- $("companyMembersPanel")?.classList.toggle("hidden",!isAdmin);
+ $("companyMembersPanel")?.classList.toggle("hidden",!(isAdmin||isOwner));
  await myshiftCompanyLoadAudit(organizationId);
  await myshiftCompanyLoadWorkEntries();
  await myshiftCompanyLoadCalendar();
- if(isAdmin)await myshiftCompanyLoadMembers();
+ if(isAdmin||isOwner)await myshiftCompanyLoadMembers();
  await myshiftCompanyCheckInspectionAlerts();
 }
 async function myshiftCompanyLoadMembers(){
  const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
  const callerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
- const canManageMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
- if(!canManageMembers){target.innerHTML='<div class="company-audit-empty">A munkatársak kezeléséhez Cégvezető vagy Céges rendszergazda jogosultság szükséges.</div>';return;}
+ const canViewMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
+ const canEditMembers=!!callerMembership&&["admin","company_admin"].includes(callerMembership.role);
+ if(!canViewMembers){target.innerHTML='<div class="company-audit-empty">A munkatárslista megtekintéséhez megfelelő céges jogosultság szükséges.</div>';return;}
+ const inviteForm=document.querySelector("#companyMembersPanel .company-invite-form");
+ if(inviteForm)inviteForm.hidden=!canEditMembers;
+ const toolbar=document.querySelector("#companyMembersPanel .company-audit-toolbar p");
+ if(toolbar)toolbar.textContent=canEditMembers?"Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.":"A céges tagságok és szerepkörök megtekintése.";
  target.innerHTML='<div class="company-audit-empty">Munkatársak betöltése…</div>';
  const {data:overview,error}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
  const data=overview?.members;
@@ -7477,7 +7488,7 @@ async function myshiftCompanyLoadMembers(){
   const identity=self?(m.name||myshiftCloudUser?.email||"Saját fiók"):(m.name||m.email||"Munkatárs");
   const contact=m.email&&m.email!==(self?myshiftCloudUser?.email:"")?m.email:"";
   const ownerControl=myshiftIsPlatformAdmin&&self?'<label class="company-owner-capability"><input type="checkbox" '+(m.permissions?.company_owner===true?"checked":"")+' onchange="myshiftCompanySetOwnerCapability(\''+myshiftCompanyEscape(m.user_id)+'\',this.checked)"> Külön Cégvezetői jogosultság</label>':"";
-  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(contact?myshiftCompanyEscape(contact)+' · ':'')+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div>'+ownerControl+'</article>';
+  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(contact?myshiftCompanyEscape(contact)+' · ':'')+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self||!canEditMembers?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self||!canEditMembers?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div>'+ownerControl+'</article>';
  }).join("");
 }
 async function myshiftCompanySendInvite(){
@@ -7865,7 +7876,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
-   const canApprove=!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
+   const canApprove=approvalMembership?.role!=="office_admin"&&!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
    const approvalActions=canApprove
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
 
@@ -8421,7 +8432,7 @@ async function myshiftCompanyStopGpsDrive(cancelled=false){
 
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
-function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
+function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&m.status==="active"&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
 
 let myshiftCompanyPendingInspectionAlerts=[];
 function myshiftCompanyInspectionStage(days){
@@ -8738,9 +8749,16 @@ function myshiftCompanyShowPage(page){
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
   $("companyHomePanel")?.classList.remove("hidden");
-  const canReviewCompanyWork=myshiftCompanyCanManageApproval();
-  $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canReviewCompanyWork);
-  if(canReviewCompanyWork){const heading=$("companyWorkEntriesPanel")?.querySelector("h3");if(heading)heading.textContent="Munkaidő-jóváhagyás";void myshiftCompanyLoadWorkEntries();}
+  const canViewCompanyWork=myshiftCompanyCanViewWorkEntries();
+  const canReviewCompanyWork=myshiftCompanyCanReviewWork();
+  $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canViewCompanyWork);
+  if(canViewCompanyWork){
+   const heading=$("companyWorkEntriesPanel")?.querySelector("h3");
+   const description=$("companyWorkEntriesPanel")?.querySelector(".company-audit-toolbar p");
+   if(heading)heading.textContent=canReviewCompanyWork?"Munkaidő-jóváhagyás":"Céges munkaidő-bejegyzések";
+   if(description)description.textContent=canReviewCompanyWork?"A jogosultságodnak megfelelő munkaidő-bejegyzések és jóváhagyási kérelmek.":"A céges munkaidő-bejegyzések és jóváhagyási állapotok megtekintése. Döntést nem hozhatsz.";
+   void myshiftCompanyLoadWorkEntries();
+  }
   $("companyWorkGroupsPanel")?.classList.add("hidden");
  }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();void myshiftCompanyLoadVehicles();myshiftCompanyGpsInitMap();void myshiftCompanyGpsRestore();
  }else if(page==="garage"){
@@ -8802,13 +8820,27 @@ function myshiftCompanyShowPage(page){
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 }
 function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
+function myshiftCompanyCanViewWorkEntries(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ if(!membership||membership.status!=="active")return false;
+ const role=membership.role;
+ return ["office_admin","company_owner","group_leader"].includes(role)
+  ||membership.permissions?.company_owner===true||myshiftCompanyProjectManagerAccess;
+}
+function myshiftCompanyCanReviewWork(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ if(!membership||membership.status!=="active"||membership.role==="office_admin")return false;
+ return membership.role==="company_owner"||membership.permissions?.company_owner===true
+  ||membership.role==="group_leader"||myshiftCompanyProjectManagerAccess;
+}
 function myshiftCompanyCanManageApproval(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- return membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
+ return membership?.status==="active"
+  &&(membership.role==="company_owner"||membership.permissions?.company_owner===true);
 }
 function myshiftCompanyCanManageMembers(){
- const role=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role;
- return ["admin","company_admin"].includes(role);
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ return membership?.status==="active"&&(["admin","company_admin","company_owner"].includes(membership.role)||membership.permissions?.company_owner===true);
 }
 function showPage(p){
  if(myshiftCurrentWorkspace()==="company"&&p!=="platform-admin"&&p!=="company-workspace"){
