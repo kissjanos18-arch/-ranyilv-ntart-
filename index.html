@@ -6346,6 +6346,25 @@ async function myshiftDownloadPlatformOrganizationBackup(button){
   const {data,error}=await myshiftSupabase.rpc("myshift_platform_export_organization_backup",{p_organization_id:organizationId});
   if(error)throw error;
   if(!data||data.format!=="MYSHIFT_COMPANY_BACKUP"||!data.tables)throw new Error("A mentés formátuma érvénytelen.");
+  const manifest=data.manifest||{};
+  const tableNames=Object.keys(data.tables);
+  const recordCounts=manifest.record_counts||{};
+  const checksums=manifest.table_md5||{};
+  const expectedTables=Number(manifest.table_count);
+  const manifestValid=manifest.complete===true
+   &&Number.isInteger(expectedTables)&&expectedTables===15
+   &&tableNames.length===expectedTables
+   &&Object.keys(recordCounts).length===expectedTables
+   &&Object.keys(checksums).length===expectedTables
+   &&tableNames.every(name=>Array.isArray(data.tables[name])
+     &&Number(recordCounts[name])===data.tables[name].length
+     &&typeof checksums[name]==="string"&&checksums[name].length===32);
+  if(!manifestValid)throw new Error("A mentés teljességi ellenőrzése nem sikerült. A fájl nem tölthető le ellenőrzött mentésként.");
+  const totalRecords=Number(manifest.total_records);
+  if(!Number.isSafeInteger(totalRecords)||totalRecords<0
+     ||tableNames.reduce((sum,name)=>sum+data.tables[name].length,0)!==totalRecords){
+   throw new Error("A mentés összesített rekordszáma nem egyezik a táblák tartalmával.");
+  }
   const json=JSON.stringify(data,null,2);
   const blob=new Blob([json],{type:"application/json;charset=utf-8"});
   const url=URL.createObjectURL(blob);
@@ -6358,7 +6377,7 @@ async function myshiftDownloadPlatformOrganizationBackup(button){
   link.click();
   link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  if(status)status.textContent="A céges mentés elkészült és letöltésre került.";
+  if(status)status.textContent="Ellenőrzött mentés letöltve · "+expectedTables+" tábla · "+totalRecords+" rekord.";
  }catch(error){
   console.error("MYSHIFT céges mentés hiba:",error);
   if(status)status.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");
