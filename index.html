@@ -8460,7 +8460,7 @@ async function myshiftCompanyCheckInspectionAlerts(){
  const body=(v.plate||"Céges jármű")+" – "+(days<0?"A műszaki vizsga "+Math.abs(days)+" napja lejárt.":days===0?"A műszaki vizsga ma jár le.":days+" nap múlva lejár a műszaki vizsga.");
  recipients.forEach(user=>rows.push({organization_id:org,recipient_user_id:user,notification_type:"vehicle_inspection",title,body,source_key:"inspection:"+v.id+":"+v.inspection_expiry_date+":"+stage,entity_type:"vehicle",entity_id:v.id,metadata:{plate:v.plate||"",expiry_date:v.inspection_expiry_date,days_remaining:days,stage}}));
  });
- if(rows.length){const {error:e}=await myshiftSupabase.from("organization_notifications").upsert(rows,{onConflict:"organization_id,recipient_user_id,source_key",ignoreDuplicates:true});if(e)console.warn("Értesítések mentése:",e.message);}
+ if(rows.length){const {error:e}=await myshiftSupabase.rpc("myshift_company_create_notifications",{p_notifications:rows});if(e)console.warn("Értesítések mentése:",e.message);}
  await myshiftCompanyRefreshNotificationBadge();
 }
 async function myshiftCompanyRefreshNotificationBadge(){const el=$("companyNotificationBadge"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;if(!el||!org||!user||!myshiftSupabase)return;const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);if(error){el.classList.add("hidden");return;}el.textContent=String(count||0);el.classList.toggle("hidden",!(count>0));}
