@@ -7401,7 +7401,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  const inspectionNavButton=document.querySelector('nav.glass-nav button[data-page="inspection-expiries"]');
  if(inspectionNavButton)inspectionNavButton.classList.toggle("hidden",!myshiftCompanyCanViewInspectionDashboard());
  const workGroupsCard=$("companyHomeWorkGroupsCard");
- if(workGroupsCard)workGroupsCard.hidden=!myshiftCompanyCanManageWorkGroups();
+ if(workGroupsCard)workGroupsCard.hidden=!myshiftCompanyCanViewWorkGroups();
  const garageCard=$("companyHomeGarageCard");
  if(garageCard)garageCard.hidden=!myshiftCompanyCanManageVehicles();
  const inspectionCard=$("companyHomeInspectionCard");
@@ -8000,14 +8000,17 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspa
 async function myshiftCompanyLoadWorkGroups(){
  const target=$("companyWorkGroupsList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
- if(!myshiftCompanyCanManageWorkGroups()){target.textContent="A munkacsoportok kezeléséhez megfelelő céges jogosultság szükséges.";return;}
+ if(!myshiftCompanyCanViewWorkGroups()){target.textContent="A munkacsoportok megtekintéséhez nincs jogosultságod.";return;}
+ const canManage=myshiftCompanyCanManageWorkGroups();
+ const createForm=$("companyWorkGroupsPanel")?.querySelector(".company-invite-form");
+ if(createForm)createForm.hidden=!canManage;
  target.textContent="Munkacsoportok betöltése…";
  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_groups_overview",{p_organization_id:orgId});
  if(error){target.textContent="Betöltési hiba: "+(error.message||"Ismeretlen hiba");return;}
  const groups=Array.isArray(data?.groups)?data.groups:[],members=Array.isArray(data?.members)?data.members:[];
  target.replaceChildren();
  if(!groups.length){
-  const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Még nincs munkacsoport. Hozd létre az elsőt fent.";target.appendChild(empty);
+  const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent=canManage?"Még nincs munkacsoport. Hozd létre az elsőt fent.":"Ehhez a vállalkozáshoz még nincs munkacsoport.";target.appendChild(empty);
  }
  groups.forEach(group=>{
   const card=document.createElement("article");card.className="company-member-item";card.style.display="block";card.style.marginBottom="12px";
@@ -8019,38 +8022,47 @@ async function myshiftCompanyLoadWorkGroups(){
   const detail=document.createElement("small");detail.className="company-work-group-meta";
   detail.textContent=groupMembers.length+" tag · "+(leader?"Csoportvezető: "+(leader.name||leader.email||"Munkatárs"):"Nincs kijelölt csoportvezető");
   info.appendChild(detail);
-  const actions=document.createElement("div");actions.className="company-work-group-actions";
-  const rename=document.createElement("button");rename.type="button";rename.className="secondary";rename.textContent="Átnevezés";
-  rename.addEventListener("click",()=>myshiftCompanyRenameWorkGroup(group.id,String(group.name||"")));
-  const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Törlés";
-  remove.addEventListener("click",()=>myshiftCompanyDeleteWorkGroup(group.id,String(group.name||"")));
-  actions.append(rename,remove);head.append(info,actions);card.appendChild(head);target.appendChild(card);
+  head.appendChild(info);
+  if(canManage){
+   const actions=document.createElement("div");actions.className="company-work-group-actions";
+   const rename=document.createElement("button");rename.type="button";rename.className="secondary";rename.textContent="Átnevezés";
+   rename.addEventListener("click",()=>myshiftCompanyRenameWorkGroup(group.id,String(group.name||"")));
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Törlés";
+   remove.addEventListener("click",()=>myshiftCompanyDeleteWorkGroup(group.id,String(group.name||"")));
+   actions.append(rename,remove);head.appendChild(actions);
+  }
+  card.appendChild(head);target.appendChild(card);
  });
- const assignment=document.createElement("div");assignment.className="company-work-group-assignment";
- const heading=document.createElement("h4");heading.textContent="Dolgozók csoporthoz rendelése";
- const description=document.createElement("p");description.className="muted";description.textContent="Minden aktív cégtag egyszerre egy csoportot választhat.";
- assignment.append(heading,description);
- if(!members.length){const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Nincs aktív céges munkatárs.";assignment.appendChild(empty);}
- members.forEach(member=>{
-  const row=document.createElement("article");row.className="company-member-item";
-  const identity=document.createElement("div");identity.className="company-member-identity";
-  const label=document.createElement("strong");label.textContent=(member.name||member.email||"Munkatárs")+(member.role==="group_leader"?" · Csoportvezető":"");
-  const email=document.createElement("small");email.textContent=member.email||"";identity.append(label,email);
-  const controls=document.createElement("div");controls.className="company-member-controls";
-  const select=document.createElement("select");select.setAttribute("aria-label",label.textContent+" munkacsoportja");
-  const none=document.createElement("option");none.value="";none.textContent="Nincs csoport";select.appendChild(none);
-  groups.forEach(group=>{const option=document.createElement("option");option.value=String(group.id);option.textContent=String(group.name||"Névtelen munkacsoport");select.appendChild(option);});
-  select.value=member.work_group_id||"";
-  select.addEventListener("change",()=>myshiftCompanyAssignWorkGroup(member.user_id,select.value));
-  controls.appendChild(select);row.append(identity,controls);assignment.appendChild(row);
- });
- target.appendChild(assignment);
+ if(canManage){
+  const assignment=document.createElement("div");assignment.className="company-work-group-assignment";
+  const heading=document.createElement("h4");heading.textContent="Dolgozók csoporthoz rendelése";
+  const description=document.createElement("p");description.className="muted";description.textContent="Minden aktív cégtag egyszerre egy csoportot választhat.";
+  assignment.append(heading,description);
+  if(!members.length){const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Nincs aktív céges munkatárs.";assignment.appendChild(empty);}
+  members.forEach(member=>{
+   const row=document.createElement("article");row.className="company-member-item";
+   const identity=document.createElement("div");identity.className="company-member-identity";
+   const label=document.createElement("strong");label.textContent=(member.name||member.email||"Munkatárs")+(member.role==="group_leader"?" · Csoportvezető":"");
+   const email=document.createElement("small");email.textContent=member.email||"";identity.append(label,email);
+   const controls=document.createElement("div");controls.className="company-member-controls";
+   const select=document.createElement("select");select.setAttribute("aria-label",label.textContent+" munkacsoportja");
+   const none=document.createElement("option");none.value="";none.textContent="Nincs csoport";select.appendChild(none);
+   groups.forEach(group=>{const option=document.createElement("option");option.value=String(group.id);option.textContent=String(group.name||"Névtelen munkacsoport");select.appendChild(option);});
+   select.value=member.work_group_id||"";
+   select.addEventListener("change",()=>myshiftCompanyAssignWorkGroup(member.user_id,select.value));
+   controls.appendChild(select);row.append(identity,controls);assignment.appendChild(row);
+  });
+  target.appendChild(assignment);
+ }
  const status=$("companyWorkGroupStatus");if(status)status.textContent=groups.length+" munkacsoport · "+members.length+" aktív munkatárs.";
 }
 function myshiftCompanyCanManageWorkGroups(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
  const role=membership?.role;
- return myshiftIsPlatformAdmin||role==="company_owner"||membership?.permissions?.company_owner===true||["admin","company_admin"].includes(role);
+ return !!membership&&(role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(role));
+}
+function myshiftCompanyCanViewWorkGroups(){
+ return myshiftIsPlatformAdmin||myshiftCompanyCanManageWorkGroups();
 }
 async function myshiftCompanyCreateWorkGroup(){
  const input=$("companyWorkGroupName"),status=$("companyWorkGroupStatus"),button=$("companyWorkGroupCreateButton"),name=input?.value.trim();
@@ -8557,8 +8569,8 @@ async function myshiftCompanyLoadVehicles(){
  host.innerHTML='<div class="company-audit-empty">Járművek betöltése…</div>';
  const {data:membership,error:membershipError}=await myshiftSupabase.from("organization_members").select("role,permissions,status").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","active").maybeSingle();
  if(membershipError||!membership){host.textContent="Nincs aktív céges tagság.";return;}
- const canManage=myshiftIsPlatformAdmin||membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role);
- const canReceiveInspectionAlert=myshiftIsPlatformAdmin||membership.role==="company_owner"||["admin","company_admin"].includes(membership.role);
+ const canManage=membership.status==="active"&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
+ const canReceiveInspectionAlert=canManage;
  let query=myshiftSupabase.from("organization_vehicles").select("id,plate,make,model,display_name,note,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date,created_at").eq("organization_id",myshiftCompanyOrganizationId).order("plate",{ascending:true});
  if(!canManage)query=query.eq("is_active",true);
  const {data,error}=await query;
@@ -8702,7 +8714,7 @@ function myshiftCompanyCanViewInspectionDashboard(){
  return !!membership&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
 }
 function myshiftCompanyOpenHomeQuickPanel(panelId){
- if(panelId!=="companyWorkGroupsPanel"||!myshiftCompanyCanManageWorkGroups())return;
+ if(panelId!=="companyWorkGroupsPanel"||!myshiftCompanyCanViewWorkGroups())return;
  myshiftCompanyShowPage("home");
  const panel=$(panelId);
  if(!panel)return;
@@ -8799,9 +8811,9 @@ function myshiftCompanyShowPage(page){
   $("companyAuditPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewAudit());
   $("companyApprovalPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageApproval());
   $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
-  $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageWorkGroups());
-  if(myshiftCompanyCanManageWorkGroups())void myshiftCompanyLoadWorkGroups();
-  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanManageWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
+  $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewWorkGroups());
+  if(myshiftCompanyCanViewWorkGroups())void myshiftCompanyLoadWorkGroups();
+  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanViewWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
   const firstSettingsPanel=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
   if(firstSettingsPanel)firstSettingsPanel.scrollIntoView({block:"start",behavior:"auto"});
  }else{
