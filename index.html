@@ -8746,7 +8746,7 @@ function myshiftCompanyShowPage(page){
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
   $("companyHomePanel")?.classList.remove("hidden");
-  const canReviewCompanyWork=myshiftCompanyCanManageApproval();
+  const canReviewCompanyWork=myshiftCompanyCanReviewWork();
   $("companyWorkEntriesPanel")?.classList.toggle("hidden",!canReviewCompanyWork);
   if(canReviewCompanyWork){const heading=$("companyWorkEntriesPanel")?.querySelector("h3");if(heading)heading.textContent="Munkaidő-jóváhagyás";void myshiftCompanyLoadWorkEntries();}
   $("companyWorkGroupsPanel")?.classList.add("hidden");
@@ -8810,15 +8810,17 @@ function myshiftCompanyShowPage(page){
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 }
 function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
-function myshiftCompanyCanManageApproval(){
+function myshiftCompanyCanReviewWork(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
  if(!membership||membership.status!=="active")return false;
  const role=membership.role;
- const isOwner=role==="company_owner"||membership.permissions?.company_owner===true;
- const isAdmin=["admin","company_admin"].includes(role);
- const isGroupLeader=role==="group_leader";
- const isProjectManager=myshiftCompanyAuditAccess&&!isAdmin;
- return isOwner||isGroupLeader||isProjectManager;
+ return role==="company_owner"||membership.permissions?.company_owner===true
+  ||role==="group_leader"||myshiftCompanyAuditAccess;
+}
+function myshiftCompanyCanManageApproval(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ return membership?.status==="active"
+  &&(membership.role==="company_owner"||membership.permissions?.company_owner===true);
 }
 function myshiftCompanyCanManageMembers(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
