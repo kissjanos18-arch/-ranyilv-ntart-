@@ -8435,7 +8435,7 @@ async function myshiftCompanyStopGpsDrive(cancelled=false){
 
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
-function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&m.status==="active"&&(myshiftIsPlatformAdmin||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
+function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&m.status==="active"&&(m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
 
 let myshiftCompanyPendingInspectionAlerts=[];
 function myshiftCompanyInspectionStage(days){
