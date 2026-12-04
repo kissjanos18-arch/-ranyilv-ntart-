@@ -49,27 +49,27 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF p_backup IS NULL OR pg_catalog.jsonb_typeof(p_backup) <> 'object' THEN
+  IF p_backup IS NULL OR pg_catalog.jsonb_typeof(p_backup) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'A feltöltött fájl nem érvényes MYSHIFT mentés.'
       USING ERRCODE = '22023';
   END IF;
 
-  IF p_backup ->> 'format' <> 'MYSHIFT_COMPANY_BACKUP'
-     OR p_backup ->> 'format_version' <> '2' THEN
+  IF p_backup ->> 'format' IS DISTINCT FROM 'MYSHIFT_COMPANY_BACKUP'
+     OR p_backup ->> 'format_version' IS DISTINCT FROM '2' THEN
     RAISE EXCEPTION 'Nem támogatott MYSHIFT mentésformátum vagy verzió.'
       USING ERRCODE = '22023';
   END IF;
 
   v_tables := p_backup -> 'tables';
   v_manifest := p_backup -> 'manifest';
-  IF pg_catalog.jsonb_typeof(v_tables) <> 'object'
-     OR pg_catalog.jsonb_typeof(v_manifest) <> 'object' THEN
+  IF pg_catalog.jsonb_typeof(v_tables) IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(v_manifest) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'A mentésből hiányzik a táblatartalom vagy a manifest.'
       USING ERRCODE = '22023';
   END IF;
 
-  IF v_manifest ->> 'complete' <> 'true'
-     OR v_manifest ->> 'table_count' <> '15' THEN
+  IF v_manifest ->> 'complete' IS DISTINCT FROM 'true'
+     OR v_manifest ->> 'table_count' IS DISTINCT FROM '15' THEN
     RAISE EXCEPTION 'A mentés nem teljes, vagy nem tartalmazza mind a 15 elvárt táblát.'
       USING ERRCODE = '22023';
   END IF;
@@ -88,13 +88,14 @@ BEGIN
 
   v_record_counts := v_manifest -> 'record_counts';
   v_checksums := v_manifest -> 'table_md5';
-  IF pg_catalog.jsonb_typeof(v_record_counts) <> 'object'
-     OR pg_catalog.jsonb_typeof(v_checksums) <> 'object' THEN
+  IF pg_catalog.jsonb_typeof(v_record_counts) IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(v_checksums) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'A mentés rekordszám- vagy ellenőrzőösszeg-manifestje hiányos.'
       USING ERRCODE = '22023';
   END IF;
 
-  IF pg_catalog.jsonb_object_length(v_record_counts) <> 15
+  IF v_manifest ->> 'checksum_algorithm' IS DISTINCT FROM 'MD5'
+     OR pg_catalog.jsonb_object_length(v_record_counts) <> 15
      OR pg_catalog.jsonb_object_length(v_checksums) <> 15 THEN
     RAISE EXCEPTION 'A manifest nem tartalmazza mind a 15 tábla ellenőrzési adatait.'
       USING ERRCODE = '22023';
@@ -102,19 +103,19 @@ BEGIN
 
   FOREACH v_table IN ARRAY v_expected_tables LOOP
     v_rows := v_tables -> v_table;
-    IF pg_catalog.jsonb_typeof(v_rows) <> 'array' THEN
+    IF pg_catalog.jsonb_typeof(v_rows) IS DISTINCT FROM 'array' THEN
       RAISE EXCEPTION 'A mentés egyik táblája nem tömb: %', v_table
         USING ERRCODE = '22023';
     END IF;
 
     v_count := pg_catalog.jsonb_array_length(v_rows);
-    IF pg_catalog.jsonb_typeof(v_record_counts -> v_table) <> 'number'
+    IF pg_catalog.jsonb_typeof(v_record_counts -> v_table) IS DISTINCT FROM 'number'
        OR (v_record_counts ->> v_table)::bigint <> v_count THEN
       RAISE EXCEPTION 'A rekordszám nem egyezik ennél a táblánál: %', v_table
         USING ERRCODE = '22023';
     END IF;
 
-    IF pg_catalog.jsonb_typeof(v_checksums -> v_table) <> 'string'
+    IF pg_catalog.jsonb_typeof(v_checksums -> v_table) IS DISTINCT FROM 'string'
        OR v_checksums ->> v_table <> pg_catalog.md5(v_rows::text) THEN
       RAISE EXCEPTION 'Az MD5 ellenőrző összeg hibás ennél a táblánál: %', v_table
         USING ERRCODE = '22023';
@@ -124,7 +125,7 @@ BEGIN
     v_verified_counts := v_verified_counts || pg_catalog.jsonb_build_object(v_table, v_count);
   END LOOP;
 
-  IF pg_catalog.jsonb_typeof(v_manifest -> 'total_records') <> 'number' THEN
+  IF pg_catalog.jsonb_typeof(v_manifest -> 'total_records') IS DISTINCT FROM 'number' THEN
     RAISE EXCEPTION 'A mentés összesített rekordszáma hiányzik.'
       USING ERRCODE = '22023';
   END IF;
