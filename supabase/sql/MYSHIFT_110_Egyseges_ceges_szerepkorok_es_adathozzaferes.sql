@@ -95,6 +95,7 @@ COMMENT ON FUNCTION public.myshift_guard_company_owner_assignment() IS
 CREATE OR REPLACE FUNCTION public.myshift_guard_org_member_permissions()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
