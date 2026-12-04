@@ -5627,7 +5627,7 @@ header #saveStatus{
 </nav>
 
 <script>
-/* Desktop sidebar: moderate density; groups stay visible and can be collapsed independently. */
+/* Desktop sidebar: one open group at a time to keep the menu short without shrinking its controls. */
 (function(){
  const nav=document.querySelector('nav.glass-nav');
  if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
@@ -5642,13 +5642,21 @@ header #saveStatus{
    label.setAttribute('aria-expanded',String(!collapsed));
   }
  };
+ const closeOthers=(current)=>{
+  groups.forEach(group=>{
+   if(group!==current) group.classList.add('is-collapsed');
+   sync(group);
+  });
+ };
  groups.forEach(group=>{
   const label=group.querySelector('.nav-group-label');
   if(!label) return;
-  group.classList.remove('is-collapsed');
+  group.classList.add('is-collapsed');
   sync(group);
   const toggle=()=>{
-   group.classList.toggle('is-collapsed');
+   const opening=group.classList.contains('is-collapsed');
+   closeOthers(group);
+   group.classList.toggle('is-collapsed',!opening);
    sync(group);
   };
   label.addEventListener('click',toggle);
@@ -11620,21 +11628,21 @@ if ("serviceWorker" in navigator) {
   font-size:12px!important;
  }
  nav.glass-nav .nav-group{
-  gap:4px!important;
-  margin-top:5px!important;
-  padding-top:9px!important;
+  gap:5px!important;
+  margin-top:7px!important;
+  padding-top:10px!important;
  }
  nav.glass-nav .nav-group-label{
   display:flex!important;
   align-items:center!important;
   justify-content:space-between!important;
-  min-height:27px!important;
-  padding:3px 9px!important;
-  border-radius:7px!important;
+  min-height:34px!important;
+  padding:5px 10px!important;
+  border-radius:8px!important;
   cursor:pointer!important;
   user-select:none!important;
-  font-size:9px!important;
-  letter-spacing:1.4px!important;
+  font-size:10px!important;
+  letter-spacing:1.35px!important;
   transition:background-color .15s ease,color .15s ease!important;
  }
  nav.glass-nav .nav-group-label:hover{
