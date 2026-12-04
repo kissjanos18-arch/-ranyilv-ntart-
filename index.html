@@ -5627,7 +5627,7 @@ header #saveStatus{
 </nav>
 
 <script>
-/* Desktop sidebar: moderate density; groups stay visible and can be collapsed independently. */
+/* Desktop sidebar: balanced accordion. Keep the active group open; other groups can stay open independently. */
 (function(){
  const nav=document.querySelector('nav.glass-nav');
  if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
@@ -5636,16 +5636,14 @@ header #saveStatus{
   const label=group.querySelector('.nav-group-label');
   const collapsed=group.classList.contains('is-collapsed');
   group.classList.toggle('is-expanded',!collapsed);
-  if(label){
-   label.setAttribute('role','button');
-   label.setAttribute('tabindex','0');
-   label.setAttribute('aria-expanded',String(!collapsed));
-  }
+  if(label) label.setAttribute('aria-expanded',String(!collapsed));
  };
  groups.forEach(group=>{
   const label=group.querySelector('.nav-group-label');
   if(!label) return;
-  group.classList.remove('is-collapsed');
+  group.classList.add('is-collapsed');
+  label.setAttribute('role','button');
+  label.setAttribute('tabindex','0');
   sync(group);
   const toggle=()=>{
    group.classList.toggle('is-collapsed');
@@ -5659,6 +5657,19 @@ header #saveStatus{
    }
   });
  });
+ const openActiveGroup=()=>{
+  const active=nav.querySelector('.nav-group>button.active, .nav-group>button[aria-current="page"]');
+  const group=active && active.closest('.nav-group');
+  if(group){
+   group.classList.remove('is-collapsed');
+   sync(group);
+  }
+ };
+ openActiveGroup();
+ const observer=new MutationObserver(records=>{
+  if(records.some(record=>record.target.matches && record.target.matches('button[data-page]'))) openActiveGroup();
+ });
+ observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['class','aria-current']});
 })();
 </script>
 
