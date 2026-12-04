@@ -6387,6 +6387,56 @@ async function myshiftDownloadPlatformOrganizationBackup(button){
  }
 }
 
+
+async function myshiftPreviewPlatformOrganizationRestore(button){
+ const card=button?.closest(".platform-org-card");
+ const organizationId=card?.getAttribute("data-org-id")||"";
+ const fileInput=card?.querySelector(".platform-org-restore-file");
+ const status=card?.querySelector(".platform-org-restore-status");
+ const preview=card?.querySelector(".platform-org-restore-preview");
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase||!organizationId){
+  if(status)status.textContent="A központi MYSHIFT főadminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+ const file=fileInput?.files?.[0];
+ if(!file){if(status)status.textContent="Először válassz ki egy MYSHIFT JSON-mentést.";return;}
+ if(file.size>25*1024*1024){if(status)status.textContent="A fájl túl nagy. A maximális méret 25 MB.";return;}
+ const previous=button.textContent;
+ button.disabled=true;
+ button.textContent="Ellenőrzés…";
+ if(status)status.textContent="A mentés beolvasása és szerveroldali ellenőrzése folyamatban…";
+ if(preview)preview.textContent="";
+ try{
+  const backup=JSON.parse(await file.text());
+  if(!backup||typeof backup!=="object"||Array.isArray(backup))throw new Error("A fájl nem érvényes JSON-objektum.");
+  if(backup.organization_id!==organizationId)throw new Error("A mentés másik vállalkozáshoz tartozik. Ezen a céges kártyán nem ellenőrizhető.");
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_validate_organization_backup",{p_backup:backup});
+  if(error)throw error;
+  if(!data||data.valid!==true)throw new Error("A szerver nem tudta igazolni a mentés érvényességét.");
+  const lines=[
+   "A mentés szerveroldali ellenőrzése sikeres.",
+   "Vállalkozás: "+String(data.organization_name||"–"),
+   "Mentés készült: "+String(data.created_at||"–"),
+   "Ellenőrzött táblák: "+String(data.table_count||0),
+   "Összes rekord: "+String(data.total_records||0),
+   "",
+   "Táblánkénti rekordszám:"
+  ];
+  const counts=data.record_counts||{};
+  Object.keys(counts).sort().forEach(name=>lines.push("• "+name+": "+counts[name]));
+  lines.push("","","Ez csak előnézet. Adatbázis-módosítás nem történt.");
+  if(preview)preview.textContent=lines.join("\n");
+  if(status)status.textContent="Érvényes, ellenőrzött mentés. Visszaállítás nem történt.";
+ }catch(error){
+  console.error("MYSHIFT mentésellenőrzési hiba:",error);
+  if(status)status.textContent="Az ellenőrzés nem sikerült: "+(error?.message||"Ismeretlen hiba");
+  if(preview)preview.textContent="";
+ }finally{
+  button.disabled=false;
+  button.textContent=previous;
+ }
+}
+
 function myshiftSelectPlatformOrgTab(button,tab){
  const card=button.closest(".platform-org-card");
  if(!card)return;
@@ -6599,6 +6649,15 @@ async function myshiftLoadPlatformOrganizations(){
           <button type="button" class="platform-org-save-name" onclick="myshiftDownloadPlatformOrganizationBackup(this)">Céges mentés letöltése</button>
           <p class="platform-org-settings-hint">A mentést csak a központi MYSHIFT főadminisztrátor indíthatja. A fájl a céges adatokat tartalmazza, jelszavakat és hitelesítési adatokat nem.</p>
           <div class="platform-org-backup-status" role="status" aria-live="polite"></div>
+          <div class="platform-org-backup-restore">
+           <div class="platform-org-settings-heading"><div><strong>Mentés ellenőrzése és visszaállítási előnézet</strong><span>Ez a lépés még nem módosít adatot.</span></div></div>
+           <label for="platformOrgRestoreFile-${safeId}">Korábban letöltött MYSHIFT JSON-mentés</label>
+           <input id="platformOrgRestoreFile-${safeId}" class="platform-org-restore-file" type="file" accept=".json,application/json">
+           <button type="button" class="platform-org-save-name" onclick="myshiftPreviewPlatformOrganizationRestore(this)">Mentés ellenőrzése</button>
+           <p class="platform-org-settings-hint">A szerver ellenőrzi a formátumot, a cégazonosítót, mind a 15 táblát, a rekordszámokat és az MD5 ellenőrző összegeket. Visszaállítás ezen a felületen még nem indul.</p>
+           <div class="platform-org-restore-status" role="status" aria-live="polite"></div>
+           <div class="platform-org-restore-preview" aria-live="polite"></div>
+          </div>
          </div>
         </div>
        </section>
