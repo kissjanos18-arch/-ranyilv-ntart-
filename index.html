@@ -7170,7 +7170,7 @@ function minutesTime(value){
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 }
 const MYSHIFT_WORKSPACE_KEY="myshift_last_workspace_v1";
-function myshiftCurrentWorkspace(){try{const value=localStorage.getItem(MYSHIFT_WORKSPACE_KEY);return value==="company"||value==="platform"?value:"personal";}catch(error){return "personal";}}
+function myshiftCurrentWorkspace(){if(document.body.classList.contains("myshift-company-active"))return "company";if(document.body.classList.contains("myshift-platform-active"))return "platform";try{const value=localStorage.getItem(MYSHIFT_WORKSPACE_KEY);return value==="company"||value==="platform"?value:"personal";}catch(error){return "personal";}}
 function myshiftOpenWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog");if(!dialog)return;dialog.classList.remove("hidden");document.body.style.overflow="hidden";$("workspaceSwitchButton")?.setAttribute("aria-expanded","true");$("workspaceSwitcherTitle")?.focus?.();}
 function myshiftCloseWorkspaceSwitcher(){const dialog=$("workspaceSwitcherDialog");if(!dialog)return;dialog.classList.add("hidden");document.body.style.overflow="";$("workspaceSwitchButton")?.setAttribute("aria-expanded","false");$("workspaceSwitchButton")?.focus?.();}
 
