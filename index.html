@@ -5627,45 +5627,38 @@ header #saveStatus{
 </nav>
 
 <script>
-/* Desktop sidebar accordion: keep the current page's group open automatically. */
+/* Desktop sidebar: moderate density; groups stay visible and can be collapsed independently. */
 (function(){
  const nav=document.querySelector('nav.glass-nav');
  if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
  const groups=Array.from(nav.querySelectorAll('.nav-group'));
- const setOpen=(group,open)=>{
-  if(!group) return;
-  groups.forEach(item=>{
-   const expanded=item===group && open;
-   item.classList.toggle('is-collapsed',!expanded);
-   item.classList.toggle('is-expanded',expanded);
-   const label=item.querySelector('.nav-group-label');
-   if(label) label.setAttribute('aria-expanded',String(expanded));
-  });
+ const sync=(group)=>{
+  const label=group.querySelector('.nav-group-label');
+  const collapsed=group.classList.contains('is-collapsed');
+  group.classList.toggle('is-expanded',!collapsed);
+  if(label){
+   label.setAttribute('role','button');
+   label.setAttribute('tabindex','0');
+   label.setAttribute('aria-expanded',String(!collapsed));
+  }
  };
  groups.forEach(group=>{
   const label=group.querySelector('.nav-group-label');
   if(!label) return;
-  label.setAttribute('role','button');
-  label.setAttribute('tabindex','0');
-  label.setAttribute('aria-expanded','false');
-  label.addEventListener('click',()=>setOpen(group,group.classList.contains('is-collapsed')));
+  group.classList.remove('is-collapsed');
+  sync(group);
+  const toggle=()=>{
+   group.classList.toggle('is-collapsed');
+   sync(group);
+  };
+  label.addEventListener('click',toggle);
   label.addEventListener('keydown',event=>{
    if(event.key==='Enter' || event.key===' '){
     event.preventDefault();
-    setOpen(group,group.classList.contains('is-collapsed'));
+    toggle();
    }
   });
-  group.classList.add('is-collapsed');
  });
- const openActiveGroup=()=>{
-  const active=nav.querySelector('.nav-group>button.active, .nav-group>button[aria-current="page"]');
-  if(active) setOpen(active.closest('.nav-group'),true);
- };
- openActiveGroup();
- const observer=new MutationObserver(records=>{
-  if(records.some(record=>record.target.matches && record.target.matches('button[data-page]'))) openActiveGroup();
- });
- observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['class','aria-current']});
 })();
 </script>
 
@@ -11603,45 +11596,45 @@ if ("serviceWorker" in navigator) {
 
 .company-notifications-head,.company-notifications-toolbar,.company-notification-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.company-notification-list{display:grid;gap:10px}.company-notification-item{padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.035)}.company-notification-item.is-unread{border-left:3px solid #ff405c}.company-notification-item p{color:var(--text-secondary,#aab1bd);margin:8px 0}.company-notification-foot{font-size:12px;color:var(--text-secondary,#aab1bd);justify-content:flex-start}.company-notification-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff304f;color:white;font-size:11px;font-weight:800}.company-notification-badge.hidden{display:none}
 
-/* MYSHIFT compact desktop sidebar: collapsible groups and tighter vertical rhythm */
+/* MYSHIFT balanced desktop sidebar: modestly tighter, with all groups visible by default. */
 @media(min-width:761px){
  nav.glass-nav{
-  gap:4px!important;
-  padding:18px 14px!important;
+  gap:5px!important;
+  padding:22px 14px!important;
  }
  nav.glass-nav:before{
-  padding:4px 10px 13px!important;
-  margin-bottom:5px!important;
+  padding:4px 10px 17px!important;
+  margin-bottom:8px!important;
  }
  nav.glass-nav:after{
-  padding-top:9px!important;
-  margin: auto 8px 4px!important;
+  padding-top:12px!important;
+  margin:auto 8px 4px!important;
  }
  nav.glass-nav>button[data-page="home"]{
-  min-height:46px!important;
-  margin-bottom:2px!important;
-  padding:6px 10px!important;
+  min-height:48px!important;
+  margin-bottom:3px!important;
+  padding:7px 10px!important;
   flex-direction:row!important;
   justify-content:flex-start!important;
   gap:11px!important;
   font-size:12px!important;
  }
  nav.glass-nav .nav-group{
-  gap:3px!important;
-  margin-top:3px!important;
-  padding-top:7px!important;
+  gap:4px!important;
+  margin-top:5px!important;
+  padding-top:9px!important;
  }
  nav.glass-nav .nav-group-label{
   display:flex!important;
   align-items:center!important;
   justify-content:space-between!important;
-  min-height:25px!important;
-  padding:2px 9px!important;
+  min-height:27px!important;
+  padding:3px 9px!important;
   border-radius:7px!important;
   cursor:pointer!important;
   user-select:none!important;
   font-size:9px!important;
-  letter-spacing:1.35px!important;
+  letter-spacing:1.4px!important;
   transition:background-color .15s ease,color .15s ease!important;
  }
  nav.glass-nav .nav-group-label:hover{
@@ -11659,8 +11652,8 @@ if ("serviceWorker" in navigator) {
   transform:rotate(-90deg);
  }
  nav.glass-nav .nav-group>button{
-  min-height:43px!important;
-  padding:5px 9px!important;
+  min-height:46px!important;
+  padding:6px 9px!important;
   flex-direction:row!important;
   justify-content:flex-start!important;
   align-items:center!important;
