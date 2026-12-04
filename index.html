@@ -6047,13 +6047,8 @@ header #saveStatus{
   <span class="company-workspace-kicker">CÉGES ÁTTEKINTÉS</span>
   <h3 style="margin-top:8px">Üdvözlünk a céges MYSHIFT-ben</h3>
   <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
-  <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása">
-   <span class="company-employee-home-icon" aria-hidden="true">♙</span>
-   <span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista, adatlapok és havi áttekintések</small></span>
-   <span class="company-employee-home-arrow" aria-hidden="true">›</span>
-  </button>
-
   <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
+   <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon" aria-hidden="true">♙</span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon" aria-hidden="true">⌘</span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" onclick="showPage('projects')"><span class="company-employee-home-icon" aria-hidden="true">▱</span><span class="company-employee-home-copy"><strong>Projektek</strong><small>Céges projektek és munkahelyek</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" onclick="showPage('project-map')"><span class="company-employee-home-icon" aria-hidden="true">⌖</span><span class="company-employee-home-copy"><strong>Projektek térképe</strong><small>Helyszínek térképes áttekintése</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
@@ -11790,6 +11785,18 @@ body.myshift-company-active .myshift-header-notification-wrap{display:flex}
 .company-home-quick-grid .company-employee-home-arrow{font-size:20px}
 @media(max-width:760px){.company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.company-home-quick-grid .company-employee-home-card{padding:10px 9px;min-height:68px;gap:7px}.company-home-quick-grid .company-employee-home-copy small{font-size:9px}}
 @media(max-width:360px){.company-home-quick-grid .company-employee-home-card{gap:6px;padding:9px 7px}.company-home-quick-grid .company-employee-home-icon{flex-basis:28px;width:28px;height:28px}}
+</style>
+
+<style id="myshift-company-home-quick-grid-compact-v1">
+.company-home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 20px;align-items:stretch}
+.company-home-quick-grid .company-employee-home-card{box-sizing:border-box;display:flex;align-items:center;width:100%;max-width:none;min-width:0;min-height:54px;height:54px;margin:0;padding:7px 9px;gap:7px;border-radius:11px}
+.company-home-quick-grid .company-employee-home-icon{flex:0 0 27px;width:27px;height:27px;border-radius:8px;font-size:15px}
+.company-home-quick-grid .company-employee-home-copy{gap:2px}
+.company-home-quick-grid .company-employee-home-copy strong{font-size:11px;line-height:1.15}
+.company-home-quick-grid .company-employee-home-copy small{font-size:8px;line-height:1.2}
+.company-home-quick-grid .company-employee-home-arrow{font-size:16px;flex:0 0 auto}
+@media(max-width:760px){.company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.company-home-quick-grid .company-employee-home-card{height:52px;min-height:52px;padding:6px 8px;gap:6px}.company-home-quick-grid .company-employee-home-icon{flex-basis:25px;width:25px;height:25px;font-size:14px}.company-home-quick-grid .company-employee-home-copy strong{font-size:10px}.company-home-quick-grid .company-employee-home-copy small{font-size:8px}}
+@media(max-width:360px){.company-home-quick-grid .company-employee-home-card{padding:5px 6px;gap:5px}.company-home-quick-grid .company-employee-home-copy small{font-size:7px}}
 </style>
 </body>
 </html>
