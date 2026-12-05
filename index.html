@@ -6114,7 +6114,7 @@ header #saveStatus{
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
 </div>
 <div id="companyMonthlyReportPanel" class="panel hidden"><div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY MONTHLY REPORT</p><h2>Céges havi munkaidő-kimutatás</h2><p class="timeline-lead">Havi összesítés dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMonthlyReportMove(-1)">‹</button><input type="month" id="companyMonthlyReportMonth" onchange="myshiftCompanyLoadMonthlyReport()"><button type="button" onclick="myshiftCompanyMonthlyReportMove(1)">›</button></div></div><div class="company-audit-toolbar"><label for="companyMonthlyReportMemberSelect">Munkatárs</label><select id="companyMonthlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadMonthlyReport()"><option value="">Minden jogosult munkatárs</option></select></div><div id="companyMonthlyReportSummary" class="timeline-summary"></div><div id="companyMonthlyReportContent" class="company-audit-list" aria-live="polite"></div><section class="company-payroll-section" id="companyPayrollSection">
-  <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Céges béradatok és becsült havi bérköltség</small></div><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div>
+  <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Céges béradatok és becsült havi bérköltség</small></div><div class="company-payroll-actions"><button type="button" class="secondary" onclick="myshiftCompanyExportPayrollCsv()">CSV export</button><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div></div>
   <div class="company-payroll-access-row"><span class="company-payroll-lock" aria-hidden="true">▣</span><span id="companyPayrollAccess" class="muted">A béradatok csak a Cégvezető és a Céges rendszergazda számára érhetők el.</span></div>
   <div id="companyPayrollContent" class="company-audit-list company-payroll-content"></div>
   <p class="company-payroll-note">Elkülönített céges adatok · A túlóra- és ünnepnapi órákat a vezető adja meg. A kimutatás becslés, nem bérjegyzék.</p>
@@ -8549,6 +8549,61 @@ async function myshiftCompanyLoadMonthlyReport(){
  out.innerHTML=[...groups.entries()].map(([uid,entries])=>{const total=entries.reduce((n,e)=>n+mins(e),0),byProject=new Map();entries.forEach(e=>{const k=e.project_id||"none";byProject.set(k,(byProject.get(k)||0)+mins(e));});const projectText=[...byProject.entries()].map(([k,n])=>"<div class='company-work-group-row'><span>"+(k==="none"?"Nincs projekthez rendelve":myshiftCompanyEscape(projects[k]||"Céges projekt"))+"</span><strong>"+fmt(n)+" óra</strong></div>").join("");return "<article class='company-member-item'><div class='company-work-group-row'><strong>"+myshiftCompanyEscape(members.find(x=>x.user_id===uid)?.name||"Munkatárs")+"</strong><strong>"+fmt(total)+" óra</strong></div><small>"+entries.length+" bejegyzés · "+entries.filter(e=>e.approval_status==="approved").length+" jóváhagyva · "+entries.filter(e=>e.approval_status==="pending").length+" függőben</small><details><summary>Projektenként és naponta</summary>"+projectText+entries.sort((a,b)=>a.work_date.localeCompare(b.work_date)).map(e=>"<div class='company-work-group-row'><span>"+e.work_date+" · "+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+"</span><strong>"+fmt(mins(e))+" óra</strong></div>").join("")+"</details></article>";}).join("");
 }
 function myshiftCompanyCanManagePayroll(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId),r=m?.role;return !!m&&m.status==="active"&&(["admin","company_admin","company_owner"].includes(r)||m.permissions?.company_owner===true);}
+function myshiftCompanyCsvCell(value){
+ const text=String(value??"");
+ const safe=/^[=+@\\-\\t\\r]/.test(text)?"'"+text:text;
+ return '"'+safe.replace(/"/g,'""')+'"';
+}
+function myshiftCompanyDownloadCsv(filename,rows){
+ const csv="\uFEFF"+rows.map(row=>row.map(value=>typeof value==="number"&&Number.isFinite(value)?String(value).replace(".",","):myshiftCompanyCsvCell(value)).join(";")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+async function myshiftCompanyExportPayrollCsv(){
+ const access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
+ if(!myshiftCompanyCanManagePayroll()){if(access)access.textContent="A bérkimutatás exportálásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.";return;}
+ if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ if(!/^\d{4}-\d{2}$/.test(month)){if(access)access.textContent="Érvénytelen hónap.";return;}
+ const [y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
+ if(access)access.textContent="Bérkimutatás export előkészítése…";
+ try{
+  await myshiftCompanyLoadTimeline();
+  const members=(myshiftCompanyTimelineMembers||[]).filter(x=>x?.user_id);
+  if(!members.length)throw new Error("Nincs exportálható munkatárs.");
+  const ids=members.map(x=>x.user_id);
+  const [sr,ar]=await Promise.all([
+   myshiftSupabase.from("organization_payroll_settings").select("user_id,hourly_rate,pay_basis,overtime_percent,sick_leave_percent,holiday_percent").eq("organization_id",myshiftCompanyOrganizationId).in("user_id",ids),
+   myshiftSupabase.from("organization_payroll_monthly_adjustments").select("user_id,overtime_hours,holiday_hours,other_allowance").eq("organization_id",myshiftCompanyOrganizationId).eq("payroll_month",from).in("user_id",ids)
+  ]);
+  if(sr.error||ar.error)throw (sr.error||ar.error);
+  let entries=[],start=0,chunk=1000;
+  while(true){
+   const page=await myshiftSupabase.from("organization_work_entries").select("user_id,category,start_time,end_time,break_minutes,leave_hours").eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").gte("work_date",from).lte("work_date",to).in("user_id",ids).order("work_date").range(start,start+chunk-1);
+   if(page.error)throw page.error;
+   entries=entries.concat(page.data||[]);
+   if(!page.data||page.data.length<chunk)break;
+   start+=chunk;
+  }
+  const settings=new Map((sr.data||[]).map(x=>[x.user_id,x])),adjustments=new Map((ar.data||[]).map(x=>[x.user_id,x]));
+  const hours=(rows,category)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===category).reduce((sum,e)=>sum+(category==="work"?Math.max(0,((Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5))+Number(e.break_minutes||0)))/60):Math.max(0,Number(e.leave_hours||0))),0);
+  const rows=[["Hónap","Dolgozó","Bér típusa","Órabér (Ft)","Munkaóra","Normál óra","Túlóra","Túlóra díj (%)","Ünnepnapi óra","Ünnepnapi díj (%)","Szabadságóra","Betegszabadságóra","Betegszabadság díj (%)","Egyéb pótlék (Ft)","Becsült összeg (Ft)","Jóváhagyási alap"]];
+  for(const member of members){
+   const id=member.user_id,s=settings.get(id)||{},a=adjustments.get(id)||{},mine=entries.filter(e=>e.user_id===id);
+   const work=hours(mine,"work"),sick=hours(mine,"sick_leave"),vac=hours(mine,"vacation");
+   const overtime=Math.min(work,Math.max(0,Number(a.overtime_hours||0))),holiday=Math.min(Math.max(0,work-overtime),Math.max(0,Number(a.holiday_hours||0))),regular=Math.max(0,work-overtime-holiday);
+   const rate=Math.max(0,Number(s.hourly_rate||0)),otPct=Number(s.overtime_percent??150),sickPct=Number(s.sick_leave_percent??70),holidayPct=Number(s.holiday_percent??100),other=Math.max(0,Number(a.other_allowance||0));
+   const total=rate*regular+rate*overtime*otPct/100+rate*holiday*holidayPct/100+rate*sick*sickPct/100+other;
+   rows.push([month,member.name||"Munkatárs",s.pay_basis==="gross"?"Bruttó":"Nettó",rate,work,regular,overtime,otPct,holiday,holidayPct,vac,sick,sickPct,other,Math.round(total),"Csak jóváhagyott bejegyzések"]);
+  }
+  const filename="MYSHIFT-berkimutatas-"+month+".csv";
+  myshiftCompanyDownloadCsv(filename,rows);
+  if(access)access.textContent="CSV export elkészült · "+month+" · "+members.length+" dolgozó · csak jóváhagyott bejegyzések.";
+ }catch(error){
+  if(access)access.textContent="A CSV export nem sikerült: "+(error?.message||"Ismeretlen hiba");
+ }
+}
 async function myshiftCompanyLoadPayrollReport(){
  const out=$("companyPayrollContent"),access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
  if(!out||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
