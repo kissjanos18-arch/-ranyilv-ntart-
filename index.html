@@ -6043,6 +6043,7 @@ header #saveStatus{
   <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
    <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon" aria-hidden="true">♙</span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon" aria-hidden="true">⌘</span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('schedule')"><span class="company-employee-home-icon" aria-hidden="true">◷</span><span class="company-employee-home-copy"><strong>Műszakbeosztás</strong><small>Heti beosztás és dolgozói műszakok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" onclick="showPage('projects')"><span class="company-employee-home-icon" aria-hidden="true">▱</span><span class="company-employee-home-copy"><strong>Projektek</strong><small>Céges projektek és munkahelyek</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" onclick="showPage('project-map')"><span class="company-employee-home-icon" aria-hidden="true">⌖</span><span class="company-employee-home-copy"><strong>Projektek térképe</strong><small>Helyszínek térképes áttekintése</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" onclick="showPage('job-file')"><span class="company-employee-home-icon" aria-hidden="true">▤</span><span class="company-employee-home-copy"><strong>JOB FILE</strong><small>Projektmappák és munkalapok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
@@ -6054,6 +6055,30 @@ header #saveStatus{
   <div id="companyWorkGroupsList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkacsoportok betöltésre várnak.</div></div>
  </div>
  <div id="companyReviewedArchivePanel" class="panel company-reviewed-archive-panel hidden" aria-label="Elbírált kérelmek archívuma"></div>
+ </div>
+ <div id="companySchedulePanel" class="panel hidden">
+  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / SHIFT PLANNER</p><h2>Műszakbeosztás</h2><p class="timeline-lead">A céges munkatársak tervezett munkanapjai és munkaideje.</p></div></div>
+  <div class="company-schedule-toolbar">
+   <label>Időszak kezdete<input id="companyScheduleFrom" type="date" onchange="myshiftCompanyLoadSchedule()"></label>
+   <label>Időszak vége<input id="companyScheduleTo" type="date" onchange="myshiftCompanyLoadSchedule()"></label>
+   <button type="button" class="secondary" onclick="myshiftCompanyLoadSchedule()">Frissítés</button>
+  </div>
+  <form id="companyScheduleForm" class="company-schedule-form" onsubmit="myshiftCompanySaveSchedule(event)">
+   <div class="company-schedule-form-heading"><div><span class="company-workspace-kicker">ÚJ BEOSZTÁS</span><h3 id="companyScheduleFormTitle">Műszak rögzítése</h3></div><button type="button" class="secondary" onclick="myshiftCompanyResetScheduleForm()">Űrlap ürítése</button></div>
+   <input type="hidden" id="companyScheduleId">
+   <div class="company-schedule-fields">
+    <label>Munkatárs<select id="companyScheduleMember" required></select></label>
+    <label>Dátum<input id="companyScheduleDate" type="date" required></label>
+    <label>Kezdés<input id="companyScheduleStart" type="time" value="08:00" required></label>
+    <label>Befejezés<input id="companyScheduleEnd" type="time" value="16:00" required></label>
+    <label>Szünet (perc)<input id="companyScheduleBreak" type="number" min="0" max="1440" step="1" value="0" required></label>
+    <label class="company-schedule-note">Megjegyzés<input id="companyScheduleNote" type="text" maxlength="500" placeholder="Opcionális megjegyzés"></label>
+   </div>
+   <div class="company-schedule-form-actions"><button type="submit" class="primary" id="companyScheduleSaveButton">Beosztás mentése</button><span id="companyScheduleStatus" class="muted" role="status" aria-live="polite"></span></div>
+  </form>
+  <div class="company-schedule-list-heading"><div><span class="company-workspace-kicker">TERVEZETT MŰSZAKOK</span><h3>Beosztás a kiválasztott időszakban</h3></div><span id="companyScheduleCount" class="muted">0 műszak</span></div>
+  <div id="companyScheduleList" class="company-schedule-list" aria-live="polite"><div class="company-audit-empty">A beosztás betöltésre vár.</div></div>
+  <p class="timeline-footnote">A beosztás külön céges adat. Nem hoz létre automatikusan munkaidő-bejegyzést, és nem módosítja a dolgozók tényleges jelenléti adatait.</p>
  </div>
  <div id="companyTimelinePanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY DAILY TIMELINE</p><h2>Céges napi idővonal</h2><p class="timeline-lead">A kiválasztott munkatárs céges munkanapjának áttekintése.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyTimelineMove(-1)" aria-label="Előző nap">‹</button><input type="date" id="companyTimelineDate" onchange="myshiftCompanyRenderTimeline()"><button type="button" onclick="myshiftCompanyTimelineMove(1)" aria-label="Következő nap">›</button></div></div>
@@ -8939,6 +8964,140 @@ async function myshiftCompanyLoadEmployeeProfile(){
  host.innerHTML='<section class="company-employee-identity"><div><span class="company-workspace-kicker">DOLGOZÓI ADATLAP</span><h3>'+myshiftCompanyEscape(name)+'</h3><p>'+myshiftCompanyEscape(role)+(member.email?" · "+myshiftCompanyEscape(member.email):"")+'</p></div><span class="company-employee-month">'+myshiftCompanyEscape(monthInput.value)+'</span></section><div class="company-employee-metrics">'+metrics.map(([label,value,icon])=>'<article class="company-employee-metric"><span>'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong></article>').join("")+'</div><section class="company-employee-history"><div class="timeline-section-head"><div><span class="timeline-eyebrow">MUNKAIDŐ-ELŐZMÉNYEK</span><h3>Legutóbbi bejegyzések</h3></div><span class="muted">'+entries.length+' bejegyzés ebben a hónapban</span></div>'+(recent||'<div class="company-audit-empty">Ebben a hónapban még nincs munkaidő-bejegyzés.</div>')+'</section>'+(driveResult.error?'<p class="muted">A vezetési adatok most nem érhetők el.</p>':"");
 }
 
+
+function myshiftCompanyCanManageShiftSchedule(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
+ return !!membership&&(
+  ["admin","company_admin","company_owner","group_leader"].includes(membership.role)
+  ||membership.permissions?.company_owner===true
+ );
+}
+function myshiftCompanyScheduleDateKey(date){
+ const d=new Date(date);
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function myshiftCompanyScheduleDefaultRange(){
+ const from=$( "companyScheduleFrom" ),to=$( "companyScheduleTo" );
+ const todayKey=myshiftCompanyScheduleDateKey(new Date());
+ if(from&&!from.value)from.value=todayKey;
+ if(to&&!to.value){const d=new Date();d.setDate(d.getDate()+13);to.value=myshiftCompanyScheduleDateKey(d);}
+ if($("companyScheduleDate")&&!$("companyScheduleDate").value)$("companyScheduleDate").value=todayKey;
+}
+async function myshiftCompanyLoadSchedule(){
+ const host=$("companyScheduleList"),status=$("companyScheduleStatus"),orgId=myshiftCompanyOrganizationId;
+ if(!host||!myshiftSupabase||!myshiftCloudUser||!orgId){if(host)host.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
+ myshiftCompanyScheduleDefaultRange();
+ const canManage=myshiftCompanyCanManageShiftSchedule();
+ const form=$("companyScheduleForm"),memberSelect=$("companyScheduleMember");
+ if(form)form.hidden=!canManage;
+ const from=$("companyScheduleFrom")?.value||"",to=$("companyScheduleTo")?.value||"";
+ if(!myshiftCompanyIsValidDateKey(from)||!myshiftCompanyIsValidDateKey(to)||to<from){host.textContent="Ellenőrizd a kiválasztott időszakot.";return;}
+ if((new Date(to+"T12:00:00")-new Date(from+"T12:00:00"))/86400000>92){host.textContent="Egyszerre legfeljebb 93 nap tekinthető át.";return;}
+ host.textContent="Beosztások betöltése…";
+ let members=[];
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:orgId});
+  if(error)throw error;
+  if(!Array.isArray(data?.members))throw new Error("A munkatársi jogosultsági lista nem megfelelő formátumú.");
+  members=data.members;
+ }catch(error){
+  console.warn("MYSHIFT schedule member scope:",error?.message||error);
+  host.textContent="A munkatársak jogosultság szerinti listája nem tölthető be. A műszakbeosztás emiatt nem jeleníthető meg.";
+  if(status)status.textContent="A jogosultság ellenőrzése sikertelen.";
+  return;
+ }
+ const uniqueMembers=[...new Map(members.filter(x=>x.user_id).map(x=>[x.user_id,x])).values()];
+ if(memberSelect){
+  const previous=memberSelect.value;
+  memberSelect.innerHTML=uniqueMembers.map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("");
+  memberSelect.value=uniqueMembers.some(m=>m.user_id===previous)?previous:myshiftCloudUser.id;
+  memberSelect.disabled=!canManage;
+ }
+ const {data,error}=await myshiftSupabase.from("organization_shift_assignments")
+  .select("id,user_id,shift_date,start_time,end_time,break_minutes,note")
+  .eq("organization_id",orgId).gte("shift_date",from).lte("shift_date",to)
+  .order("shift_date",{ascending:true}).order("start_time",{ascending:true});
+ if(error){host.textContent=error.message?.includes("organization_shift_assignments")?"A beosztás adatbázis-frissítése még nincs telepítve. A kapcsolódó SQL-t a PR-ben találod.":"A beosztások betöltése nem sikerült: "+(error.message||"Ismeretlen hiba");if(status)status.textContent="";return;}
+ const nameById=new Map(uniqueMembers.map(m=>[m.user_id,m.name||m.email||"Munkatárs"]));
+ const rows=Array.isArray(data)?data:[];
+ const count=$("companyScheduleCount");if(count)count.textContent=rows.length+" műszak";
+ host.replaceChildren();
+ if(!rows.length){const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Ebben az időszakban még nincs rögzített műszak.";host.appendChild(empty);return;}
+ rows.forEach(row=>{
+  const card=document.createElement("article");card.className="company-schedule-item";
+  const main=document.createElement("div");main.className="company-schedule-item-main";
+  const date=document.createElement("strong");date.textContent=new Date(row.shift_date+"T12:00:00").toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  const worker=document.createElement("span");worker.textContent=nameById.get(row.user_id)||"Munkatárs";
+  const time=document.createElement("b");time.textContent=String(row.start_time||"").slice(0,5)+" – "+String(row.end_time||"").slice(0,5);
+  const detail=document.createElement("small");detail.textContent=(Number(row.break_minutes)||0)+" perc szünet"+(row.note?" · "+row.note:"");
+  main.append(date,worker,time,detail);card.appendChild(main);
+  if(canManage){
+   const actions=document.createElement("div");actions.className="company-schedule-item-actions";
+   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Szerkesztés";edit.addEventListener("click",()=>myshiftCompanyEditSchedule(row));
+   const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Törlés";remove.addEventListener("click",()=>void myshiftCompanyDeleteSchedule(row.id));
+   actions.append(edit,remove);card.appendChild(actions);
+  }
+  host.appendChild(card);
+ });
+}
+function myshiftCompanyEditSchedule(row){
+ if(!myshiftCompanyCanManageShiftSchedule()||!row)return;
+ $("companyScheduleId").value=row.id||"";
+ $("companyScheduleMember").value=row.user_id||myshiftCloudUser?.id||"";
+ $("companyScheduleDate").value=row.shift_date||"";
+ $("companyScheduleStart").value=String(row.start_time||"08:00").slice(0,5);
+ $("companyScheduleEnd").value=String(row.end_time||"16:00").slice(0,5);
+ $("companyScheduleBreak").value=String(Number(row.break_minutes)||0);
+ $("companyScheduleNote").value=row.note||"";
+ $("companyScheduleFormTitle").textContent="Műszak módosítása";
+ $("companyScheduleSaveButton").textContent="Módosítás mentése";
+ $("companyScheduleStatus").textContent="A kiválasztott műszak szerkesztése.";
+ $("companyScheduleForm")?.scrollIntoView({block:"start",behavior:"auto"});
+}
+function myshiftCompanyResetScheduleForm(){
+ const form=$("companyScheduleForm");if(!form)return;
+ form.reset();$("companyScheduleId").value="";
+ $("companyScheduleStart").value="08:00";$("companyScheduleEnd").value="16:00";$("companyScheduleBreak").value="0";
+ $("companyScheduleDate").value=$("companyScheduleFrom")?.value||myshiftCompanyScheduleDateKey(new Date());
+ $("companyScheduleFormTitle").textContent="Műszak rögzítése";
+ $("companyScheduleSaveButton").textContent="Beosztás mentése";
+ $("companyScheduleStatus").textContent="";
+}
+async function myshiftCompanySaveSchedule(event){
+ event?.preventDefault();
+ const status=$("companyScheduleStatus"),button=$("companyScheduleSaveButton");
+ if(!myshiftCompanyCanManageShiftSchedule()){if(status)status.textContent="Nincs jogosultságod műszakbeosztás kezelésére.";return;}
+ const orgId=myshiftCompanyOrganizationId,userId=$("companyScheduleMember")?.value||"",date=$("companyScheduleDate")?.value||"";
+ const start=$("companyScheduleStart")?.value||"",end=$("companyScheduleEnd")?.value||"",breakMinutes=Number($("companyScheduleBreak")?.value||0);
+ const validTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+ if(!orgId||!userId||!myshiftCompanyIsValidDateKey(date)||!validTime(start)||!validTime(end)){if(status)status.textContent="Ellenőrizd a munkatársat, dátumot és időpontokat.";return;}
+ const startMinutes=Number(start.slice(0,2))*60+Number(start.slice(3,5)),endMinutes=Number(end.slice(0,2))*60+Number(end.slice(3,5));
+ if(endMinutes<=startMinutes){if(status)status.textContent="A befejezésnek későbbinek kell lennie a kezdésnél. Éjszakai műszak külön fejlesztésben érkezik.";return;}
+ if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>endMinutes-startMinutes){if(status)status.textContent="A szünet nem lehet negatív vagy hosszabb a műszak időtartamánál.";return;}
+ const id=$("companyScheduleId")?.value||"";
+ const payload={organization_id:orgId,user_id:userId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:($("companyScheduleNote")?.value||"").trim()};
+ if(button)button.disabled=true;if(status)status.textContent="Műszak mentése…";
+ try{
+  const result=id
+   ?await myshiftSupabase.from("organization_shift_assignments").update({user_id:userId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:payload.note}).eq("organization_id",orgId).eq("id",id)
+   :await myshiftSupabase.from("organization_shift_assignments").insert(payload);
+  if(result.error)throw result.error;
+  myshiftCompanyResetScheduleForm();
+  if(status)status.textContent="A műszak sikeresen mentve.";
+  await myshiftCompanyLoadSchedule();
+ }catch(error){
+  const message=String(error?.message||"");
+  if(status)status.textContent=message.includes("átfedő műszak")?"Ütköző műszak: ennek a dolgozónak ebben az időszakban már van beosztása.":"A mentés nem sikerült: "+(message||"Ismeretlen hiba");
+ }
+ finally{if(button)button.disabled=false;}
+}
+async function myshiftCompanyDeleteSchedule(id){
+ if(!myshiftCompanyCanManageShiftSchedule()||!id||!confirm("Biztosan törlöd ezt a tervezett műszakot?"))return;
+ const {error}=await myshiftSupabase.from("organization_shift_assignments").delete().eq("organization_id",myshiftCompanyOrganizationId).eq("id",id);
+ if(error){const status=$("companyScheduleStatus");if(status)status.textContent="A műszak törlése nem sikerült: "+(error.message||"Ismeretlen hiba");return;}
+ await myshiftCompanyLoadSchedule();
+}
+
 function myshiftCompanyCanViewInspectionDashboard(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
  return !!membership&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
@@ -8959,6 +9118,7 @@ function myshiftCompanyShowPage(page){
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
   calendar:{title:"Munkaidő-naptár",description:"A céges naptárban rögzítheted és tekintheted meg a vállalkozáshoz tartozó munkaidő-bejegyzéseket."},
+  schedule:{title:"Műszakbeosztás",description:"A céges dolgozók tervezett műszakjainak kezelése."},
   timeline:{title:"Céges napi idővonal",description:"A kiválasztott munkatárs céges munkanapjának időbeli áttekintése."},
   employees:{title:"Munkatársak",description:"A jogosultságod alapján elérhető céges munkatársak adatlapja és tevékenységei."},
   "daily-report":{title:"Céges napi jelentés",description:"Dolgozónkénti és projektenkénti napi munkaidő-jelentés."},
@@ -8989,7 +9149,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -9005,6 +9165,9 @@ function myshiftCompanyShowPage(page){
    void myshiftCompanyLoadWorkEntries();
   }
   $("companyWorkGroupsPanel")?.classList.add("hidden");
+ }else if(page==="schedule"){
+  $("companySchedulePanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadSchedule();
  }else if(page==="driving"){$("companyDrivingPanel")?.classList.remove("hidden");if(!$("companyDriveDate")?.value){const d=myshiftCompanyDriveDateKey(new Date());$("companyDriveDate").value=d;myshiftCompanyDrivesSelectedDate=d;}void myshiftCompanyLoadDrives();void myshiftCompanyLoadVehicles();myshiftCompanyGpsInitMap();void myshiftCompanyGpsRestore();
  }else if(page==="garage"){
   $("companyGaragePanel")?.classList.remove("hidden");
@@ -12253,6 +12416,41 @@ header #saveStatus{
 
 .platform-org-restore-status.is-success{display:block;margin-top:14px;padding:14px 16px;border:1px solid rgba(34,197,94,.45);border-radius:12px;background:rgba(34,197,94,.12);color:#4ade80;font-weight:800;letter-spacing:.04em;text-align:center}
 .platform-org-restore-status.is-error{display:block;margin-top:14px;padding:14px 16px;border:1px solid rgba(239,68,68,.45);border-radius:12px;background:rgba(239,68,68,.12);color:#f87171;font-weight:800;letter-spacing:.04em;text-align:center}
+</style>
+
+<style id="myshift-company-shift-scheduler-v1">
+#companySchedulePanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companySchedulePanel .company-schedule-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:15px;border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(150deg,#1c1e28,#11131a)}
+#companySchedulePanel .company-schedule-toolbar label,#companySchedulePanel .company-schedule-fields label{display:grid;gap:7px;min-width:0;color:#aeb4c0;font-size:11px;font-weight:750}
+#companySchedulePanel input,#companySchedulePanel select{width:100%;min-width:0;min-height:43px;box-sizing:border-box;padding:10px 12px;border:1px solid #ffffff18;border-radius:10px;background:#0d1017;color:#f5f5f7;font:inherit}
+#companySchedulePanel .company-schedule-toolbar label{flex:1 1 170px}
+#companySchedulePanel .company-schedule-form{margin:0 0 20px;padding:20px;border:1px solid #ffffff14;border-radius:17px;background:linear-gradient(145deg,#171f2c,#10151e)}
+#companySchedulePanel .company-schedule-form[hidden]{display:none!important}
+#companySchedulePanel .company-schedule-form-heading,#companySchedulePanel .company-schedule-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#companySchedulePanel .company-schedule-form-heading h3,#companySchedulePanel .company-schedule-list-heading h3{margin:6px 0 0;color:#f4f5fa;font-size:18px}
+#companySchedulePanel .company-schedule-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#companySchedulePanel .company-schedule-fields .company-schedule-note{grid-column:span 2}
+#companySchedulePanel .company-schedule-form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+#companySchedulePanel .company-schedule-list{display:grid;gap:10px}
+#companySchedulePanel .company-schedule-item{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;padding:15px 17px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#1c222e,#121720)}
+#companySchedulePanel .company-schedule-item-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:5px 15px;min-width:0;flex:1}
+#companySchedulePanel .company-schedule-item-main strong{color:#f3f4f8;text-transform:capitalize}
+#companySchedulePanel .company-schedule-item-main span{color:#aeb7c6;font-size:12px}
+#companySchedulePanel .company-schedule-item-main b{color:#ff7187;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#companySchedulePanel .company-schedule-item-main small{grid-column:1/-1;color:#8f98a8;font-size:11px;overflow-wrap:anywhere}
+#companySchedulePanel .company-schedule-item-actions{display:flex;gap:7px;flex-wrap:wrap}
+#companySchedulePanel .company-schedule-item-actions button{width:auto;min-width:0;padding:8px 11px;font-size:11px}
+@media(max-width:680px){
+ #companySchedulePanel .company-schedule-form{padding:15px}
+ #companySchedulePanel .company-schedule-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #companySchedulePanel .company-schedule-fields .company-schedule-note{grid-column:1/-1}
+ #companySchedulePanel .company-schedule-item{align-items:flex-start;flex-direction:column}
+ #companySchedulePanel .company-schedule-item-main{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;width:100%}
+ #companySchedulePanel .company-schedule-item-main span{grid-column:1/-1}
+ #companySchedulePanel .company-schedule-item-main b{grid-column:2;grid-row:1}
+ #companySchedulePanel .company-schedule-item-actions{width:100%}
+ #companySchedulePanel .company-schedule-item-actions button{flex:1}
+}
 </style>
 </body>
 </html>
