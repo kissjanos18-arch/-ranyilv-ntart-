@@ -6428,6 +6428,7 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
    "• Azonos elsődleges kulcsú, frissítendő: "+String(totals.would_update||0),
    "• Csak a jelenlegi adatbázisban lévő, megőrzendő: "+String(totals.current_extra_records_preserved||0),
    "• Hiányzó Auth-felhasználói hivatkozás: "+String(totals.missing_auth_user_references||0),
+   "• Hiányzó céges idegenkulcs-hivatkozás: "+String(totals.missing_internal_references||0),
    "",
    "Táblánkénti előnézet:"
   ];
@@ -6447,6 +6448,11 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   if(authRefs.length){
    lines.push("","Auth-hivatkozások:");
    authRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+": hiányzó felhasználó "+item.missing_auth_users));
+  }
+  const internalRefs=Array.isArray(data.internal_foreign_key_references)?data.internal_foreign_key_references:[];
+  if(internalRefs.length){
+   lines.push("","Céges idegenkulcs-hivatkozások:");
+   internalRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+" → "+item.references_table+"."+item.references_column+": hiányzó "+item.missing_references));
   }
   if(Array.isArray(data.warnings)&&data.warnings.length){
    lines.push("","Fontos figyelmeztetések:");
