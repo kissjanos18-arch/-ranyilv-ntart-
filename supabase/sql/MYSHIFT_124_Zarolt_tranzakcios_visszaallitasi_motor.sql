@@ -71,18 +71,41 @@ BEGIN
         USING ERRCODE = '55000';
     END IF;
 
-    SELECT EXISTS (
-      SELECT 1
-      FROM pg_catalog.pg_attribute
-      WHERE attrelid = pg_catalog.to_regclass('public.' || v_table)
-        AND attname = 'organization_id'
-        AND attnum > 0
-        AND NOT attisdropped
-    )
-    INTO v_has_org_scope;
+    IF v_table = 'organization_drive_gps_points' THEN
+      SELECT EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_constraint AS fk
+        JOIN pg_catalog.pg_class AS source_table ON source_table.oid = fk.conrelid
+        JOIN pg_catalog.pg_namespace AS source_ns ON source_ns.oid = source_table.relnamespace
+        JOIN pg_catalog.pg_class AS target_table ON target_table.oid = fk.confrelid
+        JOIN pg_catalog.pg_namespace AS target_ns ON target_ns.oid = target_table.relnamespace
+        JOIN pg_catalog.pg_attribute AS target_column
+          ON target_column.attrelid = fk.confrelid
+         AND target_column.attnum = fk.confkey[1]
+        WHERE fk.contype = 'f'
+          AND source_ns.nspname = 'public'
+          AND source_table.relname = v_table
+          AND target_ns.nspname = 'public'
+          AND target_table.relname = 'organization_drive_sessions'
+          AND pg_catalog.array_length(fk.conkey, 1) = 1
+          AND pg_catalog.array_length(fk.confkey, 1) = 1
+          AND target_column.attname = 'id'
+      )
+      INTO v_has_org_scope;
+    ELSE
+      SELECT EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_attribute
+        WHERE attrelid = pg_catalog.to_regclass('public.' || v_table)
+          AND attname = 'organization_id'
+          AND attnum > 0
+          AND NOT attisdropped
+      )
+      INTO v_has_org_scope;
+    END IF;
 
     IF NOT v_has_org_scope THEN
-      RAISE EXCEPTION 'A(z) % táblából hiányzik az organization_id oszlop.', v_table
+      RAISE EXCEPTION 'A(z) % tábla szervezeti hatóköre nem igazolható.', v_table
         USING ERRCODE = '55000';
     END IF;
   END LOOP;
@@ -269,8 +292,8 @@ BEGIN
       WHERE fk.contype = 'f'
         AND source_ns.nspname = 'public'
         AND target_ns.nspname = 'public'
-        AND target_table.relname = candidate.table_name
-        AND source_table.relname = ANY(v_remaining)
+        AND source_table.relname = candidate.table_name
+        AND target_table.relname = ANY(v_remaining)
     )
     ORDER BY pg_catalog.array_position(v_restore_candidates, candidate.table_name)
     LIMIT 1;
@@ -290,14 +313,26 @@ BEGIN
 
   FOREACH v_table IN ARRAY v_order LOOP
     -- A mentés csak a célvállalkozás rekordjait tartalmazhatja.
-    EXECUTE pg_catalog.format(
-      'SELECT count(*)
-       FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
-       WHERE backup_row.organization_id IS DISTINCT FROM $2',
-      v_table
-    )
-    INTO v_invalid_org_rows
-    USING p_backup -> 'tables' -> v_table, p_organization_id;
+    IF v_table = 'organization_drive_gps_points' THEN
+      EXECUTE
+        'SELECT count(*)
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.organization_drive_gps_points, $1) AS backup_row
+         LEFT JOIN public.organization_drive_sessions AS session_row
+           ON session_row.id = backup_row.drive_session_id
+          AND session_row.organization_id = $2
+         WHERE session_row.id IS NULL'
+      INTO v_invalid_org_rows
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    ELSE
+      EXECUTE pg_catalog.format(
+        'SELECT count(*)
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+         WHERE backup_row.organization_id IS DISTINCT FROM $2',
+        v_table
+      )
+      INTO v_invalid_org_rows
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    END IF;
 
     IF v_invalid_org_rows > 0 THEN
       RAISE EXCEPTION 'A mentés másik vállalkozáshoz tartozó rekordot tartalmaz: % (% sor).',
@@ -344,16 +379,36 @@ BEGIN
     END IF;
 
     -- Egy másik vállalkozás azonos UUID-jű sora soha nem frissíthető.
-    EXECUTE pg_catalog.format(
-      'SELECT count(*)
-       FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
-       JOIN public.%I AS current_row ON current_row.id = backup_row.id
-       WHERE backup_row.organization_id = $2
-         AND current_row.organization_id IS DISTINCT FROM $2',
-      v_table, v_table
-    )
-    INTO v_cross_org_id_collisions
-    USING p_backup -> 'tables' -> v_table, p_organization_id;
+    IF v_table = 'organization_drive_gps_points' THEN
+      EXECUTE
+        'SELECT count(*)
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.organization_drive_gps_points, $1) AS backup_row
+         JOIN public.organization_drive_gps_points AS current_row
+           ON current_row.id = backup_row.id
+         WHERE EXISTS (
+           SELECT 1 FROM public.organization_drive_sessions AS backup_session
+           WHERE backup_session.id = backup_row.drive_session_id
+             AND backup_session.organization_id = $2
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM public.organization_drive_sessions AS current_session
+           WHERE current_session.id = current_row.drive_session_id
+             AND current_session.organization_id = $2
+         )'
+      INTO v_cross_org_id_collisions
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    ELSE
+      EXECUTE pg_catalog.format(
+        'SELECT count(*)
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+         JOIN public.%I AS current_row ON current_row.id = backup_row.id
+         WHERE backup_row.organization_id = $2
+           AND current_row.organization_id IS DISTINCT FROM $2',
+        v_table, v_table
+      )
+      INTO v_cross_org_id_collisions
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    END IF;
 
     IF v_cross_org_id_collisions > 0 THEN
       RAISE EXCEPTION 'Másik vállalkozás rekordjával ütköző elsődleges kulcs található: % (% sor).',
@@ -361,7 +416,37 @@ BEGIN
         USING ERRCODE = '23505';
     END IF;
 
-    IF v_update_set IS NULL THEN
+    IF v_table = 'organization_drive_gps_points' THEN
+      IF v_update_set IS NULL THEN
+        EXECUTE pg_catalog.format(
+          'INSERT INTO public.%I AS current_row (%s)
+           OVERRIDING SYSTEM VALUE
+           SELECT %s
+           FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+           JOIN public.organization_drive_sessions AS session_row
+             ON session_row.id = backup_row.drive_session_id
+            AND session_row.organization_id = $2
+           ON CONFLICT (id) DO NOTHING',
+          v_table, v_columns, v_select_columns, v_table
+        )
+        USING p_backup -> 'tables' -> v_table, p_organization_id;
+      ELSE
+        EXECUTE pg_catalog.format(
+          'INSERT INTO public.%I AS current_row (%s)
+           OVERRIDING SYSTEM VALUE
+           SELECT %s
+           FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+           JOIN public.organization_drive_sessions AS session_row
+             ON session_row.id = backup_row.drive_session_id
+            AND session_row.organization_id = $2
+           ON CONFLICT (id) DO UPDATE
+             SET %s
+           WHERE current_row IS DISTINCT FROM EXCLUDED',
+          v_table, v_columns, v_select_columns, v_table, v_update_set
+        )
+        USING p_backup -> 'tables' -> v_table, p_organization_id;
+      END IF;
+    ELSIF v_update_set IS NULL THEN
       EXECUTE pg_catalog.format(
         'INSERT INTO public.%I AS current_row (%s)
          OVERRIDING SYSTEM VALUE
@@ -390,20 +475,37 @@ BEGIN
     GET DIAGNOSTICS v_affected = ROW_COUNT;
 
     -- Utóellenőrzés: minden mentett PK-nak a célvállalkozásban kell léteznie.
-    EXECUTE pg_catalog.format(
-      'SELECT count(*)
-       FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
-       WHERE backup_row.organization_id = $2
-         AND NOT EXISTS (
-           SELECT 1 FROM public.%I AS restored_row
+    IF v_table = 'organization_drive_gps_points' THEN
+      EXECUTE
+        'SELECT count(*)
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.organization_drive_gps_points, $1) AS backup_row
+         JOIN public.organization_drive_sessions AS session_row
+           ON session_row.id = backup_row.drive_session_id
+          AND session_row.organization_id = $2
+         WHERE NOT EXISTS (
+           SELECT 1
+           FROM public.organization_drive_gps_points AS restored_row
            WHERE restored_row.id = backup_row.id
-             AND restored_row.organization_id = $2
              AND pg_catalog.to_jsonb(restored_row) = pg_catalog.to_jsonb(backup_row)
-         )',
-      v_table, v_table
-    )
-    INTO v_missing_after_restore
-    USING p_backup -> 'tables' -> v_table, p_organization_id;
+         )'
+      INTO v_missing_after_restore
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    ELSE
+      EXECUTE pg_catalog.format(
+        'SELECT count(*)
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+         WHERE backup_row.organization_id = $2
+           AND NOT EXISTS (
+             SELECT 1 FROM public.%I AS restored_row
+             WHERE restored_row.id = backup_row.id
+               AND restored_row.organization_id = $2
+               AND pg_catalog.to_jsonb(restored_row) = pg_catalog.to_jsonb(backup_row)
+           )',
+        v_table, v_table
+      )
+      INTO v_missing_after_restore
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    END IF;
 
     IF v_missing_after_restore > 0 THEN
       RAISE EXCEPTION 'A visszaállítás utóellenőrzése hibát talált a(z) % táblában (% hiányzó rekord).',
