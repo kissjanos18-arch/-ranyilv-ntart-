@@ -160,4 +160,32 @@ BEGIN
 END;
 $validation$;
 
+
+DROP POLICY IF EXISTS "MYSHIFT: irodai ügyintéző olvashatja a javítási kérelmeket"
+  ON public.organization_work_entry_edit_requests;
+CREATE POLICY "MYSHIFT: irodai ügyintéző olvashatja a javítási kérelmeket"
+  ON public.organization_work_entry_edit_requests
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.organization_members m
+      WHERE m.organization_id = organization_work_entry_edit_requests.organization_id
+        AND m.user_id = (SELECT auth.uid())
+        AND m.status = 'active'
+        AND m.role = 'office_admin'
+    )
+  );
+DO $validation$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'organization_work_entry_edit_requests'
+      AND policyname = 'MYSHIFT: irodai ügyintéző olvashatja a javítási kérelmeket'
+      AND cmd = 'SELECT'
+  ) THEN
+    RAISE EXCEPTION 'Az irodai ügyintéző olvasási policy nem jött létre.';
+  END IF;
+END;
+$validation$;
 COMMIT;
