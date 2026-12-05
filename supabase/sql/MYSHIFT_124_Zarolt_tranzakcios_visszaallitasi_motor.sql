@@ -167,6 +167,7 @@ DECLARE
   ];
   v_validation jsonb;
   v_table text;
+  v_invalid_org_rows bigint;
   v_gps_session_fk text;
   v_rows jsonb;
   v_backup_count bigint;
@@ -850,6 +851,33 @@ BEGIN
           v_trigger.trigger_function_definition,
           'myshift_is_organization_restore_context'
         ) > 0
+      )
+      OR (
+        -- A Supabase-ban ellenőrzött trigger kizárólag az organization_id
+        -- megváltoztatását tiltja. A visszaállító UPDATE ezt az oszlopot
+        -- nem írja, a trigger normál védelme bekapcsolva marad.
+        v_trigger.table_name = 'organization_projects'
+        AND v_trigger.trigger_name = 'myshift_guard_project_organization_update'
+        AND v_trigger.trigger_function = 'public.myshift_guard_project_organization'
+        AND v_trigger.tgenabled = 'O'
+        AND pg_catalog.regexp_replace(
+          pg_catalog.lower(v_trigger.trigger_definition),
+          '[[:space:]]+', '', 'g'
+        ) = 'createtriggermyshift_guard_project_organization_updatebeforeupdateonorganization_projectsforeachrowexecutefunctionmyshift_guard_project_organization()'
+        AND pg_catalog.regexp_replace(
+          pg_catalog.lower(v_trigger.trigger_function_definition),
+          '[[:space:]]+', '', 'g'
+        ) = $expected$
+          createorreplacefunctionpublic.myshift_guard_project_organization()
+          returnstriggerlanguageplpgsqlsetsearch_pathto''
+          as$function$begin
+            ifnew.organization_idisdistinctfromold.organization_idthen
+              raiseexception'a projekt nem helyezhető át másik szervezethez.';
+            endif;
+            returnnew;
+          end;
+          $function$;
+        $expected$
       );
 
     IF v_trigger_safe THEN
