@@ -9171,6 +9171,7 @@ async function myshiftCompanyLoadSchedule(){
  const from=$("companyScheduleFrom")?.value||"",to=$("companyScheduleTo")?.value||"";
  if(!myshiftCompanyIsValidDateKey(from)||!myshiftCompanyIsValidDateKey(to)||to<from){host.textContent="Ellenőrizd a kiválasztott időszakot.";return;}
  if((new Date(to+"T12:00:00")-new Date(from+"T12:00:00"))/86400000>92){host.textContent="Egyszerre legfeljebb 93 nap tekinthető át.";return;}
+ myshiftCompanyScheduleCalendarMonth=new Date(Number(from.slice(0,4)),Number(from.slice(5,7))-1,1);
  host.textContent="Beosztások betöltése…";
  let members=[];
  try{
