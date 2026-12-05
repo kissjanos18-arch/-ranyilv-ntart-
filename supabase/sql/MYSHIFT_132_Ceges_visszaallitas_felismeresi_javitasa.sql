@@ -422,13 +422,13 @@ BEGIN
         EXECUTE pg_catalog.format(
           'SELECT count(*) FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
            CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
-           JOIN public.organization_drive_sessions AS bs ON bs.id = b.session_id AND bs.organization_id = $2
+           JOIN public.organization_drive_sessions AS bs ON bs.id = b.%I AND bs.organization_id = $2
            WHERE (%s)
              AND EXISTS (
              SELECT 1 FROM public.%I target
-             JOIN public.organization_drive_sessions AS ts ON ts.id = target.session_id AND ts.organization_id = $2
+             JOIN public.organization_drive_sessions AS ts ON ts.id = target.%I AND ts.organization_id = $2
              WHERE target.id IS DISTINCT FROM b.id AND %s
-           )', v_table, v_backup_condition, v_table, v_index_condition
+           )', v_table, v_gps_session_fk, v_backup_condition, v_table, v_gps_session_fk, v_index_condition
         ) INTO v_current_conflicts USING v_rows, p_organization_id;
 
         EXECUTE pg_catalog.format(
@@ -436,10 +436,10 @@ BEGIN
              SELECT count(*) AS record_count
              FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
              CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
-             JOIN public.organization_drive_sessions AS bs ON bs.id = b.session_id AND bs.organization_id = $2
+             JOIN public.organization_drive_sessions AS bs ON bs.id = b.%I AND bs.organization_id = $2
              WHERE (%s)
              GROUP BY %s HAVING count(DISTINCT b.id) > 1
-           ) d', v_table, v_backup_condition, v_index_group_columns
+           ) d', v_table, v_gps_session_fk, v_backup_condition, v_index_group_columns
         ) INTO v_backup_duplicates USING v_rows, p_organization_id;
       ELSE
         EXECUTE pg_catalog.format(
