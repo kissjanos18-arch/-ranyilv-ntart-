@@ -209,6 +209,7 @@ DECLARE
   v_any_nonnull_condition text;
   v_any_null_condition text;
   v_target_scope text;
+  v_source_scope text;
   v_backup_target_check text;
   v_source_required_condition text;
   v_invalid_partial_null_condition text;
@@ -604,23 +605,61 @@ BEGIN
     v_target_scope := '';
     IF v_fk.target_schema = 'public'
        AND v_fk.target_table = ANY(v_expected_tables) THEN
-      v_target_scope := ' AND target.organization_id = $2';
+      IF v_fk.target_table = 'organization_drive_gps_points' THEN
+        v_target_scope := pg_catalog.format(
+          ' AND EXISTS (
+              SELECT 1 FROM public.organization_drive_sessions AS target_scope_session
+              WHERE target_scope_session.id = target.%I
+                AND target_scope_session.organization_id = $2
+            )',
+          v_gps_session_fk
+        );
+      ELSE
+        v_target_scope := ' AND target.organization_id = $2';
+      END IF;
     END IF;
 
     v_backup_target_check := '';
     IF v_fk.target_schema = 'public'
        AND v_fk.target_table = ANY(v_expected_tables) THEN
-      v_backup_target_check := pg_catalog.format(
-        ' AND NOT EXISTS (
-            SELECT 1
-            FROM pg_catalog.jsonb_array_elements($3) AS target_rows(row_data)
-            CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, target_rows.row_data) AS target_backup
-            WHERE target_backup.organization_id = $2
-              AND %s
-          )',
-        v_fk.target_table,
-        v_backup_pair_condition
+      IF v_fk.target_table = 'organization_drive_gps_points' THEN
+        v_backup_target_check := pg_catalog.format(
+          ' AND NOT EXISTS (
+              SELECT 1
+              FROM pg_catalog.jsonb_array_elements($3) AS target_rows(row_data)
+              CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, target_rows.row_data) AS target_backup
+              JOIN public.organization_drive_sessions AS target_backup_session
+                ON target_backup_session.id = target_backup.%I
+               AND target_backup_session.organization_id = $2
+              WHERE %s
+            )',
+          v_fk.target_table, v_gps_session_fk, v_backup_pair_condition
+        );
+      ELSE
+        v_backup_target_check := pg_catalog.format(
+          ' AND NOT EXISTS (
+              SELECT 1
+              FROM pg_catalog.jsonb_array_elements($3) AS target_rows(row_data)
+              CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, target_rows.row_data) AS target_backup
+              WHERE target_backup.organization_id = $2
+                AND %s
+            )',
+          v_fk.target_table, v_backup_pair_condition
+        );
+      END IF;
+    END IF;
+
+    IF v_fk.source_table = 'organization_drive_gps_points' THEN
+      v_source_scope := pg_catalog.format(
+        'EXISTS (
+           SELECT 1 FROM public.organization_drive_sessions AS source_scope_session
+           WHERE source_scope_session.id = source_row.%I
+             AND source_scope_session.organization_id = $2
+         )',
+        v_gps_session_fk
       );
+    ELSE
+      v_source_scope := 'source_row.organization_id = $2';
     END IF;
 
     v_source_required_condition := CASE
@@ -641,7 +680,7 @@ BEGIN
       'SELECT count(*)
        FROM pg_catalog.jsonb_array_elements($1) AS source_rows(row_data)
        CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, source_rows.row_data) AS source_row
-       WHERE source_row.organization_id = $2
+       WHERE %s
          AND %s
          AND (
            %s
@@ -655,6 +694,7 @@ BEGIN
            )
          )',
       v_fk.source_table,
+      v_source_scope,
       v_source_required_condition,
       v_invalid_partial_null_condition,
       v_all_nonnull_condition,
