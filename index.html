@@ -8967,7 +8967,10 @@ async function myshiftCompanyLoadEmployeeProfile(){
 
 function myshiftCompanyCanManageShiftSchedule(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
- return !!membership&&["admin","company_admin","company_owner","group_leader"].includes(membership.role);
+ return !!membership&&(
+  ["admin","company_admin","company_owner","group_leader"].includes(membership.role)
+  ||membership.permissions?.company_owner===true
+ );
 }
 function myshiftCompanyScheduleDateKey(date){
  const d=new Date(date);
@@ -9066,11 +9069,11 @@ async function myshiftCompanySaveSchedule(event){
  if(endMinutes<=startMinutes){if(status)status.textContent="A befejezésnek későbbinek kell lennie a kezdésnél. Éjszakai műszak külön fejlesztésben érkezik.";return;}
  if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>endMinutes-startMinutes){if(status)status.textContent="A szünet nem lehet negatív vagy hosszabb a műszak időtartamánál.";return;}
  const id=$("companyScheduleId")?.value||"";
- const payload={organization_id:orgId,user_id: userId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:($("companyScheduleNote")?.value||"").trim(),created_by:myshiftCloudUser.id};
+ const payload={organization_id:orgId,user_id:userId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:($("companyScheduleNote")?.value||"").trim()};
  if(button)button.disabled=true;if(status)status.textContent="Műszak mentése…";
  try{
   const result=id
-   ?await myshiftSupabase.from("organization_shift_assignments").update({...payload,updated_at:new Date().toISOString()}).eq("organization_id",orgId).eq("id",id)
+   ?await myshiftSupabase.from("organization_shift_assignments").update({user_id:userId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:payload.note}).eq("organization_id",orgId).eq("id",id)
    :await myshiftSupabase.from("organization_shift_assignments").insert(payload);
   if(result.error)throw result.error;
   myshiftCompanyResetScheduleForm();
