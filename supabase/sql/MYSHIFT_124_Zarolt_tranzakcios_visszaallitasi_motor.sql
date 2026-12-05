@@ -850,22 +850,6 @@ BEGIN
           v_trigger.trigger_function_definition,
           'myshift_is_organization_restore_context'
         ) > 0
-      )
-      OR (
-        -- A projekt-szervezeti azonosító őrző trigger külön kivétel:
-        -- a visszaállítás az organization_id mezőt soha nem frissíti,
-        -- a mentett értéket pedig előtte a célvállalkozáshoz kötjük.
-        -- Csak a tényleges függvénydefiníció szerkezeti ellenőrzése után
-        -- fogadjuk el, ha az kizárólag a régi/új org-ID összevetését védi.
-        v_trigger.table_name = 'organization_projects'
-        AND v_trigger.trigger_function = 'public.myshift_guard_project_organization'
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'new.organization_id') > 0
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'old.organization_id') > 0
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'is distinct from') > 0
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'raise exception') > 0
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'insert into') = 0
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'update ') = 0
-        AND pg_catalog.strpos(pg_catalog.lower(v_trigger.trigger_function_definition), 'delete from') = 0
       );
 
     IF v_trigger_safe THEN
