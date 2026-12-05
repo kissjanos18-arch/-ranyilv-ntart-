@@ -1,7 +1,7 @@
 -- MYSHIFT #134 – Az éles adatbázisban telepített visszaállítási elemző ellenőrzése
 -- KIZÁRÓLAG OLVASÁSI DIAGNOSZTIKA.
 -- Nem módosít adatot, függvényt vagy triggert; nem indít visszaállítást.
--- Supabase SQL Editor mentése: NEM SZÜKSÉGES (ideiglenes diagnosztika).
+-- Supabase SQL Editor mentése: NEM SZÜKSÉGES.
 
 WITH analyzer AS (
   SELECT
@@ -10,7 +10,7 @@ WITH analyzer AS (
     p.proname AS function_name,
     pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
     l.lanname AS function_language,
-    p.provolatile,
+    p.provolatile::text AS provolatile,
     p.prosecdef,
     p.proconfig,
     p.prosrc,
@@ -25,8 +25,8 @@ WITH analyzer AS (
 project_guard AS (
   SELECT
     t.tgname AS trigger_name,
-    t.tgenabled AS enabled_state,
-    t.tgtype AS trigger_type_flags,
+    t.tgenabled::text AS enabled_state,
+    t.tgtype::integer AS trigger_type_flags,
     pg_catalog.pg_get_triggerdef(t.oid, true) AS trigger_definition,
     pn.nspname AS function_schema,
     pp.proname AS function_name,
@@ -46,7 +46,7 @@ project_guard AS (
     AND NOT t.tgisinternal
 )
 SELECT
-  'ANALYZER_FUNCTION'::text AS section,
+  CASE WHEN a.oid IS NULL THEN false ELSE true END AS analyzer_function_found,
   a.function_schema,
   a.function_name,
   a.identity_arguments,
@@ -54,63 +54,29 @@ SELECT
   a.provolatile,
   a.prosecdef,
   a.proconfig,
-  pg_catalog.length(a.prosrc) AS source_length,
-  (
+  pg_catalog.length(a.prosrc) AS analyzer_source_length,
+  CASE WHEN a.oid IS NULL THEN false ELSE
     pg_catalog.strpos(a.prosrc, 'v_trigger.table_name = ''organization_projects''') > 0
     AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_name = ''myshift_guard_project_organization_update''') > 0
     AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function = ''public.myshift_guard_project_organization''') > 0
     AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function_source') > 0
-  ) AS contains_project_trigger_allowlist,
-  pg_catalog.strpos(
-    pg_catalog.regexp_replace(pg_catalog.lower(a.prosrc), '[[:space:]]+', '', 'g'),
-    'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
-  ) > 0 AS contains_expected_normalized_guard_signature,
+  END AS contains_project_trigger_allowlist,
+  CASE WHEN a.oid IS NULL THEN false ELSE
+    pg_catalog.strpos(
+      pg_catalog.regexp_replace(pg_catalog.lower(a.prosrc), '[[:space:]]+', '', 'g'),
+      'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
+    ) > 0
+  END AS contains_expected_normalized_guard_signature,
   a.full_definition AS actual_analyzer_definition,
-  NULL::text AS trigger_name,
-  NULL::text AS enabled_state,
-  NULL::integer AS trigger_type_flags,
-  NULL::text AS trigger_definition,
-  NULL::text AS trigger_function_source
-FROM analyzer a
-
-UNION ALL
-
-SELECT
-  'PROJECT_GUARD_TRIGGER'::text,
-  g.function_schema,
-  g.function_name,
-  NULL::text,
-  NULL::text,
-  NULL::"char",
-  NULL::boolean,
-  NULL::text[],
-  pg_catalog.length(g.function_source),
-  NULL::boolean,
-  NULL::boolean,
-  NULL::text,
+  (g.trigger_name IS NOT NULL) AS project_guard_trigger_found,
   g.trigger_name,
-  g.enabled_state::text,
-  g.trigger_type_flags::integer,
+  g.enabled_state,
+  g.trigger_type_flags,
   g.trigger_definition,
-  g.function_source
-FROM project_guard g
-
-UNION ALL
-
-SELECT
-  'ANALYZER_FUNCTION_NOT_FOUND'::text,
-  NULL::text, NULL::text, NULL::text, NULL::text,
-  NULL::"char", NULL::boolean, NULL::text[], NULL::integer,
-  NULL::boolean, NULL::boolean, NULL::text,
-  NULL::text, NULL::text, NULL::integer, NULL::text, NULL::text
-WHERE NOT EXISTS (SELECT 1 FROM analyzer)
-
-UNION ALL
-
-SELECT
-  'PROJECT_GUARD_TRIGGER_NOT_FOUND'::text,
-  NULL::text, NULL::text, NULL::text, NULL::text,
-  NULL::"char", NULL::boolean, NULL::text[], NULL::integer,
-  NULL::boolean, NULL::boolean, NULL::text,
-  NULL::text, NULL::text, NULL::integer, NULL::text, NULL::text
-WHERE NOT EXISTS (SELECT 1 FROM project_guard);
+  g.function_schema AS trigger_function_schema,
+  g.function_name AS trigger_function_name,
+  g.function_source AS trigger_function_source,
+  g.normalized_function_source
+FROM (SELECT 1 AS anchor) seed
+LEFT JOIN analyzer a ON true
+LEFT JOIN project_guard g ON true;
