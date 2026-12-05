@@ -6468,11 +6468,12 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   }
   const compositeFks=Array.isArray(data.composite_foreign_keys)?data.composite_foreign_keys:[];
   if(compositeFks.length){
-   lines.push("","","Összetett idegen kulcsok – kézi ellenőrzés szükséges:");
+   lines.push("","","Összetett idegen kulcsok – teljes hivatkozásellenőrzés:");
    compositeFks.forEach(item=>{
     const from=Array.isArray(item.columns)?item.columns.join(", "):"";
     const to=Array.isArray(item.references_columns)?item.references_columns.join(", "):"";
-    lines.push("• "+String(item.table_name||"–")+" ("+from+") → "+String(item.references_table||"–")+" ("+to+") · "+String(item.constraint_name||""));
+    lines.push("• "+String(item.table_name||"–")+" ("+from+") → "+String(item.references_schema||"public")+"."+String(item.references_table||"–")+" ("+to+") · "+String(item.constraint_name||""));
+    lines.push("  Hiányzó célhivatkozás: "+String(item.missing_references||0)+" · "+(item.analyzable?"automatikusan ellenőrizve":"kézi ellenőrzés szükséges"));
    });
   }else{
    lines.push("","Összetett idegen kulcs: nincs találat az érintett táblákban.");
