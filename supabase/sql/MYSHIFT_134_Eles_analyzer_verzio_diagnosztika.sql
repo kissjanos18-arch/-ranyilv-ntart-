@@ -1,0 +1,80 @@
+-- MYSHIFT #134 – Az éles adatbázisban telepített visszaállítási elemző ellenőrzése
+-- KIZÁRÓLAG OLVASÁSI DIAGNOSZTIKA.
+-- Nem módosít adatot, függvényt vagy triggert; nem indít visszaállítást.
+-- Supabase SQL Editor mentése: NEM SZÜKSÉGES.
+
+WITH analyzer AS (
+  SELECT
+    p.oid,
+    n.nspname AS function_schema,
+    p.proname AS function_name,
+    pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+    l.lanname AS function_language,
+    p.provolatile::text AS provolatile,
+    p.prosecdef,
+    p.proconfig,
+    p.prosrc,
+    pg_catalog.pg_get_functiondef(p.oid) AS full_definition
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  JOIN pg_catalog.pg_language l ON l.oid = p.prolang
+  WHERE p.oid = pg_catalog.to_regprocedure(
+    'public.myshift_platform_analyze_organization_backup_restore(uuid,jsonb)'
+  )
+),
+project_guard AS (
+  SELECT
+    t.tgname AS trigger_name,
+    t.tgenabled::text AS enabled_state,
+    t.tgtype::integer AS trigger_type_flags,
+    pg_catalog.pg_get_triggerdef(t.oid, true) AS trigger_definition,
+    pn.nspname AS function_schema,
+    pp.proname AS function_name,
+    pp.prosrc AS function_source,
+    pg_catalog.regexp_replace(
+      pg_catalog.lower(pp.prosrc),
+      '[[:space:]]+', '', 'g'
+    ) AS normalized_function_source
+  FROM pg_catalog.pg_trigger t
+  JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+  JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+  JOIN pg_catalog.pg_proc pp ON pp.oid = t.tgfoid
+  JOIN pg_catalog.pg_namespace pn ON pn.oid = pp.pronamespace
+  WHERE cn.nspname = 'public'
+    AND c.relname = 'organization_projects'
+    AND t.tgname = 'myshift_guard_project_organization_update'
+    AND NOT t.tgisinternal
+)
+SELECT
+  CASE WHEN a.oid IS NULL THEN false ELSE true END AS analyzer_function_found,
+  a.function_schema,
+  a.function_name,
+  a.identity_arguments,
+  a.function_language,
+  a.provolatile,
+  a.prosecdef,
+  a.proconfig,
+  pg_catalog.length(a.prosrc) AS analyzer_source_length,
+  CASE WHEN a.oid IS NULL THEN false ELSE
+    pg_catalog.strpos(a.prosrc, 'v_trigger.table_name = ''organization_projects''') > 0
+    AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_name = ''myshift_guard_project_organization_update''') > 0
+    AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function = ''public.myshift_guard_project_organization''') > 0
+    AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function_source') > 0
+  END AS contains_project_trigger_allowlist,
+  CASE WHEN g.trigger_name IS NULL THEN false ELSE
+    g.normalized_function_source =
+      'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
+  END AS contains_expected_normalized_guard_signature,
+  a.full_definition AS actual_analyzer_definition,
+  (g.trigger_name IS NOT NULL) AS project_guard_trigger_found,
+  g.trigger_name,
+  g.enabled_state,
+  g.trigger_type_flags,
+  g.trigger_definition,
+  g.function_schema AS trigger_function_schema,
+  g.function_name AS trigger_function_name,
+  g.function_source AS trigger_function_source,
+  g.normalized_function_source
+FROM (SELECT 1 AS anchor) seed
+LEFT JOIN analyzer a ON true
+LEFT JOIN project_guard g ON true;
