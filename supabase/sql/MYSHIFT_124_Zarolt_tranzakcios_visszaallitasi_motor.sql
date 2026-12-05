@@ -867,7 +867,8 @@ BEGIN
         AND pg_catalog.regexp_replace(
           pg_catalog.lower(v_trigger.trigger_function_definition),
           '[[:space:]]+', '', 'g'
-        ) = $expected$
+        ) = pg_catalog.regexp_replace(
+          $expected$
           createorreplacefunctionpublic.myshift_guard_project_organization()
           returnstriggerlanguageplpgsqlsetsearch_pathto''
           as$function$begin
@@ -877,7 +878,9 @@ BEGIN
             returnnew;
           end;
           $function$;
-        $expected$
+        $expected$,
+          '[[:space:]]+', '', 'g'
+        )
       );
 
     IF v_trigger_safe THEN
