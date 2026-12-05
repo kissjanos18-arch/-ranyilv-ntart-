@@ -69,6 +69,17 @@ BEGIN
     v_rows := p_backup -> 'tables' -> v_table;
     v_backup_count := pg_catalog.jsonb_array_length(v_rows);
 
+    IF EXISTS (
+      SELECT 1
+      FROM pg_catalog.jsonb_array_elements(v_rows) AS r(row_data)
+      WHERE pg_catalog.jsonb_typeof(r.row_data) IS DISTINCT FROM 'object'
+         OR r.row_data ->> 'id' IS NULL
+         OR r.row_data ->> 'organization_id' IS DISTINCT FROM p_organization_id::text
+    ) THEN
+      RAISE EXCEPTION 'A mentés % táblája hibás rekordot vagy eltérő vállalkozás-azonosítót tartalmaz.', v_table
+        USING ERRCODE = '22023';
+    END IF;
+
     EXECUTE pg_catalog.format(
       'SELECT count(*) FROM public.%I t WHERE t.organization_id = $1',
       v_table
