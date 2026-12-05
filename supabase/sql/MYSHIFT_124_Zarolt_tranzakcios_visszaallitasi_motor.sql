@@ -1,0 +1,266 @@
+-- MYSHIFT #124 – Zárolt, tranzakciós céges visszaállító motor
+-- Supabase SQL Editor mentési név: MYSHIFT_124_Zarolt_tranzakcios_visszaallitasi_motor
+--
+-- FONTOS: ez a migráció csak előkészíti a belső végrehajtó motort.
+-- A függvény szándékosan NEM kap EXECUTE jogosultságot az authenticated szerepkörnek,
+-- nincs publikus wrapper és a felület sem kínál visszaállítási gombot.
+-- Éles használat előtt külön integrációs teszt és engedélyező migráció szükséges.
+--
+-- Elvek:
+-- - platformfőadmin + pontos, szervezethez kötött megerősítő szöveg;
+-- - legfeljebb 24 órás, teljesen validált mentés;
+-- - minden érintett tábla írási zárolása és szervezeti advisory lock;
+-- - egyetlen PostgreSQL tranzakció, hiba esetén teljes rollback;
+-- - csak azonos PK-val egyező sorok frissülnek, hiányzók beszúródnak;
+-- - semmilyen rekord nem törlődik;
+-- - meghívók (token_hash hiányzik) és audit log importja kimarad;
+-- - a meglévő trigger-kontekstus kezeli a kilométeróra/értesítés mellékhatásokat.
+
+CREATE OR REPLACE FUNCTION myshift_private.execute_organization_restore_locked(
+  p_organization_id uuid,
+  p_backup jsonb,
+  p_confirmation text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_validation jsonb;
+  v_readiness jsonb;
+  v_table text;
+  v_order text[] := ARRAY[
+    'organization_work_groups',
+    'organization_projects',
+    'organization_vehicles',
+    'organization_members',
+    'organization_project_members',
+    'organization_work_entries',
+    'organization_work_entry_edit_requests',
+    'organization_drive_sessions',
+    'organization_drive_gps_points',
+    'organization_drives',
+    'organization_payroll_settings',
+    'organization_payroll_monthly_adjustments',
+    'organization_notifications'
+  ];
+  v_columns text;
+  v_select_columns text;
+  v_update_set text;
+  v_pk_columns text[];
+  v_pk_count integer;
+  v_invalid_org_rows bigint;
+  v_affected bigint;
+  v_total bigint := 0;
+  v_results jsonb := '[]'::jsonb;
+  v_created_at timestamptz;
+  v_expected_confirmation text;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.myshift_is_platform_admin() THEN
+    RAISE EXCEPTION 'A céges visszaállítás kizárólag a MYSHIFT platformfőadmin számára engedélyezett.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_organization_id IS NULL OR p_backup IS NULL THEN
+    RAISE EXCEPTION 'A vállalkozás és a mentés megadása kötelező.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_expected_confirmation := 'VISSZAALLITAS:' || p_organization_id::text;
+  IF p_confirmation IS DISTINCT FROM v_expected_confirmation THEN
+    RAISE EXCEPTION 'A visszaállítási megerősítő szöveg nem egyezik. Elvárt érték: %', v_expected_confirmation
+      USING ERRCODE = '42501';
+  END IF;
+
+  BEGIN
+    v_created_at := (p_backup ->> 'created_at')::timestamptz;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'A mentés létrehozási időpontja hiányzik vagy érvénytelen.'
+      USING ERRCODE = '22023';
+  END;
+
+  IF v_created_at IS NULL
+     OR v_created_at > pg_catalog.now() + interval '5 minutes'
+     OR v_created_at < pg_catalog.now() - interval '24 hours' THEN
+    RAISE EXCEPTION 'A visszaállításhoz legfeljebb 24 órás, friss céges mentés szükséges.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- A visszaállítások egymással nem futhatnak párhuzamosan.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_organization_id::text, 0)
+  );
+
+  -- Írási zárolás: a preflight és a visszatöltés közben más kliens nem
+  -- módosíthatja az érintett táblák sorait. A zárolás a tranzakció végén oldódik.
+  LOCK TABLE
+    public.organization_members,
+    public.organization_invitations,
+    public.organization_work_entries,
+    public.organization_work_entry_edit_requests,
+    public.organization_projects,
+    public.organization_project_members,
+    public.organization_work_groups,
+    public.organization_drives,
+    public.organization_drive_sessions,
+    public.organization_drive_gps_points,
+    public.organization_vehicles,
+    public.organization_payroll_settings,
+    public.organization_payroll_monthly_adjustments,
+    public.organization_notifications,
+    public.organization_audit_log
+  IN SHARE ROW EXCLUSIVE MODE;
+
+  PERFORM 1
+  FROM public.organizations AS organization_row
+  WHERE organization_row.id = p_organization_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'A mentéshez tartozó vállalkozás nem található.'
+      USING ERRCODE = '23503';
+  END IF;
+
+  -- A teljes mentés integritásának és a konfliktusoknak az ellenőrzése
+  -- a zárolások megszerzése UTÁN, közvetlenül az írás előtt történik.
+  v_validation := public.myshift_platform_validate_organization_backup(p_backup);
+  IF COALESCE((v_validation ->> 'valid')::boolean, false) IS NOT TRUE
+     OR (v_validation ->> 'organization_id')::uuid IS DISTINCT FROM p_organization_id THEN
+    RAISE EXCEPTION 'A mentés érvénytelen vagy másik vállalkozáshoz tartozik.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_readiness := public.myshift_platform_check_organization_restore_readiness(
+    p_organization_id,
+    p_backup
+  );
+
+  IF COALESCE((v_readiness ->> 'valid')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_readiness ->> 'preflight_passed')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_readiness ->> 'restore_available')::boolean, false) IS TRUE THEN
+    RAISE EXCEPTION 'A visszaállítás előellenőrzése nem engedélyezi a végrehajtást. Blokkolók: %',
+      COALESCE(v_readiness -> 'blockers', '[]'::jsonb)::text
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- A trigger-kontekstus ugyanebben a tranzakcióban él.
+  PERFORM myshift_private.begin_organization_restore_context(p_organization_id);
+
+  FOREACH v_table IN ARRAY v_order LOOP
+    -- A mentés csak a célvállalkozás rekordjait tartalmazhatja.
+    EXECUTE pg_catalog.format(
+      'SELECT count(*)
+       FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+       WHERE backup_row.organization_id IS DISTINCT FROM $2',
+      v_table
+    )
+    INTO v_invalid_org_rows
+    USING p_backup -> 'tables' -> v_table, p_organization_id;
+
+    IF v_invalid_org_rows > 0 THEN
+      RAISE EXCEPTION 'A mentés másik vállalkozáshoz tartozó rekordot tartalmaz: % (% sor).',
+        v_table, v_invalid_org_rows
+        USING ERRCODE = '22023';
+    END IF;
+
+    -- Csak egyetlen, id nevű elsődleges kulcs engedélyezett.
+    SELECT
+      pg_catalog.array_agg(attribute_row.attname ORDER BY key_column.ordinality),
+      pg_catalog.count(*)::integer
+    INTO v_pk_columns, v_pk_count
+    FROM pg_catalog.pg_constraint AS constraint_row
+    CROSS JOIN LATERAL pg_catalog.unnest(constraint_row.conkey)
+      WITH ORDINALITY AS key_column(attnum, ordinality)
+    JOIN pg_catalog.pg_attribute AS attribute_row
+      ON attribute_row.attrelid = constraint_row.conrelid
+     AND attribute_row.attnum = key_column.attnum
+    WHERE constraint_row.contype = 'p'
+      AND constraint_row.conrelid = pg_catalog.to_regclass('public.' || v_table);
+
+    IF v_pk_count <> 1 OR v_pk_columns[1] <> 'id' THEN
+      RAISE EXCEPTION 'A visszaállítás nem támogatott elsődleges kulcsot talált: %.', v_table
+        USING ERRCODE = '0A000';
+    END IF;
+
+    SELECT
+      pg_catalog.string_agg(pg_catalog.format('%I', attribute_row.attname), ', ' ORDER BY attribute_row.attnum),
+      pg_catalog.string_agg(pg_catalog.format('backup_row.%I', attribute_row.attname), ', ' ORDER BY attribute_row.attnum),
+      pg_catalog.string_agg(
+        pg_catalog.format('%1$I = EXCLUDED.%1$I', attribute_row.attname),
+        ', ' ORDER BY attribute_row.attnum
+      ) FILTER (WHERE attribute_row.attname NOT IN ('id', 'organization_id'))
+    INTO v_columns, v_select_columns, v_update_set
+    FROM pg_catalog.pg_attribute AS attribute_row
+    WHERE attribute_row.attrelid = pg_catalog.to_regclass('public.' || v_table)
+      AND attribute_row.attnum > 0
+      AND NOT attribute_row.attisdropped
+      AND attribute_row.attgenerated = '';
+
+    IF v_columns IS NULL OR v_select_columns IS NULL THEN
+      RAISE EXCEPTION 'A visszaállításhoz nem található írható oszlop: %.', v_table
+        USING ERRCODE = '0A000';
+    END IF;
+
+    IF v_update_set IS NULL THEN
+      EXECUTE pg_catalog.format(
+        'INSERT INTO public.%I AS current_row (%s)
+         OVERRIDING SYSTEM VALUE
+         SELECT %s
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+         WHERE backup_row.organization_id = $2
+         ON CONFLICT (id) DO NOTHING',
+        v_table, v_columns, v_select_columns, v_table
+      )
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    ELSE
+      EXECUTE pg_catalog.format(
+        'INSERT INTO public.%I AS current_row (%s)
+         OVERRIDING SYSTEM VALUE
+         SELECT %s
+         FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+         WHERE backup_row.organization_id = $2
+         ON CONFLICT (id) DO UPDATE
+           SET %s
+         WHERE current_row IS DISTINCT FROM EXCLUDED',
+        v_table, v_columns, v_select_columns, v_table, v_update_set
+      )
+      USING p_backup -> 'tables' -> v_table, p_organization_id;
+    END IF;
+
+    GET DIAGNOSTICS v_affected = ROW_COUNT;
+    v_total := v_total + v_affected;
+    v_results := v_results || pg_catalog.jsonb_build_array(
+      pg_catalog.jsonb_build_object(
+        'table_name', v_table,
+        'rows_inserted_or_updated', v_affected
+      )
+    );
+  END LOOP;
+
+  -- Szándékosan kihagyott adatkörök: meghívók (token_hash hiányzik),
+  -- valamint a történeti audit log (append-only). Az audit trigger
+  -- a ténylegesen módosított rekordokról új, aktuális eseményeket írhat.
+
+  RETURN pg_catalog.jsonb_build_object(
+    'success', true,
+    'organization_id', p_organization_id,
+    'restored_tables', pg_catalog.array_length(v_order, 1),
+    'affected_rows', v_total,
+    'table_results', v_results,
+    'invitations_skipped', true,
+    'historical_audit_log_skipped', true,
+    'current_extra_records_preserved', true,
+    'deletions_performed', 0,
+    'transactional', true
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION myshift_private.execute_organization_restore_locked(uuid, jsonb, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION myshift_private.execute_organization_restore_locked(uuid, jsonb, text) FROM anon;
+REVOKE ALL ON FUNCTION myshift_private.execute_organization_restore_locked(uuid, jsonb, text) FROM authenticated;
+
+COMMENT ON FUNCTION myshift_private.execute_organization_restore_locked(uuid, jsonb, text) IS
+'MYSHIFT: előkészített, egy tranzakciós, törlés nélküli céges visszaállító motor. Szándékosan nincs kliens EXECUTE-jogosultsága; integrációs teszt és külön engedélyező migráció előtt nem hívható.';
