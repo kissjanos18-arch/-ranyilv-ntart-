@@ -18,8 +18,8 @@ BEGIN
     RAISE EXCEPTION 'A céges visszaállítási motor nem található.';
   END IF;
 
-  IF pg_catalog.position(v_old IN v_function_definition) = 0 THEN
-    IF pg_catalog.position(v_new IN v_function_definition) > 0 THEN
+  IF pg_catalog.strpos(v_function_definition, v_old) = 0 THEN
+    IF pg_catalog.strpos(v_function_definition, v_new) > 0 THEN
       RAISE NOTICE 'A rövid visszaállítási megerősítés már be van állítva.';
       RETURN;
     END IF;
@@ -32,8 +32,8 @@ BEGIN
   SELECT pg_catalog.pg_get_functiondef(v_signature)
     INTO v_function_definition;
 
-  IF pg_catalog.position(v_new IN v_function_definition) = 0
-     OR pg_catalog.position(v_old IN v_function_definition) > 0 THEN
+  IF pg_catalog.strpos(v_function_definition, v_new) = 0
+     OR pg_catalog.strpos(v_function_definition, v_old) > 0 THEN
     RAISE EXCEPTION 'A rövid visszaállítási megerősítés ellenőrzése sikertelen.';
   END IF;
 END;
