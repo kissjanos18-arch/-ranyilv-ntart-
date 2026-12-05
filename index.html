@@ -8175,6 +8175,8 @@ async function myshiftCompanyLoadWorkEntries(){
  requestsTarget.innerHTML=reviewableRequests.map(r=>'<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'approved\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'rejected\')">Elutasítás</button></div></article>').join("");
 }
 async function myshiftCompanyReviewWorkEntry(entryId,decision){
+ const reviewerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
+ if(reviewerMembership?.role==="office_admin"){alert("Az Irodai ügyintéző megtekintheti a munkaidő-bejegyzéseket, de nem bírálhatja el azokat.");return;}
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser)return;
  const action=decision==="approved"?"jóváhagyni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+action+" ezt a céges munkaidő-bejegyzést?"))return;
@@ -8244,6 +8246,8 @@ async function myshiftCompanyRequestEntryEdit(entryId){
  await myshiftCompanyLoadWorkEntries();
 }
 async function myshiftCompanyReviewEditRequest(requestId,decision){
+ const reviewerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
+ if(reviewerMembership?.role==="office_admin"){alert("Az Irodai ügyintéző megtekintheti a javítási kérelmeket, de nem bírálhatja el azokat.");return;}
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const label=decision==="approved"?"engedélyezni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+label+" a javítási kérelmet?"))return;
