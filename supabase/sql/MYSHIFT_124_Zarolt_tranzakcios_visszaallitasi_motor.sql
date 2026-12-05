@@ -146,7 +146,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $function$
+AS $restore_preflight$
 DECLARE
   v_expected_tables text[] := ARRAY[
     'organization_members',
@@ -944,7 +944,7 @@ BEGIN
     'restore_performed', false
   );
 END;
-$function$;
+$restore_preflight$;
 
 CREATE OR REPLACE FUNCTION myshift_private.execute_organization_restore_locked(
   p_organization_id uuid,
