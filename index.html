@@ -8149,7 +8149,7 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!requestsPanel||!requestsTarget)return;
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
  const isReviewOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
- const canReview=approvalMembership?.role!=="office_admin"&&(isReviewOwner||managerProjectIds.size>0);
+ const canReview=approvalMembership?.role!=="office_admin"&&(isReviewOwner||isApprovalGroupLeader||managerProjectIds.size>0);
  requestsPanel.classList.toggle("hidden",!canReview);
  if(!canReview)return;
  requestsTarget.innerHTML='<div class="company-audit-empty">Javítási kérelmek betöltése…</div>';
@@ -8160,10 +8160,17 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!requests?.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs függőben lévő javítási kérelem.</div>';return;}
  const entryIds=requests.map(r=>r.work_entry_id).filter(Boolean);
  const {data:requestEntries,error:entryError}=await myshiftSupabase.from("organization_work_entries")
-  .select("id,project_id").eq("organization_id",orgId).in("id",entryIds);
+  .select("id,project_id,user_id").eq("organization_id",orgId).in("id",entryIds);
  if(entryError){requestsTarget.innerHTML='<div class="company-audit-empty">A kérelmekhez tartozó bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(entryError.message)+'</div>';return;}
  const projectByEntry=new Map((requestEntries||[]).map(e=>[e.id,e.project_id]));
- const reviewableRequests=requests.filter(r=>isReviewOwner||(!!projectByEntry.get(r.work_entry_id)&&managerProjectIds.has(projectByEntry.get(r.work_entry_id))));
+ const userByEntry=new Map((requestEntries||[]).map(e=>[e.id,e.user_id]));
+ let groupMemberIds=new Set();
+ if(isApprovalGroupLeader){
+  const {data:scopeData,error:scopeError}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:orgId});
+  if(scopeError){requestsTarget.innerHTML='<div class="company-audit-empty">A munkacsoport jogosultságainak ellenőrzése nem sikerült: '+myshiftCompanyEscape(scopeError.message)+'</div>';return;}
+  groupMemberIds=new Set((scopeData?.members||[]).map(member=>member.user_id).filter(userId=>userId&&userId!==myshiftCloudUser?.id));
+ }
+ const reviewableRequests=requests.filter(r=>isReviewOwner||(isApprovalGroupLeader&&groupMemberIds.has(userByEntry.get(r.work_entry_id)))||(!!projectByEntry.get(r.work_entry_id)&&managerProjectIds.has(projectByEntry.get(r.work_entry_id))));
  if(!reviewableRequests.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs olyan függő javítási kérelem, amely a hozzád rendelt projekthez tartozik.</div>';return;}
  requestsTarget.innerHTML=reviewableRequests.map(r=>'<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'approved\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'rejected\')">Elutasítás</button></div></article>').join("");
 }
