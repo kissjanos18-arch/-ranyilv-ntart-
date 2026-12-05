@@ -781,7 +781,7 @@ BEGIN
     JOIN pg_catalog.pg_proc proc ON proc.oid = tr.tgfoid
     JOIN pg_catalog.pg_namespace proc_ns ON proc_ns.oid = proc.pronamespace
     WHERE src_ns.nspname = 'public'
-      AND src.relname = ANY(v_expected_tables)
+      AND (src.relname = ANY(v_expected_tables) OR src.relname = 'organizations')
       AND NOT tr.tgisinternal
     ORDER BY src.relname, tr.tgname
   LOOP
