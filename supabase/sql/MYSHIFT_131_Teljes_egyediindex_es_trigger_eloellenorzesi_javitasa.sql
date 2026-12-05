@@ -1,7 +1,7 @@
--- MYSHIFT #130 – Osszetett egyedi kulcsok előellenőrzési SQL-javítása
+-- MYSHIFT #131 – Teljes egyediindex- és trigger-előellenőrzési javítás
 -- Supabase SQL Editor mentési név: MYSHIFT_131_Teljes_egyediindex_es_trigger_eloellenorzesi_javitasa
 -- A #130 után telepített elemzőfüggvény teljes, javított definíciója.
--- Az egyszerű, részleges és név szerint támogatott kifejezésalapú indexek vizsgálata; a meglévő PK-val egyező sorok ütközésvizsgálata is megtörténik.
+-- A simple, partial and explicitly supported expression unique indexes are checked, including existing-PK update rows.
 -- Kizárólag az elemzőfüggvényt cseréli; adatot nem módosít és nem indít visszaállítást.
 
 CREATE OR REPLACE FUNCTION public.myshift_platform_analyze_organization_backup_restore(
@@ -265,28 +265,18 @@ BEGIN
     v_table_unique_review_count := 0;
     v_table_unique_analyzed_count := 0;
 
-    IF v_table = 'organization_drive_gps_points' AND v_unique_index_count > 0 THEN
-      v_table_unique_review_count := v_unique_index_count;
-      v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
-        pg_catalog.jsonb_build_object(
-          'table_name', v_table,
-          'analyzable', false,
-          'manual_review_required', true,
-          'manual_review_reason', 'gps_session_scoped_unique_indexes_require_review'
-        )
-      );
-    END IF;
-
     FOR v_index IN
       SELECT
         index_class.relname AS index_name,
         pg_catalog.pg_get_expr(index_data.indpred, index_data.indrelid) AS predicate,
+        pg_catalog.pg_get_indexdef(index_data.indexrelid) AS index_definition,
         index_data.indnkeyatts,
         pg_catalog.array_agg(attribute.attname ORDER BY key_column.ordinality)
           FILTER (WHERE key_column.ordinality <= index_data.indnkeyatts) AS key_columns,
         pg_catalog.bool_and(
           COALESCE(attribute.attnum > 0, false)
-        ) FILTER (WHERE key_column.ordinality <= index_data.indnkeyatts) AS simple_columns
+        ) FILTER (WHERE key_column.ordinality <= index_data.indnkeyatts) AS simple_columns,
+        index_data.indnullsnotdistinct
       FROM pg_catalog.pg_index index_data
       JOIN pg_catalog.pg_class index_class ON index_class.oid = index_data.indexrelid
       CROSS JOIN LATERAL pg_catalog.unnest(index_data.indkey::smallint[])
@@ -298,9 +288,9 @@ BEGIN
         AND index_data.indisunique
         AND NOT index_data.indisprimary
         AND index_data.indislive
-        
       GROUP BY index_class.relname, index_data.indpred, index_data.indrelid,
-               index_data.indnkeyatts
+               index_data.indnkeyatts, index_data.indnullsnotdistinct,
+               index_data.indexrelid
     LOOP
       v_index_columns := v_index.key_columns;
       v_index_condition := '';
@@ -309,6 +299,7 @@ BEGIN
       v_current_conflicts := 0;
       v_backup_duplicates := 0;
 
+      -- Csak a katalógusból felismert indexdefiníciókat elemezzük automatikusan.
       IF COALESCE(v_index.simple_columns, false)
          AND COALESCE(pg_catalog.array_length(v_index_columns, 1), 0) > 0 THEN
         FOREACH v_col IN ARRAY v_index_columns LOOP
@@ -319,138 +310,163 @@ BEGIN
           END IF;
           v_index_condition := v_index_condition ||
             pg_catalog.format('target.%I IS NOT DISTINCT FROM b.%I', v_col, v_col);
-          v_backup_condition := v_backup_condition ||
-            pg_catalog.format('b.%I IS NOT NULL', v_col);
+          IF NOT COALESCE(v_index.indnullsnotdistinct, false) THEN
+            v_backup_condition := v_backup_condition ||
+              pg_catalog.format('b.%I IS NOT NULL', v_col);
+          ELSE
+            v_backup_condition := v_backup_condition ||
+              pg_catalog.format('TRUE', v_col);
+          END IF;
           v_index_group_columns := v_index_group_columns || pg_catalog.format('b.%I', v_col);
         END LOOP;
+      ELSIF v_index.index_name = 'idx_org_projects_unique_name'
+         AND pg_catalog.array_to_string(v_index_columns, ',') = 'organization_id,'
+         AND pg_catalog.position('lower(trim(name))' IN
+             pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
+        v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
+        v_backup_condition := 'lower(btrim(b.name)) IS NOT NULL';
+        v_index_group_columns := 'lower(btrim(b.name))';
+      ELSIF v_index.index_name = 'organization_vehicles_org_plate_uidx'
+         AND pg_catalog.array_to_string(v_index_columns, ',') = 'organization_id,'
+         AND pg_catalog.position('lower(trim(plate))' IN
+             pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
+        v_index_condition := 'lower(btrim(target.plate)) IS NOT DISTINCT FROM lower(btrim(b.plate))';
+        v_backup_condition := 'lower(btrim(b.plate)) IS NOT NULL';
+        v_index_group_columns := 'lower(btrim(b.plate))';
+      ELSIF v_index.index_name = 'uq_organization_work_groups_name'
+         AND pg_catalog.array_to_string(v_index_columns, ',') = 'organization_id,'
+         AND pg_catalog.position('lower(btrim(name))' IN
+             pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
+        v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
+        v_backup_condition := 'lower(btrim(b.name)) IS NOT NULL';
+        v_index_group_columns := 'lower(btrim(b.name))';
+      ELSE
+        IF NOT COALESCE(v_index.simple_columns, false)
+           OR COALESCE(pg_catalog.array_length(v_index_columns, 1), 0) = 0 THEN
+          v_table_unique_review_count := v_table_unique_review_count + 1;
+          v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
+            pg_catalog.jsonb_build_object(
+              'table_name', v_table, 'index_name', v_index.index_name,
+              'columns', COALESCE(pg_catalog.to_jsonb(v_index_columns), '[]'::jsonb),
+              'analyzable', false, 'manual_review_required', true,
+              'manual_review_reason', 'unsupported_expression_or_key_definition'
+            )
+          );
+          CONTINUE;
+        END IF;
+      END IF;
 
-        -- A részleges index csak akkor érvényes, ha a mentési és a célrekord
-        -- is megfelel ugyanannak a feltételnek. Kizárólag ismert, konkrét
-        -- MYSHIFT-index definíciókat engedünk át.
-        IF v_index.predicate IS NOT NULL THEN
-          CASE v_index.index_name
-            WHEN 'organization_drive_sessions_one_active_user_idx' THEN
-              v_index_condition := v_index_condition ||
-                ' AND target.status = ''active'' AND b.status = ''active''';
-              v_backup_condition := v_backup_condition || ' AND b.status = ''active''';
-            WHEN 'uq_organization_work_groups_one_active_leader' THEN
-              v_index_condition := v_index_condition ||
-                ' AND target.work_group_id IS NOT NULL AND target.status = ''active'' AND target.role = ''group_leader'''
-                || ' AND b.work_group_id IS NOT NULL AND b.status = ''active'' AND b.role = ''group_leader''';
-              v_backup_condition := v_backup_condition ||
-                ' AND b.work_group_id IS NOT NULL AND b.status = ''active'' AND b.role = ''group_leader''';
-            WHEN 'uq_org_work_entry_edit_requests_one_pending' THEN
-              v_index_condition := v_index_condition ||
-                ' AND target.status = ''pending'' AND b.status = ''pending''';
-              v_backup_condition := v_backup_condition || ' AND b.status = ''pending''';
-            ELSE
+      -- Részleges indexeknél a katalógusból olvasott feltételt nem futtatjuk
+      -- tetszőleges formában: csak a pontosan ismert MYSHIFT-predikátumokat engedjük.
+      IF v_index.predicate IS NOT NULL THEN
+        CASE v_index.index_name
+          WHEN 'organization_drive_sessions_one_active_user_idx' THEN
+            IF pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')
+                 NOT IN ('status=''active''', 'status=''active''::text') THEN
               v_table_unique_review_count := v_table_unique_review_count + 1;
               v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
-                pg_catalog.jsonb_build_object(
-                  'table_name', v_table, 'index_name', v_index.index_name,
-                  'analyzable', false, 'manual_review_required', true,
-                  'manual_review_reason', 'unsupported_partial_unique_index'
-                )
-              );
+                pg_catalog.jsonb_build_object('table_name',v_table,'index_name',v_index.index_name,
+                  'analyzable',false,'manual_review_required',true,'manual_review_reason','partial_predicate_mismatch'));
               CONTINUE;
-          END CASE;
-        END IF;
+            END IF;
+            v_index_condition := v_index_condition ||
+              ' AND target.status = ''active'' AND b.status = ''active''';
+            v_backup_condition := v_backup_condition || ' AND b.status = ''active''';
+          WHEN 'uq_organization_work_groups_one_active_leader' THEN
+            IF pg_catalog.position('work_group_idisnotnull' IN pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')) = 0
+               OR pg_catalog.position('status=''active''' IN pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')) = 0
+               OR pg_catalog.position('role=''group_leader''' IN pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')) = 0 THEN
+              v_table_unique_review_count := v_table_unique_review_count + 1;
+              v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
+                pg_catalog.jsonb_build_object('table_name',v_table,'index_name',v_index.index_name,
+                  'analyzable',false,'manual_review_required',true,'manual_review_reason','partial_predicate_mismatch'));
+              CONTINUE;
+            END IF;
+            v_index_condition := v_index_condition ||
+              ' AND target.work_group_id IS NOT NULL AND target.status = ''active'' AND target.role = ''group_leader'''
+              || ' AND b.work_group_id IS NOT NULL AND b.status = ''active'' AND b.role = ''group_leader''';
+            v_backup_condition := v_backup_condition ||
+              ' AND b.work_group_id IS NOT NULL AND b.status = ''active'' AND b.role = ''group_leader''';
+          WHEN 'uq_org_work_entry_edit_requests_one_pending' THEN
+            IF pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')
+                 NOT IN ('status=''pending''', 'status=''pending''::text') THEN
+              v_table_unique_review_count := v_table_unique_review_count + 1;
+              v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
+                pg_catalog.jsonb_build_object('table_name',v_table,'index_name',v_index.index_name,
+                  'analyzable',false,'manual_review_required',true,'manual_review_reason','partial_predicate_mismatch'));
+              CONTINUE;
+            END IF;
+            v_index_condition := v_index_condition ||
+              ' AND target.status = ''pending'' AND b.status = ''pending''';
+            v_backup_condition := v_backup_condition || ' AND b.status = ''pending''';
+          ELSE
+            v_table_unique_review_count := v_table_unique_review_count + 1;
+            v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
+              pg_catalog.jsonb_build_object('table_name',v_table,'index_name',v_index.index_name,
+                'analyzable',false,'manual_review_required',true,'manual_review_reason','unsupported_partial_unique_index'));
+            CONTINUE;
+        END CASE;
+      END IF;
 
-        -- Kifejezésalapú egyedi indexek: csak az ismert MYSHIFT-kifejezések.
-        IF v_index.index_name = 'idx_org_projects_unique_name' THEN
-          v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
-          v_backup_condition := 'lower(btrim(b.name)) IS NOT NULL';
-          v_index_group_columns := 'lower(btrim(b.name))';
-        ELSIF v_index.index_name = 'organization_vehicles_org_plate_uidx' THEN
-          v_index_condition := 'lower(btrim(target.plate)) IS NOT DISTINCT FROM lower(btrim(b.plate))';
-          v_backup_condition := 'lower(btrim(b.plate)) IS NOT NULL';
-          v_index_group_columns := 'lower(btrim(b.plate))';
-        ELSIF v_index.index_name = 'uq_organization_work_groups_name' THEN
-          v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
-          v_backup_condition := 'lower(btrim(b.name)) IS NOT NULL';
-          v_index_group_columns := 'lower(btrim(b.name))';
-        END IF;
-
+      IF v_table = 'organization_drive_gps_points' THEN
+        -- A GPS-pontnak nincs organization_id oszlopa: a szervezeti hatókört
+        -- a kapcsolódó vezetési munkameneten keresztül ellenőrizzük.
         EXECUTE pg_catalog.format(
-          'SELECT count(*)
-           FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
+          'SELECT count(*) FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
            CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
-           WHERE b.organization_id = $2
-             AND NOT EXISTS (
-               SELECT 1 FROM public.%I existing_id
-               WHERE existing_id.organization_id = $2
-                 AND existing_id.id::text = r.row_data ->> ''id''
-             )
-             AND EXISTS (
-               SELECT 1
-               FROM public.%I target
-               WHERE target.organization_id = $2
-                 AND target.id::text IS DISTINCT FROM r.row_data ->> ''id''
-                 AND %s
-             )',
-          v_table, v_table, v_table, v_index_condition
-        )
-        INTO v_current_conflicts
-        USING v_rows, p_organization_id;
+           JOIN public.organization_drive_sessions AS bs ON bs.id = b.session_id AND bs.organization_id = $2
+           WHERE EXISTS (
+             SELECT 1 FROM public.%I target
+             JOIN public.organization_drive_sessions AS ts ON ts.id = target.session_id AND ts.organization_id = $2
+             WHERE target.id IS DISTINCT FROM b.id AND %s
+           )', v_table, v_table, v_index_condition
+        ) INTO v_current_conflicts USING v_rows, p_organization_id;
 
         EXECUTE pg_catalog.format(
-          'SELECT COALESCE(sum(duplicate_group.record_count - 1), 0)
-           FROM (
+          'SELECT COALESCE(sum(d.record_count - 1),0) FROM (
              SELECT count(*) AS record_count
              FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
              CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
-             WHERE b.organization_id = $2
-               AND NOT EXISTS (
-                 SELECT 1 FROM public.%I existing_id
-                 WHERE existing_id.organization_id = $2
-                   AND existing_id.id::text = r.row_data ->> ''id''
-               )
-               AND %s
-             GROUP BY %s
-             HAVING count(DISTINCT b.id) > 1
-           ) AS duplicate_group',
-          v_table, v_table, v_backup_condition,
-          v_index_group_columns
-        )
-        INTO v_backup_duplicates
-        USING v_rows, p_organization_id;
-
-        v_table_unique_analyzed_count := v_table_unique_analyzed_count + 1;
-        IF v_current_conflicts > 0 OR v_backup_duplicates > 0 THEN
-          v_table_unique_review_count := v_table_unique_review_count + 1;
-        END IF;
-
-        v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
-          pg_catalog.jsonb_build_object(
-            'table_name', v_table,
-            'index_name', v_index.index_name,
-            'columns', v_index_columns,
-            'analyzable', true,
-            'current_conflicts', v_current_conflicts,
-            'backup_duplicate_records', v_backup_duplicates,
-            'manual_review_required', (v_current_conflicts > 0 OR v_backup_duplicates > 0)
-          )
-        );
+             JOIN public.organization_drive_sessions AS bs ON bs.id = b.session_id AND bs.organization_id = $2
+             GROUP BY %s HAVING count(DISTINCT b.id) > 1
+           ) d', v_table, v_index_group_columns
+        ) INTO v_backup_duplicates USING v_rows, p_organization_id;
       ELSE
-        v_table_unique_review_count := v_table_unique_review_count + 1;
-        v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
-          pg_catalog.jsonb_build_object(
-            'table_name', v_table,
-            'index_name', v_index.index_name,
-            'columns', COALESCE(pg_catalog.to_jsonb(v_index_columns), '[]'::jsonb),
-            'analyzable', false,
-            'current_conflicts', null,
-            'backup_duplicate_records', null,
-            'manual_review_required', true,
-            'manual_review_reason',
-              CASE
-                WHEN v_index.predicate IS NOT NULL THEN 'partial_unique_index'
-                WHEN NOT COALESCE(v_index.simple_columns, false) THEN 'expression_or_unsupported_key'
-                ELSE 'unsupported_unique_index_definition'
-              END
-          )
-        );
+        EXECUTE pg_catalog.format(
+          'SELECT count(*) FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
+           CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
+           WHERE b.organization_id = $2
+             AND EXISTS (
+               SELECT 1 FROM public.%I target
+               WHERE target.organization_id = $2
+                 AND target.id IS DISTINCT FROM b.id
+                 AND %s
+             )', v_table, v_table, v_index_condition
+        ) INTO v_current_conflicts USING v_rows, p_organization_id;
+
+        EXECUTE pg_catalog.format(
+          'SELECT COALESCE(sum(d.record_count - 1),0) FROM (
+             SELECT count(*) AS record_count
+             FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
+             CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
+             WHERE b.organization_id = $2 AND %s
+             GROUP BY %s HAVING count(DISTINCT b.id) > 1
+           ) d', v_table, v_backup_condition, v_index_group_columns
+        ) INTO v_backup_duplicates USING v_rows, p_organization_id;
       END IF;
+
+      v_table_unique_analyzed_count := v_table_unique_analyzed_count + 1;
+      IF v_current_conflicts > 0 OR v_backup_duplicates > 0 THEN
+        v_table_unique_review_count := v_table_unique_review_count + 1;
+      END IF;
+      v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
+        pg_catalog.jsonb_build_object(
+          'table_name',v_table,'index_name',v_index.index_name,'columns',v_index_columns,
+          'analyzable',true,'current_conflicts',v_current_conflicts,
+          'backup_duplicate_records',v_backup_duplicates,
+          'manual_review_required',(v_current_conflicts > 0 OR v_backup_duplicates > 0)
+        )
+      );
     END LOOP;
 
     v_total_insert := v_total_insert + CASE
