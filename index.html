@@ -8208,7 +8208,7 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!reviewableRequests.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs olyan függő javítási kérelem, amely a hozzád rendelt projekthez tartozik.</div>';return;}
  requestsTarget.innerHTML=reviewableRequests.map(r=>{
   const details='<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p>';
-  const actions=isOfficeAdmin?'<div class="company-audit-meta">Csak megtekintési jogosultság</div>':'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\\''+myshiftCompanyEscape(r.id)+'\\',\\'approved\\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\\''+myshiftCompanyEscape(r.id)+'\\',\\'rejected\\')">Elutasítás</button></div>';
+  const actions=isOfficeAdmin?'<div class="company-audit-meta">Csak megtekintési jogosultság</div>':'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(&quot;'+myshiftCompanyEscape(r.id)+'&quot;,&quot;approved&quot;)">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(&quot;'+myshiftCompanyEscape(r.id)+'&quot;,&quot;rejected&quot;)">Elutasítás</button></div>';
   return details+actions+'</article>';
  }).join("");
 }
