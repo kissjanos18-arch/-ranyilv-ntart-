@@ -68,7 +68,7 @@ as $function$
           )
           or (
             not p_manage
-            and caller.role in ('office_admin', 'accountant')
+            and caller.role = 'office_admin'
           )
           or (
             not p_manage
