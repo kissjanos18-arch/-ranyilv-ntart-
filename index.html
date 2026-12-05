@@ -8149,9 +8149,10 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!requestsPanel||!requestsTarget)return;
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
  const isReviewOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
- const canReview=approvalMembership?.role!=="office_admin"&&(isReviewOwner||isApprovalGroupLeader||managerProjectIds.size>0);
- requestsPanel.classList.toggle("hidden",!canReview);
- if(!canReview)return;
+ const isOfficeAdmin=approvalMembership?.role==="office_admin";
+ const canReadRequests=isOfficeAdmin||isReviewOwner||isApprovalGroupLeader||managerProjectIds.size>0;
+ requestsPanel.classList.toggle("hidden",!canReadRequests);
+ if(!canReadRequests)return;
  requestsTarget.innerHTML='<div class="company-audit-empty">Javítási kérelmek betöltése…</div>';
  const {data:requests,error:requestError}=await myshiftSupabase.from("organization_work_entry_edit_requests")
   .select("id,work_entry_id,requested_by,reason,status,created_at")
@@ -8170,9 +8171,13 @@ async function myshiftCompanyLoadWorkEntries(){
   if(scopeError){requestsTarget.innerHTML='<div class="company-audit-empty">A munkacsoport jogosultságainak ellenőrzése nem sikerült: '+myshiftCompanyEscape(scopeError.message)+'</div>';return;}
   groupMemberIds=new Set((scopeData?.members||[]).map(member=>member.user_id).filter(userId=>userId&&userId!==myshiftCloudUser?.id));
  }
- const reviewableRequests=requests.filter(r=>isReviewOwner||(isApprovalGroupLeader&&groupMemberIds.has(userByEntry.get(r.work_entry_id)))||(!!projectByEntry.get(r.work_entry_id)&&managerProjectIds.has(projectByEntry.get(r.work_entry_id))));
+ const reviewableRequests=isOfficeAdmin?requests:requests.filter(r=>isReviewOwner||(isApprovalGroupLeader&&groupMemberIds.has(userByEntry.get(r.work_entry_id)))||(!!projectByEntry.get(r.work_entry_id)&&managerProjectIds.has(projectByEntry.get(r.work_entry_id))));
  if(!reviewableRequests.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs olyan függő javítási kérelem, amely a hozzád rendelt projekthez tartozik.</div>';return;}
- requestsTarget.innerHTML=reviewableRequests.map(r=>'<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'approved\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\''+myshiftCompanyEscape(r.id)+'\',\'rejected\')">Elutasítás</button></div></article>').join("");
+ requestsTarget.innerHTML=reviewableRequests.map(r=>{
+  const details='<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p>';
+  const actions=isOfficeAdmin?'<div class="company-audit-meta">Csak megtekintési jogosultság</div>':'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="myshiftCompanyReviewEditRequest(\\''+myshiftCompanyEscape(r.id)+'\\',\\'approved\\')">Javítás engedélyezése</button><button type="button" class="secondary" onclick="myshiftCompanyReviewEditRequest(\\''+myshiftCompanyEscape(r.id)+'\\',\\'rejected\\')">Elutasítás</button></div>';
+  return details+actions+'</article>';
+ }).join("");
 }
 async function myshiftCompanyReviewWorkEntry(entryId,decision){
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser)return;
