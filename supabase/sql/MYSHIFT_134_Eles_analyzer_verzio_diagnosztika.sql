@@ -81,7 +81,7 @@ SELECT
   g.function_name,
   NULL::text,
   NULL::text,
-  NULL::text,
+  NULL::"char",
   NULL::boolean,
   NULL::text[],
   pg_catalog.length(g.function_source),
@@ -100,7 +100,7 @@ UNION ALL
 SELECT
   'ANALYZER_FUNCTION_NOT_FOUND'::text,
   NULL::text, NULL::text, NULL::text, NULL::text,
-  NULL::text, NULL::boolean, NULL::text[], NULL::integer,
+  NULL::"char", NULL::boolean, NULL::text[], NULL::integer,
   NULL::boolean, NULL::boolean, NULL::text,
   NULL::text, NULL::text, NULL::integer, NULL::text, NULL::text
 WHERE NOT EXISTS (SELECT 1 FROM analyzer)
@@ -110,7 +110,7 @@ UNION ALL
 SELECT
   'PROJECT_GUARD_TRIGGER_NOT_FOUND'::text,
   NULL::text, NULL::text, NULL::text, NULL::text,
-  NULL::text, NULL::boolean, NULL::text[], NULL::integer,
+  NULL::"char", NULL::boolean, NULL::text[], NULL::integer,
   NULL::boolean, NULL::boolean, NULL::text,
   NULL::text, NULL::text, NULL::integer, NULL::text, NULL::text
 WHERE NOT EXISTS (SELECT 1 FROM project_guard);
