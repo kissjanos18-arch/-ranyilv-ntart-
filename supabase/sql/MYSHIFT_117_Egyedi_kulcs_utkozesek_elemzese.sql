@@ -51,6 +51,7 @@ DECLARE
   v_col text;
   v_index_columns text[];
   v_index_condition text;
+  v_backup_condition text;
   v_index_group_columns text;
   v_current_conflicts bigint;
   v_backup_duplicates bigint;
@@ -147,6 +148,7 @@ BEGIN
     LOOP
       v_index_columns := v_index.key_columns;
       v_index_condition := '';
+      v_backup_condition := '';
       v_index_group_columns := '';
       v_current_conflicts := 0;
       v_backup_duplicates := 0;
@@ -160,7 +162,9 @@ BEGIN
             v_index_group_columns := v_index_group_columns || ', ';
           END IF;
           v_index_condition := v_index_condition ||
-            pg_catalog.format('b.%I IS NOT NULL AND target.%I IS NOT DISTINCT FROM b.%I', v_col, v_col, v_col);
+            pg_catalog.format('target.%I IS NOT DISTINCT FROM b.%I', v_col, v_col);
+          v_backup_condition := v_backup_condition ||
+            pg_catalog.format('b.%I IS NOT NULL', v_col);
           v_index_group_columns := v_index_group_columns || pg_catalog.format('b.%I', v_col);
         END LOOP;
 
@@ -202,7 +206,7 @@ BEGIN
              GROUP BY %s
              HAVING count(DISTINCT b.id) > 1
            ) AS duplicate_group',
-          v_table, v_table, pg_catalog.replace(v_index_condition, 'target.', 'b.'),
+          v_table, v_table, v_backup_condition,
           v_index_group_columns
         )
         INTO v_backup_duplicates
