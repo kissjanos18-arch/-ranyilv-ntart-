@@ -8549,6 +8549,7 @@ async function myshiftCompanyLoadMonthlyReport(){
  out.innerHTML=[...groups.entries()].map(([uid,entries])=>{const total=entries.reduce((n,e)=>n+mins(e),0),byProject=new Map();entries.forEach(e=>{const k=e.project_id||"none";byProject.set(k,(byProject.get(k)||0)+mins(e));});const projectText=[...byProject.entries()].map(([k,n])=>"<div class='company-work-group-row'><span>"+(k==="none"?"Nincs projekthez rendelve":myshiftCompanyEscape(projects[k]||"Céges projekt"))+"</span><strong>"+fmt(n)+" óra</strong></div>").join("");return "<article class='company-member-item'><div class='company-work-group-row'><strong>"+myshiftCompanyEscape(members.find(x=>x.user_id===uid)?.name||"Munkatárs")+"</strong><strong>"+fmt(total)+" óra</strong></div><small>"+entries.length+" bejegyzés · "+entries.filter(e=>e.approval_status==="approved").length+" jóváhagyva · "+entries.filter(e=>e.approval_status==="pending").length+" függőben</small><details><summary>Projektenként és naponta</summary>"+projectText+entries.sort((a,b)=>a.work_date.localeCompare(b.work_date)).map(e=>"<div class='company-work-group-row'><span>"+e.work_date+" · "+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+"</span><strong>"+fmt(mins(e))+" óra</strong></div>").join("")+"</details></article>";}).join("");
 }
 function myshiftCompanyCanManagePayroll(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId),r=m?.role;return !!m&&m.status==="active"&&(["admin","company_admin","company_owner"].includes(r)||m.permissions?.company_owner===true);}
+function myshiftCompanyCanViewPayroll(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId),r=m?.role;return !!m&&m.status==="active"&&(["admin","company_admin","company_owner","office_admin"].includes(r)||m.permissions?.company_owner===true);}
 function myshiftCompanyCsvCell(value){
  const text=String(value??"");
  const safe=/^[=+@\\-\\t\\r]/.test(text)?"'"+text:text;
@@ -8563,7 +8564,7 @@ function myshiftCompanyDownloadCsv(filename,rows){
 }
 async function myshiftCompanyExportPayrollCsv(){
  const access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
- if(!myshiftCompanyCanManagePayroll()){if(access)access.textContent="A bérkimutatás exportálásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.";return;}
+ if(!myshiftCompanyCanViewPayroll()){if(access)access.textContent="A bérkimutatás megtekintéséhez megfelelő céges jogosultság szükséges.";return;}
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  if(!/^\d{4}-\d{2}$/.test(month)){if(access)access.textContent="Érvénytelen hónap.";return;}
  const [y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
@@ -8607,7 +8608,7 @@ async function myshiftCompanyExportPayrollCsv(){
 async function myshiftCompanyLoadPayrollReport(){
  const out=$("companyPayrollContent"),access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
  if(!out||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
- if(!myshiftCompanyCanManagePayroll()){access.textContent="A béradatok megtekintéséhez Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.";out.innerHTML="";return;}
+ if(!myshiftCompanyCanViewPayroll()){access.textContent="A béradatok megtekintéséhez megfelelő céges jogosultság szükséges.";out.innerHTML="";return;}
  access.textContent="Céges béradatok betöltése…";out.innerHTML="";await myshiftCompanyLoadTimeline();
  const members=(myshiftCompanyTimelineMembers||[]).filter(x=>x?.user_id);if(!members.length){access.textContent="Nincs megjeleníthető dolgozó.";return;}
  const ids=members.map(x=>x.user_id),[y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
