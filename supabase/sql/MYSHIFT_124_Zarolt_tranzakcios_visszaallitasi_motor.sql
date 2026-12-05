@@ -190,28 +190,6 @@ BEGIN
     v_next_table := NULL;
   END LOOP;
 
-  -- A projekt szervezeti azonosítóját védő trigger normál működésben
-  -- változatlanul tiltja az áthelyezést; csak az ellenőrzött restore tranzakció
-  -- kap szűk kivételt. A #123 trigger-audit ezt a függvényt így már ellenőrizheti.
-  CREATE OR REPLACE FUNCTION public.myshift_guard_project_organization()
-  RETURNS trigger
-  LANGUAGE plpgsql
-  SET search_path = ''
-  AS $project_guard$
-  BEGIN
-    IF public.myshift_is_organization_restore_context(OLD.organization_id)
-       AND NEW.organization_id IS NOT DISTINCT FROM OLD.organization_id THEN
-      RETURN NEW;
-    END IF;
-
-    IF NEW.organization_id IS DISTINCT FROM OLD.organization_id THEN
-      RAISE EXCEPTION 'A projekt nem helyezhető át másik szervezethez.';
-    END IF;
-
-    RETURN NEW;
-  END;
-  $project_guard$;
-
   -- A trigger-kontekstus ugyanebben a tranzakcióban él.
   PERFORM myshift_private.begin_organization_restore_context(p_organization_id);
 
@@ -325,6 +303,7 @@ BEGIN
            SELECT 1 FROM public.%I AS restored_row
            WHERE restored_row.id = backup_row.id
              AND restored_row.organization_id = $2
+             AND pg_catalog.to_jsonb(restored_row) = pg_catalog.to_jsonb(backup_row)
          )',
       v_table, v_table
     )
