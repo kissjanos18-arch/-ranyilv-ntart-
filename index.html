@@ -6462,6 +6462,28 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
    lines.push("","Céges idegenkulcs-hivatkozások:");
    internalRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+" → "+item.references_table+"."+item.references_column+": hiányzó "+item.missing_references));
   }
+  const compositeFks=Array.isArray(data.composite_foreign_keys)?data.composite_foreign_keys:[];
+  if(compositeFks.length){
+   lines.push("","","Összetett idegen kulcsok – kézi ellenőrzés szükséges:");
+   compositeFks.forEach(item=>{
+    const from=Array.isArray(item.columns)?item.columns.join(", "):"";
+    const to=Array.isArray(item.references_columns)?item.references_columns.join(", "):"";
+    lines.push("• "+String(item.table_name||"–")+" ("+from+") → "+String(item.references_table||"–")+" ("+to+") · "+String(item.constraint_name||""));
+   });
+  }else{
+   lines.push("","Összetett idegen kulcs: nincs találat az érintett táblákban.");
+  }
+  const triggerEffects=Array.isArray(data.trigger_side_effects)?data.trigger_side_effects:[];
+  if(triggerEffects.length){
+   lines.push("","","Adatbázis-triggerek – mellékhatásvizsgálat:");
+   triggerEffects.forEach(item=>{
+    lines.push("• "+String(item.table_name||"–")+" / "+String(item.trigger_name||"–")+" · függvény: "+String(item.trigger_function||"–")+" · állapot: "+String(item.enabled_state||"–"));
+    if(item.known_vehicle_mileage_side_effect)lines.push("  Figyelem: vezetési rekordhoz kötött trigger; a jármű kilométeróra-állását érintheti.");
+    if(item.trigger_definition)lines.push("  "+String(item.trigger_definition));
+   });
+  }else{
+   lines.push("","Adatbázis-trigger: nem érkezett vizsgálati adat.");
+  }
   if(Array.isArray(data.warnings)&&data.warnings.length){
    lines.push("","Fontos figyelmeztetések:");
    data.warnings.forEach(warning=>lines.push("• "+warning));
