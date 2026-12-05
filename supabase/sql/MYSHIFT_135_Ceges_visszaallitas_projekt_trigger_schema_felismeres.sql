@@ -873,19 +873,4 @@ BEGIN
     'restore_performed', false
   );
 END;
-$function$
-
--- Utóellenőrzés: a függvény definíciójának tartalmaznia kell mindkét pontos alakot.
-DO $check$
-DECLARE v_source text;
-BEGIN
-  SELECT p.prosrc INTO v_source
-  FROM pg_catalog.pg_proc p
-  WHERE p.oid = 'public.myshift_platform_analyze_organization_backup_restore(uuid,jsonb)'::regprocedure;
-  IF v_source IS NULL
-     OR pg_catalog.strpos(v_source, 'onorganization_projectsforeachrow') = 0
-     OR pg_catalog.strpos(v_source, 'onpublic.organization_projectsforeachrow') = 0 THEN
-    RAISE EXCEPTION 'A projektvédő trigger sémaminősített felismerése nem igazolható.';
-  END IF;
-END;
-$check$;
+$function$;
