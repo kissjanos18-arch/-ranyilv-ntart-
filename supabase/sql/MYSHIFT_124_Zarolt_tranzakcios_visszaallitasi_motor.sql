@@ -10,6 +10,8 @@
 -- - platformfőadmin + pontos, szervezethez kötött megerősítő szöveg;
 -- - legfeljebb 24 órás, teljesen validált mentés;
 -- - minden érintett tábla írási zárolása és szervezeti advisory lock;
+-- - a tényleges FK-függőségekből dinamikusan számított szülő-gyermek sorrend;
+-- - körkörös/önhivatkozó FK esetén biztonságos megszakítás;
 -- - egyetlen PostgreSQL tranzakció, hiba esetén teljes rollback;
 -- - csak azonos PK-val egyező sorok frissülnek, hiányzók beszúródnak;
 -- - semmilyen rekord nem törlődik;
@@ -31,21 +33,24 @@ DECLARE
   v_validation jsonb;
   v_readiness jsonb;
   v_table text;
-  v_order text[] := ARRAY[
-    'organization_work_groups',
-    'organization_projects',
-    'organization_vehicles',
+  v_restore_candidates text[] := ARRAY[
     'organization_members',
-    'organization_project_members',
     'organization_work_entries',
     'organization_work_entry_edit_requests',
+    'organization_projects',
+    'organization_project_members',
+    'organization_work_groups',
+    'organization_drives',
     'organization_drive_sessions',
     'organization_drive_gps_points',
-    'organization_drives',
+    'organization_vehicles',
     'organization_payroll_settings',
     'organization_payroll_monthly_adjustments',
     'organization_notifications'
   ];
+  v_remaining text[];
+  v_order text[] := ARRAY[]::text[];
+  v_next_table text;
   v_columns text;
   v_select_columns text;
   v_update_set text;
@@ -146,6 +151,45 @@ BEGIN
       COALESCE(v_readiness -> 'blockers', '[]'::jsonb)::text
       USING ERRCODE = '23514';
   END IF;
+
+  -- A táblasorrendet az adatbázis tényleges FK-gráfjából számítjuk:
+  -- minden hivatkozott szülőt a hivatkozó gyermek előtt töltünk vissza.
+  -- Nem feltételezünk kézzel megadott, esetleg elavult sorrendet.
+  v_remaining := v_restore_candidates;
+  WHILE pg_catalog.cardinality(v_remaining) > 0 LOOP
+    SELECT candidate.table_name
+      INTO v_next_table
+    FROM pg_catalog.unnest(v_remaining) AS candidate(table_name)
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM pg_catalog.pg_constraint AS fk
+      JOIN pg_catalog.pg_class AS source_table
+        ON source_table.oid = fk.conrelid
+      JOIN pg_catalog.pg_namespace AS source_ns
+        ON source_ns.oid = source_table.relnamespace
+      JOIN pg_catalog.pg_class AS target_table
+        ON target_table.oid = fk.confrelid
+      JOIN pg_catalog.pg_namespace AS target_ns
+        ON target_ns.oid = target_table.relnamespace
+      WHERE fk.contype = 'f'
+        AND source_ns.nspname = 'public'
+        AND target_ns.nspname = 'public'
+        AND source_table.relname = candidate.table_name
+        AND target_table.relname = ANY(v_remaining)
+        AND target_table.relname <> candidate.table_name
+    )
+    ORDER BY pg_catalog.array_position(v_restore_candidates, candidate.table_name)
+    LIMIT 1;
+
+    IF v_next_table IS NULL THEN
+      RAISE EXCEPTION 'A visszaállítandó táblák között körkörös vagy önmagára hivatkozó idegenkulcs-függőség van. Kézi sémafelülvizsgálat szükséges.'
+        USING ERRCODE = '0A000';
+    END IF;
+
+    v_order := pg_catalog.array_append(v_order, v_next_table);
+    v_remaining := pg_catalog.array_remove(v_remaining, v_next_table);
+    v_next_table := NULL;
+  END LOOP;
 
   -- A trigger-kontekstus ugyanebben a tranzakcióban él.
   PERFORM myshift_private.begin_organization_restore_context(p_organization_id);
@@ -249,6 +293,8 @@ BEGIN
       USING p_backup -> 'tables' -> v_table, p_organization_id;
     END IF;
 
+    GET DIAGNOSTICS v_affected = ROW_COUNT;
+
     -- Utóellenőrzés: minden mentett PK-nak a célvállalkozásban kell léteznie.
     EXECUTE pg_catalog.format(
       'SELECT count(*)
@@ -270,7 +316,6 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
 
-    GET DIAGNOSTICS v_affected = ROW_COUNT;
     v_total := v_total + v_affected;
     v_results := v_results || pg_catalog.jsonb_build_array(
       pg_catalog.jsonb_build_object(
