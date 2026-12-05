@@ -6415,12 +6415,13 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   if(!validation||validation.valid!==true)throw new Error("A szerver nem tudta igazolni a mentés érvényességét.");
   const {data:readiness,error}=await myshiftSupabase.rpc("myshift_platform_check_organization_restore_readiness",{p_organization_id:organizationId,p_backup:backup});
   if(error)throw error;
-  if(!readiness||readiness.valid!==true||!readiness.analysis||!Array.isArray(readiness.analysis.tables))throw new Error("A szerver nem adott érvényes visszaállítási biztonsági eredményt.");
+  if(!readiness||readiness.valid!==true||typeof readiness.preflight_passed!=="boolean"||readiness.restore_available!==false||!readiness.analysis||!Array.isArray(readiness.analysis.tables))throw new Error("A szerver nem adott érvényes visszaállítási előellenőrzési eredményt.");
   const data=readiness.analysis;
   const totals=data.totals||{};
   const lines=[
    "A mentés ellenőrzése és az ütközéselemzés sikeres.",
-   "Visszaállítási biztonsági kapu: "+(readiness.ready_for_restore?"ELŐZETESEN MEGFELELT":"BLOKKOLVA – további ellenőrzés szükséges"),
+   "Előzetes biztonsági ellenőrzés: "+(readiness.preflight_passed?"MEGFELELT":"BLOKKOLVA – további ellenőrzés szükséges"),
+   "Tényleges visszaállítás: "+(readiness.restore_available?"ELÉRHETŐ":"MÉG NINCS ENGEDÉLYEZVE"),
    "Blokkoló feltételek: "+String(readiness.blocker_count||0),
    ...(Array.isArray(readiness.blockers)?readiness.blockers.map(item=>"  • "+String(item.message||item.code||"Ellenőrzési akadály")):[]),
    "Vállalkozás: "+String(data.organization_name||"–"),
@@ -6481,9 +6482,11 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   const triggerEffects=Array.isArray(data.trigger_side_effects)?data.trigger_side_effects:[];
   if(triggerEffects.length){
    lines.push("","","Adatbázis-triggerek – mellékhatásvizsgálat:");
+   lines.push("• Összes trigger: "+String(totals.triggers_total||0)+" · visszaállítási kontextussal védett: "+String(totals.triggers_safe_for_restore||0)+" · kézi felülvizsgálat: "+String(totals.triggers_requiring_review||0));
    triggerEffects.forEach(item=>{
-    lines.push("• "+String(item.table_name||"–")+" / "+String(item.trigger_name||"–")+" · függvény: "+String(item.trigger_function||"–")+" · állapot: "+String(item.enabled_state||"–"));
+    lines.push("• "+String(item.table_name||"–")+" / "+String(item.trigger_name||"–")+" · függvény: "+String(item.trigger_function||"–")+" · "+(item.safe_for_restore?"VÉDETT VISSZAÁLLÍTÁSI KONTEXTUSSAL":"KÉZI FELÜLVIZSGÁLAT SZÜKSÉGES")+" · állapot: "+String(item.enabled_state||"–"));
     if(item.known_vehicle_mileage_side_effect)lines.push("  Figyelem: vezetési rekordhoz kötött trigger; a jármű kilométeróra-állását érintheti.");
+    if(item.review_reason)lines.push("  "+String(item.review_reason));
     if(item.trigger_definition)lines.push("  "+String(item.trigger_definition));
    });
   }else{
