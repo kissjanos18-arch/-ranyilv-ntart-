@@ -6413,12 +6413,16 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   const {data:validation,error:validationError}=await myshiftSupabase.rpc("myshift_platform_validate_organization_backup",{p_backup:backup});
   if(validationError)throw validationError;
   if(!validation||validation.valid!==true)throw new Error("A szerver nem tudta igazolni a mentés érvényességét.");
-  const {data,error}=await myshiftSupabase.rpc("myshift_platform_analyze_organization_backup_restore",{p_organization_id:organizationId,p_backup:backup});
+  const {data:readiness,error}=await myshiftSupabase.rpc("myshift_platform_check_organization_restore_readiness",{p_organization_id:organizationId,p_backup:backup});
   if(error)throw error;
-  if(!data||data.valid!==true||!Array.isArray(data.tables))throw new Error("A szerver nem adott érvényes ütközéselemzési eredményt.");
+  if(!readiness||readiness.valid!==true||!readiness.analysis||!Array.isArray(readiness.analysis.tables))throw new Error("A szerver nem adott érvényes visszaállítási biztonsági eredményt.");
+  const data=readiness.analysis;
   const totals=data.totals||{};
   const lines=[
    "A mentés ellenőrzése és az ütközéselemzés sikeres.",
+   "Visszaállítási biztonsági kapu: "+(readiness.ready_for_restore?"ELŐZETESEN MEGFELELT":"BLOKKOLVA – további ellenőrzés szükséges"),
+   "Blokkoló feltételek: "+String(readiness.blocker_count||0),
+   ...(Array.isArray(readiness.blockers)?readiness.blockers.map(item=>"  • "+String(item.message||item.code||"Ellenőrzési akadály")):[]),
    "Vállalkozás: "+String(data.organization_name||"–"),
    "Mentés készült: "+String(data.backup_created_at||"–"),
    "Táblák: "+String(data.table_count||0),
