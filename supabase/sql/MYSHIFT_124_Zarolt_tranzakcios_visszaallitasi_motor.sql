@@ -877,7 +877,7 @@ BEGIN
             endif;
             returnnew;
           end;
-          $function$;
+          $function$
         $expected$,
           '[[:space:]]+', '', 'g'
         )
