@@ -56,22 +56,14 @@ SELECT
   a.proconfig,
   pg_catalog.length(a.prosrc) AS source_length,
   (
-    pg_catalog.position(
-      'v_trigger.table_name = ''organization_projects''' IN a.prosrc
-    ) > 0
-    AND pg_catalog.position(
-      'v_trigger.trigger_name = ''myshift_guard_project_organization_update''' IN a.prosrc
-    ) > 0
-    AND pg_catalog.position(
-      'v_trigger.trigger_function = ''public.myshift_guard_project_organization''' IN a.prosrc
-    ) > 0
-    AND pg_catalog.position(
-      'v_trigger.trigger_function_source' IN a.prosrc
-    ) > 0
+    pg_catalog.strpos(a.prosrc, 'v_trigger.table_name = ''organization_projects''') > 0
+    AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_name = ''myshift_guard_project_organization_update''') > 0
+    AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function = ''public.myshift_guard_project_organization''') > 0
+    AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function_source') > 0
   ) AS contains_project_trigger_allowlist,
-  pg_catalog.position(
+  pg_catalog.strpos(
+    pg_catalog.regexp_replace(pg_catalog.lower(a.prosrc), '[[:space:]]+', '', 'g'),
     'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
-    IN pg_catalog.regexp_replace(pg_catalog.lower(a.prosrc), '[[:space:]]+', '', 'g')
   ) > 0 AS contains_expected_normalized_guard_signature,
   a.full_definition AS actual_analyzer_definition,
   NULL::text AS trigger_name,
