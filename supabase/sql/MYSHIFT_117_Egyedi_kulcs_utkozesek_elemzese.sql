@@ -129,7 +129,7 @@ BEGIN
         pg_catalog.array_agg(attribute.attname ORDER BY key_column.ordinality)
           FILTER (WHERE key_column.ordinality <= index_data.indnkeyatts) AS key_columns,
         pg_catalog.bool_and(
-          attribute.attnum > 0 AND attribute.attnotnull
+          COALESCE(attribute.attnum > 0 AND attribute.attnotnull, false)
         ) FILTER (WHERE key_column.ordinality <= index_data.indnkeyatts) AS simple_not_null_columns
       FROM pg_catalog.pg_index index_data
       JOIN pg_catalog.pg_class index_class ON index_class.oid = index_data.indexrelid
@@ -169,6 +169,11 @@ BEGIN
            FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
            CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
            WHERE b.organization_id = $2
+             AND NOT EXISTS (
+               SELECT 1 FROM public.%I existing_id
+               WHERE existing_id.organization_id = $2
+                 AND existing_id.id::text = r.row_data ->> ''id''
+             )
              AND EXISTS (
                SELECT 1
                FROM public.%I target
@@ -176,7 +181,7 @@ BEGIN
                  AND target.id::text IS DISTINCT FROM r.row_data ->> ''id''
                  AND %s
              )',
-          v_table, v_table, v_index_condition
+          v_table, v_table, v_table, v_index_condition
         )
         INTO v_current_conflicts
         USING v_rows, p_organization_id;
@@ -188,11 +193,16 @@ BEGIN
              FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
              CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
              WHERE b.organization_id = $2
+               AND NOT EXISTS (
+                 SELECT 1 FROM public.%I existing_id
+                 WHERE existing_id.organization_id = $2
+                   AND existing_id.id::text = r.row_data ->> ''id''
+               )
                AND %s
              GROUP BY %s
              HAVING count(DISTINCT b.id) > 1
            ) AS duplicate_group',
-          v_table, pg_catalog.replace(v_index_condition, 'target.', 'b.'),
+          v_table, v_table, pg_catalog.replace(v_index_condition, 'target.', 'b.'),
           v_index_group_columns
         )
         INTO v_backup_duplicates
