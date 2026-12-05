@@ -764,7 +764,8 @@ BEGIN
       proc_ns.nspname || '.' || proc.proname AS trigger_function,
       pg_catalog.pg_get_functiondef(proc.oid) AS trigger_function_definition,
       proc.prosrc AS trigger_function_source,
-      tr.tgenabled
+      tr.tgenabled,
+      tr.tgtype
     FROM pg_catalog.pg_trigger tr
     JOIN pg_catalog.pg_class src ON src.oid = tr.tgrelid
     JOIN pg_catalog.pg_namespace src_ns ON src_ns.oid = src.relnamespace
@@ -802,10 +803,9 @@ BEGIN
         AND v_trigger.trigger_name = 'myshift_guard_project_organization_update'
         AND v_trigger.trigger_function = 'public.myshift_guard_project_organization'
         AND v_trigger.tgenabled = 'O'
-        AND pg_catalog.regexp_replace(
-          pg_catalog.lower(v_trigger.trigger_definition),
-          '[[:space:]]+', '', 'g'
-        ) = 'createtriggermyshift_guard_project_organization_updatebeforeupdateonorganization_projectsforeachrowexecutefunctionmyshift_guard_project_organization()'
+        AND (v_trigger.tgtype & 1) = 1  -- FOR EACH ROW
+        AND (v_trigger.tgtype & 2) = 2  -- BEFORE
+        AND (v_trigger.tgtype & 16) = 16 -- UPDATE
         AND pg_catalog.regexp_replace(
           pg_catalog.lower(v_trigger.trigger_function_source),
           '[[:space:]]+', '', 'g'
