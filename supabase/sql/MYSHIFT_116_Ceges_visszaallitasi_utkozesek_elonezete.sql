@@ -96,8 +96,14 @@ BEGIN
       AND i.indisunique
       AND NOT i.indisprimary;
 
-    v_total_insert := v_total_insert + (v_backup_count - v_matched_count);
-    v_total_update := v_total_update + v_matched_count;
+    v_total_insert := v_total_insert + CASE
+      WHEN v_table = 'organization_invitations' THEN 0
+      ELSE v_backup_count - v_matched_count
+    END;
+    v_total_update := v_total_update + CASE
+      WHEN v_table IN ('organization_invitations', 'organization_audit_log') THEN 0
+      ELSE v_matched_count
+    END;
     v_total_extra := v_total_extra + (v_current_count - v_matched_count);
 
     v_tables_result := v_tables_result || pg_catalog.jsonb_build_array(
@@ -106,8 +112,14 @@ BEGIN
         'backup_records', v_backup_count,
         'current_records', v_current_count,
         'matched_primary_keys', v_matched_count,
-        'would_insert', v_backup_count - v_matched_count,
-        'would_update', v_matched_count,
+        'would_insert', CASE
+          WHEN v_table = 'organization_invitations' THEN 0
+          ELSE v_backup_count - v_matched_count
+        END,
+        'would_update', CASE
+          WHEN v_table IN ('organization_invitations', 'organization_audit_log') THEN 0
+          ELSE v_matched_count
+        END,
         'current_extra_records', v_current_count - v_matched_count,
         'unique_index_count', v_unique_index_count,
         'unique_key_review_required',
