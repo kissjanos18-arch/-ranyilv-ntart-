@@ -175,6 +175,7 @@ DECLARE
   v_pk_columns text[];
   v_pk_count integer;
   v_invalid_org_rows bigint;
+  v_gps_session_fk text;
   v_cross_org_id_collisions bigint;
   v_missing_after_restore bigint;
   v_affected bigint;
@@ -191,6 +192,39 @@ BEGIN
   IF p_organization_id IS NULL OR p_backup IS NULL THEN
     RAISE EXCEPTION 'A vállalkozás és a mentés megadása kötelező.'
       USING ERRCODE = '22023';
+  END IF;
+
+  -- A GPS-pontok szervezeti hatókörét a tényleges FK-oszlopon keresztül
+  -- állapítjuk meg, ugyanúgy, ahogy a #113 export is teszi.
+  SELECT source_column.attname
+    INTO v_gps_session_fk
+  FROM pg_catalog.pg_constraint AS fk
+  JOIN pg_catalog.pg_class AS source_table
+    ON source_table.oid = fk.conrelid
+  JOIN pg_catalog.pg_namespace AS source_ns
+    ON source_ns.oid = source_table.relnamespace
+  JOIN pg_catalog.pg_class AS target_table
+    ON target_table.oid = fk.confrelid
+  JOIN pg_catalog.pg_namespace AS target_ns
+    ON target_ns.oid = target_table.relnamespace
+  JOIN pg_catalog.pg_attribute AS source_column
+    ON source_column.attrelid = fk.conrelid
+   AND source_column.attnum = fk.conkey[1]
+  JOIN pg_catalog.pg_attribute AS target_column
+    ON target_column.attrelid = fk.confrelid
+   AND target_column.attnum = fk.confkey[1]
+  WHERE fk.contype = 'f'
+    AND source_ns.nspname = 'public'
+    AND source_table.relname = 'organization_drive_gps_points'
+    AND target_ns.nspname = 'public'
+    AND target_table.relname = 'organization_drive_sessions'
+    AND pg_catalog.array_length(fk.conkey, 1) = 1
+    AND pg_catalog.array_length(fk.confkey, 1) = 1
+    AND target_column.attname = 'id';
+
+  IF v_gps_session_fk IS NULL THEN
+    RAISE EXCEPTION 'A GPS-pontok szervezeti hatóköre nem igazolható a vezetési munkameneten keresztül.'
+      USING ERRCODE = '55000';
   END IF;
 
   v_expected_confirmation := 'VISSZAALLITAS:' || p_organization_id::text;
@@ -314,13 +348,15 @@ BEGIN
   FOREACH v_table IN ARRAY v_order LOOP
     -- A mentés csak a célvállalkozás rekordjait tartalmazhatja.
     IF v_table = 'organization_drive_gps_points' THEN
-      EXECUTE
+      EXECUTE pg_catalog.format(
         'SELECT count(*)
          FROM pg_catalog.jsonb_populate_recordset(NULL::public.organization_drive_gps_points, $1) AS backup_row
          LEFT JOIN public.organization_drive_sessions AS session_row
-           ON session_row.id = backup_row.drive_session_id
+           ON session_row.id = backup_row.%I
           AND session_row.organization_id = $2
-         WHERE session_row.id IS NULL'
+         WHERE session_row.id IS NULL',
+        v_gps_session_fk
+      )
       INTO v_invalid_org_rows
       USING p_backup -> 'tables' -> v_table, p_organization_id;
     ELSE
@@ -380,21 +416,23 @@ BEGIN
 
     -- Egy másik vállalkozás azonos UUID-jű sora soha nem frissíthető.
     IF v_table = 'organization_drive_gps_points' THEN
-      EXECUTE
+      EXECUTE pg_catalog.format(
         'SELECT count(*)
          FROM pg_catalog.jsonb_populate_recordset(NULL::public.organization_drive_gps_points, $1) AS backup_row
          JOIN public.organization_drive_gps_points AS current_row
            ON current_row.id = backup_row.id
          WHERE EXISTS (
            SELECT 1 FROM public.organization_drive_sessions AS backup_session
-           WHERE backup_session.id = backup_row.drive_session_id
+           WHERE backup_session.id = backup_row.%1$I
              AND backup_session.organization_id = $2
          )
          AND NOT EXISTS (
            SELECT 1 FROM public.organization_drive_sessions AS current_session
-           WHERE current_session.id = current_row.drive_session_id
+           WHERE current_session.id = current_row.%1$I
              AND current_session.organization_id = $2
-         )'
+         )',
+        v_gps_session_fk
+      )
       INTO v_cross_org_id_collisions
       USING p_backup -> 'tables' -> v_table, p_organization_id;
     ELSE
@@ -424,10 +462,10 @@ BEGIN
            SELECT %s
            FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
            JOIN public.organization_drive_sessions AS session_row
-             ON session_row.id = backup_row.drive_session_id
+             ON session_row.id = backup_row.%I
             AND session_row.organization_id = $2
            ON CONFLICT (id) DO NOTHING',
-          v_table, v_columns, v_select_columns, v_table
+          v_table, v_columns, v_select_columns, v_table, v_gps_session_fk
         )
         USING p_backup -> 'tables' -> v_table, p_organization_id;
       ELSE
@@ -437,12 +475,12 @@ BEGIN
            SELECT %s
            FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
            JOIN public.organization_drive_sessions AS session_row
-             ON session_row.id = backup_row.drive_session_id
+             ON session_row.id = backup_row.%I
             AND session_row.organization_id = $2
            ON CONFLICT (id) DO UPDATE
              SET %s
            WHERE current_row IS DISTINCT FROM EXCLUDED',
-          v_table, v_columns, v_select_columns, v_table, v_update_set
+          v_table, v_columns, v_select_columns, v_table, v_gps_session_fk, v_update_set
         )
         USING p_backup -> 'tables' -> v_table, p_organization_id;
       END IF;
@@ -476,18 +514,20 @@ BEGIN
 
     -- Utóellenőrzés: minden mentett PK-nak a célvállalkozásban kell léteznie.
     IF v_table = 'organization_drive_gps_points' THEN
-      EXECUTE
+      EXECUTE pg_catalog.format(
         'SELECT count(*)
          FROM pg_catalog.jsonb_populate_recordset(NULL::public.organization_drive_gps_points, $1) AS backup_row
          JOIN public.organization_drive_sessions AS session_row
-           ON session_row.id = backup_row.drive_session_id
+           ON session_row.id = backup_row.%I
           AND session_row.organization_id = $2
          WHERE NOT EXISTS (
            SELECT 1
            FROM public.organization_drive_gps_points AS restored_row
            WHERE restored_row.id = backup_row.id
              AND pg_catalog.to_jsonb(restored_row) = pg_catalog.to_jsonb(backup_row)
-         )'
+         )',
+        v_gps_session_fk
+      )
       INTO v_missing_after_restore
       USING p_backup -> 'tables' -> v_table, p_organization_id;
     ELSE
@@ -539,7 +579,7 @@ BEGIN
     auth.uid(),
     'organization_backup_restore',
     p_organization_id::text,
-    'RESTORE',
+    'INSERT',
     NULL,
     pg_catalog.jsonb_build_object(
       'restored_tables', pg_catalog.cardinality(v_order),
