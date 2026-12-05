@@ -8555,7 +8555,7 @@ function myshiftCompanyCsvCell(value){
  return '"'+safe.replace(/"/g,'""')+'"';
 }
 function myshiftCompanyDownloadCsv(filename,rows){
- const csv="\\uFEFF"+rows.map(row=>row.map(value=>typeof value==="number"&&Number.isFinite(value)?String(value).replace(".",","):myshiftCompanyCsvCell(value)).join(";")).join("\\r\\n");
+ const csv="\uFEFF"+rows.map(row=>row.map(value=>typeof value==="number"&&Number.isFinite(value)?String(value).replace(".",","):myshiftCompanyCsvCell(value)).join(";")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
@@ -8565,7 +8565,7 @@ async function myshiftCompanyExportPayrollCsv(){
  const access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
  if(!myshiftCompanyCanManagePayroll()){if(access)access.textContent="A bérkimutatás exportálásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.";return;}
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
- if(!/^\\d{4}-\\d{2}$/.test(month)){if(access)access.textContent="Érvénytelen hónap.";return;}
+ if(!/^\d{4}-\d{2}$/.test(month)){if(access)access.textContent="Érvénytelen hónap.";return;}
  const [y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
  if(access)access.textContent="Bérkimutatás export előkészítése…";
  try{
