@@ -16,9 +16,7 @@ DECLARE
          AND v_index.indnkeyatts = 2
          AND v_index_columns[1] = 'organization_id'
   $new_index$;
-  v_old_project_expr text := $old_project_expr$
-         AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(name))') > 0
-  $old_project_expr$;
+  v_old_project_expr text := $old_project_expr$AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(name))') > 0$old_project_expr$;
   v_new_project_expr text := $new_project_expr$
          AND (
            pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(name))') > 0
@@ -26,9 +24,7 @@ DECLARE
            OR pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(bothfromname))') > 0
          )
   $new_project_expr$;
-  v_old_vehicle_expr text := $old_vehicle_expr$
-         AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(plate))') > 0
-  $old_vehicle_expr$;
+  v_old_vehicle_expr text := $old_vehicle_expr$AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(plate))') > 0$old_vehicle_expr$;
   v_new_vehicle_expr text := $new_vehicle_expr$
          AND (
            pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(plate))') > 0
@@ -36,12 +32,8 @@ DECLARE
            OR pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(bothfromplate))') > 0
          )
   $new_vehicle_expr$;
-  v_old_trigger text := $old_trigger$
-= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''a projekt nem helyezhetőátmásikszervezethez.'';endif;returnnew;end;'
-  $old_trigger$;
-  v_new_trigger text := $new_trigger$
-= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
-  $new_trigger$;
+  v_old_trigger text := $old_trigger$= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''a projekt nem helyezhetőátmásikszervezethez.'';endif;returnnew;end;'$old_trigger$;
+  v_new_trigger text := $new_trigger$= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'$new_trigger$;
   v_index_hits integer;
   v_trigger_hits integer;
   v_project_expr_hits integer;
