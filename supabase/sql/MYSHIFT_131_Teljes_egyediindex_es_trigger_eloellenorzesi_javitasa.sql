@@ -320,7 +320,9 @@ BEGIN
           v_index_group_columns := v_index_group_columns || pg_catalog.format('b.%I', v_col);
         END LOOP;
       ELSIF v_index.index_name = 'idx_org_projects_unique_name'
-         AND pg_catalog.array_to_string(v_index_columns, ',') = 'organization_id,'
+         AND pg_catalog.array_length(v_index_columns, 1) = 2
+         AND v_index_columns[1] = 'organization_id'
+         AND v_index_columns[2] IS NULL
          AND pg_catalog.position('lower(trim(name))' IN
              pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
         v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
