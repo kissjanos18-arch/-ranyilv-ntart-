@@ -6499,104 +6499,22 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   const {data:readiness,error}=await myshiftSupabase.rpc("myshift_platform_check_organization_restore_readiness",{p_organization_id:organizationId,p_backup:backup});
   if(error)throw error;
   if(!readiness||readiness.valid!==true||typeof readiness.preflight_passed!=="boolean"||readiness.restore_available!==false||!readiness.analysis||!Array.isArray(readiness.analysis.tables))throw new Error("A szerver nem adott érvényes visszaállítási előellenőrzési eredményt.");
-  const data=readiness.analysis;
-  const totals=data.totals||{};
-  const lines=[
-   "A mentés ellenőrzése és az ütközéselemzés sikeres.",
-   "Előzetes biztonsági ellenőrzés: "+(readiness.preflight_passed?"MEGFELELT":"BLOKKOLVA – további ellenőrzés szükséges"),
-   "Tényleges visszaállítás: "+(readiness.restore_available?"ELÉRHETŐ":"MÉG NINCS ENGEDÉLYEZVE"),
-   "Blokkoló feltételek: "+String(readiness.blocker_count||0),
-   ...(Array.isArray(readiness.blockers)?readiness.blockers.map(item=>"  • "+String(item.message||item.code||"Ellenőrzési akadály")):[]),
-   "Vállalkozás: "+String(data.organization_name||"–"),
-   "Mentés készült: "+String(data.backup_created_at||"–"),
-   "Táblák: "+String(data.table_count||0),
-   "",
-   "Összesítés:",
-   "• Újként beszúrható (elsődleges kulcs alapján): "+String(totals.would_insert||0),
-   "• Azonos elsődleges kulcsú, frissítendő: "+String(totals.would_update||0),
-   "• Csak a jelenlegi adatbázisban lévő, megőrzendő: "+String(totals.current_extra_records_preserved||0),
-   "• Hiányzó Auth-felhasználói hivatkozás: "+String(totals.missing_auth_user_references||0),
-   "• Hiányzó céges idegenkulcs-hivatkozás: "+String(totals.missing_internal_references||0),
-   "",
-   "Táblánkénti előnézet:"
-  ];
-  data.tables.forEach(item=>{
-   lines.push(
-    "• "+item.table_name+": mentés "+item.backup_records+
-    " · jelenleg "+item.current_records+
-    " · új "+item.would_insert+
-    " · egyező ID "+item.would_update+
-    " · megőrzendő többlet "+item.current_extra_records
-   );
-   const uniqueItems=(Array.isArray(data.unique_key_conflicts)?data.unique_key_conflicts:[]).filter(entry=>entry.table_name===item.table_name);
-   uniqueItems.forEach(entry=>{
-    if(entry.analyzable){
-     lines.push("  Egyedi kulcs: "+entry.index_name+" · meglévő rekorddal ütköző új rekord: "+entry.current_conflicts+" · mentésen belüli ismétlődés: "+entry.backup_duplicate_records);
-    }else{
-     lines.push("  Kézi ellenőrzés szükséges: "+entry.index_name+" ("+String(entry.manual_review_reason||"nem támogatott indexfeltétel")+")");
-    }
-   });
-   if(item.unique_key_review_required&&!uniqueItems.length)lines.push("  Figyelem: egyedi kulcs külön ellenőrzendő.");
-   if(item.restore_policy==="skip_token_hash_not_exported")lines.push("  Kezelés: meghívók kihagyása, mert a token_hash nincs a mentésben.");
-   if(item.restore_policy==="append_only_review_required")lines.push("  Kezelés: napló csak hozzáfűzhető, felülírás nélkül.");
-  });
-  const authRefs=Array.isArray(data.auth_user_references)?data.auth_user_references:[];
-  if(authRefs.length){
-   lines.push("","Auth-hivatkozások:");
-   authRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+": hiányzó felhasználó "+item.missing_auth_users));
-  }
-  const internalRefs=Array.isArray(data.internal_foreign_key_references)?data.internal_foreign_key_references:[];
-  if(internalRefs.length){
-   lines.push("","Céges idegenkulcs-hivatkozások:");
-   internalRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+" → "+item.references_table+"."+item.references_column+": hiányzó "+item.missing_references));
-  }
-  const compositeFks=Array.isArray(data.composite_foreign_keys)?data.composite_foreign_keys:[];
-  if(compositeFks.length){
-   lines.push("","","Összetett idegen kulcsok – teljes hivatkozásellenőrzés:");
-   compositeFks.forEach(item=>{
-    const from=Array.isArray(item.columns)?item.columns.join(", "):"";
-    const to=Array.isArray(item.references_columns)?item.references_columns.join(", "):"";
-    lines.push("• "+String(item.table_name||"–")+" ("+from+") → "+String(item.references_schema||"public")+"."+String(item.references_table||"–")+" ("+to+") · "+String(item.constraint_name||""));
-    lines.push("  Hiányzó célhivatkozás: "+String(item.missing_references||0)+" · "+(item.analyzable?"automatikusan ellenőrizve":"kézi ellenőrzés szükséges"));
-   });
-  }else{
-   lines.push("","Összetett idegen kulcs: nincs találat az érintett táblákban.");
-  }
-  const triggerEffects=Array.isArray(data.trigger_side_effects)?data.trigger_side_effects:[];
-  if(triggerEffects.length){
-   lines.push("","","Adatbázis-triggerek – mellékhatásvizsgálat:");
-   lines.push("• Összes trigger: "+String(totals.triggers_total||0)+" · visszaállítási kontextussal védett: "+String(totals.triggers_safe_for_restore||0)+" · kézi felülvizsgálat: "+String(totals.triggers_requiring_review||0));
-   triggerEffects.forEach(item=>{
-    lines.push("• "+String(item.table_name||"–")+" / "+String(item.trigger_name||"–")+" · függvény: "+String(item.trigger_function||"–")+" · "+(item.safe_for_restore?"VÉDETT VISSZAÁLLÍTÁSI KONTEXTUSSAL":"KÉZI FELÜLVIZSGÁLAT SZÜKSÉGES")+" · állapot: "+String(item.enabled_state||"–"));
-    if(item.known_vehicle_mileage_side_effect)lines.push("  Figyelem: vezetési rekordhoz kötött trigger; a jármű kilométeróra-állását érintheti.");
-    if(item.review_reason)lines.push("  "+String(item.review_reason));
-    if(item.trigger_definition)lines.push("  "+String(item.trigger_definition));
-   });
-  }else{
-   lines.push("","Adatbázis-trigger: nem érkezett vizsgálati adat.");
-  }
-  if(Array.isArray(data.warnings)&&data.warnings.length){
-   lines.push("","Fontos figyelmeztetések:");
-   data.warnings.forEach(warning=>lines.push("• "+warning));
-  }
-  lines.push("","","Ez csak olvasási előnézet. Adatbázis-módosítás vagy visszaállítás nem történt.");
-  if(preview)preview.textContent=lines.join("\n");
   if(readiness.preflight_passed===true){
    const fileFingerprint=[file.name,file.size,file.lastModified].join("|");
    card.dataset.restorePreflightOrg=organizationId;
    card.dataset.restorePreflightFile=fileFingerprint;
    if(confirmation){confirmation.disabled=false;confirmation.placeholder="VISSZAALLITAS:"+organizationId;}
    if(restoreButton)restoreButton.disabled=false;
-   lines.push("","A biztonsági előellenőrzés megfelelt. A visszaállítás külön megerősítéssel indítható.");
-   if(preview)preview.textContent=lines.join("\n");
-   if(status)status.textContent="Az előellenőrzés sikeres. A visszaállítás indítható.";
+   if(preview)preview.textContent="MEGFELELT\\nMY-RESTORE-OK";
   }else{
-   if(status)status.textContent="Az előellenőrzés blokkolta a visszaállítást. Adat nem módosult.";
+   if(preview)preview.textContent="NEM FELELT MEG\\nMY-RESTORE-BLOCKED";
   }
+  if(status)status.textContent="";
  }catch(error){
   console.error("MYSHIFT visszaállítási ütközéselemzési hiba:",error);
-  if(status)status.textContent="Az elemzés nem sikerült: "+(error?.message||"Ismeretlen hiba");
-  if(preview)preview.textContent="";
+  if(status)status.textContent="";
+  if(preview)preview.textContent="NEM FELELT MEG\\nMY-RESTORE-ERROR";
+
  }finally{
   button.disabled=false;
   button.textContent=previous;
