@@ -6388,12 +6388,95 @@ async function myshiftDownloadPlatformOrganizationBackup(button){
 }
 
 
+function myshiftResetPlatformOrganizationRestore(input){
+ const card=input?.closest(".platform-org-card");
+ if(!card)return;
+ card.dataset.restorePreflightOrg="";
+ card.dataset.restorePreflightFile="";
+ const confirmation=card.querySelector(".platform-org-restore-confirmation");
+ const run=card.querySelector(".platform-org-restore-run");
+ if(confirmation){confirmation.value="";confirmation.disabled=true;confirmation.placeholder="Előbb végezd el a mentés ellenőrzését.";}
+ if(run)run.disabled=true;
+ const status=card.querySelector(".platform-org-restore-status");
+ const preview=card.querySelector(".platform-org-restore-preview");
+ if(status)status.textContent="Új mentés kiválasztva. Ismételd meg az ellenőrzést.";
+ if(preview)preview.textContent="";
+}
+
+async function myshiftExecutePlatformOrganizationRestore(button){
+ const card=button?.closest(".platform-org-card");
+ const organizationId=card?.getAttribute("data-org-id")||"";
+ const fileInput=card?.querySelector(".platform-org-restore-file");
+ const confirmation=card?.querySelector(".platform-org-restore-confirmation");
+ const status=card?.querySelector(".platform-org-restore-status");
+ const preview=card?.querySelector(".platform-org-restore-preview");
+ const file=fileInput?.files?.[0];
+ const fingerprint=file?[file.name,file.size,file.lastModified].join("|"):"";
+ if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase||!organizationId){
+  if(status)status.textContent="A központi MYSHIFT főadminisztrátori bejelentkezés szükséges.";
+  return;
+ }
+ if(!file||file.size>25*1024*1024){if(status)status.textContent="Válassz ki egy legfeljebb 25 MB méretű mentést.";return;}
+ if(card.dataset.restorePreflightOrg!==organizationId||card.dataset.restorePreflightFile!==fingerprint){
+  if(status)status.textContent="Ehhez a fájlhoz még nincs sikeres előellenőrzés. Előbb ellenőrizd a mentést.";
+  return;
+ }
+ const expected="VISSZAALLITAS:"+organizationId;
+ if(confirmation?.value!==expected){if(status)status.textContent="A megerősítő kód nem egyezik. Másold be pontosan: "+expected;return;}
+ if(!window.confirm("FIGYELEM: a kiválasztott vállalkozás meglévő adatai a mentés szerinti értékekre frissülhetnek. A jelenlegi többletrekordok megmaradnak. Elindítod a tranzakciós visszaállítást?"))return;
+ const previous=button.textContent;
+ button.disabled=true;
+ button.textContent="Visszaállítás folyamatban…";
+ if(confirmation)confirmation.disabled=true;
+ if(status)status.textContent="A szerver zárolja a céges adatokat, újraellenőrzi a mentést, majd tranzakcióban visszaállítja…";
+ try{
+  const backup=JSON.parse(await file.text());
+  if(!backup||typeof backup!=="object"||Array.isArray(backup)||backup.organization_id!==organizationId)throw new Error("A kiválasztott mentés formátuma vagy vállalkozásazonosítója nem megfelelő.");
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_restore_organization_backup",{
+   p_organization_id:organizationId,
+   p_backup:backup,
+   p_confirmation:expected
+  });
+  if(error)throw error;
+  if(!data||data.success!==true||data.transactional!==true||data.deletions_performed!==0)throw new Error("A szerver nem adott hiteles sikeres visszaállítási eredményt.");
+  card.dataset.restorePreflightOrg="";
+  card.dataset.restorePreflightFile="";
+  if(confirmation){confirmation.value="";confirmation.placeholder="A visszaállítás befejeződött.";}
+  const results=Array.isArray(data.table_results)?data.table_results:[];
+  const lines=[
+   "SIKERES VISSZAÁLLÍTÁS",
+   "Érintett táblák: "+String(data.restored_tables||results.length),
+   "Beszúrt vagy frissített rekordok: "+String(data.affected_rows||0),
+   "Törölt rekordok: 0",
+   "Meghívók: kihagyva",
+   "Korábbi műveleti napló: változatlan (append-only)",
+   "",
+   "Táblánként:"
+  ];
+  results.forEach(item=>lines.push("• "+String(item.table_name)+": "+String(item.rows_inserted_or_updated||0)+" módosított rekord"));
+  if(preview)preview.textContent=lines.join("\n");
+  if(status)status.textContent="A tranzakció sikeresen lezárult. A céges adatok visszaállítása megtörtént.";
+ }catch(error){
+  console.error("MYSHIFT céges visszaállítási hiba:",error);
+  if(status)status.textContent="A visszaállítás nem fejeződött be. A tranzakció hiba esetén visszagörgeti a módosításokat: "+(error?.message||"Ismeretlen hiba");
+  if(confirmation)confirmation.disabled=false;
+ }finally{
+  button.disabled=false;
+  button.textContent=previous;
+ }
+}
+
 async function myshiftPreviewPlatformOrganizationRestore(button){
  const card=button?.closest(".platform-org-card");
  const organizationId=card?.getAttribute("data-org-id")||"";
  const fileInput=card?.querySelector(".platform-org-restore-file");
  const status=card?.querySelector(".platform-org-restore-status");
  const preview=card?.querySelector(".platform-org-restore-preview");
+ const confirmation=card?.querySelector(".platform-org-restore-confirmation");
+ const restoreButton=card?.querySelector(".platform-org-restore-run");
+ if(card){card.dataset.restorePreflightOrg="";card.dataset.restorePreflightFile="";}
+ if(confirmation){confirmation.value="";confirmation.disabled=true;confirmation.placeholder="Előbb végezd el a mentés ellenőrzését.";}
+ if(restoreButton)restoreButton.disabled=true;
  if(!myshiftIsPlatformAdmin||!myshiftCloudUser||!myshiftSupabase||!organizationId){
   if(status)status.textContent="A központi MYSHIFT főadminisztrátori bejelentkezés szükséges.";
   return;
@@ -6498,7 +6581,18 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   }
   lines.push("","","Ez csak olvasási előnézet. Adatbázis-módosítás vagy visszaállítás nem történt.");
   if(preview)preview.textContent=lines.join("\n");
-  if(status)status.textContent="Ütközéselemzés kész. Visszaállítás nem történt.";
+  if(readiness.preflight_passed===true){
+   const fileFingerprint=[file.name,file.size,file.lastModified].join("|");
+   card.dataset.restorePreflightOrg=organizationId;
+   card.dataset.restorePreflightFile=fileFingerprint;
+   if(confirmation){confirmation.disabled=false;confirmation.placeholder="VISSZAALLITAS:"+organizationId;}
+   if(restoreButton)restoreButton.disabled=false;
+   lines.push("","A biztonsági előellenőrzés megfelelt. A visszaállítás külön megerősítéssel indítható.");
+   if(preview)preview.textContent=lines.join("\n");
+   if(status)status.textContent="Az előellenőrzés sikeres. A visszaállítás indítható.";
+  }else{
+   if(status)status.textContent="Az előellenőrzés blokkolta a visszaállítást. Adat nem módosult.";
+  }
  }catch(error){
   console.error("MYSHIFT visszaállítási ütközéselemzési hiba:",error);
   if(status)status.textContent="Az elemzés nem sikerült: "+(error?.message||"Ismeretlen hiba");
@@ -6724,11 +6818,17 @@ async function myshiftLoadPlatformOrganizations(){
           <div class="platform-org-backup-restore">
            <div class="platform-org-settings-heading"><div><strong>Mentés ellenőrzése és visszaállítási előnézet</strong><span>Ez a lépés még nem módosít adatot.</span></div></div>
            <label for="platformOrgRestoreFile-${safeId}">Korábban letöltött MYSHIFT JSON-mentés</label>
-           <input id="platformOrgRestoreFile-${safeId}" class="platform-org-restore-file" type="file" accept=".json,application/json">
+           <input id="platformOrgRestoreFile-${safeId}" class="platform-org-restore-file" type="file" accept=".json,application/json" onchange="myshiftResetPlatformOrganizationRestore(this)">
            <button type="button" class="platform-org-save-name" onclick="myshiftPreviewPlatformOrganizationRestore(this)">Mentés ellenőrzése</button>
-           <p class="platform-org-settings-hint">A szerver ellenőrzi a formátumot, a cégazonosítót, mind a 15 táblát, a rekordszámokat és az MD5 ellenőrző összegeket. Visszaállítás ezen a felületen még nem indul.</p>
+           <p class="platform-org-settings-hint">A rendszer ellenőrzi a mentést és az ütközéseket. Csak sikeres előellenőrzés után indítható a tranzakciós visszaállítás. A jelenlegi többletrekordok megmaradnak, törlés nem történik.</p>
            <div class="platform-org-restore-status" role="status" aria-live="polite"></div>
            <div class="platform-org-restore-preview" aria-live="polite"></div>
+           <div class="platform-org-restore-execute">
+            <label>Visszaállítás megerősítése – írd be pontosan a megadott kódot</label>
+            <input class="platform-org-restore-confirmation" type="text" autocomplete="off" spellcheck="false" placeholder="Előbb végezd el a mentés ellenőrzését." disabled>
+            <button type="button" class="platform-org-save-name platform-org-restore-run" onclick="myshiftExecutePlatformOrganizationRestore(this)" disabled>Visszaállítás végrehajtása</button>
+            <p class="platform-org-settings-hint">A művelet egyetlen adatbázis-tranzakcióban fut. Hiba esetén az adatbázis automatikusan visszagörgeti a módosításokat.</p>
+           </div>
           </div>
          </div>
         </div>
