@@ -8212,7 +8212,14 @@ async function myshiftCompanyEditWorkEntry(entryId){
    .eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("work_date",workDate).neq("id",entryId).limit(1);
   if(existingError)throw existingError;
   if(existing?.length){alert("Erre a napra már van másik céges bejegyzésed. A dátum nem módosítható erre a napra.");return;}
-  const {error}=await myshiftSupabase.from("organization_work_entries").update({work_date:workDate,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:note.trim()}).eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId);
+  const updatePayload={work_date:workDate,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:note.trim()};
+  // Elutasított bejegyzés javítása után ismét vezetői jóváhagyás szükséges.
+  if(entry.approval_status==="rejected"){
+   updatePayload.approval_status="pending";
+   updatePayload.approved_by=null;
+   updatePayload.approved_at=null;
+  }
+  const {error}=await myshiftSupabase.from("organization_work_entries").update(updatePayload).eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId);
   if(error){if(error.code==="23505")throw new Error("Erre a napra már van másik céges bejegyzésed.");throw error;}
   alert("A bejegyzés javítása sikerült. Ha jóváhagyás szükséges, ismét vezetői elbírálásra vár.");
   await myshiftCompanyLoadCalendar();await myshiftCompanyLoadWorkEntries();await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
