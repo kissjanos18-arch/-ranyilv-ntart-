@@ -9085,7 +9085,10 @@ async function myshiftCompanySaveSchedule(event){
   myshiftCompanyResetScheduleForm();
   if(status)status.textContent="A műszak sikeresen mentve.";
   await myshiftCompanyLoadSchedule();
- }catch(error){if(status)status.textContent="A mentés nem sikerült: "+(error.message||"Ismeretlen hiba");}
+ }catch(error){
+  const message=String(error?.message||"");
+  if(status)status.textContent=message.includes("átfedő műszak")?"Ütköző műszak: ennek a dolgozónak ebben az időszakban már van beosztása.":"A mentés nem sikerült: "+(message||"Ismeretlen hiba");
+ }
  finally{if(button)button.disabled=false;}
 }
 async function myshiftCompanyDeleteSchedule(id){
