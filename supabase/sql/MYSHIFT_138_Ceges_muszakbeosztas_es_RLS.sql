@@ -105,15 +105,15 @@ drop policy if exists "MYSHIFT: műszakbeosztás módosítása jogosultság szer
 create policy "MYSHIFT: műszakbeosztás módosítása jogosultság szerint"
   on public.organization_shift_assignments
   for update to authenticated
-  using (public.myshift_can_access_shift_assignment(organization_id, user_id, true))
-  with check (public.myshift_can_access_shift_assignment(organization_id, user_id, true));
+  using (private.myshift_can_access_shift_assignment(organization_id, user_id, true))
+  with check (private.myshift_can_access_shift_assignment(organization_id, user_id, true));
 
 drop policy if exists "MYSHIFT: műszakbeosztás törlése jogosultság szerint"
   on public.organization_shift_assignments;
 create policy "MYSHIFT: műszakbeosztás törlése jogosultság szerint"
   on public.organization_shift_assignments
   for delete to authenticated
-  using (public.myshift_can_access_shift_assignment(organization_id, user_id, true));
+  using (private.myshift_can_access_shift_assignment(organization_id, user_id, true));
 
 -- Szűk Data API jogosultságok: anon nem fér hozzá; created_by és szervezeti
 -- azonosító utólag nem írható át az UPDATE műveletben.
