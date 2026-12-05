@@ -6403,33 +6403,67 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
  if(file.size>25*1024*1024){if(status)status.textContent="A fájl túl nagy. A maximális méret 25 MB.";return;}
  const previous=button.textContent;
  button.disabled=true;
- button.textContent="Ellenőrzés…";
- if(status)status.textContent="A mentés beolvasása és szerveroldali ellenőrzése folyamatban…";
+ button.textContent="Elemzés…";
+ if(status)status.textContent="A mentés hitelesítése és az ütközések olvasási elemzése folyamatban…";
  if(preview)preview.textContent="";
  try{
   const backup=JSON.parse(await file.text());
   if(!backup||typeof backup!=="object"||Array.isArray(backup))throw new Error("A fájl nem érvényes JSON-objektum.");
-  if(backup.organization_id!==organizationId)throw new Error("A mentés másik vállalkozáshoz tartozik. Ezen a céges kártyán nem ellenőrizhető.");
-  const {data,error}=await myshiftSupabase.rpc("myshift_platform_validate_organization_backup",{p_backup:backup});
+  if(backup.organization_id!==organizationId)throw new Error("A mentés másik vállalkozáshoz tartozik. Ezen a céges kártyán nem elemezhető.");
+  const {data:validation,error:validationError}=await myshiftSupabase.rpc("myshift_platform_validate_organization_backup",{p_backup:backup});
+  if(validationError)throw validationError;
+  if(!validation||validation.valid!==true)throw new Error("A szerver nem tudta igazolni a mentés érvényességét.");
+  const {data,error}=await myshiftSupabase.rpc("myshift_platform_analyze_organization_backup_restore",{p_organization_id:organizationId,p_backup:backup});
   if(error)throw error;
-  if(!data||data.valid!==true)throw new Error("A szerver nem tudta igazolni a mentés érvényességét.");
+  if(!data||data.valid!==true||!Array.isArray(data.tables))throw new Error("A szerver nem adott érvényes ütközéselemzési eredményt.");
+  const totals=data.totals||{};
   const lines=[
-   "A mentés szerveroldali ellenőrzése sikeres.",
+   "A mentés ellenőrzése és az ütközéselemzés sikeres.",
    "Vállalkozás: "+String(data.organization_name||"–"),
-   "Mentés készült: "+String(data.created_at||"–"),
-   "Ellenőrzött táblák: "+String(data.table_count||0),
-   "Összes rekord: "+String(data.total_records||0),
+   "Mentés készült: "+String(data.backup_created_at||"–"),
+   "Táblák: "+String(data.table_count||0),
    "",
-   "Táblánkénti rekordszám:"
+   "Összesítés:",
+   "• Újként beszúrható (elsődleges kulcs alapján): "+String(totals.would_insert||0),
+   "• Azonos elsődleges kulcsú, frissítendő: "+String(totals.would_update||0),
+   "• Csak a jelenlegi adatbázisban lévő, megőrzendő: "+String(totals.current_extra_records_preserved||0),
+   "• Hiányzó Auth-felhasználói hivatkozás: "+String(totals.missing_auth_user_references||0),
+   "• Hiányzó céges idegenkulcs-hivatkozás: "+String(totals.missing_internal_references||0),
+   "",
+   "Táblánkénti előnézet:"
   ];
-  const counts=data.record_counts||{};
-  Object.keys(counts).sort().forEach(name=>lines.push("• "+name+": "+counts[name]));
-  lines.push("","","Ez csak előnézet. Adatbázis-módosítás nem történt.");
+  data.tables.forEach(item=>{
+   lines.push(
+    "• "+item.table_name+": mentés "+item.backup_records+
+    " · jelenleg "+item.current_records+
+    " · új "+item.would_insert+
+    " · egyező ID "+item.would_update+
+    " · megőrzendő többlet "+item.current_extra_records
+   );
+   if(item.unique_key_review_required)lines.push("  Figyelem: további egyedi kulcsütközés külön ellenőrzendő.");
+   if(item.restore_policy==="skip_token_hash_not_exported")lines.push("  Kezelés: meghívók kihagyása, mert a token_hash nincs a mentésben.");
+   if(item.restore_policy==="append_only_review_required")lines.push("  Kezelés: napló csak hozzáfűzhető, felülírás nélkül.");
+  });
+  const authRefs=Array.isArray(data.auth_user_references)?data.auth_user_references:[];
+  if(authRefs.length){
+   lines.push("","Auth-hivatkozások:");
+   authRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+": hiányzó felhasználó "+item.missing_auth_users));
+  }
+  const internalRefs=Array.isArray(data.internal_foreign_key_references)?data.internal_foreign_key_references:[];
+  if(internalRefs.length){
+   lines.push("","Céges idegenkulcs-hivatkozások:");
+   internalRefs.forEach(item=>lines.push("• "+item.table_name+"."+item.column_name+" → "+item.references_table+"."+item.references_column+": hiányzó "+item.missing_references));
+  }
+  if(Array.isArray(data.warnings)&&data.warnings.length){
+   lines.push("","Fontos figyelmeztetések:");
+   data.warnings.forEach(warning=>lines.push("• "+warning));
+  }
+  lines.push("","","Ez csak olvasási előnézet. Adatbázis-módosítás vagy visszaállítás nem történt.");
   if(preview)preview.textContent=lines.join("\n");
-  if(status)status.textContent="Érvényes, ellenőrzött mentés. Visszaállítás nem történt.";
+  if(status)status.textContent="Ütközéselemzés kész. Visszaállítás nem történt.";
  }catch(error){
-  console.error("MYSHIFT mentésellenőrzési hiba:",error);
-  if(status)status.textContent="Az ellenőrzés nem sikerült: "+(error?.message||"Ismeretlen hiba");
+  console.error("MYSHIFT visszaállítási ütközéselemzési hiba:",error);
+  if(status)status.textContent="Az elemzés nem sikerült: "+(error?.message||"Ismeretlen hiba");
   if(preview)preview.textContent="";
  }finally{
   button.disabled=false;
