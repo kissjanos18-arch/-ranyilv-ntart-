@@ -32,7 +32,7 @@ DECLARE
            OR pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(bothfromplate))') > 0
          )
   $new_vehicle_expr$;
-  v_old_trigger text := $old_trigger$= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''a projekt nem helyezhetőátmásikszervezethez.'';endif;returnnew;end;'$old_trigger$;
+  v_old_trigger text := $old_trigger$= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'$old_trigger$;
   v_new_trigger text := $new_trigger$= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'$new_trigger$;
   v_index_hits integer;
   v_trigger_hits integer;
