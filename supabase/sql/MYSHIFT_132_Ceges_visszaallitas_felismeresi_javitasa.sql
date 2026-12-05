@@ -17,7 +17,7 @@ DECLARE
          AND v_index_columns[1] = 'organization_id'
   $new_index$;
   v_old_trigger text := $old_trigger$
-= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''a projekt nem helyezhetőátmásik szervezethez.'';endif;returnnew;end;'
+= 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''a projekt nem helyezhetőátmásikszervezethez.'';endif;returnnew;end;'
   $old_trigger$;
   v_new_trigger text := $new_trigger$
 = 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
@@ -55,8 +55,8 @@ BEGIN
   v_patched_definition := pg_catalog.replace(v_definition, v_old_index, v_new_index);
   v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_trigger, v_new_trigger);
 
-  IF pg_catalog.position(v_old_index IN v_patched_definition) > 0
-     OR pg_catalog.position(v_old_trigger IN v_patched_definition) > 0 THEN
+  IF pg_catalog.strpos(v_patched_definition, v_old_index) > 0
+     OR pg_catalog.strpos(v_patched_definition, v_old_trigger) > 0 THEN
     RAISE EXCEPTION 'A javítás után régi felismerési feltétel maradt. Nem történt módosítás.'
       USING ERRCODE = '55000';
   END IF;
