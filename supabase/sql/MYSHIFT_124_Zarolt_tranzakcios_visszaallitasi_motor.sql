@@ -176,7 +176,6 @@ BEGIN
         AND target_ns.nspname = 'public'
         AND source_table.relname = candidate.table_name
         AND target_table.relname = ANY(v_remaining)
-        AND target_table.relname <> candidate.table_name
     )
     ORDER BY pg_catalog.array_position(v_restore_candidates, candidate.table_name)
     LIMIT 1;
@@ -190,6 +189,28 @@ BEGIN
     v_remaining := pg_catalog.array_remove(v_remaining, v_next_table);
     v_next_table := NULL;
   END LOOP;
+
+  -- A projekt szervezeti azonosítóját védő trigger normál működésben
+  -- változatlanul tiltja az áthelyezést; csak az ellenőrzött restore tranzakció
+  -- kap szűk kivételt. A #123 trigger-audit ezt a függvényt így már ellenőrizheti.
+  CREATE OR REPLACE FUNCTION public.myshift_guard_project_organization()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SET search_path = ''
+  AS $project_guard$
+  BEGIN
+    IF public.myshift_is_organization_restore_context(OLD.organization_id)
+       AND NEW.organization_id IS NOT DISTINCT FROM OLD.organization_id THEN
+      RETURN NEW;
+    END IF;
+
+    IF NEW.organization_id IS DISTINCT FROM OLD.organization_id THEN
+      RAISE EXCEPTION 'A projekt nem helyezhető át másik szervezethez.';
+    END IF;
+
+    RETURN NEW;
+  END;
+  $project_guard$;
 
   -- A trigger-kontekstus ugyanebben a tranzakcióban él.
   PERFORM myshift_private.begin_organization_restore_context(p_organization_id);
@@ -326,8 +347,32 @@ BEGIN
   END LOOP;
 
   -- Szándékosan kihagyott adatkörök: meghívók (token_hash hiányzik),
-  -- valamint a történeti audit log (append-only). Az audit trigger
-  -- a ténylegesen módosított rekordokról új, aktuális eseményeket írhat.
+  -- valamint a történeti audit log (append-only). Egyetlen összesített,
+  -- új RESTORE eseményt rögzítünk; meglévő naplóbejegyzéshez nem nyúlunk.
+  INSERT INTO public.organization_audit_log (
+    organization_id,
+    actor_user_id,
+    table_name,
+    record_id,
+    operation,
+    old_data,
+    new_data
+  )
+  VALUES (
+    p_organization_id,
+    auth.uid(),
+    'organization_backup_restore',
+    p_organization_id::text,
+    'RESTORE',
+    NULL,
+    pg_catalog.jsonb_build_object(
+      'restored_tables', pg_catalog.cardinality(v_order),
+      'affected_rows', v_total,
+      'invitations_skipped', true,
+      'historical_audit_log_skipped', true,
+      'deletions_performed', 0
+    )
+  );
 
   RETURN pg_catalog.jsonb_build_object(
     'success', true,
