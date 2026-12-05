@@ -323,8 +323,7 @@ BEGIN
          AND pg_catalog.array_length(v_index_columns, 1) = 2
          AND v_index_columns[1] = 'organization_id'
          AND v_index_columns[2] IS NULL
-         AND pg_catalog.position('lower(trim(name))' IN
-             pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
+         AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(name))') > 0 THEN
         v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
         v_backup_condition := 'lower(btrim(b.name)) IS NOT NULL';
         v_index_group_columns := 'lower(btrim(b.name))';
@@ -332,15 +331,15 @@ BEGIN
          AND pg_catalog.array_length(v_index_columns, 1) = 2
          AND v_index_columns[1] = 'organization_id'
          AND v_index_columns[2] IS NULL
-         AND pg_catalog.position('lower(trim(plate))' IN
-             pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
+         AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(trim(plate))') > 0 THEN
         v_index_condition := 'lower(btrim(target.plate)) IS NOT DISTINCT FROM lower(btrim(b.plate))';
         v_backup_condition := 'lower(btrim(b.plate)) IS NOT NULL';
         v_index_group_columns := 'lower(btrim(b.plate))';
       ELSIF v_index.index_name = 'uq_organization_work_groups_name'
-         AND pg_catalog.array_to_string(v_index_columns, ',') = 'organization_id,'
-         AND pg_catalog.position('lower(btrim(name))' IN
-             pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g')) > 0 THEN
+         AND pg_catalog.array_length(v_index_columns, 1) = 2
+         AND v_index_columns[1] = 'organization_id'
+         AND v_index_columns[2] IS NULL
+         AND pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.index_definition), '[[:space:]]+', '', 'g'), 'lower(btrim(name))') > 0 THEN
         v_index_condition := 'lower(btrim(target.name)) IS NOT DISTINCT FROM lower(btrim(b.name))';
         v_backup_condition := 'lower(btrim(b.name)) IS NOT NULL';
         v_index_group_columns := 'lower(btrim(b.name))';
@@ -377,9 +376,9 @@ BEGIN
               ' AND target.status = ''active'' AND b.status = ''active''';
             v_backup_condition := v_backup_condition || ' AND b.status = ''active''';
           WHEN 'uq_organization_work_groups_one_active_leader' THEN
-            IF pg_catalog.position('work_group_idisnotnull' IN pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')) = 0
-               OR pg_catalog.position('status=active' IN pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')) = 0
-               OR pg_catalog.position('role=group_leader' IN pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g')) = 0 THEN
+            IF pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g'), 'work_group_idisnotnull') = 0
+               OR pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g'), 'status=active') = 0
+               OR pg_catalog.strpos(pg_catalog.regexp_replace(pg_catalog.lower(v_index.predicate), '[[:space:]()'']+', '', 'g'), 'role=group_leader') = 0 THEN
               v_table_unique_review_count := v_table_unique_review_count + 1;
               v_unique_results := v_unique_results || pg_catalog.jsonb_build_array(
                 pg_catalog.jsonb_build_object('table_name',v_table,'index_name',v_index.index_name,
