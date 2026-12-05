@@ -29,7 +29,11 @@ create index if not exists organization_shift_assignments_org_user_date_idx
 alter table public.organization_shift_assignments enable row level security;
 
 -- A függvény csak jogosultsági döntést ad vissza, műszakadatot nem.
-create or replace function public.myshift_can_access_shift_assignment(
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.myshift_can_access_shift_assignment(
   p_organization_id uuid,
   p_target_user_id uuid,
   p_manage boolean
@@ -74,9 +78,9 @@ as $function$
     );
 $function$;
 
-revoke all on function public.myshift_can_access_shift_assignment(uuid, uuid, boolean)
+revoke all on function private.myshift_can_access_shift_assignment(uuid, uuid, boolean)
   from public, anon;
-grant execute on function public.myshift_can_access_shift_assignment(uuid, uuid, boolean)
+grant execute on function private.myshift_can_access_shift_assignment(uuid, uuid, boolean)
   to authenticated;
 
 drop policy if exists "MYSHIFT: műszakbeosztás olvasása jogosultság szerint"
@@ -84,7 +88,7 @@ drop policy if exists "MYSHIFT: műszakbeosztás olvasása jogosultság szerint"
 create policy "MYSHIFT: műszakbeosztás olvasása jogosultság szerint"
   on public.organization_shift_assignments
   for select to authenticated
-  using (public.myshift_can_access_shift_assignment(organization_id, user_id, false));
+  using (private.myshift_can_access_shift_assignment(organization_id, user_id, false));
 
 drop policy if exists "MYSHIFT: műszakbeosztás létrehozása jogosultság szerint"
   on public.organization_shift_assignments;
@@ -93,7 +97,7 @@ create policy "MYSHIFT: műszakbeosztás létrehozása jogosultság szerint"
   for insert to authenticated
   with check (
     created_by = (select auth.uid())
-    and public.myshift_can_access_shift_assignment(organization_id, user_id, true)
+    and private.myshift_can_access_shift_assignment(organization_id, user_id, true)
   );
 
 drop policy if exists "MYSHIFT: műszakbeosztás módosítása jogosultság szerint"
