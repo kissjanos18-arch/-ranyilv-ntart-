@@ -876,6 +876,11 @@ DECLARE
   v_results jsonb := '[]'::jsonb;
   v_created_at timestamptz;
   v_expected_confirmation text;
+  v_org_columns text;
+  v_org_values text;
+  v_org_updates text;
+  v_org_generated_columns text[];
+  v_org_mismatch bigint;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.myshift_is_platform_admin() THEN
     RAISE EXCEPTION 'A céges visszaállítás kizárólag a MYSHIFT platformfőadmin számára engedélyezett.'
@@ -1035,8 +1040,60 @@ BEGIN
     v_next_table := NULL;
   END LOOP;
 
+  -- A mentés szervezeti gyökérrekordját is visszaállítjuk,
+  -- de csak a már létező, azonos UUID-jű vállalkozásra.
+  SELECT
+    pg_catalog.string_agg(pg_catalog.format('%I', a.attname), ', ' ORDER BY a.attnum)
+      FILTER (WHERE a.attgenerated = ''),
+    pg_catalog.string_agg(pg_catalog.format('backup_org.%I', a.attname), ', ' ORDER BY a.attnum)
+      FILTER (WHERE a.attgenerated = ''),
+    pg_catalog.string_agg(
+      pg_catalog.format('%1$I = backup_org.%1$I', a.attname),
+      ', ' ORDER BY a.attnum
+    ) FILTER (WHERE a.attgenerated = '' AND a.attname <> 'id'),
+    pg_catalog.array_agg(a.attname ORDER BY a.attnum)
+      FILTER (WHERE a.attgenerated <> '')
+  INTO v_org_columns, v_org_values, v_org_updates, v_org_generated_columns
+  FROM pg_catalog.pg_attribute AS a
+  WHERE a.attrelid = 'public.organizations'::regclass
+    AND a.attnum > 0
+    AND NOT a.attisdropped;
+
+  IF v_org_columns IS NULL OR v_org_values IS NULL OR v_org_updates IS NULL THEN
+    RAISE EXCEPTION 'A vállalkozási alapadatok visszaállításához szükséges oszlopok nem igazolhatók.'
+      USING ERRCODE = '55000';
+  END IF;
+
   -- A trigger-kontekstus ugyanebben a tranzakcióban él.
   PERFORM myshift_private.begin_organization_restore_context(p_organization_id);
+
+  EXECUTE pg_catalog.format(
+    'UPDATE public.organizations AS current_org
+        SET %s
+       FROM pg_catalog.jsonb_populate_record(NULL::public.organizations, $1) AS backup_org
+      WHERE current_org.id = $2
+        AND backup_org.id = $2',
+    v_org_updates
+  )
+  USING p_backup -> 'organization', p_organization_id;
+
+  EXECUTE pg_catalog.format(
+    'SELECT count(*)
+       FROM public.organizations AS current_org
+       CROSS JOIN pg_catalog.jsonb_populate_record(NULL::public.organizations, $1) AS backup_org
+      WHERE current_org.id = $2
+        AND (pg_catalog.to_jsonb(current_org) - %L::text[])
+            <> (pg_catalog.to_jsonb(backup_org) - %L::text[])',
+    COALESCE(v_org_generated_columns, ARRAY[]::text[]),
+    COALESCE(v_org_generated_columns, ARRAY[]::text[])
+  )
+  INTO v_org_mismatch
+  USING p_backup -> 'organization', p_organization_id;
+
+  IF v_org_mismatch > 0 THEN
+    RAISE EXCEPTION 'A vállalkozási alapadatok visszaállításának utóellenőrzése nem egyező mezőket talált.'
+      USING ERRCODE = '23514';
+  END IF;
 
   FOREACH v_table IN ARRAY v_order LOOP
     -- A mentés csak a célvállalkozás rekordjait tartalmazhatja.
@@ -1089,12 +1146,17 @@ BEGIN
     END IF;
 
     SELECT
-      pg_catalog.string_agg(pg_catalog.format('%I', attribute_row.attname), ', ' ORDER BY attribute_row.attnum),
-      pg_catalog.string_agg(pg_catalog.format('backup_row.%I', attribute_row.attname), ', ' ORDER BY attribute_row.attnum),
+      pg_catalog.string_agg(pg_catalog.format('%I', attribute_row.attname), ', ' ORDER BY attribute_row.attnum)
+        FILTER (WHERE attribute_row.attgenerated = ''),
+      pg_catalog.string_agg(pg_catalog.format('backup_row.%I', attribute_row.attname), ', ' ORDER BY attribute_row.attnum)
+        FILTER (WHERE attribute_row.attgenerated = ''),
       pg_catalog.string_agg(
         pg_catalog.format('%1$I = EXCLUDED.%1$I', attribute_row.attname),
         ', ' ORDER BY attribute_row.attnum
-      ) FILTER (WHERE attribute_row.attname NOT IN ('id', 'organization_id')),
+      ) FILTER (
+        WHERE attribute_row.attgenerated = ''
+          AND attribute_row.attname NOT IN ('id', 'organization_id')
+      ),
       pg_catalog.array_agg(attribute_row.attname ORDER BY attribute_row.attnum)
         FILTER (WHERE attribute_row.attgenerated <> '')
     INTO v_columns, v_select_columns, v_update_set, v_generated_columns
@@ -1282,6 +1344,7 @@ BEGIN
     'INSERT',
     NULL,
     pg_catalog.jsonb_build_object(
+      'organization_record_restored', true,
       'restored_tables', pg_catalog.cardinality(v_order),
       'affected_rows', v_total,
       'invitations_skipped', true,
@@ -1293,6 +1356,7 @@ BEGIN
   RETURN pg_catalog.jsonb_build_object(
     'success', true,
     'organization_id', p_organization_id,
+    'organization_record_restored', true,
     'restored_tables', pg_catalog.array_length(v_order, 1),
     'affected_rows', v_total,
     'table_results', v_results,
