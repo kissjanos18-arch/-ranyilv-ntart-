@@ -525,8 +525,7 @@ BEGIN
   LOOP
     v_trigger_total := v_trigger_total + 1;
     v_trigger_safe :=
-      v_trigger.trigger_function = 'public.myshift_guard_project_organization'
-      OR (
+      (
         v_trigger.trigger_function = ANY(ARRAY[
           'public.myshift_write_org_audit_log',
           'public.myshift_company_add_drive_km_to_vehicle',
@@ -538,9 +537,9 @@ BEGIN
           'public.myshift_guard_org_member_permissions',
           'public.myshift_prevent_self_company_role_change'
         ])
-        AND pg_catalog.position(
+        AND pg_catalog.strpos(
+          v_trigger.trigger_function_definition,
           'myshift_is_organization_restore_context'
-          IN v_trigger.trigger_function_definition
         ) > 0
       );
 
