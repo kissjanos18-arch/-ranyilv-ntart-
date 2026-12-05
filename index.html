@@ -6067,8 +6067,8 @@ header #saveStatus{
    <div class="company-schedule-form-heading"><div><span class="company-workspace-kicker">ÚJ BEOSZTÁS</span><h3 id="companyScheduleFormTitle">Műszak rögzítése</h3></div><button type="button" class="secondary" onclick="myshiftCompanyResetScheduleForm()">Űrlap ürítése</button></div>
    <input type="hidden" id="companyScheduleId">
    <div class="company-schedule-fields">
-    <label>Munkatárs<select id="companyScheduleMember" required></select></label>
-    <label>Dátum<input id="companyScheduleDate" type="date" required></label>
+    <label>Munkatárs<select id="companyScheduleMember" required onchange="myshiftCompanyUpdateScheduleAbsenceWarning()"></select></label>
+    <label>Dátum<input id="companyScheduleDate" type="date" required onchange="myshiftCompanyUpdateScheduleAbsenceWarning()"></label>
     <label>Kezdés<input id="companyScheduleStart" type="time" value="08:00" required></label>
     <label>Befejezés<input id="companyScheduleEnd" type="time" value="16:00" required></label>
     <label>Szünet (perc)<input id="companyScheduleBreak" type="number" min="0" max="1440" step="1" value="0" required></label>
@@ -6076,9 +6076,14 @@ header #saveStatus{
    </div>
    <div class="company-schedule-form-actions"><button type="submit" class="primary" id="companyScheduleSaveButton">Beosztás mentése</button><span id="companyScheduleStatus" class="muted" role="status" aria-live="polite"></span></div>
   </form>
+  <section class="company-schedule-absence-section" aria-labelledby="companyScheduleAbsenceTitle">
+   <div class="company-schedule-list-heading"><div><span class="company-workspace-kicker">JÓVÁHAGYOTT TÁVOLLÉTEK</span><h3 id="companyScheduleAbsenceTitle">Távollétek a kiválasztott időszakban</h3></div><span id="companyScheduleAbsenceCount" class="muted">0 távollét</span></div>
+   <div id="companyScheduleAbsenceList" class="company-schedule-absence-list" aria-live="polite"><div class="company-audit-empty">A távollétek betöltésre várnak.</div></div>
+  </section>
   <div class="company-schedule-list-heading"><div><span class="company-workspace-kicker">TERVEZETT MŰSZAKOK</span><h3>Beosztás a kiválasztott időszakban</h3></div><span id="companyScheduleCount" class="muted">0 műszak</span></div>
   <div id="companyScheduleList" class="company-schedule-list" aria-live="polite"><div class="company-audit-empty">A beosztás betöltésre vár.</div></div>
-  <p class="timeline-footnote">A beosztás külön céges adat. Nem hoz létre automatikusan munkaidő-bejegyzést, és nem módosítja a dolgozók tényleges jelenléti adatait.</p>
+  <p id="companyScheduleAbsenceWarning" class="company-schedule-absence-warning" role="status" aria-live="polite"></p>
+  <p class="timeline-footnote">A beosztás külön céges adat. A jóváhagyott szabadságokat és betegszabadságokat figyelembe veszi, de nem hoz létre automatikusan munkaidő-bejegyzést, és nem módosítja a dolgozók tényleges jelenléti adatait.</p>
  </div>
  <div id="companyTimelinePanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY DAILY TIMELINE</p><h2>Céges napi idővonal</h2><p class="timeline-lead">A kiválasztott munkatárs céges munkanapjának áttekintése.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyTimelineMove(-1)" aria-label="Előző nap">‹</button><input type="date" id="companyTimelineDate" onchange="myshiftCompanyRenderTimeline()"><button type="button" onclick="myshiftCompanyTimelineMove(1)" aria-label="Következő nap">›</button></div></div>
@@ -8983,13 +8988,34 @@ function myshiftCompanyScheduleDefaultRange(){
  if(to&&!to.value){const d=new Date();d.setDate(d.getDate()+13);to.value=myshiftCompanyScheduleDateKey(d);}
  if($("companyScheduleDate")&&!$("companyScheduleDate").value)$("companyScheduleDate").value=todayKey;
 }
+let myshiftCompanyScheduleAbsences=[];
+function myshiftCompanyUpdateScheduleAbsenceWarning(){
+ const form=$("companyScheduleForm"),warning=$("companyScheduleAbsenceWarning");
+ if(!form||!warning)return;
+ const userId=$("companyScheduleMember")?.value||"",date=$("companyScheduleDate")?.value||"";
+ warning.classList.remove("is-warning");
+ if(form.dataset.absenceCheckReady!=="true"){
+  warning.textContent="A jóváhagyott távollétek ellenőrzése még nem sikerült. Műszakot addig nem lehet menteni.";
+  warning.classList.add("is-warning");
+  return;
+ }
+ const conflict=myshiftCompanyScheduleAbsences.find(x=>x.user_id===userId&&x.work_date===date);
+ if(conflict){
+  warning.textContent=(conflict.category==="sick_leave"?"Betegszabadság":"Szabadság")+" miatt erre a napra nem osztható be a kiválasztott dolgozó.";
+  warning.classList.add("is-warning");
+ }else warning.textContent="";
+}
 async function myshiftCompanyLoadSchedule(){
  const host=$("companyScheduleList"),status=$("companyScheduleStatus"),orgId=myshiftCompanyOrganizationId;
  if(!host||!myshiftSupabase||!myshiftCloudUser||!orgId){if(host)host.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
  myshiftCompanyScheduleDefaultRange();
  const canManage=myshiftCompanyCanManageShiftSchedule();
  const form=$("companyScheduleForm"),memberSelect=$("companyScheduleMember");
- if(form)form.hidden=!canManage;
+ if(form){form.hidden=!canManage;form.dataset.absenceCheckReady="false";}
+ myshiftCompanyScheduleAbsences=[];
+ const absenceList=$("companyScheduleAbsenceList"),absenceCount=$("companyScheduleAbsenceCount");
+ if(absenceList)absenceList.textContent="Jóváhagyott távollétek betöltése…";
+ if(absenceCount)absenceCount.textContent="…";
  const from=$("companyScheduleFrom")?.value||"",to=$("companyScheduleTo")?.value||"";
  if(!myshiftCompanyIsValidDateKey(from)||!myshiftCompanyIsValidDateKey(to)||to<from){host.textContent="Ellenőrizd a kiválasztott időszakot.";return;}
  if((new Date(to+"T12:00:00")-new Date(from+"T12:00:00"))/86400000>92){host.textContent="Egyszerre legfeljebb 93 nap tekinthető át.";return;}
@@ -9019,6 +9045,41 @@ async function myshiftCompanyLoadSchedule(){
   .order("shift_date",{ascending:true}).order("start_time",{ascending:true});
  if(error){host.textContent=error.message?.includes("organization_shift_assignments")?"A beosztás adatbázis-frissítése még nincs telepítve. A kapcsolódó SQL-t a PR-ben találod.":"A beosztások betöltése nem sikerült: "+(error.message||"Ismeretlen hiba");if(status)status.textContent="";return;}
  const nameById=new Map(uniqueMembers.map(m=>[m.user_id,m.name||m.email||"Munkatárs"]));
+ const memberIds=uniqueMembers.map(m=>m.user_id).filter(Boolean);
+ let absenceError=null;
+ if(memberIds.length){
+  const absenceResult=await myshiftSupabase.from("organization_work_entries")
+   .select("id,user_id,work_date,category,leave_hours,note")
+   .eq("organization_id",orgId).in("user_id",memberIds)
+   .gte("work_date",from).lte("work_date",to)
+   .in("category",["vacation","sick_leave"]).eq("approval_status","approved")
+   .order("work_date",{ascending:true}).limit(1000);
+  absenceError=absenceResult.error;
+  if(!absenceError)myshiftCompanyScheduleAbsences=Array.isArray(absenceResult.data)?absenceResult.data:[];
+ }
+ if(form)form.dataset.absenceCheckReady=absenceError?"false":"true";
+ if(absenceError){
+  if(absenceList)absenceList.textContent="A távollétek betöltése nem sikerült. A műszakmentés biztonsági okból le van tiltva.";
+  if(absenceCount)absenceCount.textContent="Nem ellenőrizhető";
+  if(status)status.textContent="A jóváhagyott távollétek ellenőrzése sikertelen; műszak nem menthető.";
+ }else{
+  if(absenceCount)absenceCount.textContent=myshiftCompanyScheduleAbsences.length+" távollét";
+  if(absenceList){
+   absenceList.replaceChildren();
+   if(!myshiftCompanyScheduleAbsences.length){
+    const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Ebben az időszakban nincs jóváhagyott szabadság vagy betegszabadság.";absenceList.appendChild(empty);
+   }else myshiftCompanyScheduleAbsences.forEach(absence=>{
+    const item=document.createElement("article");item.className="company-schedule-absence-item";
+    const main=document.createElement("div");main.className="company-schedule-absence-main";
+    const date=document.createElement("strong");date.textContent=new Date(absence.work_date+"T12:00:00").toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+    const worker=document.createElement("span");worker.textContent=nameById.get(absence.user_id)||"Munkatárs";
+    const type=document.createElement("b");type.textContent=absence.category==="sick_leave"?"Betegszabadság":"Szabadság";
+    const detail=document.createElement("small");detail.textContent=(absence.leave_hours?String(absence.leave_hours).replace(".",",")+" óra":"Teljes nap")+(absence.note?" · "+absence.note:"");
+    main.append(date,worker,type,detail);item.appendChild(main);absenceList.appendChild(item);
+   });
+  }
+ }
+ myshiftCompanyUpdateScheduleAbsenceWarning();
  const rows=Array.isArray(data)?data:[];
  const count=$("companyScheduleCount");if(count)count.textContent=rows.length+" műszak";
  host.replaceChildren();
@@ -9065,7 +9126,7 @@ function myshiftCompanyResetScheduleForm(){
 }
 async function myshiftCompanySaveSchedule(event){
  event?.preventDefault();
- const status=$("companyScheduleStatus"),button=$("companyScheduleSaveButton");
+ const status=$("companyScheduleStatus"),button=$("companyScheduleSaveButton"),form=$("companyScheduleForm");
  if(!myshiftCompanyCanManageShiftSchedule()){if(status)status.textContent="Nincs jogosultságod műszakbeosztás kezelésére.";return;}
  const orgId=myshiftCompanyOrganizationId,userId=$("companyScheduleMember")?.value||"",date=$("companyScheduleDate")?.value||"";
  const start=$("companyScheduleStart")?.value||"",end=$("companyScheduleEnd")?.value||"",breakMinutes=Number($("companyScheduleBreak")?.value||0);
@@ -9074,6 +9135,19 @@ async function myshiftCompanySaveSchedule(event){
  const startMinutes=Number(start.slice(0,2))*60+Number(start.slice(3,5)),endMinutes=Number(end.slice(0,2))*60+Number(end.slice(3,5));
  if(endMinutes<=startMinutes){if(status)status.textContent="A befejezésnek későbbinek kell lennie a kezdésnél. Éjszakai műszak külön fejlesztésben érkezik.";return;}
  if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>endMinutes-startMinutes){if(status)status.textContent="A szünet nem lehet negatív vagy hosszabb a műszak időtartamánál.";return;}
+ if(form?.dataset.absenceCheckReady!=="true"){
+  if(status)status.textContent="A jóváhagyott távollétek nem ellenőrizhetők. Frissítsd a beosztást, majd próbáld újra.";
+  return;
+ }
+ const {data:absenceConflict,error:absenceCheckError}=await myshiftSupabase.from("organization_work_entries")
+  .select("id,category").eq("organization_id",orgId).eq("user_id",userId).eq("work_date",date)
+  .in("category",["vacation","sick_leave"]).eq("approval_status","approved").limit(1);
+ if(absenceCheckError){if(status)status.textContent="A távollét ellenőrzése nem sikerült; a műszakot nem mentettük.";return;}
+ if(absenceConflict?.length){
+  const label=absenceConflict[0].category==="sick_leave"?"betegszabadságon":"szabadságon";
+  if(status)status.textContent="A kiválasztott dolgozó ezen a napon "+label+" van. Erre a napra nem készíthető műszak.";
+  myshiftCompanyUpdateScheduleAbsenceWarning();return;
+ }
  const id=$("companyScheduleId")?.value||"";
  const payload={organization_id:orgId,user_id:userId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:($("companyScheduleNote")?.value||"").trim()};
  if(button)button.disabled=true;if(status)status.textContent="Műszak mentése…";
@@ -9087,7 +9161,7 @@ async function myshiftCompanySaveSchedule(event){
   await myshiftCompanyLoadSchedule();
  }catch(error){
   const message=String(error?.message||"");
-  if(status)status.textContent=message.includes("átfedő műszak")?"Ütköző műszak: ennek a dolgozónak ebben az időszakban már van beosztása.":"A mentés nem sikerült: "+(message||"Ismeretlen hiba");
+  if(status)status.textContent=message.includes("jóváhagyott távollét")?"A dolgozó ezen a napon jóváhagyott távolléten van; a műszak nem menthető.":message.includes("átfedő műszak")?"Ütköző műszak: ennek a dolgozónak ebben az időszakban már van beosztása.":"A mentés nem sikerült: "+(message||"Ismeretlen hiba");
  }
  finally{if(button)button.disabled=false;}
 }
@@ -12451,6 +12525,19 @@ header #saveStatus{
  #companySchedulePanel .company-schedule-item-actions{width:100%}
  #companySchedulePanel .company-schedule-item-actions button{flex:1}
 }
+</style>
+<style id="myshift-company-schedule-absence-v1">
+#companySchedulePanel .company-schedule-absence-section{margin:0 0 22px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(26,32,44,.82),rgba(15,19,28,.82))}
+#companySchedulePanel .company-schedule-absence-list{display:grid;gap:8px}
+#companySchedulePanel .company-schedule-absence-item{padding:12px 14px;border:1px solid rgba(255,190,90,.18);border-radius:12px;background:rgba(255,174,66,.055)}
+#companySchedulePanel .company-schedule-absence-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:5px 12px;align-items:center}
+#companySchedulePanel .company-schedule-absence-main strong{color:#f4f5fa;text-transform:capitalize}
+#companySchedulePanel .company-schedule-absence-main span{color:#c1c8d4;font-size:12px}
+#companySchedulePanel .company-schedule-absence-main b{color:#ffc477;font-size:12px}
+#companySchedulePanel .company-schedule-absence-main small{grid-column:1/-1;color:#929bad;font-size:11px;overflow-wrap:anywhere}
+#companySchedulePanel .company-schedule-absence-warning{display:none;margin:12px 0;padding:12px 14px;border:1px solid rgba(255,190,90,.3);border-radius:11px;background:rgba(255,174,66,.09);color:#ffd08a;font-size:12px;font-weight:700}
+#companySchedulePanel .company-schedule-absence-warning.is-warning{display:block}
+@media(max-width:680px){#companySchedulePanel .company-schedule-absence-main{grid-template-columns:minmax(0,1fr) auto;gap:5px 9px}#companySchedulePanel .company-schedule-absence-main span{grid-column:1/-1}#companySchedulePanel .company-schedule-absence-main b{grid-column:2;grid-row:1}}
 </style>
 </body>
 </html>
