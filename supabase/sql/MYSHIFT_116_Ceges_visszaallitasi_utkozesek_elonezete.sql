@@ -216,14 +216,23 @@ BEGIN
            SELECT 1 FROM public.%I target
            WHERE target.organization_id = $2
              AND target.%I::text = r.row_data ->> %L
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM pg_catalog.jsonb_array_elements($3) AS target_backup(row_data)
+           WHERE target_backup.row_data ->> %L = r.row_data ->> %L
          )',
       v_fk.source_column,
       v_fk.target_table,
       v_fk.target_column,
+      v_fk.source_column,
+      v_fk.target_column,
       v_fk.source_column
     )
     INTO v_missing_count
-    USING p_backup -> 'tables' -> v_fk.source_table, p_organization_id;
+    USING p_backup -> 'tables' -> v_fk.source_table,
+          p_organization_id,
+          p_backup -> 'tables' -> v_fk.target_table;
 
     v_total_internal_fk_missing := v_total_internal_fk_missing + v_missing_count;
     v_internal_fk_refs := v_internal_fk_refs || pg_catalog.jsonb_build_array(
