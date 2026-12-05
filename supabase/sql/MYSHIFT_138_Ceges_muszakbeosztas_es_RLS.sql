@@ -148,3 +148,48 @@ create trigger myshift_shift_assignment_updated_at
 
 comment on table public.organization_shift_assignments is
   'MYSHIFT céges tervezett műszakbeosztások; nem azonos a tényleges munkaidő-bejegyzésekkel.';
+
+-- Átfedő műszakok tiltása tranzakcióbiztosan. Az advisory lock megakadályozza,
+-- hogy két párhuzamos mentés ugyanarra a dolgozóra egyszerre átmenjen.
+create or replace function private.myshift_prevent_overlapping_shift_assignments()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      new.organization_id::text || ':' || new.user_id::text || ':' || new.shift_date::text,
+      0
+    )
+  );
+
+  if exists (
+    select 1
+    from public.organization_shift_assignments existing
+    where existing.organization_id = new.organization_id
+      and existing.user_id = new.user_id
+      and existing.shift_date = new.shift_date
+      and existing.id is distinct from new.id
+      and new.start_time < existing.end_time
+      and new.end_time > existing.start_time
+  ) then
+    raise exception 'A dolgozónak már van átfedő műszakja ezen a napon.'
+      using errcode = '23P01';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.myshift_prevent_overlapping_shift_assignments()
+  from public, anon, authenticated;
+
+drop trigger if exists myshift_prevent_overlapping_shift_assignments
+  on public.organization_shift_assignments;
+create trigger myshift_prevent_overlapping_shift_assignments
+  before insert or update of organization_id, user_id, shift_date, start_time, end_time
+  on public.organization_shift_assignments
+  for each row
+  execute function private.myshift_prevent_overlapping_shift_assignments();
