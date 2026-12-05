@@ -6421,8 +6421,8 @@ async function myshiftExecutePlatformOrganizationRestore(button){
   if(status)status.textContent="Ehhez a fájlhoz még nincs sikeres előellenőrzés. Előbb ellenőrizd a mentést.";
   return;
  }
- const expected="VISSZAALLITAS:"+organizationId;
- if(confirmation?.value!==expected){if(status)status.textContent="A megerősítő kód nem egyezik. Másold be pontosan: "+expected;return;}
+ const expected="VISSZAÁLLÍTÁS";
+ if(confirmation?.value!==expected){if(status)status.textContent="A megerősítés nem egyezik. Írd be pontosan: "+expected;return;}
  if(!window.confirm("FIGYELEM: a kiválasztott vállalkozás meglévő adatai a mentés szerinti értékekre frissülhetnek. A jelenlegi többletrekordok megmaradnak. Elindítod a tranzakciós visszaállítást?"))return;
  const previous=button.textContent;
  button.disabled=true;
@@ -6503,7 +6503,7 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
    const fileFingerprint=[file.name,file.size,file.lastModified].join("|");
    card.dataset.restorePreflightOrg=organizationId;
    card.dataset.restorePreflightFile=fileFingerprint;
-   if(confirmation){confirmation.disabled=false;confirmation.placeholder="VISSZAALLITAS:"+organizationId;}
+   if(confirmation){confirmation.disabled=false;confirmation.placeholder="Írd be: VISSZAÁLLÍTÁS";}
    if(restoreButton)restoreButton.disabled=false;
    if(preview)preview.textContent="MEGFELELT\\nMY-RESTORE-OK";
   }else{
@@ -6742,10 +6742,9 @@ async function myshiftLoadPlatformOrganizations(){
            <div class="platform-org-restore-status" role="status" aria-live="polite"></div>
            <div class="platform-org-restore-preview" aria-live="polite"></div>
            <div class="platform-org-restore-execute">
-            <label><span class="platform-org-step-number">03</span> Visszaállítás megerősítése – írd be pontosan a megadott kódot</label>
+            <label><span class="platform-org-step-number">03</span> Visszaállítás megerősítése – írd be: VISSZAÁLLÍTÁS</label>
             <input class="platform-org-restore-confirmation" type="text" autocomplete="off" spellcheck="false" placeholder="Előbb végezd el a mentés ellenőrzését." disabled>
             <button type="button" class="platform-org-save-name platform-org-restore-run" onclick="myshiftExecutePlatformOrganizationRestore(this)" disabled>Visszaállítás végrehajtása</button>
-            <p class="platform-org-settings-hint">A művelet egyetlen adatbázis-tranzakcióban fut. Hiba esetén az adatbázis automatikusan visszagörgeti a módosításokat.</p>
            </div>
           </div>
          </div>
