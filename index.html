@@ -5506,6 +5506,31 @@ header #saveStatus{
   box-shadow:0 0 8px rgba(255,48,79,.28);
 }
 </style>
+<style id="myshift-company-schedule-calendar">
+.company-schedule-calendar{margin:18px 0 22px;padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}
+.company-schedule-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.company-schedule-calendar-head h3{margin:4px 0 0;font-size:17px}
+.company-schedule-calendar-nav{display:flex;align-items:center;gap:9px}
+.company-schedule-calendar-nav strong{min-width:132px;text-align:center;color:#ff8295;text-transform:capitalize}
+.company-schedule-calendar-nav button{min-width:34px;padding:7px 10px}
+.company-schedule-calendar-scroll{overflow-x:auto;overscroll-behavior-x:contain}
+.company-schedule-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(82px,1fr));gap:6px;min-width:620px}
+.company-schedule-calendar-weekday{padding:7px 4px;text-align:center;color:#9da6b6;font-size:11px;font-weight:800;text-transform:uppercase}
+.company-schedule-calendar-day{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:91px;padding:7px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.025);color:#e8ebf2;text-align:left;cursor:pointer}
+.company-schedule-calendar-day.is-outside{opacity:.34}
+.company-schedule-calendar-day.is-selected{border-color:rgba(255,48,79,.78);background:rgba(255,48,79,.11);box-shadow:inset 0 0 0 1px rgba(255,48,79,.14)}
+.company-schedule-calendar-day-number{font-size:12px;font-weight:800}
+.company-schedule-calendar-entry{display:block;overflow:hidden;padding:3px 5px;border-radius:5px;font-size:9px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+.company-schedule-calendar-entry.shift{background:rgba(255,48,79,.15);color:#ff9aaa}
+.company-schedule-calendar-entry.vacation{background:rgba(69,190,130,.15);color:#83dfb0}
+.company-schedule-calendar-entry.sick{background:rgba(245,181,83,.14);color:#ffd18b}
+.company-schedule-calendar-more{color:#aab2c0;font-size:9px}
+.company-schedule-calendar-legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:12px;color:#aab2c0;font-size:11px}
+.company-schedule-calendar-legend span{display:inline-flex;align-items:center;gap:6px}
+.company-schedule-calendar-legend i{width:8px;height:8px;border-radius:3px;background:#ff526d}
+.company-schedule-calendar-legend i.vacation{background:#55c991}.company-schedule-calendar-legend i.sick{background:#f5b553}
+@media(max-width:600px){.company-schedule-calendar{padding:12px;margin:14px 0 18px}.company-schedule-calendar-head{align-items:flex-start;flex-direction:column}.company-schedule-calendar-nav{width:100%;justify-content:space-between}.company-schedule-calendar-grid{min-width:590px}}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -6063,6 +6088,14 @@ header #saveStatus{
    <label>Időszak vége<input id="companyScheduleTo" type="date" onchange="myshiftCompanyLoadSchedule()"></label>
    <button type="button" class="secondary" onclick="myshiftCompanyLoadSchedule()">Frissítés</button>
   </div>
+  <section class="company-schedule-calendar" aria-labelledby="companyScheduleCalendarTitle">
+   <div class="company-schedule-calendar-head">
+    <div><span class="company-workspace-kicker">NAPTÁRI ÁTTEKINTÉS</span><h3 id="companyScheduleCalendarTitle">Műszakok és távollétek</h3></div>
+    <div class="company-schedule-calendar-nav"><button type="button" class="secondary" onclick="myshiftCompanyScheduleMoveMonth(-1)" aria-label="Előző hónap">‹</button><strong id="companyScheduleCalendarMonth"></strong><button type="button" class="secondary" onclick="myshiftCompanyScheduleMoveMonth(1)" aria-label="Következő hónap">›</button></div>
+   </div>
+   <div class="company-schedule-calendar-scroll"><div id="companyScheduleCalendarGrid" class="company-schedule-calendar-grid" role="grid" aria-label="Céges műszak- és távolléti naptár"><div class="company-audit-empty">A naptár betöltésre vár.</div></div></div>
+   <div class="company-schedule-calendar-legend"><span><i class="shift"></i>Tervezett műszak</span><span><i class="vacation"></i>Szabadság</span><span><i class="sick"></i>Betegszabadság</span></div>
+  </section>
   <form id="companyScheduleForm" class="company-schedule-form" onsubmit="myshiftCompanySaveSchedule(event)">
    <div class="company-schedule-form-heading"><div><span class="company-workspace-kicker">ÚJ BEOSZTÁS</span><h3 id="companyScheduleFormTitle">Műszak rögzítése</h3></div><button type="button" class="secondary" onclick="myshiftCompanyResetScheduleForm()">Űrlap ürítése</button></div>
    <input type="hidden" id="companyScheduleId">
@@ -9058,12 +9091,56 @@ function myshiftCompanyScheduleDateKey(date){
 }
 function myshiftCompanyScheduleDefaultRange(){
  const from=$( "companyScheduleFrom" ),to=$( "companyScheduleTo" );
- const todayKey=myshiftCompanyScheduleDateKey(new Date());
- if(from&&!from.value)from.value=todayKey;
- if(to&&!to.value){const d=new Date();d.setDate(d.getDate()+13);to.value=myshiftCompanyScheduleDateKey(d);}
+ const now=new Date(),todayKey=myshiftCompanyScheduleDateKey(now);
+ if(from&&!from.value)from.value=myshiftCompanyScheduleDateKey(new Date(now.getFullYear(),now.getMonth(),1));
+ if(to&&!to.value)to.value=myshiftCompanyScheduleDateKey(new Date(now.getFullYear(),now.getMonth()+1,0));
  if($("companyScheduleDate")&&!$("companyScheduleDate").value)$("companyScheduleDate").value=todayKey;
 }
 let myshiftCompanyScheduleAbsences=[];
+let myshiftCompanyScheduleAssignments=[];
+let myshiftCompanyScheduleMemberNames=new Map();
+let myshiftCompanyScheduleCalendarMonth=null;
+function myshiftCompanyScheduleMoveMonth(delta){
+ const from=$("companyScheduleFrom"),to=$("companyScheduleTo");
+ const base=from?.value&&myshiftCompanyIsValidDateKey(from.value)?new Date(from.value+"T12:00:00"):new Date();
+ const next=new Date(base.getFullYear(),base.getMonth()+delta,1);
+ if(from)from.value=myshiftCompanyScheduleDateKey(next);
+ if(to)to.value=myshiftCompanyScheduleDateKey(new Date(next.getFullYear(),next.getMonth()+1,0));
+ myshiftCompanyScheduleCalendarMonth=next;
+ void myshiftCompanyLoadSchedule();
+}
+function myshiftCompanyRenderScheduleCalendar(){
+ const grid=$("companyScheduleCalendarGrid"),label=$("companyScheduleCalendarMonth");
+ if(!grid||!label)return;
+ const from=$("companyScheduleFrom")?.value||"",to=$("companyScheduleTo")?.value||"";
+ if(!myshiftCompanyIsValidDateKey(from)||!myshiftCompanyIsValidDateKey(to)||to<from)return;
+ const base=myshiftCompanyScheduleCalendarMonth||new Date(Number(from.slice(0,4)),Number(from.slice(5,7))-1,1);
+ const year=base.getFullYear(),month=base.getMonth();
+ myshiftCompanyScheduleCalendarMonth=new Date(year,month,1);
+ label.textContent=myshiftCompanyScheduleCalendarMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+ const weekdays=["H","K","Sze","Cs","P","Szo","V"];
+ grid.replaceChildren();
+ weekdays.forEach(day=>{const el=document.createElement("div");el.className="company-schedule-calendar-weekday";el.setAttribute("role","columnheader");el.textContent=day;grid.appendChild(el);});
+ const first=new Date(year,month,1),offset=(first.getDay()+6)%7,start=new Date(year,month,1-offset);
+ const shiftsByDate=new Map(),absenceByDate=new Map();
+ myshiftCompanyScheduleAssignments.forEach(item=>{const list=shiftsByDate.get(item.shift_date)||[];list.push(item);shiftsByDate.set(item.shift_date,list);});
+ myshiftCompanyScheduleAbsences.forEach(item=>{const list=absenceByDate.get(item.work_date)||[];list.push(item);absenceByDate.set(item.work_date,list);});
+ const selected=$("companyScheduleDate")?.value||"";
+ for(let i=0;i<42;i++){
+  const date=new Date(start);date.setDate(start.getDate()+i);
+  const key=myshiftCompanyScheduleDateKey(date),inMonth=date.getMonth()===month,inRange=key>=from&&key<=to;
+  const cell=document.createElement("button");cell.type="button";cell.className="company-schedule-calendar-day"+(!inMonth||!inRange?" is-outside":"")+(key===selected?" is-selected":"");
+  cell.setAttribute("role","gridcell");cell.setAttribute("aria-label",date.toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"}));
+  cell.addEventListener("click",()=>{const input=$("companyScheduleDate");if(input)input.value=key;myshiftCompanyUpdateScheduleAbsenceWarning();myshiftCompanyRenderScheduleCalendar();});
+  const number=document.createElement("span");number.className="company-schedule-calendar-day-number";number.textContent=String(date.getDate());cell.appendChild(number);
+  const events=[];
+  (absenceByDate.get(key)||[]).forEach(item=>events.push({kind:item.category==="sick_leave"?"sick":"vacation",text:(item.category==="sick_leave"?"Betegszabadság":"Szabadság")+" · "+(myshiftCompanyScheduleMemberNames.get(item.user_id)||"Munkatárs")}));
+  (shiftsByDate.get(key)||[]).forEach(item=>events.push({kind:"shift",text:String(item.start_time||"").slice(0,5)+"–"+String(item.end_time||"").slice(0,5)+" · "+(myshiftCompanyScheduleMemberNames.get(item.user_id)||"Munkatárs")}));
+  events.slice(0,3).forEach(event=>{const tag=document.createElement("span");tag.className="company-schedule-calendar-entry "+event.kind;tag.textContent=event.text;tag.title=event.text;cell.appendChild(tag);});
+  if(events.length>3){const more=document.createElement("small");more.className="company-schedule-calendar-more";more.textContent="+"+(events.length-3)+" további";cell.appendChild(more);}
+  grid.appendChild(cell);
+ }
+}
 function myshiftCompanyUpdateScheduleAbsenceWarning(){
  const form=$("companyScheduleForm"),warning=$("companyScheduleAbsenceWarning");
  if(!form||!warning)return;
@@ -9120,6 +9197,8 @@ async function myshiftCompanyLoadSchedule(){
   .order("shift_date",{ascending:true}).order("start_time",{ascending:true});
  if(error){host.textContent=error.message?.includes("organization_shift_assignments")?"A beosztás adatbázis-frissítése még nincs telepítve. A kapcsolódó SQL-t a PR-ben találod.":"A beosztások betöltése nem sikerült: "+(error.message||"Ismeretlen hiba");if(status)status.textContent="";return;}
  const nameById=new Map(uniqueMembers.map(m=>[m.user_id,m.name||m.email||"Munkatárs"]));
+ myshiftCompanyScheduleMemberNames=nameById;
+ myshiftCompanyScheduleAssignments=Array.isArray(data)?data:[];
  const memberIds=uniqueMembers.map(m=>m.user_id).filter(Boolean);
  let absenceError=null;
  if(memberIds.length){
@@ -9155,6 +9234,7 @@ async function myshiftCompanyLoadSchedule(){
   }
  }
  myshiftCompanyUpdateScheduleAbsenceWarning();
+ myshiftCompanyRenderScheduleCalendar();
  const rows=Array.isArray(data)?data:[];
  const count=$("companyScheduleCount");if(count)count.textContent=rows.length+" műszak";
  host.replaceChildren();
