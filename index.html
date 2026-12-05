@@ -6482,9 +6482,11 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   const triggerEffects=Array.isArray(data.trigger_side_effects)?data.trigger_side_effects:[];
   if(triggerEffects.length){
    lines.push("","","Adatbázis-triggerek – mellékhatásvizsgálat:");
+   lines.push("• Összes trigger: "+String(totals.triggers_total||0)+" · visszaállítási kontextussal védett: "+String(totals.triggers_safe_for_restore||0)+" · kézi felülvizsgálat: "+String(totals.triggers_requiring_review||0));
    triggerEffects.forEach(item=>{
-    lines.push("• "+String(item.table_name||"–")+" / "+String(item.trigger_name||"–")+" · függvény: "+String(item.trigger_function||"–")+" · állapot: "+String(item.enabled_state||"–"));
+    lines.push("• "+String(item.table_name||"–")+" / "+String(item.trigger_name||"–")+" · függvény: "+String(item.trigger_function||"–")+" · "+(item.safe_for_restore?"VÉDETT VISSZAÁLLÍTÁSI KONTEXTUSSAL":"KÉZI FELÜLVIZSGÁLAT SZÜKSÉGES")+" · állapot: "+String(item.enabled_state||"–"));
     if(item.known_vehicle_mileage_side_effect)lines.push("  Figyelem: vezetési rekordhoz kötött trigger; a jármű kilométeróra-állását érintheti.");
+    if(item.review_reason)lines.push("  "+String(item.review_reason));
     if(item.trigger_definition)lines.push("  "+String(item.trigger_definition));
    });
   }else{
