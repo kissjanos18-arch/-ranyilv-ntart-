@@ -440,12 +440,13 @@ BEGIN
           'SELECT count(*) FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
            CROSS JOIN LATERAL pg_catalog.jsonb_populate_record(NULL::public.%I, r.row_data) AS b
            WHERE b.organization_id = $2
+             AND (%s)
              AND EXISTS (
                SELECT 1 FROM public.%I target
                WHERE target.organization_id = $2
                  AND target.id IS DISTINCT FROM b.id
                  AND %s
-             )', v_table, v_table, v_index_condition
+             )', v_table, v_backup_condition, v_table, v_index_condition
         ) INTO v_current_conflicts USING v_rows, p_organization_id;
 
         EXECUTE pg_catalog.format(
