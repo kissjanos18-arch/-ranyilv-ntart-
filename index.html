@@ -5520,6 +5520,7 @@ header #saveStatus{
 .company-schedule-calendar-day.is-outside{opacity:.34}
 .company-schedule-calendar-day.is-selected{border-color:rgba(255,48,79,.78);background:rgba(255,48,79,.11);box-shadow:inset 0 0 0 1px rgba(255,48,79,.14)}
 .company-schedule-calendar-day-number{font-size:12px;font-weight:800}
+.company-schedule-calendar-entry.is-pending{opacity:.78;border:1px dashed currentColor;background:transparent}
 .company-schedule-calendar-entry{display:block;overflow:hidden;padding:3px 5px;border-radius:5px;font-size:9px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
 .company-schedule-calendar-entry.shift{background:rgba(255,48,79,.15);color:#ff9aaa}
 .company-schedule-calendar-entry.vacation{background:rgba(69,190,130,.15);color:#83dfb0}
@@ -6245,6 +6246,7 @@ header #saveStatus{
      <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="0"></label>
      <label id="companyWorkProjectWrap">Céges projekt<select id="companyWorkProject"><option value="">Nincs projekthez rendelve</option></select></label>
      <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
+     <p id="companyWorkLeaveRequestHint" class="muted hidden" style="margin:0">A szabadság- és betegszabadság-igény mindig vezetői jóváhagyásra vár, a munkaidő-jóváhagyási beállítástól függetlenül. A vezető a jövőbeli igényeket a műszaknaptárban is látja; a távollét csak jóváhagyás után végleges.</p>
      <label>Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
      <button id="companyWorkSaveButton" class="primary" type="submit">Céges bejegyzés mentése</button>
      <span id="companyWorkSaveStatus" class="muted" role="status" aria-live="polite"></span>
@@ -7950,11 +7952,14 @@ function myshiftCompanyCalendarMove(delta){
 }
 function myshiftCompanyWorkCategoryChanged(){
  const category=$("companyWorkCategory")?.value||"Munka";
- const isWork=category==="Munka";
+ const isWork=category==="Munka",isAbsence=category==="Szabadság"||category==="Betegszabadság";
  $("companyWorkStartWrap")?.classList.toggle("hidden",!isWork);
  $("companyWorkEndWrap")?.classList.toggle("hidden",!isWork);
  $("companyWorkBreakWrap")?.classList.toggle("hidden",!isWork);
- $("companyWorkLeaveWrap")?.classList.toggle("hidden",!(category==="Szabadság"||category==="Betegszabadság"));
+ $("companyWorkLeaveWrap")?.classList.toggle("hidden",!isAbsence);
+ const button=$("companyWorkSaveButton"),hint=$("companyWorkLeaveRequestHint");
+ if(button)button.textContent=isAbsence?"Távollétigény beküldése":"Céges bejegyzés mentése";
+ if(hint)hint.classList.toggle("hidden",!isAbsence);
 }
 function myshiftCompanySelectCalendarDate(date){
  if(!myshiftCompanyIsValidDateKey(date))return;
@@ -8117,7 +8122,7 @@ async function myshiftCompanySaveWorkEntry(event){
   myshiftCompanyCalendarSelectedDate=date;
   if($("companyWorkNote"))$("companyWorkNote").value="";
   if($("companyWorkProject"))$("companyWorkProject").value="";
-  if(status)status.textContent="A céges bejegyzés elmentve. A jóváhagyási szabály érvényesült.";
+  if(status)status.textContent=(category==="Szabadság"||category==="Betegszabadság")?"A távollétigény elküldve. Jóváhagyásig nem végleges.":"A céges bejegyzés elmentve. A jóváhagyási szabály érvényesült."
   await myshiftCompanyLoadCalendar();await myshiftCompanyLoadWorkEntries();
  }catch(error){if(status)status.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
  finally{if(button){button.disabled=false;button.textContent="Céges bejegyzés mentése";}}
@@ -8164,8 +8169,9 @@ async function myshiftCompanyLoadWorkEntries(){
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
    const canApprove=approvalMembership?.role!=="office_admin"&&!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
+   const isAbsence=e.category==="vacation"||e.category==="sick_leave";
    const approvalActions=canApprove
-    ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">Elutasítás</button>':"";
+    ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">' +(isAbsence?"Távollét jóváhagyása":"Jóváhagyás")+'</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">' +(isAbsence?"Távollét elutasítása":"Elutasítás")+'</button>':"";
 
    return '<article class="company-audit-item"><div class="company-audit-item-head"><strong>'+myshiftCompanyEscape(date)+' · '+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+'</strong><span>'+myshiftCompanyEscape(status)+'</span></div><div class="company-audit-meta">'+myshiftCompanyEscape(time||"Időpont nincs megadva")+' · '+myshiftCompanyEscape(durationText)+' óra · Rögzítette: '+myshiftCompanyEscape(creator)+(own?' · Saját bejegyzés':'')+'</div>'+(e.note?'<p>'+myshiftCompanyEscape(e.note)+'</p>':"")+'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+edit+repair+approvalActions+'</div></article>';
   
@@ -9134,9 +9140,9 @@ function myshiftCompanyRenderScheduleCalendar(){
   cell.addEventListener("click",()=>{const input=$("companyScheduleDate");if(input)input.value=key;myshiftCompanyUpdateScheduleAbsenceWarning();myshiftCompanyRenderScheduleCalendar();});
   const number=document.createElement("span");number.className="company-schedule-calendar-day-number";number.textContent=String(date.getDate());cell.appendChild(number);
   const events=[];
-  (absenceByDate.get(key)||[]).forEach(item=>events.push({kind:item.category==="sick_leave"?"sick":"vacation",text:(item.category==="sick_leave"?"Betegszabadság":"Szabadság")+" · "+(myshiftCompanyScheduleMemberNames.get(item.user_id)||"Munkatárs")}));
+  (absenceByDate.get(key)||[]).forEach(item=>{const pending=item.approval_status==="pending";events.push({kind:item.category==="sick_leave"?"sick":"vacation",pending,text:(item.category==="sick_leave"?"Betegszabadság":"Szabadság")+(pending?"igény · elbírálás alatt":"")+" · "+(myshiftCompanyScheduleMemberNames.get(item.user_id)||"Munkatárs")});});
   (shiftsByDate.get(key)||[]).forEach(item=>events.push({kind:"shift",text:String(item.start_time||"").slice(0,5)+"–"+String(item.end_time||"").slice(0,5)+" · "+(myshiftCompanyScheduleMemberNames.get(item.user_id)||"Munkatárs")}));
-  events.slice(0,3).forEach(event=>{const tag=document.createElement("span");tag.className="company-schedule-calendar-entry "+event.kind;tag.textContent=event.text;tag.title=event.text;cell.appendChild(tag);});
+  events.slice(0,3).forEach(event=>{const tag=document.createElement("span");tag.className="company-schedule-calendar-entry "+event.kind+(event.pending?" is-pending":"");tag.textContent=event.text;tag.title=event.text;cell.appendChild(tag);});
   if(events.length>3){const more=document.createElement("small");more.className="company-schedule-calendar-more";more.textContent="+"+(events.length-3)+" további";cell.appendChild(more);}
   grid.appendChild(cell);
  }
@@ -9147,11 +9153,11 @@ function myshiftCompanyUpdateScheduleAbsenceWarning(){
  const userId=$("companyScheduleMember")?.value||"",date=$("companyScheduleDate")?.value||"";
  warning.classList.remove("is-warning");
  if(form.dataset.absenceCheckReady!=="true"){
-  warning.textContent="A jóváhagyott távollétek ellenőrzése még nem sikerült. Műszakot addig nem lehet menteni.";
+  warning.textContent="A távollétek ellenőrzése még nem sikerült. Műszakot addig nem lehet menteni.";
   warning.classList.add("is-warning");
   return;
  }
- const conflict=myshiftCompanyScheduleAbsences.find(x=>x.user_id===userId&&x.work_date===date);
+ const conflict=myshiftCompanyScheduleAbsences.find(x=>x.user_id===userId&&x.work_date===date&&x.approval_status==="approved");
  if(conflict){
   warning.textContent=(conflict.category==="sick_leave"?"Betegszabadság":"Szabadság")+" miatt erre a napra nem osztható be a kiválasztott dolgozó.";
   warning.classList.add("is-warning");
@@ -9166,7 +9172,7 @@ async function myshiftCompanyLoadSchedule(){
  if(form){form.hidden=!canManage;form.dataset.absenceCheckReady="false";}
  myshiftCompanyScheduleAbsences=[];
  const absenceList=$("companyScheduleAbsenceList"),absenceCount=$("companyScheduleAbsenceCount");
- if(absenceList)absenceList.textContent="Jóváhagyott távollétek betöltése…";
+ if(absenceList)absenceList.textContent="Távollétigények és jóváhagyott távollétek betöltése…";
  if(absenceCount)absenceCount.textContent="…";
  const from=$("companyScheduleFrom")?.value||"",to=$("companyScheduleTo")?.value||"";
  if(!myshiftCompanyIsValidDateKey(from)||!myshiftCompanyIsValidDateKey(to)||to<from){host.textContent="Ellenőrizd a kiválasztott időszakot.";return;}
@@ -9207,7 +9213,7 @@ async function myshiftCompanyLoadSchedule(){
    .select("id,user_id,work_date,category,leave_hours,note")
    .eq("organization_id",orgId).in("user_id",memberIds)
    .gte("work_date",from).lte("work_date",to)
-   .in("category",["vacation","sick_leave"]).eq("approval_status","approved")
+   .in("category",["vacation","sick_leave"]).in("approval_status",["pending","approved"])
    .order("work_date",{ascending:true}).limit(1000);
   absenceError=absenceResult.error;
   if(!absenceError)myshiftCompanyScheduleAbsences=Array.isArray(absenceResult.data)?absenceResult.data:[];
@@ -9216,19 +9222,19 @@ async function myshiftCompanyLoadSchedule(){
  if(absenceError){
   if(absenceList)absenceList.textContent="A távollétek betöltése nem sikerült. A műszakmentés biztonsági okból le van tiltva.";
   if(absenceCount)absenceCount.textContent="Nem ellenőrizhető";
-  if(status)status.textContent="A jóváhagyott távollétek ellenőrzése sikertelen; műszak nem menthető.";
+  if(status)status.textContent="A távollétek ellenőrzése sikertelen; műszak nem menthető.";
  }else{
-  if(absenceCount)absenceCount.textContent=myshiftCompanyScheduleAbsences.length+" távollét";
+  if(absenceCount)absenceCount.textContent=myshiftCompanyScheduleAbsences.length+" távollét / igény";
   if(absenceList){
    absenceList.replaceChildren();
    if(!myshiftCompanyScheduleAbsences.length){
-    const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Ebben az időszakban nincs jóváhagyott szabadság vagy betegszabadság.";absenceList.appendChild(empty);
+    const empty=document.createElement("div");empty.className="company-audit-empty";empty.textContent="Ebben az időszakban nincs elbírálás alatt álló vagy jóváhagyott távollét.";absenceList.appendChild(empty);
    }else myshiftCompanyScheduleAbsences.forEach(absence=>{
     const item=document.createElement("article");item.className="company-schedule-absence-item";
     const main=document.createElement("div");main.className="company-schedule-absence-main";
     const date=document.createElement("strong");date.textContent=new Date(absence.work_date+"T12:00:00").toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
     const worker=document.createElement("span");worker.textContent=nameById.get(absence.user_id)||"Munkatárs";
-    const type=document.createElement("b");type.textContent=absence.category==="sick_leave"?"Betegszabadság":"Szabadság";
+    const type=document.createElement("b");type.textContent=(absence.category==="sick_leave"?"Betegszabadság":"Szabadság")+(absence.approval_status==="pending"?" · Igény elbírálás alatt":" · Jóváhagyva");
     const detail=document.createElement("small");detail.textContent=(absence.leave_hours?String(absence.leave_hours).replace(".",",")+" óra":"Teljes nap")+(absence.note?" · "+absence.note:"");
     main.append(date,worker,type,detail);item.appendChild(main);absenceList.appendChild(item);
    });
