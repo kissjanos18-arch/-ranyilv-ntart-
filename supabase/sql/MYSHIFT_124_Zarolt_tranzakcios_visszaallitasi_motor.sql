@@ -172,6 +172,7 @@ DECLARE
   v_columns text;
   v_select_columns text;
   v_update_set text;
+  v_generated_columns text[];
   v_pk_columns text[];
   v_pk_count integer;
   v_invalid_org_rows bigint;
@@ -401,13 +402,14 @@ BEGIN
       pg_catalog.string_agg(
         pg_catalog.format('%1$I = EXCLUDED.%1$I', attribute_row.attname),
         ', ' ORDER BY attribute_row.attnum
-      ) FILTER (WHERE attribute_row.attname NOT IN ('id', 'organization_id'))
-    INTO v_columns, v_select_columns, v_update_set
+      ) FILTER (WHERE attribute_row.attname NOT IN ('id', 'organization_id')),
+      pg_catalog.array_agg(attribute_row.attname ORDER BY attribute_row.attnum)
+        FILTER (WHERE attribute_row.attgenerated <> '')
+    INTO v_columns, v_select_columns, v_update_set, v_generated_columns
     FROM pg_catalog.pg_attribute AS attribute_row
     WHERE attribute_row.attrelid = pg_catalog.to_regclass('public.' || v_table)
       AND attribute_row.attnum > 0
-      AND NOT attribute_row.attisdropped
-      AND attribute_row.attgenerated = '';
+      AND NOT attribute_row.attisdropped;
 
     IF v_columns IS NULL OR v_select_columns IS NULL THEN
       RAISE EXCEPTION 'A visszaállításhoz nem található írható oszlop: %.', v_table
@@ -524,9 +526,12 @@ BEGIN
            SELECT 1
            FROM public.organization_drive_gps_points AS restored_row
            WHERE restored_row.id = backup_row.id
-             AND pg_catalog.to_jsonb(restored_row) = pg_catalog.to_jsonb(backup_row)
+             AND (pg_catalog.to_jsonb(restored_row) - %L::text[])
+                 = (pg_catalog.to_jsonb(backup_row) - %L::text[])
          )',
-        v_gps_session_fk
+        v_gps_session_fk,
+        COALESCE(v_generated_columns, ARRAY[]::text[]),
+        COALESCE(v_generated_columns, ARRAY[]::text[])
       )
       INTO v_missing_after_restore
       USING p_backup -> 'tables' -> v_table, p_organization_id;
@@ -539,9 +544,12 @@ BEGIN
              SELECT 1 FROM public.%I AS restored_row
              WHERE restored_row.id = backup_row.id
                AND restored_row.organization_id = $2
-               AND pg_catalog.to_jsonb(restored_row) = pg_catalog.to_jsonb(backup_row)
+               AND (pg_catalog.to_jsonb(restored_row) - %L::text[])
+                   = (pg_catalog.to_jsonb(backup_row) - %L::text[])
            )',
-        v_table, v_table
+        v_table, v_table,
+        COALESCE(v_generated_columns, ARRAY[]::text[]),
+        COALESCE(v_generated_columns, ARRAY[]::text[])
       )
       INTO v_missing_after_restore
       USING p_backup -> 'tables' -> v_table, p_organization_id;
