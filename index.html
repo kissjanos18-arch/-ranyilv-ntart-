@@ -6440,7 +6440,15 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
     " · egyező ID "+item.would_update+
     " · megőrzendő többlet "+item.current_extra_records
    );
-   if(item.unique_key_review_required)lines.push("  Figyelem: további egyedi kulcsütközés külön ellenőrzendő.");
+   const uniqueItems=(Array.isArray(data.unique_key_conflicts)?data.unique_key_conflicts:[]).filter(entry=>entry.table_name===item.table_name);
+   uniqueItems.forEach(entry=>{
+    if(entry.analyzable){
+     lines.push("  Egyedi kulcs: "+entry.index_name+" · meglévő rekorddal ütköző új rekord: "+entry.current_conflicts+" · mentésen belüli ismétlődés: "+entry.backup_duplicate_records);
+    }else{
+     lines.push("  Kézi ellenőrzés szükséges: "+entry.index_name+" ("+String(entry.manual_review_reason||"nem támogatott indexfeltétel")+")");
+    }
+   });
+   if(item.unique_key_review_required&&!uniqueItems.length)lines.push("  Figyelem: egyedi kulcs külön ellenőrzendő.");
    if(item.restore_policy==="skip_token_hash_not_exported")lines.push("  Kezelés: meghívók kihagyása, mert a token_hash nincs a mentésben.");
    if(item.restore_policy==="append_only_review_required")lines.push("  Kezelés: napló csak hozzáfűzhető, felülírás nélkül.");
   });
