@@ -174,8 +174,8 @@ BEGIN
       WHERE fk.contype = 'f'
         AND source_ns.nspname = 'public'
         AND target_ns.nspname = 'public'
-        AND source_table.relname = candidate.table_name
-        AND target_table.relname = ANY(v_remaining)
+        AND target_table.relname = candidate.table_name
+        AND source_table.relname = ANY(v_remaining)
     )
     ORDER BY pg_catalog.array_position(v_restore_candidates, candidate.table_name)
     LIMIT 1;
