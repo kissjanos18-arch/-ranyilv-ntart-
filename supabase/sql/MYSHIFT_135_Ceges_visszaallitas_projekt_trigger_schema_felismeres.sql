@@ -873,7 +873,7 @@ BEGIN
     'restore_performed', false
   );
 END;
-$function$
+$function$;
 
 -- Utóellenőrzés: a függvény definíciójának tartalmaznia kell mindkét pontos alakot.
 DO $check$
