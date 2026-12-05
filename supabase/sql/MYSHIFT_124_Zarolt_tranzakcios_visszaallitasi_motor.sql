@@ -260,6 +260,53 @@ BEGIN
     v_rows := p_backup -> 'tables' -> v_table;
     v_backup_count := pg_catalog.jsonb_array_length(v_rows);
 
+    -- A mentés oszlopkészletének pontosan illeszkednie kell a jelenlegi sémához.
+    -- A token_hash az egyetlen szándékosan kihagyott oszlop a meghívóknál.
+    EXECUTE pg_catalog.format(
+      'SELECT count(*)
+       FROM pg_catalog.jsonb_array_elements($1) AS r(row_data)
+       WHERE EXISTS (
+         SELECT 1
+         FROM pg_catalog.jsonb_object_keys(r.row_data) AS supplied(key_name)
+         WHERE NOT EXISTS (
+           SELECT 1
+           FROM pg_catalog.pg_attribute AS a
+           WHERE a.attrelid = pg_catalog.to_regclass(''public.%I'')
+             AND a.attnum > 0
+             AND NOT a.attisdropped
+             AND a.attname = supplied.key_name
+             AND NOT ($2 = ''organization_invitations'' AND a.attname = ''token_hash'')
+         )
+       )
+       OR EXISTS (
+         SELECT 1
+         FROM pg_catalog.pg_attribute AS a
+         WHERE a.attrelid = pg_catalog.to_regclass(''public.%I'')
+           AND a.attnum > 0
+           AND NOT a.attisdropped
+           AND NOT ($2 = ''organization_invitations'' AND a.attname = ''token_hash'')
+           AND NOT (r.row_data ? a.attname)
+       )',
+      v_table, v_table
+    )
+    INTO v_invalid_org_rows
+    USING v_rows, v_table;
+
+    IF v_invalid_org_rows > 0 THEN
+      RAISE EXCEPTION 'A(z) % mentés mezőkészlete nem egyezik a jelenlegi adatbázis-sémával.', v_table
+        USING ERRCODE = '22023';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1
+      FROM pg_catalog.jsonb_array_elements(v_rows) AS r(row_data)
+      GROUP BY r.row_data ->> 'id'
+      HAVING r.row_data ->> 'id' IS NULL OR pg_catalog.count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'A(z) % mentés hiányzó vagy duplikált rekordazonosítót tartalmaz.', v_table
+        USING ERRCODE = '22023';
+    END IF;
+
     IF v_table = 'organization_drive_gps_points' THEN
       EXECUTE pg_catalog.format(
         'SELECT count(*)
