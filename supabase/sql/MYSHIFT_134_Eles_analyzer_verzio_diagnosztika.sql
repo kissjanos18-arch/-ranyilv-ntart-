@@ -61,11 +61,9 @@ SELECT
     AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function = ''public.myshift_guard_project_organization''') > 0
     AND pg_catalog.strpos(a.prosrc, 'v_trigger.trigger_function_source') > 0
   END AS contains_project_trigger_allowlist,
-  CASE WHEN a.oid IS NULL THEN false ELSE
-    pg_catalog.strpos(
-      pg_catalog.regexp_replace(pg_catalog.lower(a.prosrc), '[[:space:]]+', '', 'g'),
+  CASE WHEN g.trigger_name IS NULL THEN false ELSE
+    g.normalized_function_source =
       'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
-    ) > 0
   END AS contains_expected_normalized_guard_signature,
   a.full_definition AS actual_analyzer_definition,
   (g.trigger_name IS NOT NULL) AS project_guard_trigger_found,
