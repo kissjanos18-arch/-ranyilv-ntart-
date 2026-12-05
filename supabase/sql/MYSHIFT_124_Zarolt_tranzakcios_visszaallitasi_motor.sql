@@ -52,6 +52,8 @@ DECLARE
   v_pk_columns text[];
   v_pk_count integer;
   v_invalid_org_rows bigint;
+  v_cross_org_id_collisions bigint;
+  v_missing_after_restore bigint;
   v_affected bigint;
   v_total bigint := 0;
   v_results jsonb := '[]'::jsonb;
@@ -203,6 +205,24 @@ BEGIN
         USING ERRCODE = '0A000';
     END IF;
 
+    -- Egy másik vállalkozás azonos UUID-jű sora soha nem frissíthető.
+    EXECUTE pg_catalog.format(
+      'SELECT count(*)
+       FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+       JOIN public.%I AS current_row ON current_row.id = backup_row.id
+       WHERE backup_row.organization_id = $2
+         AND current_row.organization_id IS DISTINCT FROM $2',
+      v_table, v_table
+    )
+    INTO v_cross_org_id_collisions
+    USING p_backup -> 'tables' -> v_table, p_organization_id;
+
+    IF v_cross_org_id_collisions > 0 THEN
+      RAISE EXCEPTION 'Másik vállalkozás rekordjával ütköző elsődleges kulcs található: % (% sor).',
+        v_table, v_cross_org_id_collisions
+        USING ERRCODE = '23505';
+    END IF;
+
     IF v_update_set IS NULL THEN
       EXECUTE pg_catalog.format(
         'INSERT INTO public.%I AS current_row (%s)
@@ -227,6 +247,27 @@ BEGIN
         v_table, v_columns, v_select_columns, v_table, v_update_set
       )
       USING p_backup -> 'tables' -> v_table, p_organization_id;
+    END IF;
+
+    -- Utóellenőrzés: minden mentett PK-nak a célvállalkozásban kell léteznie.
+    EXECUTE pg_catalog.format(
+      'SELECT count(*)
+       FROM pg_catalog.jsonb_populate_recordset(NULL::public.%I, $1) AS backup_row
+       WHERE backup_row.organization_id = $2
+         AND NOT EXISTS (
+           SELECT 1 FROM public.%I AS restored_row
+           WHERE restored_row.id = backup_row.id
+             AND restored_row.organization_id = $2
+         )',
+      v_table, v_table
+    )
+    INTO v_missing_after_restore
+    USING p_backup -> 'tables' -> v_table, p_organization_id;
+
+    IF v_missing_after_restore > 0 THEN
+      RAISE EXCEPTION 'A visszaállítás utóellenőrzése hibát talált a(z) % táblában (% hiányzó rekord).',
+        v_table, v_missing_after_restore
+        USING ERRCODE = '23514';
     END IF;
 
     GET DIAGNOSTICS v_affected = ROW_COUNT;
