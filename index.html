@@ -6422,8 +6422,23 @@ async function myshiftExecutePlatformOrganizationRestore(button){
   return;
  }
  const expected="VISSZAÁLLÍTÁS";
- if(confirmation?.value!==expected){if(status)status.textContent="A megerősítés nem egyezik. Írd be pontosan: "+expected;return;}
- if(!window.confirm("FIGYELEM: a kiválasztott vállalkozás meglévő adatai a mentés szerinti értékekre frissülhetnek. A jelenlegi többletrekordok megmaradnak. Elindítod a tranzakciós visszaállítást?"))return;
+ if(confirmation?.value?.trim().normalize("NFC").toLocaleUpperCase("hu-HU")!==expected){
+  if(status)status.textContent="A megerősítő szó nem egyezik. Írd be: "+expected;
+  return;
+ }
+ if(status)status.textContent="A megerősítés elfogadva. A végrehajtás indítása…";
+ let approved=false;
+ try{
+  approved=window.confirm("FIGYELEM: a kiválasztott vállalkozás meglévő adatai a mentés szerinti értékekre frissülhetnek. A jelenlegi többletrekordok megmaradnak. Elindítod a tranzakciós visszaállítást?");
+ }catch(confirmError){
+  console.error("MYSHIFT visszaállítási megerősítő ablak hiba:",confirmError);
+  if(status)status.textContent="A böngésző nem tudta megjeleníteni a megerősítő ablakot. Frissítsd az oldalt, majd próbáld újra.";
+  return;
+ }
+ if(!approved){
+  if(status)status.textContent="A visszaállítást megszakítottad. Adatmódosítás nem történt.";
+  return;
+ }
  const previous=button.textContent;
  button.disabled=true;
  button.textContent="Visszaállítás folyamatban…";
