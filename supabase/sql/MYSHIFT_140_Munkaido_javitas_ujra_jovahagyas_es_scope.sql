@@ -196,3 +196,31 @@ begin
   return v_request;
 end;
 $function$;
+
+
+-- A javítási kérelmeket a saját munkacsoport érintett dolgozóinak
+-- csoportvezetője is olvashatja. A tényleges döntést az RPC újra ellenőrzi.
+drop policy if exists "MYSHIFT: javítási kérelmek olvasása"
+  on public.organization_work_entry_edit_requests;
+
+create policy "MYSHIFT: javítási kérelmek olvasása"
+  on public.organization_work_entry_edit_requests
+  for select
+  to authenticated
+  using (
+    requested_by = (select auth.uid())
+    or public.myshift_is_org_owner(organization_id)
+    or (
+      work_entry_id is not null
+      and exists (
+        select 1
+        from public.organization_work_entries e
+        where e.id = organization_work_entry_edit_requests.work_entry_id
+          and e.organization_id = organization_work_entry_edit_requests.organization_id
+          and (
+            (e.project_id is not null and public.myshift_is_project_manager(e.project_id))
+            or public.myshift_is_group_leader_for_work_entry(e.organization_id, e.user_id)
+          )
+      )
+    )
+  );
