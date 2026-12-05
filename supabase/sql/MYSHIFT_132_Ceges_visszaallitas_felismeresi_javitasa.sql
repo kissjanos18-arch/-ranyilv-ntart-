@@ -65,10 +65,20 @@ BEGIN
      pg_catalog.length(pg_catalog.replace(v_definition, v_old_trigger, '')))
     / pg_catalog.length(v_old_trigger);
 
+  v_project_expr_hits :=
+    (pg_catalog.length(v_definition) -
+     pg_catalog.length(pg_catalog.replace(v_definition, v_old_project_expr, '')))
+    / pg_catalog.length(v_old_project_expr);
+
+  v_vehicle_expr_hits :=
+    (pg_catalog.length(v_definition) -
+     pg_catalog.length(pg_catalog.replace(v_definition, v_old_vehicle_expr, '')))
+    / pg_catalog.length(v_old_vehicle_expr);
+
   IF v_index_hits <> 3 OR v_trigger_hits <> 1 OR v_project_expr_hits <> 1 OR v_vehicle_expr_hits <> 1 THEN
     RAISE EXCEPTION
-      'A felismerési javítás nem alkalmazható biztonságosan. Indexfeltétel-találat: %, triggerfeltétel-találat: %. Nem történt módosítás.',
-      v_index_hits, v_trigger_hits
+      'A felismerési javítás nem alkalmazható biztonságosan. Kulcsfeltételek: %, trigger: %, projektkifejezés: %, járműkifejezés: %. Nem történt módosítás.',
+      v_index_hits, v_trigger_hits, v_project_expr_hits, v_vehicle_expr_hits
       USING ERRCODE = '55000';
   END IF;
 
@@ -76,6 +86,8 @@ BEGIN
   v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_trigger, v_new_trigger);
 
   IF pg_catalog.strpos(v_patched_definition, v_old_index) > 0
+     OR pg_catalog.strpos(v_patched_definition, v_old_project_expr) > 0
+     OR pg_catalog.strpos(v_patched_definition, v_old_vehicle_expr) > 0
      OR pg_catalog.strpos(v_patched_definition, v_old_trigger) > 0 THEN
     RAISE EXCEPTION 'A javítás után régi felismerési feltétel maradt. Nem történt módosítás.'
       USING ERRCODE = '55000';
