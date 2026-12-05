@@ -43,7 +43,9 @@ DECLARE
 = 'beginifnew.organization_idisdistinctfromold.organization_idthenraiseexception''aprojektnemhelyezhetőátmásikszervezethez.'';endif;returnnew;end;'
   $new_trigger$;
   v_index_hits integer;
-  v_trigger_hits integer;\n  v_project_expr_hits integer;\n  v_vehicle_expr_hits integer;
+  v_trigger_hits integer;
+  v_project_expr_hits integer;
+  v_vehicle_expr_hits integer;
 BEGIN
   SELECT pg_catalog.pg_get_functiondef(
     'public.myshift_platform_analyze_organization_backup_restore(uuid,jsonb)'::pg_catalog.regprocedure
@@ -82,7 +84,9 @@ BEGIN
       USING ERRCODE = '55000';
   END IF;
 
-  v_patched_definition := pg_catalog.replace(v_definition, v_old_index, v_new_index);\n  v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_project_expr, v_new_project_expr);\n  v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_vehicle_expr, v_new_vehicle_expr);
+  v_patched_definition := pg_catalog.replace(v_definition, v_old_index, v_new_index);
+  v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_project_expr, v_new_project_expr);
+  v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_vehicle_expr, v_new_vehicle_expr);
   v_patched_definition := pg_catalog.replace(v_patched_definition, v_old_trigger, v_new_trigger);
 
   IF pg_catalog.strpos(v_patched_definition, v_old_index) > 0
