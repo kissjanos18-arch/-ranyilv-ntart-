@@ -18,6 +18,101 @@
 -- - meghívók (token_hash hiányzik) és audit log importja kimarad;
 -- - a meglévő trigger-kontekstus kezeli a kilométeróra/értesítés mellékhatásokat.
 
+-- Migrációs sémaőr: ne települjön a belső motor olyan adatbázisra,
+-- amelynek a 13 visszaállítandó táblája nem felel meg az elvárt PK/scope modellnek.
+DO $schema_guard$
+DECLARE
+  v_table text;
+  v_pk_count integer;
+  v_pk_name text;
+  v_has_org_scope boolean;
+  v_expected text[] := ARRAY[
+    'organization_members',
+    'organization_work_entries',
+    'organization_work_entry_edit_requests',
+    'organization_projects',
+    'organization_project_members',
+    'organization_work_groups',
+    'organization_drives',
+    'organization_drive_sessions',
+    'organization_drive_gps_points',
+    'organization_vehicles',
+    'organization_payroll_settings',
+    'organization_payroll_monthly_adjustments',
+    'organization_notifications'
+  ];
+BEGIN
+  IF pg_catalog.to_regprocedure('myshift_private.begin_organization_restore_context(uuid)') IS NULL
+     OR pg_catalog.to_regprocedure('public.myshift_platform_validate_organization_backup(jsonb)') IS NULL
+     OR pg_catalog.to_regprocedure('public.myshift_platform_check_organization_restore_readiness(uuid,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'A visszaállítás előfeltétel-függvényei hiányoznak. Előbb a #114, #120–#123 SQL-migrációkat kell telepíteni.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  FOREACH v_table IN ARRAY v_expected LOOP
+    IF pg_catalog.to_regclass('public.' || v_table) IS NULL THEN
+      RAISE EXCEPTION 'A visszaállításhoz szükséges tábla hiányzik: %.', v_table
+        USING ERRCODE = '55000';
+    END IF;
+
+    SELECT
+      pg_catalog.count(*)::integer,
+      pg_catalog.max(attribute_row.attname)
+    INTO v_pk_count, v_pk_name
+    FROM pg_catalog.pg_constraint AS constraint_row
+    JOIN pg_catalog.pg_attribute AS attribute_row
+      ON attribute_row.attrelid = constraint_row.conrelid
+     AND attribute_row.attnum = constraint_row.conkey[1]
+    WHERE constraint_row.contype = 'p'
+      AND constraint_row.conrelid = pg_catalog.to_regclass('public.' || v_table);
+
+    IF v_pk_count <> 1 OR v_pk_name <> 'id' THEN
+      RAISE EXCEPTION 'A(z) % tábla elsődleges kulcsa nem egyetlen id oszlop.', v_table
+        USING ERRCODE = '55000';
+    END IF;
+
+    SELECT EXISTS (
+      SELECT 1
+      FROM pg_catalog.pg_attribute
+      WHERE attrelid = pg_catalog.to_regclass('public.' || v_table)
+        AND attname = 'organization_id'
+        AND attnum > 0
+        AND NOT attisdropped
+    )
+    INTO v_has_org_scope;
+
+    IF NOT v_has_org_scope THEN
+      RAISE EXCEPTION 'A(z) % táblából hiányzik az organization_id oszlop.', v_table
+        USING ERRCODE = '55000';
+    END IF;
+  END LOOP;
+
+  IF NOT (
+    SELECT pg_catalog.bool_and(required_column.column_name IS NOT NULL)
+    FROM (VALUES
+      ('organization_id'),
+      ('actor_user_id'),
+      ('table_name'),
+      ('record_id'),
+      ('operation'),
+      ('old_data'),
+      ('new_data')
+    ) AS required(required_name)
+    LEFT JOIN LATERAL (
+      SELECT attribute_row.attname AS column_name
+      FROM pg_catalog.pg_attribute AS attribute_row
+      WHERE attribute_row.attrelid = 'public.organization_audit_log'::regclass
+        AND attribute_row.attname = required.required_name
+        AND attribute_row.attnum > 0
+        AND NOT attribute_row.attisdropped
+    ) AS required_column ON true
+  ) THEN
+    RAISE EXCEPTION 'A műveleti napló sémája nem tartalmazza a RESTORE eseményhez szükséges oszlopokat.'
+      USING ERRCODE = '55000';
+  END IF;
+END;
+$schema_guard$;
+
 CREATE OR REPLACE FUNCTION myshift_private.execute_organization_restore_locked(
   p_organization_id uuid,
   p_backup jsonb,
