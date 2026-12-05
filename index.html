@@ -8994,12 +8994,18 @@ async function myshiftCompanyLoadSchedule(){
  if(!myshiftCompanyIsValidDateKey(from)||!myshiftCompanyIsValidDateKey(to)||to<from){host.textContent="Ellenőrizd a kiválasztott időszakot.";return;}
  if((new Date(to+"T12:00:00")-new Date(from+"T12:00:00"))/86400000>92){host.textContent="Egyszerre legfeljebb 93 nap tekinthető át.";return;}
  host.textContent="Beosztások betöltése…";
- let members=[{user_id:myshiftCloudUser.id,name:myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját beosztás"}];
+ let members=[];
  try{
   const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:orgId});
   if(error)throw error;
-  if(Array.isArray(data?.members)&&data.members.length)members=data.members;
- }catch(error){console.warn("MYSHIFT schedule member scope:",error?.message||error);}
+  if(!Array.isArray(data?.members))throw new Error("A munkatársi jogosultsági lista nem megfelelő formátumú.");
+  members=data.members;
+ }catch(error){
+  console.warn("MYSHIFT schedule member scope:",error?.message||error);
+  host.textContent="A munkatársak jogosultság szerinti listája nem tölthető be. A műszakbeosztás emiatt nem jeleníthető meg.";
+  if(status)status.textContent="A jogosultság ellenőrzése sikertelen.";
+  return;
+ }
  const uniqueMembers=[...new Map(members.filter(x=>x.user_id).map(x=>[x.user_id,x])).values()];
  if(memberSelect){
   const previous=memberSelect.value;
