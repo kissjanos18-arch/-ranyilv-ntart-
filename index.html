@@ -7390,7 +7390,11 @@ async function myshiftForceSuspendedSignOut(){
  if(myshiftGlobalAccessCheckRunning=== "locked")return;
  myshiftGlobalAccessCheckRunning="locked";
  try{await myshiftSupabase?.auth?.signOut({scope:"local"});}catch(error){}
- try{localStorage.clear();sessionStorage.clear();}catch(error){}
+ try{
+  const ownedKeys=["works","drives","settings","projects","mp_works","mp_settings","mp_last_reminder_date","mp_timer"];
+  for(const key of ownedKeys)localStorage.removeItem(key);
+  for(const key of Object.keys(localStorage))if(key.startsWith("myshift_")||key.startsWith("myshift-"))localStorage.removeItem(key);
+ }catch(error){}
  myshiftCloudSetSignedIn(null);
  myshiftCloudUser=null;
  myshiftIsPlatformAdmin=false;
