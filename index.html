@@ -8272,9 +8272,9 @@ async function myshiftCompanyLoadWorkEntries(){
  if(!orgId||!target||!myshiftSupabase)return;
  target.innerHTML='<div class="company-audit-empty">Munkaidő-bejegyzések betöltése…</div>';
  if(archiveTarget){archiveTarget.classList.add("hidden");archiveTarget.innerHTML="";}
- const {data:entries,error}=await myshiftSupabase.from("organization_work_entries")
+ const {data:entries,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries")
   .select("id,user_id,created_by,project_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,approved_by,created_at")
-  .eq("organization_id",orgId).order("work_date",{ascending:false}).limit(100);
+  .eq("organization_id",orgId).order("work_date",{ascending:false}).order("id",{ascending:true}));
  if(error){target.innerHTML='<div class="company-audit-empty">A bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';if(archiveTarget){archiveTarget.classList.add("hidden");archiveTarget.innerHTML="";}return;}
  const approvalMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
  const isApprovalOwner=approvalMembership?.role==="company_owner"||approvalMembership?.permissions?.company_owner===true;
