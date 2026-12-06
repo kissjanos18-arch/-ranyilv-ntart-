@@ -10,11 +10,12 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_user_id uuid := auth.uid();
+  v_jwt_role text := current_setting('request.jwt.claim.role', true);
   v_banned_until timestamptz;
   v_deleted_at timestamptz;
 BEGIN
   -- Anonymous requests and trusted server-side service-role calls are not end-user sessions.
-  IF v_user_id IS NULL THEN
+  IF v_user_id IS NULL OR v_jwt_role = 'service_role' THEN
     RETURN;
   END IF;
 
