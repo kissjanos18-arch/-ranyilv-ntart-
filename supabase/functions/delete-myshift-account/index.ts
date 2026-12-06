@@ -4,6 +4,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "https://kissjanos18-arch.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 
 Deno.serve(async (req: Request) => {
@@ -117,6 +118,11 @@ Deno.serve(async (req: Request) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Revoke refresh tokens across all devices before deleting the account.
+    // Existing access JWTs can remain valid until their exp claim expires.
+    const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
+    if (revokeError) throw revokeError;
 
     // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
     // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
