@@ -218,15 +218,18 @@ USING (
   OR (uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(project_id))
 );
 
--- A Storage objektum útvonala: <organization_uuid>/<project_uuid>/<file_uuid>.
--- Az objektum csak a megfelelő céges projekt aktív tagjainak érhető el.
+-- A -- Storage objektum útvonala: <organization_uuid>/<project_uuid>/<file_uuid>.
+-- Csak pontosan három UUID szegmens engedélyezett.
 DROP POLICY IF EXISTS "MYSHIFT JOB FILE: privát projektfájl olvasása" ON storage.objects;
 CREATE POLICY "MYSHIFT JOB FILE: privát projektfájl olvasása"
 ON storage.objects FOR SELECT TO authenticated
 USING (
   bucket_id = 'myshift-job-files'
+  AND array_length(string_to_array(name, '/'), 1) = 3
   AND split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  AND EXISTS (
+  AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND split_part(name, '/', 3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND EXISTS (
     SELECT 1 FROM public.organization_projects p
     WHERE p.id = split_part(name, '/', 2)::uuid
       AND p.organization_id = split_part(name, '/', 1)::uuid
@@ -239,8 +242,10 @@ CREATE POLICY "MYSHIFT JOB FILE: privát projektfájl feltöltése"
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
   bucket_id = 'myshift-job-files'
+  AND array_length(string_to_array(name, '/'), 1) = 3
   AND split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND split_part(name, '/', 3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND EXISTS (
     SELECT 1 FROM public.organization_projects p
     WHERE p.id = split_part(name, '/', 2)::uuid
@@ -249,7 +254,9 @@ WITH CHECK (
   )
 );
 
--- Storage objektumok közvetlen cseréje tiltott; új verzió új objektumként tölthető fel.
+-- A Storage objektumok cseréje nem engedélyezett; új verzió új objektum.
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot" ON storage.objects;
+
 DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot" ON storage.objects;
 CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot"
 ON storage.objects FOR DELETE TO authenticated
