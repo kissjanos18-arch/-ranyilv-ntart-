@@ -8908,7 +8908,7 @@ function myshiftCompanyNotificationCategory(x){
  const type=String(x.notification_type||"").toLowerCase(),entity=String(x.entity_type||"").toLowerCase();
  if(entity==="vehicle"||type.includes("vehicle")||type.includes("inspection"))return "vehicle";
  if(type.includes("approval")||entity.includes("approval"))return "approval";
- if(type.includes("work")||type.includes("time")||entity.includes("work")||entity.includes("time"))return "work";
+ if(type.includes("work")||type.includes("time")||type.includes("shift")||entity.includes("work")||entity.includes("time")||entity==="shift")return "work";
  return "other";
 }
 function myshiftCompanySetNotificationFilter(filter){
