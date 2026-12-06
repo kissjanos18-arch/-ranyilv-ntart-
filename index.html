@@ -5673,6 +5673,24 @@ header #saveStatus{
 @media(max-width:600px){#companyProjectLocationModal{padding:7px}#companyProjectLocationModal .company-project-location-dialog{padding:12px}#companyProjectLocationModal .company-project-location-actions{align-items:stretch;flex-direction:column}#companyProjectLocationModal .company-project-location-actions>div{display:grid;grid-template-columns:1fr 1fr}#companyProjectLocationModal .company-project-location-map{min-height:250px;height:48vh}}
 </style>
 
+
+<style id="myshift-company-vault-v1">
+.company-vault-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:0 0 14px}
+.company-vault-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.company-vault-item{min-width:0;padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:linear-gradient(145deg,#1b202b,#11151e)}
+.company-vault-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.company-vault-item strong{display:block;color:#f4f6fb;overflow-wrap:anywhere}
+.company-vault-item small{display:block;margin-top:5px;color:#9da6b6;font-size:11px}
+.company-vault-item p{margin:10px 0 0;color:#c1c7d2;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.company-vault-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.company-vault-actions button{min-height:34px;padding:7px 11px;font-size:11px}
+.company-vault-empty{grid-column:1/-1;padding:20px;border:1px dashed rgba(255,255,255,.14);border-radius:14px;color:#aab2c1;text-align:center}
+.company-settings-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.company-settings-overview>div{padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035);min-width:0}
+.company-settings-overview small{display:block;color:#929bad;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.company-settings-overview strong{display:block;margin-top:7px;color:#f4f6fb;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:680px){.company-vault-toolbar{grid-template-columns:1fr}.company-vault-list{grid-template-columns:1fr}.company-settings-overview{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -6363,6 +6381,14 @@ header #saveStatus{
  </div>
  <p class="timeline-footnote">A JOB FILE fájljai a MYSHIFT privát felhőtárhelyén maradnak. A hozzáférést a céges projekt-tagság és az adatbázis jogosultságai szabályozzák.</p>
 </div>
+
+<div id="companyVaultPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY VAULT</p><h2>Céges Vault</h2><p class="timeline-lead">A jogosultságod szerint elérhető céges projektdokumentumok és jegyzetek egy helyen.</p></div><button type="button" class="secondary" onclick="myshiftCompanyVaultLoad()">Frissítés</button></div>
+ <div class="company-vault-toolbar"><div><label for="companyVaultSearch">Dokumentum keresése</label><input id="companyVaultSearch" type="search" placeholder="Fájlnév, projekt vagy jegyzet…" oninput="myshiftCompanyVaultRender()"></div><div id="companyVaultCount" class="muted" aria-live="polite">0 elem</div></div>
+ <div id="companyVaultStatus" class="muted" role="status">A céges dokumentumtár betöltésre vár.</div>
+ <div id="companyVaultList" class="company-vault-list" aria-live="polite"><div class="company-vault-empty">A dokumentumok betöltésre várnak.</div></div>
+ <p class="timeline-footnote">A Vault a céges JOB FILE privát tárhelyét használja. Csak azok a fájlok jelennek meg, amelyekhez a bejelentkezett fióknak a szerveroldali RLS- és projektjogosultságok alapján hozzáférése van. A személyes MYSHIFT fájljai nem kerülnek ide.</p>
+</div>
 <div id="companyStatisticsPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY ANALYTICS</p><h2>Céges statisztikák</h2><p class="timeline-lead">Éves munkaidő-, távollét- és projektáttekintés a számodra elérhető céges adatokból.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyStatisticsMove(-1)">‹</button><input type="number" id="companyStatisticsYear" min="2000" max="2100" step="1" aria-label="Statisztika éve" onchange="myshiftCompanyLoadStatistics()"><button type="button" onclick="myshiftCompanyStatisticsMove(1)">›</button></div></div>
  <div id="companyStatisticsSummary" class="timeline-summary"></div>
@@ -6430,7 +6456,17 @@ header #saveStatus{
   <p id="companyRouteDescription" class="muted">Ez a céges menüpont külön céges funkciót fog kapni.</p>
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
  </div>
- <details id="companyAuditPanel" class="panel company-audit-collapsible">
+ 
+<div id="companySettingsOverviewPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY SETTINGS</p><h3>Céges munkaterület</h3><p class="timeline-lead">A munkaterület alapadatai és a fiókodhoz rendelt céges szerepkör.</p></div></div>
+ <div class="company-settings-overview">
+  <div><small>VÁLLALKOZÁS</small><strong id="companySettingsOrganizationName">Betöltés…</strong></div>
+  <div><small>SAJÁT SZEREPKÖR</small><strong id="companySettingsRole">Betöltés…</strong></div>
+  <div><small>HOZZÁFÉRÉS</small><strong id="companySettingsAccess">Aktív tagság</strong></div>
+ </div>
+ <p class="muted">A további beállítási és adminisztrációs műveletek a szerepkörödnek megfelelően jelennek meg lentebb.</p>
+</div>
+<details id="companyAuditPanel" class="panel company-audit-collapsible">
   <summary class="company-audit-summary"><span class="company-audit-summary-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></span><span class="company-audit-summary-chevron" aria-hidden="true"></span></summary>
   <div class="company-audit-collapsible-content">
    <div class="company-audit-toolbar">
@@ -10274,6 +10310,71 @@ function myshiftCompanyProjectOpenJobFile(){
  myshiftCompanyProjectCloseDetail();myshiftCompanyJobFileProjectId=id;
  myshiftCompanyShowPage("job-file");
 }
+let myshiftCompanyVaultFiles=[];
+function myshiftCompanyVaultRender(){
+ const host=$("companyVaultList"),search=($("companyVaultSearch")?.value||"").trim().toLocaleLowerCase("hu-HU"),count=$("companyVaultCount");
+ if(!host)return;
+ const projects=new Map((myshiftCompanyProjects||[]).map(p=>[p.id,p.name||"Projekt"]));
+ const files=(myshiftCompanyVaultFiles||[]).filter(file=>{
+  const projectName=projects.get(file.project_id)||"Céges projekt";
+  const hay=[file.file_name,projectName,file.note_text,file.mime_type].join(" ").toLocaleLowerCase("hu-HU");
+  return !search||hay.includes(search);
+ });
+ if(count)count.textContent=files.length+" / "+myshiftCompanyVaultFiles.length+" elem";
+ if(!files.length){host.innerHTML='<div class="company-vault-empty">'+(myshiftCompanyVaultFiles.length?'Nincs a keresésnek megfelelő dokumentum.':'A jogosultságod szerint elérhető céges projektdokumentum még nincs a tárhelyen.')+'</div>';return;}
+ host.innerHTML=files.map(file=>{
+  const projectName=projects.get(file.project_id)||"Céges projekt";
+  const isNote=file.file_kind==="note";
+  const date=file.created_at?new Date(file.created_at).toLocaleDateString("hu-HU"):"";
+  const size=Number(file.size_bytes)>0?(Number(file.size_bytes)/1024).toLocaleString("hu-HU",{maximumFractionDigits:1})+" KB":"";
+  const actions=isNote?"":'<div class="company-vault-actions"><button type="button" class="secondary" onclick="myshiftCompanyVaultPreview(\''+myshiftCompanyJobFileEscape(file.id)+'\')">Előnézet</button><button type="button" class="primary" onclick="myshiftCompanyVaultDownload(\''+myshiftCompanyJobFileEscape(file.id)+'\')">Letöltés</button></div>';
+  return '<article class="company-vault-item"><div class="company-vault-item-head"><div><strong>'+myshiftCompanyJobFileEscape(file.file_name||"Névtelen dokumentum")+'</strong><small>'+myshiftCompanyJobFileEscape(projectName)+' · '+myshiftCompanyJobFileEscape(isNote?"Projektjegyzet":(file.mime_type||"Dokumentum"))+'</small></div></div>'+(date||size?'<small>'+myshiftCompanyJobFileEscape([date,size].filter(Boolean).join(" · "))+'</small>':"")+(isNote?'<p>'+myshiftCompanyJobFileEscape((file.note_text||"").slice(0,1200))+'</p>':actions)+'</article>';
+ }).join("");
+}
+async function myshiftCompanyVaultLoad(){
+ const host=$("companyVaultList"),status=$("companyVaultStatus");
+ if(!host)return;
+ if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId){host.innerHTML='<div class="company-vault-empty">A céges dokumentumtárhoz aktív céges munkamenet szükséges.</div>';return;}
+ if(status)status.textContent="A jogosultságod szerint elérhető dokumentumok betöltése…";
+ host.innerHTML='<div class="company-vault-empty">Dokumentumok betöltése…</div>';
+ try{
+  if(!Array.isArray(myshiftCompanyProjects)||!myshiftCompanyProjects.length)await myshiftCompanyLoadProjects();
+  const {data,error}=await myshiftSupabase.from("organization_job_files").select("id,organization_id,project_id,folder_id,uploaded_by,storage_path,file_name,mime_type,size_bytes,file_kind,note_text,created_at,updated_at").eq("organization_id",myshiftCompanyOrganizationId).order("created_at",{ascending:false});
+  if(error)throw error;
+  myshiftCompanyVaultFiles=data||[];
+  myshiftCompanyVaultRender();
+  if(status)status.textContent="A Vault naprakész · a szerveroldali céges hozzáférési szabályok érvényesülnek.";
+ }catch(error){
+  myshiftCompanyVaultFiles=[];
+  host.innerHTML='<div class="company-vault-empty">A céges Vault nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';
+  if(status)status.textContent="Betöltési hiba";
+ }
+}
+async function myshiftCompanyVaultPreview(fileId){
+ const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
+ const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent"),title=$("companyJobFilePreviewTitle");if(!modal||!content)return;
+ if(title)title.textContent=file.file_name||"Céges dokumentum";
+ content.innerHTML='<div class="company-audit-empty">Előnézet betöltése…</div>';modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+ try{
+  const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,300);
+  if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült előnézeti hivatkozás.");
+  const url=data.signedUrl.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+  if(file.mime_type?.startsWith("image/"))content.innerHTML='<img src="'+url+'" alt="'+myshiftCompanyJobFileEscape(file.file_name)+'">';
+  else if(file.mime_type==="application/pdf")content.innerHTML='<iframe title="'+myshiftCompanyJobFileEscape(file.file_name)+'" src="'+url+'"></iframe>';
+  else content.innerHTML='<div class="company-audit-empty">Ehhez a fájltípushoz nincs beépített előnézet.<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Fájl megnyitása új lapon</a></p></div>';
+ }catch(error){content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
+}
+async function myshiftCompanyVaultDownload(fileId){
+ const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
+ const popup=window.open("about:blank","_blank");
+ if(!popup){if($("companyVaultStatus"))$("companyVaultStatus").textContent="A böngésző blokkolta a letöltési ablakot. Engedélyezd az előugró ablakokat ehhez az oldalhoz.";return;}
+ try{
+  popup.opener=null;
+  const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
+  if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");
+  popup.location.href=data.signedUrl;
+ }catch(error){try{popup.close();}catch(_){}if($("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
+}
 function myshiftCompanyShowPage(page){
  void myshiftCompanyRefreshNotificationBadge();
  if(page==="inspection-expiries"&&!myshiftCompanyCanViewInspectionDashboard()){page="home";}
@@ -10312,7 +10413,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyVaultPanel","companySettingsOverviewPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -10367,6 +10468,9 @@ function myshiftCompanyShowPage(page){
  }else if(page==="job-file"){
   $("companyJobFilePanel")?.classList.remove("hidden");
   void myshiftCompanyJobFileLoad();
+ }else if(page==="vault"){
+  $("companyVaultPanel")?.classList.remove("hidden");
+  void myshiftCompanyVaultLoad();
  }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
@@ -10374,13 +10478,20 @@ function myshiftCompanyShowPage(page){
   void myshiftCompanyLoadCalendar();
   void myshiftCompanyLoadWorkEntries();
  }else if(page==="settings"){
+  $("companySettingsOverviewPanel")?.classList.remove("hidden");
+  const activeMembership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
+  const activeOrganization=myshiftCompanyOrganizations.find(x=>x.id===myshiftCompanyOrganizationId);
+  const orgName=$("companySettingsOrganizationName"),roleName=$("companySettingsRole"),accessName=$("companySettingsAccess");
+  if(orgName)orgName.textContent=activeOrganization?.name||$("companyWorkspaceName")?.textContent||"Céges munkaterület";
+  if(roleName)roleName.textContent=myshiftCompanyRoleLabel(activeMembership?.role||"worker");
+  if(accessName)accessName.textContent=activeMembership?.status==="active"?"Aktív céges tagság":"Nincs aktív tagság";
   $("companyAuditPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewAudit());
   $("companyApprovalPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageApproval());
   $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewWorkGroups());
   if(myshiftCompanyCanViewWorkGroups())void myshiftCompanyLoadWorkGroups();
   if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanViewWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
-  const firstSettingsPanel=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
+  const firstSettingsPanel=["companySettingsOverviewPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
   if(firstSettingsPanel)firstSettingsPanel.scrollIntoView({block:"start",behavior:"auto"});
  }else if(page==="statistics"){
   $("companyStatisticsPanel")?.classList.remove("hidden");
