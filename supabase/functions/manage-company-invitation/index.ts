@@ -59,11 +59,16 @@ Deno.serve(async (req: Request) => {
         if (platformAdminError || isPlatformAdmin !== true) return json({ error: "Cégvezetői meghívást kizárólag a MYSHIFT platformfőadmin küldhet." }, 403);
       }
 
-      const { data: membership, error: membershipError } = await userClient
-        .from("organization_members").select("id")
-        .eq("organization_id", organizationId).eq("user_id", actor.id)
-        .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
-      if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
+      // A company_owner invitation is a platform-admin-only operation.
+      // It must not additionally require the inviter to hold an organization admin role:
+      // the database RPC independently verifies platform-admin status for this role.
+      if (role !== "company_owner") {
+        const { data: membership, error: membershipError } = await userClient
+          .from("organization_members").select("id")
+          .eq("organization_id", organizationId).eq("user_id", actor.id)
+          .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
+        if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
+      }
 
       // Do not disclose whether the address already has an account or membership.
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
