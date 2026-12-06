@@ -7,36 +7,41 @@ BEGIN
  SELECT u.id INTO v_user FROM auth.users u WHERE lower(u.email)=lower(NEW.email) ORDER BY u.created_at DESC LIMIT 1;
  SELECT o.name INTO v_org FROM public.organizations o WHERE o.id=NEW.organization_id;
  v_role:=CASE NEW.role WHEN 'worker' THEN 'Dolgozó' WHEN 'group_leader' THEN 'Csoportvezető' WHEN 'office_admin' THEN 'Irodai ügyintéző' WHEN 'company_admin' THEN 'Céges rendszergazda' WHEN 'company_owner' THEN 'Cégvezető' ELSE NEW.role END;
+
  IF TG_OP='INSERT' THEN
-  IF v_user IS NOT NULL THEN
-   INSERT INTO public.organization_notifications(organization_id,recipient_user_id,notification_type,title,body,source_key,entity_type,entity_id,metadata)
-   VALUES(NEW.organization_id,v_user,'company_invitation_created','Céges meghívás érkezett',COALESCE(v_org,'A vállalkozás')||' meghívott a MYSHIFT céges munkaterületére. Szerepkör: '||v_role||'.','company_invitation_created:'||NEW.id::text,'invitation',NEW.id,jsonb_build_object('role',NEW.role,'event','created'))
-   ON CONFLICT(organization_id,recipient_user_id,source_key) DO NOTHING;
-  END IF;
+  v_event:='created'; v_title:='Új céges meghívó'; v_body:=NEW.email||' meghívót kapott. Szerepkör: '||v_role||'.'; v_key:='company_invitation_created:'||NEW.id::text;
+ ELSIF OLD.accepted_at IS NULL AND NEW.accepted_at IS NOT NULL THEN
+  v_event:='accepted'; v_title:='Új munkatárs csatlakozott'; v_body:=NEW.email||' elfogadta a céges meghívást. Szerepkör: '||v_role||'.'; v_key:='company_invitation_accepted:'||NEW.id::text;
+ ELSIF OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL THEN
+  v_event:='revoked'; v_title:='Céges meghívás visszavonva'; v_body:=NEW.email||' meghívását visszavonták.'; v_key:='company_invitation_revoked:'||NEW.id::text;
+ ELSE
   RETURN NEW;
  END IF;
- IF OLD.accepted_at IS NULL AND NEW.accepted_at IS NOT NULL THEN
-  v_event:='accepted'; v_title:='Meghívásod elfogadva'; v_body:=COALESCE(v_org,'A vállalkozás')||' céges munkaterületéhez sikeresen csatlakoztál.'; v_key:='company_invitation_accepted:'||NEW.id::text;
- ELSIF OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL THEN
-  v_event:='revoked'; v_title:='Céges meghívás visszavonva'; v_body:='A(z) '||COALESCE(v_org,'vállalkozás')||' munkaterületére szóló meghívásodat visszavonták.'; v_key:='company_invitation_revoked:'||NEW.id::text;
- ELSE RETURN NEW; END IF;
- IF v_user IS NOT NULL THEN
+
+ -- A meghívott csak tagság után fér hozzá a céges értesítésekhez.
+ -- Meghívás létrehozásakor és visszavonásakor ezért a céges adminok kapnak értesítést.
+ IF v_event='accepted' AND v_user IS NOT NULL THEN
   INSERT INTO public.organization_notifications(organization_id,recipient_user_id,notification_type,title,body,source_key,entity_type,entity_id,metadata)
-  VALUES(NEW.organization_id,v_user,CASE v_event WHEN 'accepted' THEN 'company_invitation_accepted' ELSE 'company_invitation_revoked' END,v_title,v_body,v_key,'invitation',NEW.id,jsonb_build_object('role',NEW.role,'event',v_event))
+  VALUES(NEW.organization_id,v_user,'company_invitation_accepted','Meghívásod elfogadva',COALESCE(v_org,'A vállalkozás')||' céges munkaterületéhez sikeresen csatlakoztál.','company_invitation_accepted_member:'||NEW.id::text,'invitation',NEW.id,jsonb_build_object('role',NEW.role,'event',v_event))
   ON CONFLICT(organization_id,recipient_user_id,source_key) DO NOTHING;
  END IF;
- IF v_event='accepted' THEN
-  FOR v_recipient IN SELECT DISTINCT m.user_id FROM public.organization_members m
-   WHERE m.organization_id=NEW.organization_id AND m.status='active' AND m.user_id IS DISTINCT FROM v_user
-   AND (m.role IN ('company_owner','company_admin','admin') OR m.permissions->>'company_owner'='true')
-  LOOP
-   INSERT INTO public.organization_notifications(organization_id,recipient_user_id,notification_type,title,body,source_key,entity_type,entity_id,metadata)
-   VALUES(NEW.organization_id,v_recipient,'company_member_joined','Új munkatárs csatlakozott',NEW.email||' elfogadta a céges meghívást. Szerepkör: '||v_role||'.','company_member_joined:'||NEW.id::text,'invitation',NEW.id,jsonb_build_object('role',NEW.role,'event',v_event))
-   ON CONFLICT(organization_id,recipient_user_id,source_key) DO NOTHING;
-  END LOOP;
- END IF;
+
+ FOR v_recipient IN
+  SELECT DISTINCT m.user_id
+  FROM public.organization_members m
+  WHERE m.organization_id=NEW.organization_id AND m.status='active'
+    AND m.user_id IS DISTINCT FROM CASE WHEN v_event='accepted' THEN v_user ELSE NEW.invited_by END
+    AND (m.role IN ('company_owner','company_admin','admin') OR m.permissions->>'company_owner'='true')
+ LOOP
+  INSERT INTO public.organization_notifications(organization_id,recipient_user_id,notification_type,title,body,source_key,entity_type,entity_id,metadata)
+  VALUES(NEW.organization_id,v_recipient,
+    CASE v_event WHEN 'created' THEN 'company_invitation_created' WHEN 'accepted' THEN 'company_member_joined' ELSE 'company_invitation_revoked' END,
+    v_title,v_body,v_key,'invitation',NEW.id,jsonb_build_object('role',NEW.role,'event',v_event))
+  ON CONFLICT(organization_id,recipient_user_id,source_key) DO NOTHING;
+ END LOOP;
  RETURN NEW;
 END; $function$;
+
 REVOKE ALL ON FUNCTION public.myshift_notify_company_invitation_event() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS myshift_company_invitation_notifications ON public.organization_invitations;
 CREATE TRIGGER myshift_company_invitation_notifications AFTER INSERT OR UPDATE OF accepted_at,revoked_at ON public.organization_invitations FOR EACH ROW EXECUTE FUNCTION public.myshift_notify_company_invitation_event();
