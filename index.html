@@ -8991,8 +8991,11 @@ async function myshiftCompanyProjectSave(projectId){
  if(!name){alert("A projekt neve kötelező.");return;}
  if(!Number.isFinite(defaultHours)||defaultHours<=0||defaultHours>24||!Number.isFinite(bonusPercent)||bonusPercent<0||bonusPercent>1000){alert("Az alapóra 0–24 közötti pozitív érték, a bónusz 0–1000% lehet.");return;}
  try{
-  const geo=address?await myshiftCompanyProjectGeocodeAddress(address):null;
-  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,default_hours:defaultHours,bonus_percent:bonusPercent,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
+  const addressChanged=address!==(project.address||"");
+  const geo=address&&addressChanged?await myshiftCompanyProjectGeocodeAddress(address):null;
+  const latitude=addressChanged?(geo?.lat??null):(project.latitude??null);
+  const longitude=addressChanged?(geo?.lng??null):(project.longitude??null);
+  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude,longitude,default_hours:defaultHours,bonus_percent:bonusPercent,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
   if(error)throw error;
   await myshiftCompanyLoadProjects();
  }catch(error){alert("A projekt módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
