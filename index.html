@@ -6582,7 +6582,7 @@ async function myshiftPreviewPlatformOrganizationRestore(button){
   if(!validation||validation.valid!==true)throw new Error("A szerver nem tudta igazolni a mentés érvényességét.");
   const {data:readiness,error}=await myshiftSupabase.rpc("myshift_platform_check_organization_restore_readiness",{p_organization_id:organizationId,p_backup:backup});
   if(error)throw error;
-  if(!readiness||readiness.valid!==true||typeof readiness.preflight_passed!=="boolean"||readiness.restore_available!==false||!readiness.analysis||!Array.isArray(readiness.analysis.tables))throw new Error("A szerver nem adott érvényes visszaállítási előellenőrzési eredményt.");
+  if(!readiness||readiness.valid!==true||typeof readiness.preflight_passed!=="boolean"||typeof readiness.ready_for_restore!=="boolean"||readiness.restore_available!==true||readiness.ready_for_restore!==readiness.preflight_passed||!readiness.analysis||!Array.isArray(readiness.analysis.tables))throw new Error("A szerver nem adott érvényes visszaállítási előellenőrzési eredményt.");
   if(readiness.preflight_passed===true){
    const fileFingerprint=[file.name,file.size,file.lastModified].join("|");
    card.dataset.restorePreflightOrg=organizationId;
