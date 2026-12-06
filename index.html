@@ -6287,7 +6287,7 @@ header #saveStatus{
 </div>
 <div id="companyProjectsPanel" class="panel hidden company-projects-parity">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY PROJECTS</p><h2>Céges projektkezelés</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei és a hozzájuk rendelt munkatársak.</p></div></div>
- <div id="companyProjectCreatePanel" class="company-project-create hidden">
+ <div class="company-project-layout"> <div id="companyProjectCreatePanel" class="company-project-create hidden">
   <h3>Új céges projekt</h3>
   <form id="companyProjectCreateForm" onsubmit="myshiftCompanyProjectCreate(event)">
    <label>Projekt neve<input id="companyProjectNewName" type="text" maxlength="120" required placeholder="Projekt vagy munkaterület neve"></label>
@@ -6298,13 +6298,15 @@ header #saveStatus{
    <p id="companyProjectCreateStatus" class="muted" role="status"></p>
   </form>
  </div>
- <div class="company-project-toolbar project-center-tools"><span id="companyProjectsScope" class="muted">Céges projektek</span><div class="company-project-toolbar-actions"><input id="companyProjectsSearch" type="search" placeholder="Projekt vagy helyszín keresése…" oninput="myshiftCompanyRenderProjects()"><select id="companyProjectsStatus" aria-label="Projektállapot szűrése" onchange="myshiftCompanyRenderProjects()"><option value="all">Minden projekt</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Frissítés</button></div></div>
+  <section class="company-project-portfolio"><div class="project-center-head"><h3>Projektportfólió</h3><span id="companyProjectCount" class="muted">0 projekt</span></div> <div class="company-project-toolbar project-center-tools"><span id="companyProjectsScope" class="muted">Céges projektek</span><div class="company-project-toolbar-actions"><input id="companyProjectsSearch" type="search" placeholder="Projekt vagy helyszín keresése…" oninput="myshiftCompanyRenderProjects()"><select id="companyProjectsStatus" aria-label="Projektállapot szűrése" onchange="myshiftCompanyRenderProjects()"><option value="all">Minden projekt</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Frissítés</button></div></div>
  <div id="companyProjectsList" class="company-audit-list project-center-grid" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div>
+</section>
+ </div>
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
 </div>
 <div id="companyProjectMapPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / PROJECT MAP</p><h2>Céges projektek térképe</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei a megadott helyszínük alapján.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Térkép frissítése</button></div>
- <div class="company-project-map-tools">
+ <div class="company-project-map-workspace project-map-workspace"><div class="company-project-map-tools">
   <div class="company-project-map-search project-map-search"><input id="companyProjectMapSearch" type="search" placeholder="Projekt, település vagy cím keresése…" onkeydown="if(event.key==='Enter'){event.preventDefault();myshiftCompanyProjectMapSearch()}"><button type="button" class="secondary" onclick="myshiftCompanyProjectMapSearch()">Keresés</button></div>
   <div class="company-project-map-filters"><div class="company-project-period"><button type="button" class="active" data-company-period="all" onclick="myshiftCompanyProjectMapSetPeriod('all')">Összes</button><button type="button" data-company-period="month" onclick="myshiftCompanyProjectMapSetPeriod('month')">Havi</button><button type="button" data-company-period="year" onclick="myshiftCompanyProjectMapSetPeriod('year')">Éves</button></div><select id="companyProjectMapYear" aria-label="Év" onchange="myshiftCompanyRenderProjectMap()"></select><select id="companyProjectMapMonth" aria-label="Hónap" onchange="myshiftCompanyRenderProjectMap()"></select><select id="companyProjectMapStatus" aria-label="Projektállapot" onchange="myshiftCompanyRenderProjectMap()"><option value="all">Minden állapot</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select></div>
   <p id="companyProjectMapSearchStatus" class="muted" role="status">A térkép a céges projektek helyszíneit és az időszak projektmunka-adatait mutatja.</p>
@@ -6336,30 +6338,30 @@ header #saveStatus{
 <div id="companyJobFilePreviewModal" class="company-jobfile-preview-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Céges dokumentum előnézete">
  <div class="company-jobfile-preview-dialog"><div class="company-jobfile-preview-head"><div><span class="timeline-eyebrow">MYSHIFT / JOB FILE</span><strong id="companyJobFilePreviewTitle">Dokumentum előnézete</strong></div><button type="button" class="secondary" onclick="myshiftCompanyJobFileClosePreview()">Bezárás</button></div><div id="companyJobFilePreviewContent" class="company-jobfile-preview-content"></div></div>
 </div>
-<div id="companyJobFilePanel" class="panel hidden">
- <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY JOB FILE</p><h2>Céges JOB FILE</h2><p class="timeline-lead">A kiválasztott céges projektek közös, felhőben tárolt dokumentumai és munkalapjai.</p></div><button type="button" class="secondary" onclick="myshiftCompanyJobFileLoad()">Frissítés</button></div>
- <div class="company-jobfile-toolbar jobfile-toolbar">
-  <label>Projekt<select id="companyJobFileProject" onchange="myshiftCompanyJobFileSelectProject(this.value)"><option value="">Projektek betöltése…</option></select></label>
-  <span id="companyJobFileScope" class="muted">A dokumentumok csak az adott céges projekthez tartozó jogosultak számára érhetők el.</span>
-  <input id="companyJobFileSearch" type="search" placeholder="Fájl, jegyzet vagy mappanév keresése…" oninput="myshiftCompanyJobFileRender()">
+<div id="companyJobFilePanel" class="panel hidden company-jobfile-parity">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY JOB FILE</p><h2>Céges JOB FILE</h2><p class="timeline-lead">A kiválasztott céges projekt közös, felhőben tárolt dokumentumai és munkalapjai.</p></div><button type="button" class="secondary" onclick="myshiftCompanyJobFileLoad()">Frissítés</button></div>
+ <div class="company-jobfile-projectbar jobfile-toolbar">
+  <div><label for="companyJobFileProject">Projekt kiválasztása</label><select id="companyJobFileProject" onchange="myshiftCompanyJobFileSelectProject(this.value)"><option value="">Projektek betöltése…</option></select></div>
+  <div><label>Projektmappa</label><span id="companyJobFileScope" class="company-jobfile-scope muted">A dokumentumok csak az adott céges projekthez tartozó jogosultak számára érhetők el.</span></div>
  </div>
+ <div class="company-jobfile-searchrow"><input id="companyJobFileSearch" type="search" placeholder="Fájl, jegyzet vagy mappanév keresése…" oninput="myshiftCompanyJobFileRender()"></div>
  <div class="company-jobfile-workspace jobfile-columns">
-  <section class="company-jobfile-folders jobfile-panel">
-   <div class="company-jobfile-section-head"><div><span class="timeline-eyebrow">PROJEKTMAPPÁK</span><h3>Mappák</h3></div><button id="companyJobFileAddFolder" type="button" class="secondary" onclick="myshiftCompanyJobFileAddFolder()">+ Új mappa</button></div>
-   <div id="companyJobFileFolderList" class="company-jobfile-folder-list"><div class="company-audit-empty">Válassz projektet.</div></div>
+  <section class="company-jobfile-notes jobfile-panel">
+   <h3>Jegyzetek és munkafeljegyzések</h3>
+   <textarea id="companyJobFileNote" class="jobfile-note-input" rows="4" maxlength="20000" placeholder="Írd ide a projekt jegyzetét, feladatát vagy munkafeljegyzését…"></textarea>
+   <div class="jobfile-actions"><button type="button" class="primary" onclick="myshiftCompanyJobFileAddNote()">Jegyzet mentése</button></div>
+   <p id="companyJobFileStatus" class="muted" role="status" aria-live="polite"></p>
+   <div id="companyJobFileNotes" class="jobfile-note-list" aria-live="polite"><div class="company-audit-empty">Válassz projektet.</div></div>
   </section>
   <section class="company-jobfile-content jobfile-panel">
-   <div class="company-jobfile-section-head"><div><span class="timeline-eyebrow">DOKUMENTUMTÁR</span><h3>Fájlok és jegyzetek</h3></div><span id="companyJobFileCount" class="muted">0 elem</span></div>
-   <div class="company-jobfile-upload">
-    <label class="company-jobfile-upload-label">Fájlok feltöltése<input id="companyJobFileUpload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onchange="myshiftCompanyJobFileUpload(this.files)"></label>
-    <p class="muted">Képek, PDF-ek és Office-dokumentumok · fájlonként legfeljebb 25 MB</p>
-   </div>
-   <div class="company-jobfile-note-form"><label for="companyJobFileNote">Projektjegyzet</label><textarea id="companyJobFileNote" rows="3" maxlength="20000" placeholder="Rövid megjegyzés, feladat vagy munkalapjegyzet…"></textarea><button type="button" class="primary" onclick="myshiftCompanyJobFileAddNote()">Jegyzet mentése</button></div>
-   <p id="companyJobFileStatus" class="muted" role="status" aria-live="polite"></p>
-   <div id="companyJobFileList" class="company-jobfile-list" aria-live="polite"><div class="company-audit-empty">A fájlok betöltésre várnak.</div></div>
+   <div class="company-jobfile-section-head"><div><span class="timeline-eyebrow">DOKUMENTUMTÁR</span><h3>Fotók és dokumentumok</h3></div><span id="companyJobFileCount" class="muted">0 elem</span></div>
+   <div class="company-jobfile-folder-tools"><label for="companyJobFileFolderFilter">Mappa megjelenítése</label><select id="companyJobFileFolderFilter" onchange="myshiftCompanyJobFileSelectFolder(this.value)"><option value="">Összes mappa</option></select><button id="companyJobFileAddFolder" type="button" class="secondary" onclick="myshiftCompanyJobFileAddFolder()">+ Saját mappa</button></div>
+   <div id="companyJobFileFolderList" class="company-jobfile-folder-list jobfile-custom-folders"><div class="company-audit-empty">Válassz projektet.</div></div>
+   <div class="company-jobfile-upload"><label class="company-jobfile-upload-label">Fájlok feltöltése<input id="companyJobFileUpload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onchange="myshiftCompanyJobFileUpload(this.files)"></label><p class="muted">Képek, PDF-ek és Office-dokumentumok · fájlonként legfeljebb 25 MB</p></div>
+   <div id="companyJobFileList" class="company-jobfile-list jobfile-file-list" aria-live="polite"><div class="company-audit-empty">A fájlok betöltésre várnak.</div></div>
   </section>
  </div>
- <p class="timeline-footnote">A JOB FILE nem a készülék helyi tárhelyére ment: a fájlok a MYSHIFT privát felhőtárhelyén vannak, ezért ugyanazok a dokumentumok jelennek meg Macen és telefonon is. A hozzáférést a céges projekt-tagság és az adatbázis jogosultságai szabályozzák.</p>
+ <p class="timeline-footnote">A JOB FILE fájljai a MYSHIFT privát felhőtárhelyén maradnak. A hozzáférést a céges projekt-tagság és az adatbázis jogosultságai szabályozzák.</p>
 </div>
 <div id="companyStatisticsPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY ANALYTICS</p><h2>Céges statisztikák</h2><p class="timeline-lead">Éves munkaidő-, távollét- és projektáttekintés a számodra elérhető céges adatokból.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyStatisticsMove(-1)">‹</button><input type="number" id="companyStatisticsYear" min="2000" max="2100" step="1" aria-label="Statisztika éve" onchange="myshiftCompanyLoadStatistics()"><button type="button" onclick="myshiftCompanyStatisticsMove(1)">›</button></div></div>
@@ -8934,37 +8936,27 @@ function myshiftCompanyRenderProjectMap(){
 }
 function myshiftCompanyRenderProjects(){
  const target=$("companyProjectsList");if(!target)return;
- if(!myshiftCompanyProjects.length){target.innerHTML='<div class="company-audit-empty">Ehhez a céges munkaterülethez még nincs megjeleníthető projekt.</div>';return;}
- const isAdmin=myshiftCompanyProjectIsAdmin(),isOwner=myshiftCompanyProjectIsOwner(),myId=myshiftCloudUser?.id;
+ if(!myshiftCompanyProjects.length){target.innerHTML='<div class="project-center-empty"><strong>Még nincs céges projekt</strong>Hozz létre egy projektet a bal oldali panelen.</div>';return;}
+ const isAdmin=myshiftCompanyProjectIsAdmin(),myId=myshiftCloudUser?.id;
  const query=($("companyProjectsSearch")?.value||"").trim().toLocaleLowerCase("hu-HU"),statusFilter=$("companyProjectsStatus")?.value||"all";
  const visibleProjects=myshiftCompanyProjects.filter(p=>(statusFilter==="all"||p.status===statusFilter)&&(!query||(p.name+" "+(p.address||"")+" "+(p.description||"")).toLocaleLowerCase("hu-HU").includes(query)));
- if(!visibleProjects.length){target.innerHTML='<div class="company-audit-empty">Nincs a keresésnek megfelelő céges projekt.</div>';return;}
- target.innerHTML=visibleProjects.map(project=>{
+ if($("companyProjectCount"))$("companyProjectCount").textContent=visibleProjects.length+" projekt";
+ if(!visibleProjects.length){target.innerHTML='<div class="project-center-empty"><strong>Nincs találat</strong>Próbálj másik projektnevet.</div>';return;}
+ target.innerHTML='<div class="project-center-grid">'+visibleProjects.map(project=>{
   const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===project.id);
-  const isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
-  const canEdit=isAdmin;
-  const projectEntries=myshiftCompanyProjectMapWorkEntries.filter(e=>e.project_id===project.id&&e.category==="work");
-  const projectHours=projectEntries.reduce((sum,e)=>sum+myshiftCompanyEntryMinutes(e),0)/60;
-  const projectDays=new Set(projectEntries.map(e=>e.work_date)).size;
-  const isWorkshop=String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely";
-  const isClosed=project.status!=="active";
-  const canDelete=isAdmin&&!isWorkshop;
-  const canAssignMembers=isAdmin||isManager;
-  const statusLabel=project.status==="active"?"Aktív":project.status==="completed"?"Lezárva":project.status==="archived"?"Archiválva":(project.status||"Állapot nincs megadva");
-  const statusAction=canEdit&&!isWorkshop?'<button type="button" class="secondary" onclick="myshiftCompanyProjectSetStatus(this.dataset.project,this.dataset.next)" data-project="'+myshiftCompanyEscape(project.id)+'" data-next="'+(isClosed?"active":"completed")+'">'+(isClosed?"Projekt újranyitása":"Projekt lezárása")+'</button>':(isWorkshop?'<span class="muted">Minden dolgozó alapprojektje · nem zárható le</span>':"");
-  const members=statusAction+assignments.map(a=>{
-   const known=myshiftCompanyProjectMembers.find(m=>m.user_id===a.user_id);
-   const name=a.user_id===myId?(known?.name||myshiftCloudUser?.email||"Saját fiók"):(known?.name||known?.email||"Csapattag");
-   const canRemove=isAdmin||(isManager&&a.project_role==="worker");
-   return '<div class="company-project-member"><span>'+myshiftCompanyEscape(name)+' <small>· '+(a.project_role==="manager"?"Projektfelelős":"Dolgozó")+'</small></span>'+(canRemove?'<button type="button" class="secondary" onclick="myshiftCompanyProjectRemoveMember(\''+myshiftCompanyEscape(a.id)+'\')">Eltávolítás</button>':"")+'</div>';
-  }).join("");
-  const memberSelect=canAssignMembers?'<div class="company-project-member-actions"><select id="companyProjectMember_'+project.id+'" aria-label="Munkatárs kiválasztása"><option value="">Munkatárs kiválasztása</option>'+myshiftCompanyProjectMembers.filter(m=>m.user_id&&m.status==="active"&&!assignments.some(a=>a.user_id===m.user_id)).map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("")+'</select>'+(isAdmin?'<select id="companyProjectRole_'+project.id+'" aria-label="Projektbeli szerepkör"><option value="worker">Dolgozó</option><option value="manager">Projektfelelős</option></select>':'')+'<button type="button" class="secondary" onclick="myshiftCompanyProjectAddMember(\''+myshiftCompanyEscape(project.id)+'\')">Hozzárendelés</button></div>':"";
-  return '<article class="company-project-card project-card"><div class="company-project-card-head"><div><h3>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</h3><div class="company-project-status">'+myshiftCompanyEscape(statusLabel)+'</div></div><small class="muted">'+assignments.length+' hozzárendelés</small></div>'+
-   '<div class="company-project-detail-stats project-card-metrics"><article><small>Összes munkaóra</small><strong>'+projectHours.toLocaleString("hu-HU",{maximumFractionDigits:2})+'</strong></article><article><small>Munkanapok</small><strong>'+projectDays+'</strong></article><article><small>Alapóra / nap</small><strong>'+Number(project.default_hours||8)+'</strong></article><article><small>Bónusz</small><strong>'+Number(project.bonus_percent||0)+'%</strong></article></div>'+
-   '<div class="company-project-card-actions project-card-actions"><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenDetail(\''+myshiftCompanyEscape(project.id)+'\')">Projekt adatlap</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileOpenProject(\''+myshiftCompanyEscape(project.id)+'\')">JOB FILE</button></div>'+
-   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenLocation(\''+myshiftCompanyEscape(project.id)+'\')">Helyszín kijelölése térképen</button><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label><label>Alapértelmezett napi munkaóra<input id="companyProjectHours_'+project.id+'" type="number" min="0.25" max="24" step="0.25" value="'+Number(project.default_hours||8)+'"></label><label>Projektbónusz (%)<input id="companyProjectBonus_'+project.id+'" type="number" min="0" max="1000" step="0.5" value="'+Number(project.bonus_percent||0)+'"></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
-   '<div><strong style="display:block;margin-bottom:8px;color:#cbd2df;font-size:12px">Projektcsapat</strong><div class="company-project-member-list">'+(members||'<div class="company-audit-empty">Nincs megjeleníthető hozzárendelés.</div>')+'</div></div>'+memberSelect+'</article>';
- }).join("");
+  const isManager=assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
+  const entries=myshiftCompanyProjectMapWorkEntries.filter(e=>e.project_id===project.id&&e.category==="work");
+  const hours=entries.reduce((sum,e)=>sum+myshiftCompanyEntryMinutes(e),0)/60,days=new Set(entries.map(e=>e.work_date)).size;
+  const bonus=Number(project.bonus_percent)||0,base=Number(project.default_hours)||8;
+  const isWorkshop=String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely",closed=project.status!=="active";
+  const canDelete=isAdmin&&!isWorkshop,canAssign=isAdmin||isManager;
+  const statusLabel=project.status==="active"?"AKTÍV":project.status==="completed"?"LEZÁRVA":project.status==="archived"?"ARCHIVÁLVA":"ÁLLAPOT NÉLKÜL";
+  const statusAction=isAdmin&&!isWorkshop?'<button type="button" class="secondary" onclick="myshiftCompanyProjectSetStatus(this.dataset.project,this.dataset.next)" data-project="'+myshiftCompanyEscape(project.id)+'" data-next="'+(closed?"active":"completed")+'">'+(closed?"Projekt újranyitása":"Projekt lezárása")+'</button>':"";
+  const memberRows=assignments.map(a=>{const known=myshiftCompanyProjectMembers.find(m=>m.user_id===a.user_id),name=a.user_id===myId?(known?.name||myshiftCloudUser?.email||"Saját fiók"):(known?.name||known?.email||"Csapattag"),canRemove=isAdmin||(isManager&&a.project_role==="worker");return '<div class="company-project-member"><span>'+myshiftCompanyEscape(name)+' <small>· '+(a.project_role==="manager"?"Projektfelelős":"Dolgozó")+'</small></span>'+(canRemove?'<button type="button" class="secondary" onclick="myshiftCompanyProjectRemoveMember(\''+myshiftCompanyEscape(a.id)+'\')">Eltávolítás</button>':"")+'</div>';}).join("");
+  const memberSelect=canAssign?'<div class="company-project-member-actions"><select id="companyProjectMember_'+project.id+'" aria-label="Munkatárs kiválasztása"><option value="">Munkatárs kiválasztása</option>'+myshiftCompanyProjectMembers.filter(m=>m.user_id&&m.status==="active"&&!assignments.some(a=>a.user_id===m.user_id)).map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("")+'</select>'+(isAdmin?'<select id="companyProjectRole_'+project.id+'" aria-label="Projektbeli szerepkör"><option value="worker">Dolgozó</option><option value="manager">Projektfelelős</option></select>':"")+'<button type="button" class="secondary" onclick="myshiftCompanyProjectAddMember(\''+myshiftCompanyEscape(project.id)+'\')">Hozzárendelés</button></div>':"";
+  const adminEditor=isAdmin?'<details class="company-project-admin-editor"><summary>Projektadatok és adminisztráció</summary><div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenLocation(\''+myshiftCompanyEscape(project.id)+'\')">Helyszín kijelölése térképen</button><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label><label>Alapértelmezett napi munkaóra<input id="companyProjectHours_'+project.id+'" type="number" min="0.25" max="24" step="0.25" value="'+base+'"></label><label>Projektbónusz (%)<input id="companyProjectBonus_'+project.id+'" type="number" min="0" max="1000" step="0.5" value="'+bonus+'"></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div></details>':"";
+  return '<article class="project-card company-project-card"><div class="project-card-top"><div><div class="project-card-name">'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</div><div class="project-card-sub">PROJEKT · ALAPNAP '+base.toLocaleString("hu-HU")+' ÓRA · BÓNUSZ '+bonus+'%</div></div><span class="insight-symbol">▱</span></div><div class="company-project-status">'+statusLabel+' · '+assignments.length+' HOZZÁRENDELÉS</div><div class="project-card-hours">'+hours.toLocaleString("hu-HU",{minimumFractionDigits:2,maximumFractionDigits:2})+' <small>ledolgozott óra</small></div><div class="project-card-metrics"><div><span>Munkanap</span><strong>'+days+'</strong></div><div><span>Túlóra</span><strong>—</strong></div><div><span>Átlag / nap</span><strong>'+(days?(hours/days).toLocaleString("hu-HU",{maximumFractionDigits:2}):"0")+' óra</strong></div></div><div class="project-card-actions"><button class="secondary" type="button" onclick="myshiftCompanyProjectOpenLocation(\''+myshiftCompanyEscape(project.id)+'\')">Helyszín módosítása</button><button class="secondary" type="button" onclick="myshiftCompanyProjectOpenDetail(\''+myshiftCompanyEscape(project.id)+'\')">Projekt adatlap</button><button class="secondary" type="button" onclick="myshiftCompanyJobFileOpenProject(\''+myshiftCompanyEscape(project.id)+'\')">JOB FILE</button>'+(canDelete?'<button class="danger" type="button" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div><details class="company-project-team"><summary>Projektcsapat ('+assignments.length+')</summary><div class="company-project-member-list">'+(memberRows||'<div class="company-audit-empty">Nincs megjeleníthető hozzárendelés.</div>')+'</div>'+statusAction+memberSelect+'</details>'+adminEditor+'</article>';
+ }).join("")+'</div>';
 }
 async function myshiftCompanyProjectCreate(event){
  event?.preventDefault();
@@ -10026,24 +10018,22 @@ async function myshiftCompanyJobFileLoadData(){
  }catch(error){myshiftCompanyJobFileSetStatus("A projektfájlok nem tölthetők be: "+(error?.message||"Ismeretlen hiba"),true);if(filesHost)filesHost.innerHTML='<div class="company-audit-empty">A fájllista betöltése sikertelen.</div>';}
 }
 function myshiftCompanyJobFileRender(){
- const project=myshiftCompanyJobFileCurrentProject(),folderHost=$("companyJobFileFolderList"),fileHost=$("companyJobFileList"),count=$("companyJobFileCount"),addFolder=$("companyJobFileAddFolder");
+ const project=myshiftCompanyJobFileCurrentProject(),folderHost=$("companyJobFileFolderList"),fileHost=$("companyJobFileList"),noteHost=$("companyJobFileNotes"),count=$("companyJobFileCount"),addFolder=$("companyJobFileAddFolder"),folderFilter=$("companyJobFileFolderFilter");
  if(!project)return;
- const canManage=myshiftCompanyJobFileCanManage(project.id);
+ const canManage=myshiftCompanyJobFileCanManage(project.id),canAccess=myshiftCompanyJobFileCanAccessProject(project.id);
  if(addFolder)addFolder.hidden=!canManage;
  const folderCounts={};myshiftCompanyJobFileFiles.forEach(f=>{folderCounts[f.folder_id||"root"]=(folderCounts[f.folder_id||"root"]||0)+1;});
- const allActive=!myshiftCompanyJobFileFolderId;
  const folderButtons=[{id:"",name:"Összes dokumentum",count:myshiftCompanyJobFileFiles.length},...myshiftCompanyJobFileFolders.map(f=>({...f,count:folderCounts[f.id]||0}))];
- if(folderHost)folderHost.innerHTML=folderButtons.map(f=>'<div class="company-jobfile-folder'+(f.id===myshiftCompanyJobFileFolderId?' active':'')+'"><button type="button" class="company-jobfile-folder-select" onclick="myshiftCompanyJobFileSelectFolder(\''+myshiftCompanyJobFileEscape(f.id)+'\')"><span class="company-jobfile-folder-icon">▰</span><span>'+myshiftCompanyJobFileEscape(f.name)+'</span><small>'+f.count+' elem</small></button>'+(f.id&&canManage?'<button type="button" class="company-jobfile-folder-delete" aria-label="Mappa törlése" onclick="myshiftCompanyJobFileDeleteFolder(\''+myshiftCompanyJobFileEscape(f.id)+'\')">×</button>':'')+'</div>').join("")||'<div class="company-audit-empty">Még nincs mappa. A projektfelelős vagy céges admin létrehozhatja az elsőt.</div>';
+ if(folderHost)folderHost.innerHTML=folderButtons.map(f=>'<div class="company-jobfile-folder"><button type="button" class="company-jobfile-folder-select'+(f.id===myshiftCompanyJobFileFolderId?' active':'')+'" aria-pressed="'+(f.id===myshiftCompanyJobFileFolderId?'true':'false')+'" onclick="myshiftCompanyJobFileSelectFolder(\''+myshiftCompanyJobFileEscape(f.id)+'\')"><span class="company-jobfile-folder-icon">▰</span><span>'+myshiftCompanyJobFileEscape(f.name)+'</span><small>'+f.count+' fájl</small></button>'+(f.id&&canManage?'<button type="button" class="company-jobfile-folder-delete" aria-label="Mappa törlése" onclick="myshiftCompanyJobFileDeleteFolder(\''+myshiftCompanyJobFileEscape(f.id)+'\')">×</button>':'')+'</div>').join("");
+ if(folderFilter){folderFilter.innerHTML='<option value="">Összes mappa</option>'+myshiftCompanyJobFileFolders.map(f=>'<option value="'+myshiftCompanyJobFileEscape(f.id)+'">'+myshiftCompanyJobFileEscape(f.name)+'</option>').join("");folderFilter.value=myshiftCompanyJobFileFolderId||"";}
  const query=($("companyJobFileSearch")?.value||"").trim().toLocaleLowerCase("hu-HU");
- const visible=myshiftCompanyJobFileFiles.filter(f=>(!myshiftCompanyJobFileFolderId||f.folder_id===myshiftCompanyJobFileFolderId)&&(!query||[f.file_name,f.note_text,...myshiftCompanyJobFileFolders.filter(x=>x.id===f.folder_id).map(x=>x.name)].join(" ").toLocaleLowerCase("hu-HU").includes(query)));
- if(count)count.textContent=visible.length+" elem";
- if(fileHost)fileHost.innerHTML=visible.length?visible.map(f=>{
-  const isNote=f.file_kind==="note",canDelete=myshiftCompanyJobFileCanAccessProject(project.id)&&(canManage||f.uploaded_by===myshiftCloudUser?.id);
-  const typeLabel=isNote?"JEGYZET":f.file_kind==="photo"?"FOTÓ":f.file_kind==="pdf"?"PDF":f.file_kind==="worksheet"?"MUNKALAP":"DOKUMENTUM";
-  const size=isNote?"Jegyzet":(Number(f.size_bytes||0)/1024/1024).toFixed(Number(f.size_bytes)<1024*1024?2:1)+" MB";
-  return '<article class="company-jobfile-item jobfile-file"><div class="company-jobfile-file-icon jobfile-file-icon">'+(isNote?"✎":f.file_kind==="photo"?"▧":f.file_kind==="pdf"?"PDF":"▤")+'</div><div class="company-jobfile-file-main"><strong>'+myshiftCompanyJobFileEscape(f.file_name)+'</strong><span>'+typeLabel+' · '+size+' · '+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span>'+(isNote?'<p>'+myshiftCompanyJobFileEscape(f.note_text||"")+'</p>':'')+'</div><div class="company-jobfile-actions">'+(!isNote?'<button type="button" class="secondary" onclick="myshiftCompanyJobFilePreview(\''+f.id+'\')">Előnézet</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileDownload(\''+f.id+'\')">Letöltés</button>':'')+(isNote&&canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyJobFileEditNote(\''+f.id+'\')">Szerkesztés</button>':"")+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';
- }).join(""):'<div class="company-audit-empty">Ebben a mappában még nincs fájl vagy jegyzet.</div>';
- const upload=$("companyJobFileUpload"),note=$("companyJobFileNote"),canAccess=myshiftCompanyJobFileCanAccessProject(project.id);if(upload)upload.disabled=!project||!canAccess;if(note)note.disabled=!project||!canAccess;
+ const matches=f=>(!myshiftCompanyJobFileFolderId||f.folder_id===myshiftCompanyJobFileFolderId)&&(!query||[f.file_name,f.note_text,...myshiftCompanyJobFileFolders.filter(x=>x.id===f.folder_id).map(x=>x.name)].join(" ").toLocaleLowerCase("hu-HU").includes(query));
+ const visibleNotes=myshiftCompanyJobFileFiles.filter(f=>f.file_kind==="note"&&matches(f));
+ const visibleFiles=myshiftCompanyJobFileFiles.filter(f=>f.file_kind!=="note"&&matches(f));
+ if(count)count.textContent=visibleFiles.length+" fájl";
+ if(noteHost)noteHost.innerHTML=visibleNotes.length?visibleNotes.map(f=>{const canDelete=canAccess&&(canManage||f.uploaded_by===myshiftCloudUser?.id);return '<article class="jobfile-note"><div class="jobfile-note-text">'+myshiftCompanyJobFileEscape(f.note_text||"")+'</div><div class="jobfile-meta"><span>'+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span>'+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';}).join(""):'<div class="jobfile-empty">Ehhez a projekthez még nincs jegyzet.</div>';
+ if(fileHost)fileHost.innerHTML=visibleFiles.length?visibleFiles.map(f=>{const canDelete=canAccess&&(canManage||f.uploaded_by===myshiftCloudUser?.id),typeLabel=f.file_kind==="photo"?"FOTÓ":f.file_kind==="pdf"?"PDF":f.file_kind==="worksheet"?"MUNKALAP":"DOKUMENTUM",size=(Number(f.size_bytes||0)/1024/1024).toFixed(Number(f.size_bytes)<1024*1024?2:1)+" MB";return '<article class="company-jobfile-item jobfile-file"><div class="company-jobfile-file-icon jobfile-file-icon">'+(f.file_kind==="photo"?"▧":f.file_kind==="pdf"?"PDF":"▤")+'</div><div class="company-jobfile-file-main"><strong>'+myshiftCompanyJobFileEscape(f.file_name)+'</strong><span>'+typeLabel+' · '+size+' · '+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span></div><div class="company-jobfile-actions"><button type="button" class="secondary" onclick="myshiftCompanyJobFilePreview(\''+f.id+'\')">Előnézet</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileDownload(\''+f.id+'\')">Letöltés</button>'+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';}).join(""):'<div class="jobfile-empty">Ebben a mappában még nincs fájl.</div>';
+ const upload=$("companyJobFileUpload"),note=$("companyJobFileNote");if(upload)upload.disabled=!canAccess;if(note)note.disabled=!canAccess;
  const scope=$("companyJobFileScope");if(scope)scope.textContent=project.name+" · "+(canManage?"Projektmappák kezelése engedélyezett":"Projektfájlok feltöltése engedélyezett");
 }
 function myshiftCompanyJobFileSelectFolder(folderId){myshiftCompanyJobFileFolderId=folderId||"";myshiftCompanyJobFileRender();}
@@ -14101,6 +14091,67 @@ header #saveStatus{
  #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
  #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
 }
+</style>
+
+<style id="myshift-company-personal-layout-parity-v2">
+#companyProjectsPanel{display:block}
+#companyProjectsPanel .company-project-layout{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.7fr);gap:22px;align-items:start}
+#companyProjectsPanel .company-project-create:not(.hidden){display:block;min-width:0;padding:24px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#202a3a,#141b27);box-shadow:0 12px 35px #0002}
+#companyProjectsPanel .company-project-create h3{margin:0 0 18px}
+#companyProjectsPanel .company-project-create form{display:grid;gap:14px}
+#companyProjectsPanel .company-project-create form>label{display:grid;gap:7px}
+#companyProjectsPanel .company-project-create form>button[type=submit]{width:100%}
+#companyProjectsPanel .company-project-portfolio{min-width:0;padding:24px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#202a3a,#141b27)}
+#companyProjectsPanel .company-project-toolbar{display:grid;gap:12px;margin:0 0 16px}
+#companyProjectsPanel .company-project-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr) auto;gap:9px}
+#companyProjectsPanel .project-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#companyProjectsPanel .project-card{min-width:0}
+#companyProjectsPanel .company-project-status{margin:14px 0;color:#ff647b;font-size:11px;font-weight:850;letter-spacing:1px}
+#companyProjectsPanel .project-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#companyProjectsPanel .project-card-actions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-team,#companyProjectsPanel .company-project-admin-editor{margin-top:13px;padding-top:12px;border-top:1px solid #ffffff12}
+#companyProjectsPanel .company-project-team summary,#companyProjectsPanel .company-project-admin-editor summary{cursor:pointer;color:#cbd2df;font-size:12px;font-weight:750}
+#companyProjectsPanel .company-project-member-list{display:grid;gap:7px;margin:10px 0}
+#companyProjectsPanel .company-project-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#companyProjectsPanel .company-project-edit-grid .wide{grid-column:1/-1}
+#companyProjectsPanel .company-project-edit-grid label{display:grid;gap:6px;min-width:0}
+#companyProjectsPanel .company-project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#companyJobFilePanel .company-jobfile-projectbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.42fr);gap:14px;align-items:end;margin:18px 0}
+#companyJobFilePanel .company-jobfile-projectbar>div{display:grid;gap:7px}
+#companyJobFilePanel .company-jobfile-scope{min-height:42px;display:flex;align-items:center;padding:10px 14px;border:1px solid #ffffff12;border-radius:12px}
+#companyJobFilePanel .company-jobfile-searchrow{margin:0 0 20px}
+#companyJobFilePanel .company-jobfile-searchrow input{width:100%;min-width:0;padding:14px;border:1px solid #ffffff16;border-radius:14px;background:#0d1119;color:#fff}
+#companyJobFilePanel .company-jobfile-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+#companyJobFilePanel .company-jobfile-notes,#companyJobFilePanel .company-jobfile-content{min-width:0;padding:22px;border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(145deg,#1b2432,#101721)}
+#companyJobFilePanel .company-jobfile-notes h3{margin:0 0 18px}
+#companyJobFilePanel .company-jobfile-folder-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0}
+#companyJobFilePanel .company-jobfile-folder-tools label{grid-column:1/-1;color:#aeb5c3;font-size:11px;font-weight:800}
+#companyJobFilePanel .company-jobfile-folder-tools select{min-width:0}
+#companyJobFilePanel .company-jobfile-folder-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+#companyJobFilePanel .company-jobfile-folder{position:relative;min-width:0}
+#companyJobFilePanel .company-jobfile-folder-select{width:100%;min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px 8px;border:1px solid #ffffff16;border-radius:20px;background:linear-gradient(145deg,#252c39,#171c25);color:#f3f5fa;text-align:center}
+#companyJobFilePanel .company-jobfile-folder-select.active{border-color:#ff304f;background:linear-gradient(145deg,#3b202c,#211b25);box-shadow:0 0 0 1px #ff304f22}
+#companyJobFilePanel .company-jobfile-folder-icon{width:58px;height:58px;display:grid;place-items:center;border:1px solid #ff304f55;border-radius:17px;background:#ff304f18;color:#ff536d;font-size:25px}
+#companyJobFilePanel .company-jobfile-folder-select span:nth-child(2){font-weight:800;font-size:13px;overflow-wrap:anywhere}
+#companyJobFilePanel .company-jobfile-folder-select small{padding:4px 10px;border:1px solid #ff304f44;border-radius:99px;color:#c4cbd7;font-size:10px}
+#companyJobFilePanel .company-jobfile-folder-delete{position:absolute;top:7px;right:7px;width:28px;height:28px;padding:0;border:1px solid #ff304f55;border-radius:9px;background:#ff304f16;color:#ff647b}
+#companyJobFilePanel .company-jobfile-upload{margin-top:14px;padding:16px;border:1px dashed #ff304f66;border-radius:15px;background:#ff304f08}
+#companyJobFilePanel .company-jobfile-upload-label{display:grid;gap:9px;font-weight:750}
+#companyJobFilePanel .company-jobfile-upload-label input{width:100%;min-width:0;padding:12px;border:1px solid #ffffff18;border-radius:12px;background:#0d1119;color:#fff}
+#companyJobFilePanel .company-jobfile-upload p{margin:10px 0 0}
+#companyJobFilePanel .company-jobfile-list{margin-top:14px}
+#companyJobFilePanel .company-jobfile-note-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+#companyJobFilePanel .company-jobfile-note-form label{grid-column:1/-1}
+#companyJobFilePanel .company-jobfile-note-form textarea{min-width:0}
+#companyJobFilePanel .company-jobfile-notes .jobfile-actions{margin:12px 0}
+#companyJobFilePanel .company-jobfile-notes .jobfile-actions button{width:100%}
+#companyJobFilePanel .company-jobfile-notes .jobfile-note-list{margin-top:14px}
+#companyJobFilePanel .company-jobfile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#companyProjectMapPanel .company-project-map-workspace{padding:22px;border:1px solid #ffffff18;border-radius:22px;background:linear-gradient(145deg,#202a3a,#121923)}
+#companyProjectMapPanel .company-project-map-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);gap:16px}
+#companyProjectMapPanel .company-project-map{min-height:480px}
+@media(max-width:900px){#companyProjectsPanel .company-project-layout{grid-template-columns:1fr}#companyProjectsPanel .project-center-grid{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-workspace{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-projectbar{grid-template-columns:1fr}#companyProjectMapPanel .company-project-map-layout{grid-template-columns:1fr}}
+@media(max-width:560px){#companyProjectsPanel .company-project-portfolio,#companyProjectsPanel .company-project-create{padding:15px}#companyProjectsPanel .company-project-toolbar-actions{grid-template-columns:1fr 1fr}#companyProjectsPanel .company-project-toolbar-actions input{grid-column:1/-1}#companyProjectsPanel .project-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectsPanel .company-project-edit-grid{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-notes,#companyJobFilePanel .company-jobfile-content{padding:15px}#companyJobFilePanel .company-jobfile-folder-list{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectMapPanel .company-project-map-workspace{padding:12px}}
 </style>
 </body>
 </html>
