@@ -7547,6 +7547,54 @@ let myshiftCompanyMemberNames={};
 let myshiftCompanyAccessCheckRunning=false;
 let myshiftCompanyAccessRevoked=false;
 let myshiftCompanyAccessPollTimer=null;
+async function myshiftCompanyVerifyActiveAccess(){
+ if(myshiftCurrentWorkspace()!=="company"||!myshiftCloudUser||!myshiftSupabase)return true;
+ if(myshiftCompanyAccessCheckRunning)return false;
+ if(myshiftCompanyAccessRevoked)return false;
+ const organizationId=myshiftCompanyOrganizationId;
+ if(!organizationId)return true;
+ const userId=myshiftCloudUser.id;
+ myshiftCompanyAccessCheckRunning=true;
+ try{
+  const {data:membership,error}=await myshiftSupabase
+   .from("organization_members")
+   .select("status")
+   .eq("organization_id",organizationId)
+   .eq("user_id",userId)
+   .maybeSingle();
+  if(error)throw error;
+  if(myshiftCloudUser?.id!==userId||myshiftCompanyOrganizationId!==organizationId)return true;
+  if(membership?.status==="active")return true;
+  myshiftCompanyAccessRevoked=true;
+  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+  document.body.classList.remove("myshift-company-active","myshift-platform-active");
+  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
+  $("personalWorkspaceChoice")?.classList.add("is-current");
+  $("companyWorkspaceChoice")?.classList.remove("is-current");
+  if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";
+  myshiftCompanyOrganizationId="";
+  myshiftCompanyOrganizations=[];
+  myshiftCompanyMemberships=[];
+  myshiftCompanyMemberNames={};
+  if(Array.isArray(myshiftCompanyCalendarMembers))myshiftCompanyCalendarMembers=[];
+  showPage("home");
+  myshiftCloudStatus("A céges hozzáférés már nem aktív. A céges adatok eltávolítása folyamatban…",true);
+  location.reload();
+  return false;
+ }catch(error){
+  console.warn("MYSHIFT céges hozzáférés ellenőrzése sikertelen:",error);
+  myshiftCompanyAccessRevoked=true;
+  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(storageError){}
+  document.body.classList.remove("myshift-company-active","myshift-platform-active");
+  myshiftCompanyOrganizationId="";
+  showPage("home");
+  myshiftCloudStatus("A céges hozzáférést nem sikerült ellenőrizni. A céges nézet biztonsági okból bezárul.",true);
+  location.reload();
+  return false;
+ }finally{
+  myshiftCompanyAccessCheckRunning=false;
+ }
+}
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function myshiftCompanyRoleLabel(role){return ({admin:"Céges rendszergazda",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",group_leader:"Csoportvezető",manager:"Csoportvezető",worker:"Dolgozó",office_admin:"Irodai ügyintéző",accountant:"Irodai ügyintéző"})[role]||role||"Cégtag";}
 async function myshiftCreateCompanyWorkspace(){
