@@ -10077,7 +10077,7 @@ async function myshiftCompanyJobFileUpload(fileList){
    const {error:metaError}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:targetFolderId,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,file_kind:kind});
    if(metaError)throw metaError;
    const {error:uploadError}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).upload(path,file,{contentType:file.type,upsert:false});
-   if(uploadError){await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);throw uploadError;}
+   if(uploadError){const {error:cleanupError}=await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);if(cleanupError)throw new Error("A fájl feltöltése nem sikerült, és az adatbázisrekord takarítása is hibára futott: "+(cleanupError.message||"ismeretlen hiba"));throw uploadError;}
    completed++;
   }catch(error){myshiftCompanyJobFileSetStatus("A feltöltés megszakadt ("+completed+"/"+files.length+"): "+(error?.message||"Ismeretlen hiba"),true);if(input)input.value="";await myshiftCompanyJobFileLoadData();return;}
  }
