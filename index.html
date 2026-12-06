@@ -7801,7 +7801,7 @@ async function myshiftCompanyLoadMembers(){
  }
  target.innerHTML=(data||[]).map(m=>{
   const self=m.user_id===myshiftCloudUser?.id;
-  const protectedMember=["admin","company_admin","company_owner"].includes(m.role);
+  const protectedMember=["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true;
   const canManageMember=canEditMembers&&(myshiftIsPlatformAdmin||!protectedMember);
   const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]];
   if(myshiftIsPlatformAdmin)roles.push(["company_admin","Céges rendszergazda"],["company_owner","Cégvezető"]);
