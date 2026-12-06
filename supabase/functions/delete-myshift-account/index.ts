@@ -80,6 +80,29 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Protected leadership memberships are blocked by a database DELETE trigger.
+    // Check them before touching any auth session so the user is not logged out
+    // when the account deletion would be rejected.
+    const { data: memberships, error: membershipsError } = await admin
+      .from("organization_members")
+      .select("id, organization_id, role, permissions")
+      .eq("user_id", userData.user.id);
+    if (membershipsError) throw membershipsError;
+
+    const protectedMemberships = (memberships ?? []).filter((membership) =>
+      ["admin", "company_admin", "company_owner"].includes(membership.role) ||
+      String(membership.permissions?.company_owner ?? "false") === "true"
+    );
+
+    if (protectedMemberships.length > 0) {
+      return new Response(JSON.stringify({
+        error: "A fiók védett céges vezetői tagsághoz tartozik. A törlés előtt a MYSHIFT platformfőadminnak át kell adnia vagy el kell távolítania ezeket a vezetői jogosultságokat. A fiók és a munkamenetek változatlanok maradtak."
+      }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Check restrictive audit/ownership references before attempting deletion.
     // These records must be transferred or otherwise handled by the company first;
     // never remove company history implicitly as part of personal account deletion.
@@ -119,11 +142,11 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Revoke refresh tokens across all devices before deleting the account.
-    // Existing access JWTs can remain valid until their exp claim expires.
-    const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
-    if (revokeError) throw revokeError;
-
+    // Do not revoke sessions before deletion. A concurrent reference or a
+    // database trigger can still reject deleteUser after the preflight checks.
+    // If deletion fails, the account and its sessions must remain untouched.
+    // On success, auth.sessions are removed by the auth.users ON DELETE CASCADE;
+    // already-issued access JWTs remain valid until their normal expiration.
     // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
     // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id);
