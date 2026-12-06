@@ -221,7 +221,7 @@ BEGIN
      OR NEW.project_id IS DISTINCT FROM OLD.project_id
      OR NEW.uploaded_by IS DISTINCT FROM OLD.uploaded_by
      OR NEW.storage_path IS DISTINCT FROM OLD.storage_path
-     OR NEW.folder_id IS DISTINCT FROM OLD.folder_id
+     OR (NEW.folder_id IS DISTINCT FROM OLD.folder_id AND NEW.folder_id IS NOT NULL)
      OR NEW.file_name IS DISTINCT FROM OLD.file_name
      OR NEW.mime_type IS DISTINCT FROM OLD.mime_type
      OR NEW.size_bytes IS DISTINCT FROM OLD.size_bytes
