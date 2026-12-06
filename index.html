@@ -8680,7 +8680,7 @@ async function myshiftCompanyExportPayrollCsv(){
   if(sr.error||ar.error)throw (sr.error||ar.error);
   let entries=[],start=0,chunk=1000;
   while(true){
-   const page=await myshiftSupabase.from("organization_work_entries").select("user_id,category,start_time,end_time,break_minutes,leave_hours").eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").gte("work_date",from).lte("work_date",to).in("user_id",ids).order("work_date").range(start,start+chunk-1);
+   const page=await myshiftSupabase.from("organization_work_entries").select("user_id,category,start_time,end_time,break_minutes,leave_hours").eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").gte("work_date",from).lte("work_date",to).in("user_id",ids).order("work_date").order("id",{ascending:true}).range(start,start+chunk-1);
    if(page.error)throw page.error;
    entries=entries.concat(page.data||[]);
    if(!page.data||page.data.length<chunk)break;
@@ -8723,7 +8723,7 @@ async function myshiftCompanyLoadPayrollReport(){
    .select("user_id,category,start_time,end_time,break_minutes,leave_hours")
    .eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved")
    .gte("work_date",from).lte("work_date",to).in("user_id",ids)
-   .order("work_date").range(start,start+chunk-1);
+   .order("work_date").order("id",{ascending:true}).range(start,start+chunk-1);
   if(page.error){access.textContent="Munkaidőadatok betöltési hibája: "+page.error.message;return;}
   entries=entries.concat(page.data||[]);
   if(!page.data||page.data.length<chunk)break;
