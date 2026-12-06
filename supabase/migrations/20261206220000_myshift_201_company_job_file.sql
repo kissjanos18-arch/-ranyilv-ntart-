@@ -241,10 +241,12 @@ WITH CHECK (
   AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND split_part(name, '/', 3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND EXISTS (
-    SELECT 1 FROM public.organization_projects p
-    WHERE p.id = split_part(name, '/', 2)::uuid
-      AND p.organization_id = split_part(name, '/', 1)::uuid
-      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = storage.objects.name
+      AND f.organization_id = split_part(storage.objects.name, '/', 1)::uuid
+      AND f.project_id = split_part(storage.objects.name, '/', 2)::uuid
+      AND f.uploaded_by = (SELECT auth.uid())
+      AND (public.myshift_is_org_manager(f.organization_id) OR public.myshift_is_project_member(f.project_id))
   )
 );
 
