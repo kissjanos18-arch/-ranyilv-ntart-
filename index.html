@@ -7773,8 +7773,11 @@ async function myshiftCompanyLoadMembers(){
  const {data:overview,error}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
  const data=overview?.members;
  if(error){target.innerHTML='<div class="company-audit-empty">Betöltési hiba: '+myshiftCompanyEscape(error.message)+'</div>';return;}
- if(!data?.length){target.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető tagság.</div>';return;}
- target.innerHTML=data.map(m=>{
+ const {data:invitations,error:invitationError}=await myshiftSupabase.from("organization_invitations")
+  .select("id,email,role,created_at,expires_at,accepted_at,revoked_at")
+  .eq("organization_id",orgId).order("created_at",{ascending:false});
+ if(invitationError){target.innerHTML='<div class="company-audit-empty">A meghívások betöltése nem sikerült: '+myshiftCompanyEscape(invitationError.message)+'</div>';return;}
+ target.innerHTML=(data||[]).map(m=>{
   const self=m.user_id===myshiftCloudUser?.id;
   const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"]];
   if(myshiftIsPlatformAdmin)roles.push(["company_owner","Cégvezető"]);
@@ -7785,7 +7788,30 @@ async function myshiftCompanyLoadMembers(){
   const contact=m.email&&m.email!==(self?myshiftCloudUser?.email:"")?m.email:"";
   const ownerControl=myshiftIsPlatformAdmin&&self?'<label class="company-owner-capability"><input type="checkbox" '+(m.permissions?.company_owner===true?"checked":"")+' onchange="myshiftCompanySetOwnerCapability(\''+myshiftCompanyEscape(m.user_id)+'\',this.checked)"> Külön Cégvezetői jogosultság</label>':"";
   return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(contact?myshiftCompanyEscape(contact)+' · ':'')+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self||!canEditMembers?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self||!canEditMembers?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div>'+ownerControl+'</article>';
- }).join("");
+ }).join("")+
+ '<section class="company-members-invitations"><h4>Meghívások ('+(invitations||[]).length+')</h4>'+
+ ((invitations||[]).map(invite=>{
+  const pending=!invite.accepted_at&&!invite.revoked_at&&new Date(invite.expires_at).getTime()>Date.now();
+  const state=invite.accepted_at?"Elfogadva":invite.revoked_at?"Visszavonva":pending?"Függőben":"Lejárt";
+  const action=pending&&canEditMembers?'<button type="button" class="company-invite-revoke" onclick="myshiftCompanyRevokeInvitation(\\''+myshiftCompanyEscape(invite.id)+'\\')">Visszavonás</button>':"";
+  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(invite.email)+'</strong><small>'+myshiftCompanyEscape(invite.role)+' · '+state+' · Lejár: '+myshiftCompanyEscape(new Date(invite.expires_at).toLocaleDateString("hu-HU"))+'</small></div>'+action+'</article>';
+ }).join("")||'<div class="company-audit-empty">Nincs meghívás.</div>')+'</section>';
+}
+async function myshiftCompanyRevokeInvitation(invitationId){
+ if(!invitationId||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ if(!confirm("Biztosan visszavonod ezt a meghívást? A meghívott többé nem fogadhatja el."))return;
+ const status=$("companyMembersStatus");
+ if(status)status.textContent="Meghívás visszavonása…";
+ try{
+  const {data,error}=await myshiftSupabase.rpc("myshift_revoke_company_invitation",{p_invitation_id:invitationId});
+  if(error)throw error;
+  if(data!==true)throw new Error("A szerver nem erősítette meg a visszavonást.");
+  if(status)status.textContent="A meghívást visszavontuk.";
+  await myshiftCompanyLoadMembers();
+  await myshiftCompanyLoadAudit(myshiftCompanyOrganizationId);
+ }catch(error){
+  if(status)status.textContent="A meghívás visszavonása nem sikerült: "+(error.message||"Ismeretlen hiba");
+ }
 }
 async function myshiftCompanySendInvite(){
  const email=$("companyInviteEmail")?.value.trim();
