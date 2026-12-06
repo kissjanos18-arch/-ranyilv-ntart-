@@ -278,3 +278,48 @@ COMMENT ON TABLE public.organization_job_folders IS
   'Céges JOB FILE projektmappák; egy szervezet egy projektjéhez tartoznak.';
 COMMENT ON TABLE public.organization_job_files IS
   'Céges JOB FILE metaadatok és projekthez kötött jegyzetek; a bináris tartalom privát Storage bucketben van.';
+
+
+-- A személyes MYSHIFT projektek alapórája és bónusza a céges projektekben is szerkeszthető.
+ALTER TABLE public.organization_projects
+  ADD COLUMN IF NOT EXISTS default_hours numeric NOT NULL DEFAULT 8
+    CHECK (default_hours > 0 AND default_hours <= 24),
+  ADD COLUMN IF NOT EXISTS bonus_percent numeric NOT NULL DEFAULT 0
+    CHECK (bonus_percent >= 0 AND bonus_percent <= 1000);
+
+COMMENT ON COLUMN public.organization_projects.default_hours IS
+  'A projekt alapértelmezett napi munkaórája a céges projektkezelőben.';
+COMMENT ON COLUMN public.organization_projects.bonus_percent IS
+  'A projekthez tartozó alapértelmezett bónusz százalékos értéke.';
+
+-- Minden céges projekt automatikusan megkapja a MYSHIFT JOB FILE alapmappáit.
+CREATE OR REPLACE FUNCTION public.myshift_seed_company_job_file_folders()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.organization_job_folders
+    (organization_id, project_id, name, created_by)
+  VALUES
+    (NEW.organization_id, NEW.id, 'Fotók', NEW.created_by),
+    (NEW.organization_id, NEW.id, 'Munkalapok', NEW.created_by),
+    (NEW.organization_id, NEW.id, 'Ajánlatok', NEW.created_by),
+    (NEW.organization_id, NEW.id, 'Egyéb dokumentumok', NEW.created_by)
+  ON CONFLICT DO NOTHING;
+  RETURN NEW;
+END;
+$function$;
+REVOKE EXECUTE ON FUNCTION public.myshift_seed_company_job_file_folders() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS myshift_seed_company_job_file_folders ON public.organization_projects;
+CREATE TRIGGER myshift_seed_company_job_file_folders
+AFTER INSERT ON public.organization_projects
+FOR EACH ROW EXECUTE FUNCTION public.myshift_seed_company_job_file_folders();
+
+INSERT INTO public.organization_job_folders
+  (organization_id, project_id, name, created_by)
+SELECT p.organization_id, p.id, folder.name, p.created_by
+FROM public.organization_projects p
+CROSS JOIN (VALUES ('Fotók'), ('Munkalapok'), ('Ajánlatok'), ('Egyéb dokumentumok')) AS folder(name)
+ON CONFLICT DO NOTHING;
