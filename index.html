@@ -6175,7 +6175,7 @@ header #saveStatus{
 </div>
 <div id="companyMonthlyReportPanel" class="panel hidden"><div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY MONTHLY REPORT</p><h2>Céges havi munkaidő-kimutatás</h2><p class="timeline-lead">Havi összesítés dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMonthlyReportMove(-1)">‹</button><input type="month" id="companyMonthlyReportMonth" onchange="myshiftCompanyLoadMonthlyReport()"><button type="button" onclick="myshiftCompanyMonthlyReportMove(1)">›</button></div></div><div class="company-audit-toolbar"><label for="companyMonthlyReportMemberSelect">Munkatárs</label><select id="companyMonthlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadMonthlyReport()"><option value="">Minden jogosult munkatárs</option></select></div><div id="companyMonthlyReportSummary" class="timeline-summary"></div><div id="companyMonthlyReportContent" class="company-audit-list" aria-live="polite"></div><section class="company-payroll-section" id="companyPayrollSection">
   <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Céges béradatok és becsült havi bérköltség</small></div><div class="company-payroll-actions"><button type="button" class="secondary" onclick="myshiftCompanyExportPayrollCsv()">CSV export</button><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div></div>
-  <div class="company-payroll-access-row"><span class="company-payroll-lock" aria-hidden="true">▣</span><span id="companyPayrollAccess" class="muted">A béradatok csak a Cégvezető és a Céges rendszergazda számára érhetők el.</span></div>
+  <div class="company-payroll-access-row"><span class="company-payroll-lock" aria-hidden="true">▣</span><span id="companyPayrollAccess" class="muted">A céges bérkimutatás a Cégvezető, a Céges rendszergazda és az Irodai ügyintéző számára érhető el.</span></div>
   <div id="companyPayrollContent" class="company-audit-list company-payroll-content"></div>
   <p class="company-payroll-note">Elkülönített céges adatok · A túlóra- és ünnepnapi órákat a vezető adja meg. A kimutatás becslés, nem bérjegyzék.</p>
  </section></div>
@@ -9677,7 +9677,8 @@ function myshiftCompanyCanViewWorkEntries(){
 }function myshiftCompanyCanReviewWork(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
  if(!membership||membership.status!=="active"||membership.role==="office_admin")return false;
- return membership.role==="company_owner"||membership.permissions?.company_owner===true
+ return ["admin","company_admin","company_owner"].includes(membership.role)
+  ||membership.permissions?.company_owner===true
   ||membership.role==="group_leader"||myshiftCompanyProjectManagerAccess;
 }
 function myshiftCompanyCanManageApproval(){
