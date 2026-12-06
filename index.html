@@ -8222,7 +8222,7 @@ async function myshiftCompanyReviewWorkEntry(entryId,decision){
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser)return;
  const action=decision==="approved"?"jóváhagyni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+action+" ezt a céges munkaidő-bejegyzést?"))return;
- const {error}=await myshiftSupabase.rpc("myshift_review_pending_work_entry",{p_work_entry_id:entryId,p_decision:decision});
+ const {error}=await myshiftSupabase.rpc("myshift_review_pending_work_entry_safe",{p_work_entry_id:entryId,p_decision:decision});
  if(error){alert("A döntés mentése nem sikerült: "+error.message);return;}
  alert(decision==="approved"?"A céges munkaidő-bejegyzést jóváhagytuk.":"A céges munkaidő-bejegyzést elutasítottuk.");
  await myshiftCompanyLoadCalendar();
