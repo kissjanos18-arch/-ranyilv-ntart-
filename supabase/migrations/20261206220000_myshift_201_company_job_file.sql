@@ -202,10 +202,21 @@ BEGIN
      OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
      OR NEW.project_id IS DISTINCT FROM OLD.project_id
      OR NEW.uploaded_by IS DISTINCT FROM OLD.uploaded_by
-     OR NEW.storage_path IS DISTINCT FROM OLD.storage_path THEN
-    RAISE EXCEPTION 'A JOB FILE fájlazonosítója, cége, projektje és tárhelyútvonala nem módosítható.'
+     OR NEW.storage_path IS DISTINCT FROM OLD.storage_path
+     OR NEW.folder_id IS DISTINCT FROM OLD.folder_id
+     OR NEW.file_name IS DISTINCT FROM OLD.file_name
+     OR NEW.mime_type IS DISTINCT FROM OLD.mime_type
+     OR NEW.size_bytes IS DISTINCT FROM OLD.size_bytes
+     OR NEW.file_kind IS DISTINCT FROM OLD.file_kind
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'A JOB FILE fájlmetaadatai nem módosíthatók; csak jegyzet szövege szerkeszthető.'
       USING ERRCODE = '42501';
   END IF;
+  IF OLD.file_kind <> 'note' OR NEW.file_kind <> 'note' THEN
+    RAISE EXCEPTION 'Csak projektjegyzet tartalma módosítható.'
+      USING ERRCODE = '42501';
+  END IF;
+  NEW.updated_at := now();
   RETURN NEW;
 END;
 $function$;
