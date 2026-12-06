@@ -24,8 +24,13 @@ BEGIN
   WHERE u.id = v_user_id;
 
   IF NOT FOUND OR v_deleted_at IS NOT NULL OR v_banned_until > pg_catalog.now() THEN
-    RAISE SQLSTATE 'PT403'
-      USING MESSAGE = 'MYSHIFT_ACCOUNT_SUSPENDED: A MYSHIFT-fiók felfüggesztett vagy nem aktív.';
+    RAISE SQLSTATE 'PGRST'
+      USING
+        MESSAGE = pg_catalog.json_build_object(
+          'code', 'MYSHIFT_ACCOUNT_SUSPENDED',
+          'message', 'A MYSHIFT-fiók felfüggesztett vagy nem aktív.'
+        )::text,
+        DETAIL = pg_catalog.json_build_object('status', 403)::text;
   END IF;
 END;
 $function$;
