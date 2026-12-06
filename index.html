@@ -8842,7 +8842,7 @@ function myshiftCompanyProjectIsOwner(){
  const m=myshiftCompanyProjectMembership();
  return !!m&&(m.role==="company_owner"||m.permissions?.company_owner===true);
 }
-async async function myshiftCompanyLoadProjects(){
+async function myshiftCompanyLoadProjects(){
  const target=$("companyProjectsList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase||!myshiftCloudUser)return;
  const isAdmin=myshiftCompanyProjectIsAdmin();
