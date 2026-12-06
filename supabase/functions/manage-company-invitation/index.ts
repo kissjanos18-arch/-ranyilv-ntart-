@@ -66,10 +66,14 @@ Deno.serve(async (req: Request) => {
       // Other company roles may be invited by an active company administrator.
       if (role !== "company_owner" && role !== "company_admin") {
         const { data: membership, error: membershipError } = await userClient
-          .from("organization_members").select("id")
+          .from("organization_members").select("id,role,permissions")
           .eq("organization_id", organizationId).eq("user_id", actor.id)
-          .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
-        if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
+          .eq("status", "active").maybeSingle();
+        const canManageInvitations = !!membership && (
+          ["admin", "company_admin", "company_owner"].includes(membership.role)
+          || membership.permissions?.company_owner === true
+        );
+        if (membershipError || !canManageInvitations) return json({ error: "Csak aktív Céges rendszergazda vagy Cégvezető küldhet meghívót." }, 403);
       }
 
       // Do not disclose whether the address already has an account or membership.
