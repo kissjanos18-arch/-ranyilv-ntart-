@@ -8128,13 +8128,15 @@ async function myshiftCompanySelectOrganization(organizationId){
    .eq("project_role","manager")
    .limit(1);
   if(managerError){
-   $("companyAuditPanel")?.classList.add("hidden");
-   const empty=$("companyWorkspaceEmpty");
-   if(empty){empty.classList.remove("hidden");empty.textContent="A projektfelelősi jogosultság ellenőrzése nem sikerült: "+managerError.message;}
-   return;
+   // Ez csak kiegészítő jogosultság-felderítés. Hiba esetén ne állítsuk le
+   // a teljes céges munkaterületet; az oldalak saját RLS-ellenőrzése megmarad.
+   console.warn("MYSHIFT projektfelelősi jogosultság ellenőrzése nem sikerült:",managerError);
+   isProjectManager=false;
+   myshiftCompanyProjectManagerAccess=false;
+  }else{
+   isProjectManager=!!managerAssignments?.length;
+   myshiftCompanyProjectManagerAccess=isProjectManager;
   }
-  isProjectManager=!!managerAssignments?.length;
-  myshiftCompanyProjectManagerAccess=isProjectManager;
  }
  // A csoportvezető a munkaidő-jóváhagyási RPC/RLS útvonalon kapja meg
  // kizárólag a saját csoportjához tartozó bejegyzéseket; a teljes céges
