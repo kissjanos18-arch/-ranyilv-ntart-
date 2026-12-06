@@ -7783,6 +7783,8 @@ async function myshiftCompanyLoadMembers(){
  if(!canViewMembers){target.innerHTML='<div class="company-audit-empty">A munkatárslista megtekintéséhez megfelelő céges jogosultság szükséges.</div>';return;}
  const inviteForm=document.querySelector("#companyMembersPanel .company-invite-form");
  if(inviteForm)inviteForm.hidden=!canEditMembers;
+ const inviteRoleSelect=$("companyInviteRole");
+ if(inviteRoleSelect)inviteRoleSelect.querySelectorAll('option[value="company_admin"],option[value="company_owner"]').forEach(option=>{option.hidden=!myshiftIsPlatformAdmin;});
  const toolbar=document.querySelector("#companyMembersPanel .company-audit-toolbar p");
  if(toolbar)toolbar.textContent=canEditMembers?"Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.":"A céges tagságok és szerepkörök megtekintése.";
  target.innerHTML='<div class="company-audit-empty">Munkatársak betöltése…</div>';
@@ -7799,15 +7801,18 @@ async function myshiftCompanyLoadMembers(){
  }
  target.innerHTML=(data||[]).map(m=>{
   const self=m.user_id===myshiftCloudUser?.id;
-  const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"]];
-  if(myshiftIsPlatformAdmin)roles.push(["company_owner","Cégvezető"]);
+  const protectedMember=["admin","company_admin","company_owner"].includes(m.role);
+  const canManageMember=canEditMembers&&(myshiftIsPlatformAdmin||!protectedMember);
+  const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]];
+  if(myshiftIsPlatformAdmin)roles.push(["company_admin","Céges rendszergazda"],["company_owner","Cégvezető"]);
+  if(!roles.some(([v])=>v===m.role))roles.push([m.role,myshiftCompanyRoleLabel(m.role)]);
   const states=[["active","Aktív"],["suspended","Felfüggesztett"]];
   const ro=roles.map(([v,l])=>'<option value="'+v+'"'+(m.role===v?' selected':'')+'>'+l+'</option>').join("");
   const so=states.map(([v,l])=>'<option value="'+v+'"'+(m.status===v?' selected':'')+'>'+l+'</option>').join("");
   const identity=self?(m.name||myshiftCloudUser?.email||"Saját fiók"):(m.name||m.email||"Munkatárs");
   const contact=m.email&&m.email!==(self?myshiftCloudUser?.email:"")?m.email:"";
   const ownerControl=myshiftIsPlatformAdmin&&self?'<label class="company-owner-capability"><input type="checkbox" '+(m.permissions?.company_owner===true?"checked":"")+' onchange="myshiftCompanySetOwnerCapability(\''+myshiftCompanyEscape(m.user_id)+'\',this.checked)"> Külön Cégvezetői jogosultság</label>':"";
-  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(contact?myshiftCompanyEscape(contact)+' · ':'')+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self||!canEditMembers?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self||!canEditMembers?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div>'+ownerControl+'</article>';
+  return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(identity)+'</strong><small>'+(contact?myshiftCompanyEscape(contact)+' · ':'')+(self?'Saját fiók · ':'')+'Tagság kezdete: '+myshiftCompanyEscape(m.created_at?new Date(m.created_at).toLocaleDateString("hu-HU"):"—")+'</small></div><div class="company-member-controls"><select aria-label="Szerepkör" '+(self||!canManageMember?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'role\',this.value)">'+ro+'</select><select aria-label="Tagság állapota" '+(self||!canManageMember?'disabled':'')+' onchange="myshiftCompanyUpdateMember(\''+myshiftCompanyEscape(m.id)+'\',\'status\',this.value)">'+so+'</select></div>'+ownerControl+'</article>';
  }).join("")+
  '<section class="company-members-invitations"><h4>Meghívások ('+(invitations||[]).length+')</h4>'+
  ((invitations||[]).map(invite=>{
