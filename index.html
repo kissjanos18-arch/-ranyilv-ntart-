@@ -11343,7 +11343,7 @@ let commuteKm=workEntries.reduce((sum,e)=>{
 },0);
 let commutePay=commuteKm*Number(settings.commuteRate??30);
 
-let totalWithDriving=c.total+drivingPay+kmPay+commutePay;
+let totalWithDriving=c.total+commutePay;
 
  // Heti munkaórák
  let [year,month]=m.split("-").map(Number);
@@ -11516,8 +11516,8 @@ placeList.forEach(([name,h],i)=>{
      <strong>${fmt(h)} óra · ${totalHours>0?Math.round(h/totalHours*100):0}%</strong>
    </div>`
 ).join("");
- const reimbursements=drivingPay+kmPay+commutePay;
- const earnings=[["Alap munkabér",normalPay],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
+ const reimbursements=commutePay;
+ const earnings=[["Alap munkabér",normalPay],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Munkába járás",commutePay]];
  const positiveMax=Math.max(1,...earnings.map(x=>Math.max(0,x[1])));
  const moneyRows=earnings.map(([label,value],i)=>`<div class="money-break-row"><div class="money-break-top"><span>${label}</span><strong>${money(value)}</strong></div><div class="money-break-track"><i class="money-fill fill-${i}" style="width:${Math.max(0,value)/positiveMax*100}%"></i></div></div>`).join("");
  $("moneyCenter").innerHTML=`
@@ -11526,7 +11526,7 @@ placeList.forEach(([name,h],i)=>{
   <div class="money-total-label">Összes várható kifizetés</div>
   <div class="money-total-value">${money(totalWithDriving)}</div>
   <div class="money-total-caption">Nettó munkabér és külön térítések</div>
-  <div class="money-hero-bottom"><div><span>Nettó munkabér</span><strong>${money(c.total)}</strong></div><div><span>Vezetés és utazási térítések</span><strong>${money(reimbursements)}</strong></div></div>
+  <div class="money-hero-bottom"><div><span>Nettó munkabér</span><strong>${money(c.total)}</strong></div><div><span>Munkába járás támogatása</span><strong>${money(reimbursements)}</strong></div></div>
  </section>
  <div class="money-kpi-grid">
   <article class="money-kpi"><span>Alapórák bére</span><strong>${money(normalPay)}</strong><small>${fmt(c.normal)} normál óra</small></article>
@@ -12428,9 +12428,9 @@ function exportVaultPDF(withPay){
  const normalPay=r.c.normal*rate,extraPay=r.c.extra*rate*otRate/100; const holidayPay=r.c.holidayPremium;
  const vacationPay=r.c.vac*rate,sickPay=r.c.sick*rate*sickRate/100;
  const drivePay=r.driving*rate,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
- const totalPay=r.c.total+drivePay+kmPay+commutePay;
+ const totalPay=r.c.total+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
- const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Nettó munkabér</td><td class="num">'+money(r.c.total)+'</td></tr><tr><td>Vezetési idő díja</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett kilométer térítése</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás támogatása</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes várható kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table><h2>Külön vezetési összesítés</h2><table><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Vezetett távolság</td><td class="num">'+fmt(r.km)+' km</td></tr></table>':"";
+ const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Nettó munkabér</td><td class="num">'+money(r.c.total)+'</td></tr><tr><td>Munkába járás támogatása</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes várható kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table><h2>Külön vezetési összesítés</h2><table><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Vezetett távolság</td><td class="num">'+fmt(r.km)+' km</td></tr></table>':"";
  const html='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – '+(withPay?"Bérjelentés":"Munkaidő-jelentés")+' '+month+'</title><style>@page{size:A4 landscape;margin:7mm}body{font:11px Arial,sans-serif;color:#20232b;margin:14px;line-height:1.25}h1{color:#b51e39;margin:0 0 3px;font-size:20px}h2{font-size:11px;margin:10px 0 4px;border-bottom:1px solid #ddd;padding-bottom:3px}.muted{color:#666;font-size:9px}.summary{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0}.tile{border:1px solid #ddd;border-radius:5px;padding:5px}.tile b{display:block;font-size:13px;margin-top:2px}table{width:100%;border-collapse:collapse;margin:5px 0}td,th{border:1px solid #ccc;padding:3px 4px;text-align:left;font-size:8px}.num{text-align:right}.total{font-weight:bold;background:#eee}.actions{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:8px;background:#171a22;border-radius:8px;position:sticky;top:0;z-index:10}.actions button{border:1px solid #777;border-radius:7px;padding:9px 13px;font-weight:600;cursor:pointer}.actions button:first-child{background:#b51e39;color:#fff;border-color:#b51e39}.actions button:last-child{background:#292d38;color:#fff}.actions .back-link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid #777;border-radius:7px;padding:9px 13px;background:#292d38;color:#fff;text-decoration:none;font-weight:600}@media print{.actions{display:none!important}body{margin:0;font-size:8px;line-height:1.12}h1{font-size:16px}h2{font-size:9px;margin:6px 0 3px}.summary{gap:3px;margin:5px 0}.tile{padding:3px}.tile b{font-size:10px}td,th{font-size:7px;padding:2px 3px}table,tr,.tile{break-inside:avoid;page-break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media(max-width:600px){body{margin:10px}.summary{grid-template-columns:1fr 1fr}.actions{position:sticky;top:0;flex-wrap:wrap}.actions button,.actions .back-link{flex:1;min-width:130px}td,th{font-size:10px;padding:5px}}</style></head><body><div class="actions"><button onclick="window.print()">Nyomtatás / Mentés PDF-ként</button> <a class="back-link" href="https://kissjanos18-arch.github.io/-ranyilv-ntart-/" target="_self">← Vissza a MYSHIFT-hez</a></div><h1>MYSHIFT</h1><div class="muted">'+(withPay?"Részletes nettó bérjelentés":"Havi munkaidő-jelentés")+' · '+month+' · '+reportEscape(settings.name||"Dolgozó")+'</div><div class="summary"><div class="tile">Ledolgozott idő<b>'+fmt(r.totalHours)+' óra</b></div><div class="tile">Túlóra<b>'+fmt(r.c.extra)+' óra</b></div><div class="tile">Munkanapok<b>'+r.workEntries.length+'</b></div><div class="tile">Szabadság<b>'+r.vacationDays+' nap</b></div><div class="tile">Betegszabadság<b>'+r.sickDays+' nap</b></div><div class="tile">Vezetett út<b>'+fmt(r.km)+' km</b></div></div><h2>Napi bejegyzések</h2><table><tr><th>Dátum</th><th>Hely / típus</th><th>Idő</th><th>Időtartam</th></tr>'+(rows||'<tr><td colspan="4">Nincs rögzített adat.</td></tr>')+'</table><h2>Munkaidő összesítése</h2><table><tr><td>Normál órák</td><td class="num">'+fmt(r.c.normal)+' óra</td></tr><tr><td>Túlóra</td><td class="num">'+fmt(r.c.extra)+' óra</td></tr><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Munkába járás</td><td class="num">'+fmt(r.commuteKm)+' km</td></tr></table>'+moneyRows+'<p class="muted">A jelentés a MYSHIFT alkalmazásban rögzített adatokból és beállításokból készült.</p><script>/* Printing starts only after the user taps the print button. */;<\/script>\n\n</body></html>';
  const parsedReport=new DOMParser().parseFromString(html,"text/html");
  const reportCss=Array.from(parsedReport.head.querySelectorAll("style")).map(style=>style.textContent).join("\n");
@@ -12798,7 +12798,7 @@ function exportPayHTML(){
  let drivingPay=r.driving*rate;
  let kmPay=r.km*Number(settings.kmRate??7);
  let commutePay=r.commuteKm*Number(settings.commuteRate??30);
- let total=r.c.total+drivingPay+kmPay+commutePay;
+ let total=r.c.total+commutePay;
  let body=`
  <h2>Napi munkaidő-bejegyzések</h2>
  <table><tr><th>Dátum</th><th>Hely / nap típusa</th><th>Kezdés</th><th>Befejezés</th><th>Időtartam</th></tr>${reportRows(r.es)}</table>
@@ -12821,9 +12821,7 @@ function exportPayHTML(){
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
  <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
- <tr><td>Vezetési idő díja (${fmt(r.driving)} óra)</td><td class="right">${money(drivingPay)}</td></tr>
- <tr><td>Vezetett kilométer térítése (${fmt(r.km)} km × ${Number(settings.kmRate??7)} Ft/km)</td><td class="right">${money(kmPay)}</td></tr>
- <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
+  <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
  <tr class="total"><td>Összes várható kifizetés</td><td class="right">${money(total)}</td></tr>
  </table>
  <h2>Külön vezetési összesítés</h2>
