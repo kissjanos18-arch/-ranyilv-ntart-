@@ -118,31 +118,24 @@ Deno.serve(async (req: Request) => {
       if (!(ALLOWED_COMPANY_ROLES as readonly string[]).includes(invitation.role)) return json({ error: "A meghívóban szereplő céges szerepkör már nem engedélyezett." }, 400);
       if (invitation.revoked_at || new Date(invitation.expires_at).getTime() < Date.now()) return json({ error: "A meghívó lejárt vagy visszavonták." }, 410);
 
-      const { data: existingMembership, error: existingMembershipError } = await admin.from("organization_members")
-        .select("id,status,role").eq("organization_id", invitation.organization_id).eq("user_id", actor.id).maybeSingle();
-      if (existingMembershipError) return json({ error: "A meglévő céges tagság ellenőrzése nem sikerült." }, 500);
-      if (invitation.accepted_at) {
-        if (existingMembership) return json({ success: true, already_accepted: true, organization_id: invitation.organization_id });
-        return json({ error: "A meghívót már elfogadták, de a céges tagság nem található. Kérjük, jelezd az Adminnak." }, 409);
-      }
-      // An invitation must never silently reactivate an inactive member or overwrite
-      // an existing role. Role/status changes have their own guarded admin workflow.
-      if (existingMembership) {
-        return json({
-          error: existingMembership.status === "active"
-            ? "Már tagja vagy ennek a vállalkozásnak. A meghívó nem módosítja a meglévő szerepkörödet."
-            : "Ehhez a vállalkozáshoz már van inaktív tagságod. A meghívó nem aktiválhatja újra; kérd a cég adminisztrátorának segítségét.",
-        }, 409);
-      }
-      const { error: memberError } = await admin.from("organization_members").insert({
-        organization_id: invitation.organization_id, user_id: actor.id, role: invitation.role,
-        status: "active", permissions: {},
+      // Membership creation and invitation consumption happen in one DB transaction.
+      // This prevents double acceptance and orphaned active memberships.
+      const { data: acceptance, error: acceptanceError } = await admin.rpc("myshift_accept_company_invitation", {
+        p_invitation_id: invitation.id,
+        p_user_id: actor.id,
+        p_email: actor.email,
       });
-      if (memberError) return json({ error: "A céges tagság létrehozása nem sikerült: " + memberError.message }, 400);
-      const { error: updateError } = await admin.from("organization_invitations")
-        .update({ accepted_at: new Date().toISOString() }).eq("id", invitation.id);
-      if (updateError) return json({ error: "A tagság létrejött, de a meghívó lezárása nem sikerült. Kérjük, jelezd az Adminnak." }, 500);
-      return json({ success: true, organization_id: invitation.organization_id });
+      if (acceptanceError || !acceptance?.success) {
+        const message = acceptanceError?.code === "23505"
+          ? "Ehhez a vállalkozáshoz már létezik tagság, vagy a meghívót már felhasználták."
+          : acceptanceError?.message || "A meghívás elfogadása nem sikerült.";
+        return json({ error: message }, acceptanceError?.code === "42501" ? 403 : acceptanceError?.code === "P0002" ? 404 : 409);
+      }
+      return json({
+        success: true,
+        already_accepted: acceptance.already_accepted === true,
+        organization_id: acceptance.organization_id,
+      });
     }
 
     return json({ error: "Ismeretlen művelet." }, 400);
