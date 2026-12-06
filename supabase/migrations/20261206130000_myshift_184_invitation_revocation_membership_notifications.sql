@@ -106,7 +106,7 @@ BEGIN
                    CASE WHEN NEW.status = 'suspended' THEN 'felfüggesztésre került.' ELSE 'visszaállításra került.' END
          END,
          v_type || ':' || NEW.id::text || ':' || NEW.status || ':' ||
-           COALESCE(NEW.updated_at::text, pg_catalog.clock_timestamp()::text),
+           pg_catalog.clock_timestamp()::text,
          'membership', NEW.id,
          pg_catalog.jsonb_build_object('event',v_type,'status',NEW.status)
   FROM (
