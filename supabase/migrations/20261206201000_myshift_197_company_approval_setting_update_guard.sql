@@ -19,7 +19,6 @@ REVOKE UPDATE ON TABLE public.organizations
 
 REVOKE UPDATE (
   id,
-  organization_id,
   created_at,
   created_by,
   name,
