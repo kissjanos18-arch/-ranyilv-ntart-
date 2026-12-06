@@ -13916,5 +13916,191 @@ header #saveStatus{
  #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
 }
 </style>
+<style id="myshift-company-shared-components-v3">
+/* Company surfaces deliberately reuse the personal MYSHIFT component geometry.
+   Data sources and authorization remain company-scoped. */
+
+/* PROJECT MANAGEMENT — same card grid, card surface, metrics and spacing. */
+#companyProjectsPanel{min-width:0;overflow-x:clip}
+#companyProjectsPanel .timeline-page-head{margin-bottom:18px}
+#companyProjectsPanel .company-project-toolbar.project-center-tools{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 15px
+}
+#companyProjectsPanel .company-project-toolbar-actions{display:flex;flex:1;min-width:0;gap:10px}
+#companyProjectsPanel .company-project-toolbar-actions input{flex:1;min-width:0}
+#companyProjectsPanel #companyProjectsList.project-center-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;width:100%;min-width:0
+}
+#companyProjectsPanel .company-project-card.project-card{
+ position:relative;display:grid;gap:13px;overflow:hidden;min-width:0;width:100%;box-sizing:border-box;
+ padding:19px;background:linear-gradient(145deg,#1b1d27,#111219);
+ border:1px solid #ffffff12;border-radius:18px;color:#fff
+}
+#companyProjectsPanel .company-project-card.project-card:before{
+ content:"";position:absolute;top:0;left:0;width:4px;height:100%;
+ background:linear-gradient(#ff7188,#bd1e42)
+}
+#companyProjectsPanel .company-project-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#companyProjectsPanel .company-project-card-head h3{margin:0;color:#fff;font-size:16px;font-weight:800;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-status{margin-top:5px;color:#ff8798;font-size:10px;font-weight:800;letter-spacing:.08em}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 0;padding-top:13px;border-top:1px solid #ffffff12
+}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics article{min-width:0;padding:0;border:0;background:transparent}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics small{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics strong{display:block;margin-top:5px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel .company-project-card-actions.project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#companyProjectsPanel .company-project-card-actions button{flex:1;min-width:95px;min-height:40px}
+
+/* PROJECT MAP — same workspace frame, search, map canvas, pins and list cards. */
+#companyProjectMapPanel{min-width:0;overflow-x:clip}
+#companyProjectMapPanel .timeline-page-head{margin-bottom:14px}
+#companyProjectMapPanel .company-project-map-tools{
+ margin:18px 0 22px;padding:16px;border:1px solid rgba(255,255,255,.09);
+ border-radius:18px;background:linear-gradient(145deg,#191c24,#101218)
+}
+#companyProjectMapPanel .company-project-map-search.project-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 12px}
+#companyProjectMapPanel .company-project-map-search input{
+ min-width:0;width:100%;margin:0!important;box-sizing:border-box;background:#151720;color:#fff;
+ border:1px solid #ffffff1a;border-radius:11px;padding:12px 14px
+}
+#companyProjectMapPanel .company-project-map-search button{min-width:104px}
+#companyProjectMapPanel .company-project-map-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+#companyProjectMapPanel .company-project-period{display:flex;gap:6px;flex-wrap:wrap;padding:0;border:0;background:transparent}
+#companyProjectMapPanel .company-project-period button{
+ padding:8px 13px;border:1px solid #343b48;background:#1a202a;color:#c5cad3;border-radius:9px;font-size:11px
+}
+#companyProjectMapPanel .company-project-period button.active{background:linear-gradient(135deg,#a91f39,#e13b55);color:#fff;border-color:transparent}
+#companyProjectMapPanel .company-project-map-filters select{
+ min-width:110px;margin:0;padding:10px 12px;background:#151720;color:#fff;
+ border:1px solid #ffffff1a;border-radius:10px
+}
+#companyProjectMapPanel #companyProjectMapSearchStatus{margin:0;color:#9299a6;font-size:11px;line-height:1.45}
+#companyProjectMapPanel .company-project-map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#companyProjectMapPanel .company-project-map{
+ display:block;width:100%;height:clamp(320px,48vw,560px);min-height:320px;
+ border:1px solid rgba(255,255,255,.08);border-radius:13px;overflow:hidden;background:#171b23
+}
+#companyProjectMapPanel .company-project-map .leaflet-container{background:#171a20}
+#companyProjectMapPanel .company-project-map .leaflet-tile{filter:grayscale(1) invert(1) hue-rotate(180deg) brightness(.72) contrast(.9)}
+#companyProjectMapPanel .company-project-map .leaflet-control-zoom a{background:#202631!important;color:#f4f5f7!important;border-color:#39414e!important}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution{background:rgba(8,10,15,.8)!important;color:#89909c!important}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution a{color:#c3c8d1!important}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content-wrapper,
+#companyProjectMapPanel .company-project-map .leaflet-popup-tip{background:#1b202b;color:#f5f6fa;border:1px solid rgba(255,255,255,.12)}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content{margin:11px 14px;line-height:1.5}
+#companyProjectMapPanel .company-project-map .ms-project-pin-wrap{background:transparent!important;border:0!important}
+#companyProjectMapPanel .company-project-map .ms-project-pin{
+ display:block;width:19px;height:19px;background:#ed294b;border:3px solid #fff;
+ border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+ box-shadow:0 0 0 5px rgba(237,41,75,.18),0 4px 14px #000b
+}
+#companyProjectMapPanel .company-project-map-side{padding:0;border:0;background:transparent}
+#companyProjectMapPanel .company-project-map-side-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 10px;color:#f4f5f8}
+#companyProjectMapPanel .company-project-map-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:none;overflow:visible}
+#companyProjectMapPanel .company-project-map-item{
+ display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:13px;
+ border:1px solid rgba(255,255,255,.09);border-radius:13px;
+ background:linear-gradient(145deg,#1b202a,#121720);color:#f4f5f8;text-align:left;box-shadow:none
+}
+#companyProjectMapPanel .company-project-map-item:before{
+ content:"⌖";display:grid;place-items:center;flex:0 0 34px;height:34px;
+ border-radius:11px;background:rgba(237,41,75,.14);color:#ff526f;font-size:19px
+}
+#companyProjectMapPanel .company-project-map-item:hover{border-color:rgba(237,41,75,.5);background:#20232d}
+#companyProjectMapPanel .company-project-map-item strong{display:block;flex:1;overflow-wrap:anywhere;font-size:13px}
+#companyProjectMapPanel .company-project-map-item small{display:block;margin:0;color:#969eae;font-size:10px;line-height:1.35}
+#companyProjectMapPanel .company-project-map-item b{font-size:11px;white-space:nowrap;color:#f2f3f6}
+
+/* JOB FILE — use the same two-column panels and folder-card grid as personal JOB FILE. */
+#companyJobFilePanel{min-width:0;overflow-x:clip}
+#companyJobFilePanel .company-jobfile-toolbar.jobfile-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:18px 0
+}
+#companyJobFilePanel .company-jobfile-toolbar label{display:block;margin:0 0 7px;color:#aab1bf;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#companyJobFilePanel .company-jobfile-toolbar select,
+#companyJobFilePanel .company-jobfile-toolbar input{
+ width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);
+ border-radius:12px;background:#111722;color:#f5f6fa;padding:12px;font:inherit
+}
+#companyJobFilePanel .company-jobfile-toolbar #companyJobFileScope{font-size:11px;line-height:1.5}
+#companyJobFilePanel .company-jobfile-workspace.jobfile-columns{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin-top:16px;align-items:start
+}
+#companyJobFilePanel .company-jobfile-folders.jobfile-panel,
+#companyJobFilePanel .company-jobfile-content.jobfile-panel{
+ min-width:0;padding:17px;border:1px solid rgba(255,255,255,.08);border-radius:17px;
+ background:linear-gradient(150deg,rgba(26,32,44,.96),rgba(14,18,26,.98))
+}
+#companyJobFilePanel .company-jobfile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#companyJobFilePanel .company-jobfile-section-head h3{margin:5px 0 0;color:#f3f5fa;font-size:17px}
+#companyJobFilePanel .company-jobfile-folder-list{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px;margin:16px 0 18px
+}
+#companyJobFilePanel .company-jobfile-folder{
+ position:relative;display:flex;min-width:0;min-height:126px;flex-direction:column;align-items:center;justify-content:center;
+ gap:10px;padding:18px 12px 15px;border:1px solid rgba(255,255,255,.09);border-radius:17px;
+ background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018));color:#e8ebf2;text-align:center
+}
+#companyJobFilePanel .company-jobfile-folder.active{
+ border-color:rgba(255,48,79,.72);background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,255,255,.025));
+ box-shadow:0 0 22px rgba(255,48,79,.1),inset 0 0 18px rgba(255,48,79,.045)
+}
+#companyJobFilePanel .company-jobfile-folder-select{
+ display:flex;flex:1;width:100%;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:center;
+ gap:10px;padding:0;border:0;background:transparent;color:#e8ebf2;text-align:center;box-shadow:none
+}
+#companyJobFilePanel .company-jobfile-folder-select span:nth-child(2){
+ max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:800;letter-spacing:.015em;line-height:1.35
+}
+#companyJobFilePanel .company-jobfile-folder-select small{
+ display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid rgba(255,48,79,.2);
+ border-radius:999px;background:rgba(255,48,79,.07);color:#aeb5c8;font-size:10px;font-weight:750;line-height:1
+}
+#companyJobFilePanel .company-jobfile-folder-select small:before{
+ content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#ff526f;box-shadow:0 0 7px rgba(255,48,79,.55)
+}
+#companyJobFilePanel .company-jobfile-folder-icon{
+ display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,48,79,.24);
+ border-radius:15px;background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,48,79,.045));
+ color:#ff526b;font-size:22px;filter:drop-shadow(0 4px 10px rgba(255,48,79,.12))
+}
+#companyJobFilePanel .company-jobfile-folder-delete{
+ position:absolute;top:7px;right:7px;display:grid;place-items:center;width:26px;min-width:26px;height:26px;min-height:26px;
+ padding:0;border:1px solid rgba(255,73,101,.25);border-radius:8px;background:rgba(255,48,79,.1);color:#ff8195;font-size:16px
+}
+#companyJobFilePanel .company-jobfile-list{display:grid;gap:9px}
+#companyJobFilePanel .company-jobfile-item{
+ display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;min-width:0;
+ padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)
+}
+#companyJobFilePanel .company-jobfile-file-icon{
+ display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(255,48,79,.2);
+ border-radius:12px;background:rgba(255,48,79,.09);color:#ff7187;font-size:11px;font-weight:900
+}
+#companyJobFilePanel .company-jobfile-file-main{display:grid;gap:5px;min-width:0;color:#edf0f6;font-size:12px}
+#companyJobFilePanel .company-jobfile-file-main span{color:#858d9d;font-size:10px}
+#companyJobFilePanel .company-jobfile-file-main p{white-space:pre-wrap;overflow-wrap:anywhere;color:#e5e8ef;font-size:13px;line-height:1.55}
+#companyJobFilePanel .company-jobfile-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+#companyJobFilePanel .company-jobfile-actions button{min-height:34px;padding:7px 10px;font-size:11px}
+@media(max-width:720px){
+ #companyProjectsPanel .company-project-toolbar.project-center-tools{align-items:stretch;flex-direction:column}
+ #companyProjectsPanel .company-project-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel #companyProjectsList.project-center-grid{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel .company-project-card.project-card{padding:17px}
+ #companyProjectsPanel .company-project-detail-stats.project-card-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #companyProjectMapPanel .company-project-map-tools{padding:12px}
+ #companyProjectMapPanel .company-project-map{height:340px;min-height:340px}
+ #companyProjectMapPanel .company-project-map-list{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-toolbar.jobfile-toolbar,
+ #companyJobFilePanel .company-jobfile-workspace.jobfile-columns{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-folders.jobfile-panel,
+ #companyJobFilePanel .company-jobfile-content.jobfile-panel{padding:14px}
+ #companyJobFilePanel .company-jobfile-folder-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #companyJobFilePanel .company-jobfile-folder{min-height:112px;padding:15px 9px 12px}
+ #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
+}
+</style>
 </body>
 </html>
