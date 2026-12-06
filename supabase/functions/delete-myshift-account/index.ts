@@ -57,6 +57,24 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // This function uses service_role for protected deletion operations, so it
+    // must independently reject an account that was suspended after its JWT was issued.
+    const { data: currentAuthData, error: currentAuthError } =
+      await admin.auth.admin.getUserById(userData.user.id);
+    if (currentAuthError || !currentAuthData?.user) {
+      return new Response(JSON.stringify({ error: "A felhasználói fiók nem található." }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const bannedUntil = currentAuthData.user.banned_until;
+    if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
+      return new Response(JSON.stringify({ error: "A felfüggesztett MYSHIFT-fiók nem indíthat fióktörlést." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Never allow the final platform administrator to delete their own account.
     const { data: platformAdmin, error: platformAdminError } = await admin
       .from("myshift_platform_admins")
