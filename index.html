@@ -8940,7 +8940,7 @@ function myshiftCompanyRenderProjects(){
  if(!visibleProjects.length){target.innerHTML='<div class="company-audit-empty">Nincs a keresésnek megfelelő céges projekt.</div>';return;}
  target.innerHTML=visibleProjects.map(project=>{
   const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===project.id);
-  const isManager=assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
+  const isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
   const canEdit=isAdmin;
   const projectEntries=myshiftCompanyProjectMapWorkEntries.filter(e=>e.project_id===project.id&&e.category==="work");
   const projectHours=projectEntries.reduce((sum,e)=>sum+myshiftCompanyEntryMinutes(e),0)/60;
@@ -9024,7 +9024,7 @@ async function myshiftCompanyProjectDelete(projectId){
  }catch(error){alert("A projekt törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectAddMember(projectId){
- const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager"),isAdmin=myshiftCompanyProjectIsAdmin();
+ const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager"),isAdmin=myshiftCompanyProjectIsAdmin();
  if(!isAdmin&&!isManager){alert("Dolgozó hozzárendeléséhez a saját projekted projektfelelősi jogosultsága szükséges.");return;}
  const userId=$("companyProjectMember_"+projectId)?.value,role=isAdmin?($("companyProjectRole_"+projectId)?.value||"worker"):"worker";
  if(!userId){alert("Válassz munkatársat.");return;}
@@ -9037,7 +9037,7 @@ async function myshiftCompanyProjectAddMember(projectId){
 async function myshiftCompanyProjectRemoveMember(assignmentId){
  const assignment=myshiftCompanyProjectAssignments.find(x=>x.id===assignmentId);
  if(!assignment)return;
- const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===assignment.project_id),isManager=assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
+ const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===assignment.project_id),isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
  if(!myshiftCompanyProjectIsAdmin()&&!(isManager&&assignment.project_role==="worker")){alert("Ehhez a hozzárendeléshez nincs törlési jogosultságod.");return;}
  if(!confirm("Biztosan eltávolítod a munkatársat a projektből?"))return;
  try{
@@ -9974,7 +9974,7 @@ function myshiftCompanyJobFileUuid(){
  return [...bytes].map((b,i)=>[4,6,8,10].includes(i)?"-"+b.toString(16).padStart(2,"0"):b.toString(16).padStart(2,"0")).join("");
 }
 function myshiftCompanyJobFileCanManage(projectId){
- return myshiftCompanyProjectIsAdmin()||myshiftCompanyProjectAssignments.some(a=>a.project_id===projectId&&a.user_id===myshiftCloudUser?.id&&a.project_role==="manager");
+ return myshiftCompanyProjectIsAdmin()||(!!myshiftCompanyProjectMembership()&&myshiftCompanyProjectAssignments.some(a=>a.project_id===projectId&&a.user_id===myshiftCloudUser?.id&&a.project_role==="manager"));
 }
 function myshiftCompanyJobFileCurrentProject(){
  return myshiftCompanyProjects.find(p=>p.id===myshiftCompanyJobFileProjectId&&p.organization_id===myshiftCompanyOrganizationId)||null;
