@@ -7797,7 +7797,7 @@ async function myshiftCompanyLoadMembers(){
  ((invitations||[]).map(invite=>{
   const pending=!invite.accepted_at&&!invite.revoked_at&&new Date(invite.expires_at).getTime()>Date.now();
   const state=invite.accepted_at?"Elfogadva":invite.revoked_at?"Visszavonva":pending?"Függőben":"Lejárt";
-  const action=pending&&canEditMembers?'<button type="button" class="company-invite-revoke" onclick="myshiftCompanyRevokeInvitation(\\''+myshiftCompanyEscape(invite.id)+'\\')">Visszavonás</button>':"";
+  const action=pending&&canEditMembers?'<button type="button" class="company-invite-revoke" onclick="myshiftCompanyRevokeInvitation(\''+myshiftCompanyEscape(invite.id)+'\')">Visszavonás</button>':"";
   return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(invite.email)+'</strong><small>'+myshiftCompanyEscape(invite.role)+' · '+state+' · Lejár: '+myshiftCompanyEscape(new Date(invite.expires_at).toLocaleDateString("hu-HU"))+'</small></div>'+action+'</article>';
  }).join("")||'<div class="company-audit-empty">Nincs meghívás.</div>')+'</section>';
 }
