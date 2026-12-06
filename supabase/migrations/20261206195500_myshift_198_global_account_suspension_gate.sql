@@ -24,10 +24,8 @@ BEGIN
   WHERE u.id = v_user_id;
 
   IF NOT FOUND OR v_deleted_at IS NOT NULL OR v_banned_until > pg_catalog.now() THEN
-    RAISE SQLSTATE 'PGRST'
-      USING
-        MESSAGE = '{"message":"A MYSHIFT-fiók felfüggesztett vagy nem aktív.","code":"MYSHIFT_ACCOUNT_SUSPENDED"}',
-        DETAIL = '{"status":403}';
+    RAISE SQLSTATE 'PT403'
+      USING MESSAGE = 'MYSHIFT_ACCOUNT_SUSPENDED: A MYSHIFT-fiók felfüggesztett vagy nem aktív.';
   END IF;
 END;
 $function$;
