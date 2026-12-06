@@ -215,10 +215,11 @@ USING (
   AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND split_part(name, '/', 3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND EXISTS (
-    SELECT 1 FROM public.organization_projects p
-    WHERE p.id = split_part(name, '/', 2)::uuid
-      AND p.organization_id = split_part(name, '/', 1)::uuid
-      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = storage.objects.name
+      AND f.organization_id = split_part(storage.objects.name, '/', 1)::uuid
+      AND f.project_id = split_part(storage.objects.name, '/', 2)::uuid
+      AND (public.myshift_is_org_manager(f.organization_id) OR public.myshift_is_project_member(f.project_id))
   )
 );
 
@@ -246,8 +247,19 @@ USING (
   AND EXISTS (
     SELECT 1 FROM public.organization_job_files f
     WHERE f.storage_path = name
-      AND (public.myshift_is_org_manager(f.organization_id)
-        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+      AND (
+        public.myshift_is_org_manager(f.organization_id)
+        OR f.uploaded_by = (SELECT auth.uid())
+        OR EXISTS (
+          SELECT 1 FROM public.organization_project_members pm
+          JOIN public.organization_members om
+            ON om.organization_id = pm.organization_id AND om.user_id = pm.user_id
+          WHERE pm.organization_id = f.organization_id
+            AND pm.project_id = f.project_id
+            AND pm.user_id = (SELECT auth.uid())
+            AND pm.project_role = 'manager' AND om.status = 'active'
+        )
+      )
   )
 );
 
