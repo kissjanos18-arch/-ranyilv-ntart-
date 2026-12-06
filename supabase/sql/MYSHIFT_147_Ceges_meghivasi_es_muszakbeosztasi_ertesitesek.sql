@@ -4,6 +4,7 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $func
 DECLARE
  v_user uuid; v_org text; v_role text; v_recipient uuid; v_event text; v_title text; v_body text; v_key text;
 BEGIN
+ IF public.myshift_is_organization_restore_context(NEW.organization_id) THEN RETURN NEW; END IF;
  SELECT u.id INTO v_user FROM auth.users u WHERE lower(u.email)=lower(NEW.email) ORDER BY u.created_at DESC LIMIT 1;
  SELECT o.name INTO v_org FROM public.organizations o WHERE o.id=NEW.organization_id;
  v_role:=CASE NEW.role WHEN 'worker' THEN 'Dolgozó' WHEN 'group_leader' THEN 'Csoportvezető' WHEN 'office_admin' THEN 'Irodai ügyintéző' WHEN 'company_admin' THEN 'Céges rendszergazda' WHEN 'company_owner' THEN 'Cégvezető' ELSE NEW.role END;
@@ -43,6 +44,7 @@ BEGIN
 END; $function$;
 
 REVOKE ALL ON FUNCTION public.myshift_notify_company_invitation_event() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.myshift_notify_company_invitation_event() TO service_role;
 DROP TRIGGER IF EXISTS myshift_company_invitation_notifications ON public.organization_invitations;
 CREATE TRIGGER myshift_company_invitation_notifications AFTER INSERT OR UPDATE OF accepted_at,revoked_at ON public.organization_invitations FOR EACH ROW EXECUTE FUNCTION public.myshift_notify_company_invitation_event();
 
@@ -50,6 +52,9 @@ CREATE OR REPLACE FUNCTION public.myshift_notify_company_shift_assignment_event(
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
 DECLARE v_event text; v_title text; v_body text; v_key text;
 BEGIN
+ IF public.myshift_is_organization_restore_context(CASE WHEN TG_OP='DELETE' THEN OLD.organization_id ELSE NEW.organization_id END) THEN
+  IF TG_OP='DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+ END IF;
  IF TG_OP='DELETE' THEN
   INSERT INTO public.organization_notifications(organization_id,recipient_user_id,notification_type,title,body,source_key,entity_type,entity_id,metadata)
   VALUES(OLD.organization_id,OLD.user_id,'shift_cancelled','Műszakbeosztás törölve',to_char(OLD.shift_date,'YYYY.MM.DD.')||' · '||left(OLD.start_time::text,5)||'–'||left(OLD.end_time::text,5)||' – a tervezett műszakodat törölték.','shift_cancelled:'||OLD.id::text||':'||txid_current()::text,'shift',OLD.id,jsonb_build_object('event','cancelled','shift_date',OLD.shift_date::text,'start_time',OLD.start_time::text,'end_time',OLD.end_time::text))
@@ -73,5 +78,6 @@ BEGIN
  RETURN NEW;
 END; $function$;
 REVOKE ALL ON FUNCTION public.myshift_notify_company_shift_assignment_event() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.myshift_notify_company_shift_assignment_event() TO service_role;
 DROP TRIGGER IF EXISTS myshift_company_shift_assignment_notifications ON public.organization_shift_assignments;
 CREATE TRIGGER myshift_company_shift_assignment_notifications AFTER INSERT OR UPDATE OR DELETE ON public.organization_shift_assignments FOR EACH ROW EXECUTE FUNCTION public.myshift_notify_company_shift_assignment_event();
