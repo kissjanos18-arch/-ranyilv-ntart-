@@ -8493,14 +8493,15 @@ let myshiftCompanyProjects=[];
 let myshiftCompanyProjectAssignments=[];
 let myshiftCompanyProjectMembers=[];
 function myshiftCompanyProjectMembership(){
- return myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
+ return myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
 }
 function myshiftCompanyProjectIsAdmin(){
- return ["admin","company_admin"].includes(myshiftCompanyProjectMembership()?.role);
+ const m=myshiftCompanyProjectMembership();
+ return !!m&&(["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true);
 }
 function myshiftCompanyProjectIsOwner(){
  const m=myshiftCompanyProjectMembership();
- return m?.role==="company_owner"||m?.permissions?.company_owner===true;
+ return !!m&&(m.role==="company_owner"||m.permissions?.company_owner===true);
 }
 async function myshiftCompanyLoadProjects(){
  const target=$("companyProjectsList"),orgId=myshiftCompanyOrganizationId;
@@ -8562,7 +8563,7 @@ function myshiftCompanyRenderProjects(){
 }
 async function myshiftCompanyProjectCreate(event){
  event?.preventDefault();
- if(!myshiftCompanyProjectIsAdmin()){alert("Projekt létrehozásához Céges rendszergazda jogosultság szükséges.");return;}
+ if(!myshiftCompanyProjectIsAdmin()){alert("Projekt létrehozásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
  if(!name){if(status)status.textContent="A projekt neve kötelező.";return;}
  if(button){button.disabled=true;button.textContent="Létrehozás…";}
@@ -8580,7 +8581,7 @@ async function myshiftCompanyProjectSave(projectId){
  if(!project)return;
  if(String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"&&name!=="Műhely"){alert("A Műhely alapprojekt neve nem módosítható.");return;}
  const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
- if(!myshiftCompanyProjectIsAdmin()){alert("A projekt adatainak módosításához Céges rendszergazda jogosultság szükséges.");return;}
+ if(!myshiftCompanyProjectIsAdmin()){alert("A projekt adatainak módosításához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  if(!name){alert("A projekt neve kötelező.");return;}
  try{
   const {error}=await myshiftSupabase.from("organization_projects").update({name,description,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
@@ -8589,7 +8590,7 @@ async function myshiftCompanyProjectSave(projectId){
  }catch(error){alert("A projekt módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectSetStatus(projectId,nextStatus){
- if(!myshiftCompanyProjectIsAdmin()){alert("Projekt lezárásához vagy újranyitásához Céges rendszergazda jogosultság szükséges.");return;}
+ if(!myshiftCompanyProjectIsAdmin()){alert("Projekt lezárásához vagy újranyitásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  if(!["active","completed"].includes(nextStatus)){alert("Érvénytelen projektállapot.");return;}
  const project=myshiftCompanyProjects.find(x=>x.id===projectId);if(!project)return;
  if(String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"){alert("A Műhely minden dolgozó alapprojektje, ezért nem zárható le.");return;}
@@ -8601,7 +8602,7 @@ async function myshiftCompanyProjectSetStatus(projectId,nextStatus){
  }catch(error){alert("A projektállapot módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectDelete(projectId){
- if(!myshiftCompanyProjectIsAdmin()){alert("Projekt törléséhez Céges rendszergazda jogosultság szükséges.");return;}
+ if(!myshiftCompanyProjectIsAdmin()){alert("Projekt törléséhez Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  const project=myshiftCompanyProjects.find(x=>x.id===projectId);
  if(project&&String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"){alert("A Műhely alapprojekt nem törölhető.");return;}
  if(!project||!confirm('Biztosan törlöd a(z) "'+(project.name||"projekt")+'" projektet?'))return;
