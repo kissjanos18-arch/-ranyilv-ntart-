@@ -5592,6 +5592,12 @@ header #saveStatus{
  #companyJobFilePanel .company-jobfile-note-form label{grid-column:1}
  #companyJobFilePanel .company-jobfile-note-form button{width:100%}
 }
+/* A céges JOB FILE ugyanazt a kétoszlopos arányt, panelritmust és címméretet használja, mint a személyes JOB FILE. */
+#companyJobFilePanel .company-jobfile-toolbar{grid-template-columns:minmax(0,1fr) auto}
+#companyJobFilePanel .company-jobfile-workspace.jobfile-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}
+#companyJobFilePanel .company-jobfile-content{padding:17px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:linear-gradient(150deg,rgba(26,32,44,.96),rgba(14,18,26,.98))}
+#companyJobFilePanel .company-jobfile-section-head h3{margin:0 0 13px;font-size:14px}
+@media(max-width:720px){#companyJobFilePanel .company-jobfile-workspace.jobfile-columns{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 
@@ -10293,7 +10299,6 @@ function myshiftCompanyShowPage(page){
   yearly:{title:"Céges éves kimutatás",description:"Az éves összesítés a céges munkaidő-adatokra épül majd."},
   projects:{title:"Céges projektkezelés",description:"A céges projektek és munkahelyek külön céges adatként lesznek kezelve."},
   "project-map":{title:"Céges projektek térképe",description:"A vállalkozás projektjeinek címei és helyszínei térképen."},
-  "project-map":{title:"Céges projektek térképe",description:"A térkép a vállalkozás projektjeit fogja megjeleníteni."},
   "job-file":{title:"Céges JOB FILE",description:"Közös céges projektmappák, fotók, PDF-ek, munkalapok és jegyzetek."},
   vault:{title:"Céges Vault",description:"A céges dokumentumok és bizalmas adatok elkülönített kezelése."},
   settings:{title:"Céges beállítások",description:"A jogosultságnak megfelelő céges beállítások és adminisztráció."}
