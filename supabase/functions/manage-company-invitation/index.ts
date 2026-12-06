@@ -46,6 +46,17 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    // Invitation acceptance uses service_role RPCs; verify the actor's current
+    // Auth ban state explicitly so an already-issued JWT cannot bypass suspension.
+    const { data: currentAuthData, error: currentAuthError } =
+      await admin.auth.admin.getUserById(actor.id);
+    if (currentAuthError || !currentAuthData?.user) {
+      return json({ error: "A felhasználói fiók nem található." }, 404);
+    }
+    const bannedUntil = currentAuthData.user.banned_until;
+    if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
+      return json({ error: "A felfüggesztett MYSHIFT-fiók nem használhat meghívásokat." }, 403);
+    }
     const body = await req.json();
     const action = String(body?.action || "");
 
