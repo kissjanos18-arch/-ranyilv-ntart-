@@ -10485,10 +10485,10 @@ function showPage(p){
 
  if(p==="timeline")renderDailyTimeline();
  if(p==="garage")renderGarage();
- if(p==="calendar")renderProjectOptions();
+ if(p==="calendar"){renderProjectOptions();renderCalendar();}
  if(p==="home"){renderHome();renderWatchdog();}
  if(p==="statistics")renderStatistics();
- if(p==="settings")renderAchievementsPreview();
+ if(p==="settings"){loadSettings();renderAchievementsPreview();}
  if(p==="projects")renderProjects();
  if(p==="job-file")renderJobFile();
  if(p==="project-map"){renderProjectMap();setTimeout(()=>{if(projectOverviewMap)projectOverviewMap.invalidateSize();},120);}
