@@ -7394,7 +7394,13 @@ async function myshiftForceSuspendedSignOut(){
   const ownedKeys=["works","drives","settings","projects","mp_works","mp_settings","mp_last_reminder_date","mp_timer"];
   for(const key of ownedKeys)localStorage.removeItem(key);
   for(const key of Object.keys(localStorage))if(key.startsWith("myshift_")||key.startsWith("myshift-"))localStorage.removeItem(key);
-  try{indexedDB.deleteDatabase("myshift_auto_backups_v1");}catch(error){}
+  sessionStorage.clear();
+  await new Promise(resolve=>{
+   try{
+    const request=indexedDB.deleteDatabase("myshift_auto_backups_v1");
+    request.onsuccess=request.onerror=request.onblocked=()=>resolve();
+   }catch(error){resolve();}
+  });
  }catch(error){}
  myshiftCloudSetSignedIn(null);
  myshiftCloudUser=null;
