@@ -79,6 +79,45 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Check restrictive audit/ownership references before attempting deletion.
+    // These records must be transferred or otherwise handled by the company first;
+    // never remove company history implicitly as part of personal account deletion.
+    const deletionReferences = [
+      ["organization_drive_sessions", "created_by"],
+      ["organization_drives", "created_by"],
+      ["organization_invitations", "invited_by"],
+      ["organization_payroll_monthly_adjustments", "updated_by"],
+      ["organization_payroll_settings", "updated_by"],
+      ["organization_projects", "created_by"],
+      ["organization_vehicles", "created_by"],
+      ["organization_work_entry_edit_requests", "requested_by"],
+      ["organization_work_entry_edit_requests", "reviewed_by"],
+      ["organization_work_groups", "created_by"],
+      ["organization_work_entries", "created_by"],
+      ["organization_work_entries", "approved_by"],
+      ["organizations", "created_by"],
+    ] as const;
+
+    const referenceChecks = await Promise.all(
+      deletionReferences.map(async ([table, column]) => {
+        const { count, error } = await admin
+          .from(table)
+          .select("id", { count: "exact", head: true })
+          .eq(column, userData.user.id);
+        if (error) throw error;
+        return count ?? 0;
+      }),
+    );
+
+    if (referenceChecks.some((count) => count > 0)) {
+      return new Response(JSON.stringify({
+        error: "A fiók még céges rekordokhoz kapcsolódik (például cég vagy projekt létrehozójaként, meghívó küldőjeként, béradat módosítójaként vagy jóváhagyóként). A törlés előtt ezeket a kapcsolatokat a céges adminisztrációban rendezni vagy átadni kell. Céges adat nem törlődött."
+      }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
     // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id);
