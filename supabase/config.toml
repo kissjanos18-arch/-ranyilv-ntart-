@@ -1,2 +1,5 @@
 [functions.delete-myshift-account]
 verify_jwt = false
+
+[functions.manage-platform-user-account]
+verify_jwt = true
