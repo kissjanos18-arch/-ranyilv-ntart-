@@ -45,8 +45,10 @@ END; $function$;
 
 REVOKE ALL ON FUNCTION public.myshift_notify_company_invitation_event() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.myshift_notify_company_invitation_event() TO service_role;
-DROP TRIGGER IF EXISTS myshift_company_invitation_notifications ON public.organization_invitations;
-CREATE TRIGGER myshift_company_invitation_notifications AFTER INSERT OR UPDATE OF accepted_at,revoked_at ON public.organization_invitations FOR EACH ROW EXECUTE FUNCTION public.myshift_notify_company_invitation_event();
+DROP TRIGGER IF EXISTS myshift_company_invitation_notifications_insert ON public.organization_invitations;
+DROP TRIGGER IF EXISTS myshift_company_invitation_notifications_update ON public.organization_invitations;
+CREATE TRIGGER myshift_company_invitation_notifications_insert AFTER INSERT ON public.organization_invitations FOR EACH ROW EXECUTE FUNCTION public.myshift_notify_company_invitation_event();
+CREATE TRIGGER myshift_company_invitation_notifications_update AFTER UPDATE OF accepted_at,revoked_at ON public.organization_invitations FOR EACH ROW EXECUTE FUNCTION public.myshift_notify_company_invitation_event();
 
 CREATE OR REPLACE FUNCTION public.myshift_notify_company_shift_assignment_event()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
