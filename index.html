@@ -10698,6 +10698,8 @@ placeList.forEach(([name,h],i)=>{
   <div class="payroll-line"><span>Szabadság díja</span><strong>${money(vacationPay)}</strong></div>
   <div class="payroll-line"><span>Betegszabadság díja</span><strong>${money(sickPay)}</strong></div>
   <div class="payroll-line"><span>Bónusz</span><strong>${money(bonusPay)}</strong></div>
+  <div class="payroll-line"><span>Vezetési idő díja</span><strong>${money(drivingPay)}</strong></div>
+  <div class="payroll-line"><span>Vezetett km térítése</span><strong>${money(kmPay)}</strong></div>
   <div class="payroll-line"><span>Munkába járás támogatása</span><strong>${money(commutePay)}</strong></div>
   <div class="payroll-line"><span>Nettó munkabér</span><strong>${money(c.total)}</strong></div>
   <div class="payroll-line"><span>Összesen kifizetendő</span><strong>${money(totalWithDriving)}</strong></div>
@@ -11862,11 +11864,13 @@ function reportSummary(m){
  let monthDrives=drives.filter(e=>e.date.startsWith(m));
  let km=monthDrives.reduce((sum,e)=>sum+Number(e.km??Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
  let driving=monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival),0);
- let commuteTrips=workEntries.reduce((sum,e)=>{
-  if(e.workplace==="Műhely")return sum+2;
-  return sum+(e.commuteTo?1:0)+(e.commuteHome?1:0);
+ let commuteTrips=0;
+ let commuteKm=workEntries.reduce((sum,e)=>{
+  if(e.workplace==="Műhely"){commuteTrips+=2;return sum+2*Number(settings.commuteDistance??0);}
+  const trips=(e.commuteTo?1:0)+(e.commuteHome?1:0);
+  commuteTrips+=trips;
+  return sum+trips*Number(e.commuteDailyDistance??settings.commuteDistance??0);
  },0);
- let commuteKm=commuteTrips*Number(settings.commuteDistance??0);
  let places={};
  workEntries.forEach(e=>{
   let name=e.workplace||"Nincs megadva";
