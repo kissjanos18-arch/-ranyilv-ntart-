@@ -5548,6 +5548,12 @@ header #saveStatus{
 .company-schedule-calendar-legend i.vacation{background:#55c991}.company-schedule-calendar-legend i.sick{background:#f5b553}
 @media(max-width:600px){.company-schedule-calendar{padding:12px;margin:14px 0 18px}.company-schedule-calendar-head{align-items:flex-start;flex-direction:column}.company-schedule-calendar-nav{width:100%;justify-content:space-between}.company-schedule-calendar-grid{min-width:590px}}
 </style>
+<style id="myshift-company-vault-v1">
+#companyVaultPanel .company-vault-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}
+#companyVaultPanel .jobfile-panel{min-width:0}
+#companyVaultPanel .jobfile-panel p{line-height:1.65}
+@media(max-width:720px){#companyVaultPanel .company-vault-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 
 <style id="myshift-company-jobfile-v1">
 #companyJobFilePanel .company-jobfile-toolbar{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:14px;align-items:end;margin:18px 0}
@@ -6341,6 +6347,13 @@ header #saveStatus{
   <div class="company-project-detail-actions"><button type="button" class="primary" onclick="myshiftCompanyProjectOpenJobFile()">Projekt JOB FILE megnyitása</button></div>
  </div>
 </div>
+<section id="companyVaultPanel" class="panel hidden company-vault-panel">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY VAULT</p><h2>Céges Vault</h2><p class="timeline-lead">A vállalkozás dokumentumainak és biztonsági mentéseinek elkülönített kezelése.</p></div></div>
+ <div class="company-vault-grid">
+  <article class="jobfile-panel"><h3>Céges dokumentumtár</h3><p class="muted">A céges projektfájlokat a JOB FILE kezeli, a hozzáférés a projekt-hozzárendelésekhez és céges jogosultságokhoz kötött.</p><button type="button" class="primary" onclick="myshiftCompanyShowPage('job-file')">Céges JOB FILE megnyitása</button></article>
+  <article class="jobfile-panel"><h3>Biztonsági mentések</h3><p class="muted">A személyes eszközmentés nem tartalmazza automatikusan a vállalkozás közös dokumentumait és felhőadatait. Itt csak a céges mentési funkciók lesznek elérhetők, ha azok külön engedélyezettek.</p><p class="muted">A céges mentés és visszaállítás még nincs bekapcsolva ezen a felületen.</p></article>
+ </div>
+</section>
 <div id="companyJobFilePreviewModal" class="company-jobfile-preview-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Céges dokumentum előnézete">
  <div class="company-jobfile-preview-dialog"><div class="company-jobfile-preview-head"><div><span class="timeline-eyebrow">MYSHIFT / JOB FILE</span><strong id="companyJobFilePreviewTitle">Dokumentum előnézete</strong></div><button type="button" class="secondary" onclick="myshiftCompanyJobFileClosePreview()">Bezárás</button></div><div id="companyJobFilePreviewContent" class="company-jobfile-preview-content"></div></div>
 </div>
@@ -10317,7 +10330,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyVaultPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -10372,6 +10385,8 @@ function myshiftCompanyShowPage(page){
  }else if(page==="job-file"){
   $("companyJobFilePanel")?.classList.remove("hidden");
   void myshiftCompanyJobFileLoad();
+ }else if(page==="vault"){
+  $("companyVaultPanel")?.classList.remove("hidden");
  }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
