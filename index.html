@@ -7405,11 +7405,10 @@ async function myshiftVerifyGlobalAccountAccess(){
  myshiftGlobalAccessCheckRunning=true;
  try{
   const {error}=await myshiftSupabase.rpc("myshift_is_platform_admin");
-  if(error&&String(error.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"){
-   await myshiftForceSuspendedSignOut();
-  }
+  const isSuspendedError=error&&(String(error.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(error.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED"));
+  if(isSuspendedError)await myshiftForceSuspendedSignOut();
  }catch(error){
-  if(String(error?.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED")await myshiftForceSuspendedSignOut();
+  if(String(error?.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(error?.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED"))await myshiftForceSuspendedSignOut();
  }finally{
   if(myshiftGlobalAccessCheckRunning!== "locked")myshiftGlobalAccessCheckRunning=false;
  }
