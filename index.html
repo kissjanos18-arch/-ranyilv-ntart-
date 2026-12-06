@@ -12681,12 +12681,6 @@ body.myshift-company-active .myshift-header-notification-wrap{display:flex}
  nav.glass-nav .nav-group>button .nav-icon svg{width:19px!important;height:19px!important}
  nav.glass-nav .nav-group.is-collapsed>button{display:flex!important}
 }
-/* Align desktop header and content to the user's marked sidebar edge; keep mobile untouched. */
-@media(min-width:761px){
- nav.glass-nav{position:fixed!important;left:0!important;right:auto!important;width:175px!important;min-width:175px!important;max-width:175px!important;margin:0!important;transform:none!important}
- header{position:relative!important;left:175px!important;right:auto!important;margin:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;min-width:0!important;box-sizing:border-box!important}
- main{position:relative!important;left:175px!important;right:auto!important;margin:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;min-width:0!important;box-sizing:border-box!important}
-}
 </style>
 
 <div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
@@ -12953,7 +12947,7 @@ header #saveStatus{
 /* MYSHIFT PERSONAL NAV RESTORE — keep the full personal navigation separate from company compact mode. */
 @media (min-width:761px){
  body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav{
-  width:252px!important;min-width:252px!important;max-width:252px!important;
+  width:175px!important;min-width:175px!important;max-width:175px!important;
   padding:28px 17px!important;gap:7px!important;
  }
  body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:before{
@@ -12975,10 +12969,10 @@ header #saveStatus{
   width:25px!important;height:25px!important;min-width:25px!important;flex:0 0 25px!important;
  }
  body:not(.myshift-company-active):not(.myshift-platform-active) header{
-  left:252px!important;margin-left:0!important;width:calc(100vw - 252px)!important;max-width:calc(100vw - 252px)!important;
+  left:175px!important;margin-left:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;
  }
  body:not(.myshift-company-active):not(.myshift-platform-active) main{
-  left:252px!important;margin:0!important;width:calc(100vw - 252px)!important;max-width:calc(100vw - 252px)!important;
+  left:175px!important;margin:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;
  }
 }
 @media (max-width:760px){
