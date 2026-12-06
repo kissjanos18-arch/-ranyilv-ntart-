@@ -85,7 +85,25 @@ Deno.serve(async (req: Request) => {
 
     const previousBan = target.banned_until || null;
     const wasSuspended = !!previousBan && new Date(previousBan).getTime() > Date.now();
-    if ((action === "suspend" && wasSuspended) || (action === "restore" && !wasSuspended)) {
+    const { data: latestAudit, error: latestAuditError } = await admin
+      .from("myshift_platform_audit_log")
+      .select("operation,changed_at")
+      .eq("target_user_id", targetUserId)
+      .order("changed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latestAuditError) return json({ error: "A fiók korábbi adminisztrációs állapotát nem sikerült ellenőrizni." }, 500);
+
+    // Never clear a ban that was not created by this platform suspension workflow.
+    const platformSuspended = latestAudit?.operation === "platform_user_suspended";
+    if (action === "suspend" && wasSuspended && !platformSuspended) {
+      return json({ error: "A fiók már más okból tiltott. Ezt a tiltást a MYSHIFT nem írhatja felül." }, 409);
+    }
+    if (action === "restore" && !platformSuspended) {
+      return json({ error: "A fiók nem MYSHIFT-platformfelfüggesztés miatt tiltott, ezért itt nem állítható vissza." }, 409);
+    }
+    if ((action === "suspend" && platformSuspended && wasSuspended) ||
+        (action === "restore" && !wasSuspended)) {
       return json({ success: true, unchanged: true, public_id: publicId });
     }
 
