@@ -5673,7 +5673,7 @@ header #saveStatus{
 @media(max-width:600px){#companyProjectLocationModal{padding:7px}#companyProjectLocationModal .company-project-location-dialog{padding:12px}#companyProjectLocationModal .company-project-location-actions{align-items:stretch;flex-direction:column}#companyProjectLocationModal .company-project-location-actions>div{display:grid;grid-template-columns:1fr 1fr}#companyProjectLocationModal .company-project-location-map{min-height:250px;height:48vh}}
 </style>
 
-</head>
+\n<style id="myshift-company-vault-recovery-v1">\n#companyVaultPanel .company-vault-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}\n#companyVaultPanel .company-route-status{min-width:0;padding:18px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(30,36,49,.92),rgba(15,19,28,.96))}\n#companyVaultPanel .company-route-status strong{display:block;margin-bottom:8px;color:var(--text,#f4f5fa)}\n#companyVaultPanel .company-route-status span{display:block;line-height:1.6;color:var(--muted,#a5adbd)}\n#companyVaultPanel .company-route-status button{margin-top:14px}\n@media(max-width:700px){#companyVaultPanel .company-vault-actions{grid-template-columns:minmax(0,1fr)}}\n</style>\n</head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
  <div class="myshift-boot-lockup" aria-hidden="true">
@@ -6430,6 +6430,15 @@ header #saveStatus{
   <p id="companyRouteDescription" class="muted">Ez a céges menüpont külön céges funkciót fog kapni.</p>
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
  </div>
+ <section id="companyVaultPanel" class="company-route-panel panel hidden" aria-live="polite">
+  <span class="company-workspace-kicker">MYSHIFT / COMPANY VAULT</span>
+  <h3>Céges Vault</h3>
+  <p class="muted">A vállalkozás dokumentumainak elkülönített, jogosultságkezelt munkaterülete.</p>
+  <div class="company-vault-actions">
+   <article class="company-route-status"><strong>Céges projektfájlok</strong><span>A projektekhez tartozó közös fotók, PDF-ek, munkalapok és jegyzetek a céges JOB FILE-ban érhetők el.</span><button type="button" class="secondary" onclick="myshiftCompanyShowPage('job-file')">Céges JOB FILE megnyitása</button></article>
+   <article class="company-route-status"><strong>Biztonsági mentések</strong><span>A céges Vault mentési és visszaállítási kezelője jelenleg nincs bekötve. A személyes mentés nem helyettesíti a céges adatmentést.</span></article>
+  </div>
+ </section>
  <details id="companyAuditPanel" class="panel company-audit-collapsible">
   <summary class="company-audit-summary"><span class="company-audit-summary-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></span><span class="company-audit-summary-chevron" aria-hidden="true"></span></summary>
   <div class="company-audit-collapsible-content">
@@ -10274,6 +10283,13 @@ function myshiftCompanyProjectOpenJobFile(){
  myshiftCompanyProjectCloseDetail();myshiftCompanyJobFileProjectId=id;
  myshiftCompanyShowPage("job-file");
 }
+function myshiftCompanyVaultLoad(){
+ const panel=$("companyVaultPanel");
+ if(!panel)return;
+ const canView=myshiftCompanyCanViewWorkEntries()||myshiftCompanyCanManageMembers()||myshiftCompanyCanViewAudit();
+ panel.setAttribute("data-access",canView?"granted":"limited");
+}
+
 function myshiftCompanyShowPage(page){
  void myshiftCompanyRefreshNotificationBadge();
  if(page==="inspection-expiries"&&!myshiftCompanyCanViewInspectionDashboard()){page="home";}
@@ -10293,7 +10309,6 @@ function myshiftCompanyShowPage(page){
   yearly:{title:"Céges éves kimutatás",description:"Az éves összesítés a céges munkaidő-adatokra épül majd."},
   projects:{title:"Céges projektkezelés",description:"A céges projektek és munkahelyek külön céges adatként lesznek kezelve."},
   "project-map":{title:"Céges projektek térképe",description:"A vállalkozás projektjeinek címei és helyszínei térképen."},
-  "project-map":{title:"Céges projektek térképe",description:"A térkép a vállalkozás projektjeit fogja megjeleníteni."},
   "job-file":{title:"Céges JOB FILE",description:"Közös céges projektmappák, fotók, PDF-ek, munkalapok és jegyzetek."},
   vault:{title:"Céges Vault",description:"A céges dokumentumok és bizalmas adatok elkülönített kezelése."},
   settings:{title:"Céges beállítások",description:"A jogosultságnak megfelelő céges beállítások és adminisztráció."}
@@ -10312,7 +10327,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyVaultPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -10367,6 +10382,9 @@ function myshiftCompanyShowPage(page){
  }else if(page==="job-file"){
   $("companyJobFilePanel")?.classList.remove("hidden");
   void myshiftCompanyJobFileLoad();
+ }else if(page==="vault"){
+  $("companyVaultPanel")?.classList.remove("hidden");
+  void myshiftCompanyVaultLoad();
  }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
@@ -10379,8 +10397,10 @@ function myshiftCompanyShowPage(page){
   $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewWorkGroups());
   if(myshiftCompanyCanViewWorkGroups())void myshiftCompanyLoadWorkGroups();
-  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanViewWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
-  const firstSettingsPanel=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
+  const settingsPanels=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).filter(id=>$(id)&&!$(id).classList.contains("hidden"));
+  const settingsEmpty=$("companyWorkspaceEmpty");
+  if(settingsEmpty){settingsEmpty.classList.toggle("hidden",settingsPanels.length>0);if(!settingsPanels.length)settingsEmpty.textContent="Ehhez a céges fiókhoz jelenleg nincs megjeleníthető beállítási panel. A jogosultságod változatlan; kérj hozzáférést a cégvezetőtől vagy a céges rendszergazdától.";}
+  const firstSettingsPanel=settingsPanels.length?$(settingsPanels[0]):null;
   if(firstSettingsPanel)firstSettingsPanel.scrollIntoView({block:"start",behavior:"auto"});
  }else if(page==="statistics"){
   $("companyStatisticsPanel")?.classList.remove("hidden");
