@@ -54,15 +54,16 @@ Deno.serve(async (req: Request) => {
       const role = String(body.role || "worker");
       if (!organizationId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adj meg érvényes e-mail-címet." }, 400);
       if (!(ALLOWED_COMPANY_ROLES as readonly string[]).includes(role)) return json({ error: "Ez a szerepkör nem hívható meg." }, 400);
-      if (role === "company_owner") {
+      if (role === "company_owner" || role === "company_admin") {
         const { data: isPlatformAdmin, error: platformAdminError } = await userClient.rpc("myshift_is_platform_admin");
-        if (platformAdminError || isPlatformAdmin !== true) return json({ error: "Cégvezetői meghívást kizárólag a MYSHIFT platformfőadmin küldhet." }, 403);
+        if (platformAdminError || isPlatformAdmin !== true) {
+          return json({ error: "Céges rendszergazdai vagy Cégvezetői meghívást kizárólag a MYSHIFT platformfőadmin küldhet." }, 403);
+        }
       }
 
-      // A company_owner invitation is a platform-admin-only operation.
-      // It must not additionally require the inviter to hold an organization admin role:
-      // the database RPC independently verifies platform-admin status for this role.
-      if (role !== "company_owner") {
+      // Privileged company roles are handled only by the platform admin.
+      // Other company roles may be invited by an active company administrator.
+      if (role !== "company_owner" && role !== "company_admin") {
         const { data: membership, error: membershipError } = await userClient
           .from("organization_members").select("id")
           .eq("organization_id", organizationId).eq("user_id", actor.id)
