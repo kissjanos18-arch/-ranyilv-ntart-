@@ -5658,6 +5658,21 @@ header #saveStatus{
 @media(max-width:600px){#companyJobFilePreviewModal{padding:7px}#companyJobFilePreviewModal .company-jobfile-preview-dialog{height:94vh;padding:10px}}
 </style>
 
+
+<style id="myshift-company-project-location-picker-v1">
+#companyProjectLocationModal{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,5,10,.86);backdrop-filter:blur(10px)}
+#companyProjectLocationModal.open{display:flex}
+#companyProjectLocationModal .company-project-location-dialog{width:min(920px,100%);max-height:94vh;overflow:auto;padding:20px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#192333,#0b111b);box-shadow:0 24px 80px #000b}
+#companyProjectLocationModal .company-project-location-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:12px 0}
+#companyProjectLocationModal .company-project-location-search input{min-width:0;padding:12px;border:1px solid #ffffff20;border-radius:9px;background:#0b111c;color:#fff}
+#companyProjectLocationModal .company-project-location-map{height:min(52vh,470px);min-height:280px;border:1px solid #ffffff20;border-radius:12px;overflow:hidden;background:#171c25}
+#companyProjectLocationModal .company-project-location-map .leaflet-tile{filter:grayscale(1) invert(1) brightness(.68) contrast(1.16)}
+#companyProjectLocationModal .company-project-location-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#companyProjectLocationModal .company-project-location-actions>div{display:flex;gap:8px;flex-wrap:wrap}
+#companyProjectLocationModal .company-project-location-actions span{font-size:11px;color:#aab3c1}
+@media(max-width:600px){#companyProjectLocationModal{padding:7px}#companyProjectLocationModal .company-project-location-dialog{padding:12px}#companyProjectLocationModal .company-project-location-actions{align-items:stretch;flex-direction:column}#companyProjectLocationModal .company-project-location-actions>div{display:grid;grid-template-columns:1fr 1fr}#companyProjectLocationModal .company-project-location-map{min-height:250px;height:48vh}}
+</style>
+
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -6277,7 +6292,7 @@ header #saveStatus{
   <form id="companyProjectCreateForm" onsubmit="myshiftCompanyProjectCreate(event)">
    <label>Projekt neve<input id="companyProjectNewName" type="text" maxlength="120" required placeholder="Projekt vagy munkaterület neve"></label>
    <label>Leírás<textarea id="companyProjectNewDescription" maxlength="2000" rows="3" placeholder="Opcionális projektleírás"></textarea></label>
-   <label>Projekt címe / helyszíne<input id="companyProjectNewAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Utca, házszám, település"></label>
+   <label>Projekt címe / helyszíne<input id="companyProjectNewAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Utca, házszám, település"></label><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenLocation('new')">Helyszín kijelölése térképen</button><input id="companyProjectNewLatitude" type="hidden"><input id="companyProjectNewLongitude" type="hidden">
    <div class="company-project-edit-grid"><label>Alapértelmezett napi munkaóra<input id="companyProjectNewHours" type="number" min="0.25" max="24" step="0.25" value="8"></label><label>Projektbónusz (%)<input id="companyProjectNewBonus" type="number" min="0" max="1000" step="0.5" value="0"></label></div>
    <button type="submit" id="companyProjectCreateButton">Projekt létrehozása</button>
    <p id="companyProjectCreateStatus" class="muted" role="status"></p>
@@ -6302,6 +6317,15 @@ header #saveStatus{
 
 </div>
 
+<div id="companyProjectLocationModal" class="company-project-location-modal" aria-hidden="true">
+ <div class="company-project-location-dialog" role="dialog" aria-modal="true" aria-labelledby="companyProjectLocationTitle">
+  <div class="company-project-detail-head"><div><span class="timeline-eyebrow">MYSHIFT / PROJECT LOCATION</span><h2 id="companyProjectLocationTitle">Projekt helyszíne</h2><p class="muted">Keress címre, vagy kattints a térképen a pontos hely kijelöléséhez.</p></div><button type="button" class="secondary" onclick="myshiftCompanyProjectCloseLocation()">Bezárás</button></div>
+  <div class="company-project-location-search"><input id="companyProjectLocationSearch" type="search" placeholder="Település, utca, házszám…" onkeydown="if(event.key==='Enter'){event.preventDefault();myshiftCompanyProjectSearchLocation()}"><button type="button" class="secondary" onclick="myshiftCompanyProjectSearchLocation()">Keresés</button></div>
+  <p id="companyProjectLocationStatus" class="muted" role="status">Nincs kijelölt új helyszín.</p>
+  <div id="companyProjectLocationMap" class="company-project-location-map"></div>
+  <div class="company-project-location-actions"><span id="companyProjectLocationCoordinates">Nincs kijelölt pont</span><div><button type="button" class="secondary" onclick="myshiftCompanyProjectUseCurrentLocation()">Jelenlegi helyzetem</button><button type="button" class="primary" onclick="myshiftCompanyProjectSaveLocation()">Helyszín mentése</button></div></div>
+ </div>
+</div>
 <div id="companyProjectDetailModal" class="company-project-detail-modal" aria-hidden="true">
  <div class="company-project-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="companyProjectDetailTitle">
   <div class="company-project-detail-head"><div><span class="timeline-eyebrow">MYSHIFT / PROJECT</span><h2 id="companyProjectDetailTitle">Projekt adatlap</h2><p id="companyProjectDetailSubtitle" class="muted"></p></div><button type="button" class="secondary" onclick="myshiftCompanyProjectCloseDetail()">Bezárás</button></div>
@@ -8937,19 +8961,19 @@ function myshiftCompanyRenderProjects(){
   return '<article class="company-project-card"><div class="company-project-card-head"><div><h3>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</h3><div class="company-project-status">'+myshiftCompanyEscape(statusLabel)+'</div></div><small class="muted">'+assignments.length+' hozzárendelés</small></div>'+
    '<div class="company-project-detail-stats"><article><small>Összes munkaóra</small><strong>'+projectHours.toLocaleString("hu-HU",{maximumFractionDigits:2})+'</strong></article><article><small>Munkanapok</small><strong>'+projectDays+'</strong></article><article><small>Alapóra / nap</small><strong>'+Number(project.default_hours||8)+'</strong></article><article><small>Bónusz</small><strong>'+Number(project.bonus_percent||0)+'%</strong></article></div>'+
    '<div class="company-project-card-actions"><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenDetail(\''+myshiftCompanyEscape(project.id)+'\')">Projekt adatlap</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileOpenProject(\''+myshiftCompanyEscape(project.id)+'\')">JOB FILE</button></div>'+
-   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label><label>Alapértelmezett napi munkaóra<input id="companyProjectHours_'+project.id+'" type="number" min="0.25" max="24" step="0.25" value="'+Number(project.default_hours||8)+'"></label><label>Projektbónusz (%)<input id="companyProjectBonus_'+project.id+'" type="number" min="0" max="1000" step="0.5" value="'+Number(project.bonus_percent||0)+'"></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
+   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenLocation(''+myshiftCompanyEscape(project.id)+'')">Helyszín kijelölése térképen</button><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label><label>Alapértelmezett napi munkaóra<input id="companyProjectHours_'+project.id+'" type="number" min="0.25" max="24" step="0.25" value="'+Number(project.default_hours||8)+'"></label><label>Projektbónusz (%)<input id="companyProjectBonus_'+project.id+'" type="number" min="0" max="1000" step="0.5" value="'+Number(project.bonus_percent||0)+'"></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
    '<div><strong style="display:block;margin-bottom:8px;color:#cbd2df;font-size:12px">Projektcsapat</strong><div class="company-project-member-list">'+(members||'<div class="company-audit-empty">Nincs megjeleníthető hozzárendelés.</div>')+'</div></div>'+memberSelect+'</article>';
  }).join("");
 }
 async function myshiftCompanyProjectCreate(event){
  event?.preventDefault();
  if(!myshiftCompanyProjectIsAdmin()){alert("Projekt létrehozásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
- const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",address=$("companyProjectNewAddress")?.value.trim()||"",defaultHours=Number($("companyProjectNewHours")?.value||8),bonusPercent=Number($("companyProjectNewBonus")?.value||0),status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
+ const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",address=$("companyProjectNewAddress")?.value.trim()||"",selectedLat=$("companyProjectNewLatitude")?.value,selectedLng=$("companyProjectNewLongitude")?.value,defaultHours=Number($("companyProjectNewHours")?.value||8),bonusPercent=Number($("companyProjectNewBonus")?.value||0),status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
  if(!name){if(status)status.textContent="A projekt neve kötelező.";return;}
  if(!Number.isFinite(defaultHours)||defaultHours<=0||defaultHours>24||!Number.isFinite(bonusPercent)||bonusPercent<0||bonusPercent>1000){if(status)status.textContent="Az alapóra 0–24 közötti pozitív érték, a bónusz 0–1000% lehet.";return;}
  if(button){button.disabled=true;button.textContent="Létrehozás…";}
  try{
-  const geo=address?await myshiftCompanyProjectGeocodeAddress(address):null;
+  const geo=selectedLat!==""&&selectedLng!==""?{lat:Number(selectedLat),lng:Number(selectedLng)}:(address?await myshiftCompanyProjectGeocodeAddress(address):null);
   const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,default_hours:defaultHours,bonus_percent:bonusPercent,created_by:myshiftCloudUser.id});
   if(error)throw error;
   if($("companyProjectCreateForm"))$("companyProjectCreateForm").reset();
@@ -10105,6 +10129,75 @@ async function myshiftCompanyProjectLoadWorkEntries(){
   .eq("organization_id",myshiftCompanyOrganizationId).order("work_date",{ascending:false}).order("id",{ascending:true}));
  if(error)throw error;
  myshiftCompanyProjectMapWorkEntries=data||[];
+}
+
+let myshiftCompanyLocationMap=null,myshiftCompanyLocationMarker=null,myshiftCompanyLocationTarget="new",myshiftCompanyLocationPoint=null;
+function myshiftCompanyProjectOpenLocation(target){
+ myshiftCompanyLocationTarget=target||"new";
+ const project=target==="new"?null:myshiftCompanyProjects.find(p=>p.id===target);
+ const address=project?project.address||"":$("companyProjectNewAddress")?.value||"";
+ const lat=project?.latitude??$("companyProjectNewLatitude")?.value, lng=project?.longitude??$("companyProjectNewLongitude")?.value;
+ myshiftCompanyLocationPoint=lat!=null&&lng!=null&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lng))?{lat:Number(lat),lng:Number(lng)}:null;
+ const modal=$("companyProjectLocationModal");if(!modal)return;
+ $("companyProjectLocationTitle").textContent=project?(project.name+" · helyszín"):"Új projekt · helyszín";
+ $("companyProjectLocationSearch").value=address;
+ modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+ if(!window.L){$("companyProjectLocationStatus").textContent="A térképmotor nem töltődött be.";return;}
+ if(!myshiftCompanyLocationMap){
+  myshiftCompanyLocationMap=L.map("companyProjectLocationMap",{scrollWheelZoom:true}).setView([47.1625,19.5033],7);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}?myshift=20261206",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(myshiftCompanyLocationMap);
+  myshiftCompanyLocationMap.on("click",e=>myshiftCompanyProjectSetLocationPoint(e.latlng));
+ }
+ setTimeout(()=>{myshiftCompanyLocationMap.invalidateSize();if(myshiftCompanyLocationPoint){myshiftCompanyLocationMap.setView([myshiftCompanyLocationPoint.lat,myshiftCompanyLocationPoint.lng],15);myshiftCompanyProjectSetLocationPoint(myshiftCompanyLocationPoint);}else myshiftCompanyLocationMap.setView([47.1625,19.5033],7);},180);
+ myshiftCompanyProjectUpdateLocationLabel();
+}
+function myshiftCompanyProjectSetLocationPoint(point){
+ const lat=Number(point.lat),lng=Number(point.lng);if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat<-90||lat>90||lng<-180||lng>180)return;
+ myshiftCompanyLocationPoint={lat,lng};
+ if(myshiftCompanyLocationMarker)myshiftCompanyLocationMarker.setLatLng([lat,lng]);else myshiftCompanyLocationMarker=L.marker([lat,lng],{draggable:true}).addTo(myshiftCompanyLocationMap);
+ myshiftCompanyLocationMarker.off("dragend").on("dragend",e=>myshiftCompanyProjectSetLocationPoint(e.target.getLatLng()));
+ myshiftCompanyProjectUpdateLocationLabel();
+}
+function myshiftCompanyProjectUpdateLocationLabel(){
+ const el=$("companyProjectLocationCoordinates"),status=$("companyProjectLocationStatus");
+ if(el)el.textContent=myshiftCompanyLocationPoint?myshiftCompanyLocationPoint.lat.toFixed(5)+", "+myshiftCompanyLocationPoint.lng.toFixed(5):"Nincs kijelölt pont";
+ if(status)status.textContent=myshiftCompanyLocationPoint?"A jelölő a térképen húzással is pontosítható.":"Kattints a térképre vagy keress címre.";
+}
+async function myshiftCompanyProjectSearchLocation(){
+ const query=($("companyProjectLocationSearch")?.value||"").trim(),status=$("companyProjectLocationStatus");
+ if(!query){if(status)status.textContent="Írj be egy települést vagy címet.";return;}
+ if(status)status.textContent="Helyszín keresése…";
+ try{
+  const result=await myshiftCompanyProjectGeocodeAddress(query);
+  if(!result)throw new Error("Nem találtam ilyen helyszínt. Próbálj pontosabb címet.");
+  myshiftCompanyLocationMap.setView([result.lat,result.lng],16);myshiftCompanyProjectSetLocationPoint(result);
+  if(status)status.textContent="Helyszín megtalálva. A jelölőt még pontosíthatod.";
+ }catch(error){if(status)status.textContent=error.message||"A keresés nem sikerült.";}
+}
+function myshiftCompanyProjectUseCurrentLocation(){
+ if(!navigator.geolocation){$("companyProjectLocationStatus").textContent="A böngésző nem támogatja a helymeghatározást.";return;}
+ navigator.geolocation.getCurrentPosition(pos=>{const point={lat:pos.coords.latitude,lng:pos.coords.longitude};myshiftCompanyLocationMap.setView([point.lat,point.lng],17);myshiftCompanyProjectSetLocationPoint(point);},()=>{$("companyProjectLocationStatus").textContent="A helymeghatározás nem sikerült. Ellenőrizd a böngésző engedélyeit.";},{enableHighAccuracy:true,timeout:12000});
+}
+async function myshiftCompanyProjectSaveLocation(){
+ if(!myshiftCompanyLocationPoint){$("companyProjectLocationStatus").textContent="Először jelölj ki egy pontot.";return;}
+ const point=myshiftCompanyLocationPoint,address=($("companyProjectLocationSearch")?.value||"").trim();
+ if(myshiftCompanyLocationTarget==="new"){
+  if($("companyProjectNewLatitude"))$("companyProjectNewLatitude").value=point.lat;
+  if($("companyProjectNewLongitude"))$("companyProjectNewLongitude").value=point.lng;
+  if(address&&$("companyProjectNewAddress"))$("companyProjectNewAddress").value=address;
+  myshiftCompanyProjectCloseLocation();return;
+ }
+ const project=myshiftCompanyProjects.find(p=>p.id===myshiftCompanyLocationTarget);
+ if(!project||!myshiftCompanyProjectIsAdmin()){alert("A projekt helyszínének módosításához céges adminisztrátori jogosultság szükséges.");return;}
+ const input=$("companyProjectAddress_"+project.id),finalAddress=address||input?.value||project.address||null;
+ try{
+  const {error}=await myshiftSupabase.from("organization_projects").update({address:finalAddress,latitude:point.lat,longitude:point.lng,updated_at:new Date().toISOString()}).eq("id",project.id).eq("organization_id",myshiftCompanyOrganizationId);
+  if(error)throw error;
+  myshiftCompanyProjectCloseLocation();await myshiftCompanyLoadProjects();
+ }catch(error){$("companyProjectLocationStatus").textContent="A helyszín mentése nem sikerült: "+(error?.message||"Ismeretlen hiba");}
+}
+function myshiftCompanyProjectCloseLocation(){
+ const modal=$("companyProjectLocationModal");if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
 }
 function myshiftCompanyProjectMapSetPeriod(period){
  if(!["all","month","year"].includes(period))return;
