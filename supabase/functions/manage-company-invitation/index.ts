@@ -59,11 +59,16 @@ Deno.serve(async (req: Request) => {
         if (platformAdminError || isPlatformAdmin !== true) return json({ error: "Cégvezetői meghívást kizárólag a MYSHIFT platformfőadmin küldhet." }, 403);
       }
 
-      const { data: membership, error: membershipError } = await userClient
-        .from("organization_members").select("id")
-        .eq("organization_id", organizationId).eq("user_id", actor.id)
-        .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
-      if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
+      // A company_owner invitation is a platform-admin-only operation.
+      // It must not additionally require the inviter to hold an organization admin role:
+      // the database RPC independently verifies platform-admin status for this role.
+      if (role !== "company_owner") {
+        const { data: membership, error: membershipError } = await userClient
+          .from("organization_members").select("id")
+          .eq("organization_id", organizationId).eq("user_id", actor.id)
+          .in("role", ["admin", "company_admin"]).eq("status", "active").maybeSingle();
+        if (membershipError || !membership) return json({ error: "Csak aktív Céges rendszergazda küldhet meghívót." }, 403);
+      }
 
       // Do not disclose whether the address already has an account or membership.
       const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -113,19 +118,27 @@ Deno.serve(async (req: Request) => {
       if (!(ALLOWED_COMPANY_ROLES as readonly string[]).includes(invitation.role)) return json({ error: "A meghívóban szereplő céges szerepkör már nem engedélyezett." }, 400);
       if (invitation.revoked_at || new Date(invitation.expires_at).getTime() < Date.now()) return json({ error: "A meghívó lejárt vagy visszavonták." }, 410);
 
-      const { data: existingMembership } = await admin.from("organization_members")
-        .select("id").eq("organization_id", invitation.organization_id).eq("user_id", actor.id).maybeSingle();
+      const { data: existingMembership, error: existingMembershipError } = await admin.from("organization_members")
+        .select("id,status,role").eq("organization_id", invitation.organization_id).eq("user_id", actor.id).maybeSingle();
+      if (existingMembershipError) return json({ error: "A meglévő céges tagság ellenőrzése nem sikerült." }, 500);
       if (invitation.accepted_at) {
         if (existingMembership) return json({ success: true, already_accepted: true, organization_id: invitation.organization_id });
         return json({ error: "A meghívót már elfogadták, de a céges tagság nem található. Kérjük, jelezd az Adminnak." }, 409);
       }
-      if (!existingMembership) {
-        const { error: memberError } = await admin.from("organization_members").insert({
-          organization_id: invitation.organization_id, user_id: actor.id, role: invitation.role,
-          status: "active", permissions: {},
-        });
-        if (memberError) return json({ error: "A céges tagság létrehozása nem sikerült: " + memberError.message }, 400);
+      // An invitation must never silently reactivate an inactive member or overwrite
+      // an existing role. Role/status changes have their own guarded admin workflow.
+      if (existingMembership) {
+        return json({
+          error: existingMembership.status === "active"
+            ? "Már tagja vagy ennek a vállalkozásnak. A meghívó nem módosítja a meglévő szerepkörödet."
+            : "Ehhez a vállalkozáshoz már van inaktív tagságod. A meghívó nem aktiválhatja újra; kérd a cég adminisztrátorának segítségét.",
+        }, 409);
       }
+      const { error: memberError } = await admin.from("organization_members").insert({
+        organization_id: invitation.organization_id, user_id: actor.id, role: invitation.role,
+        status: "active", permissions: {},
+      });
+      if (memberError) return json({ error: "A céges tagság létrehozása nem sikerült: " + memberError.message }, 400);
       const { error: updateError } = await admin.from("organization_invitations")
         .update({ accepted_at: new Date().toISOString() }).eq("id", invitation.id);
       if (updateError) return json({ error: "A tagság létrejött, de a meghívó lezárása nem sikerült. Kérjük, jelezd az Adminnak." }, 500);
