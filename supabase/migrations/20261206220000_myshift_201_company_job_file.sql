@@ -249,28 +249,7 @@ WITH CHECK (
   )
 );
 
-DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot" ON storage.objects;
-CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot"
-ON storage.objects FOR UPDATE TO authenticated
-USING (
-  bucket_id = 'myshift-job-files'
-  AND EXISTS (
-    SELECT 1 FROM public.organization_job_files f
-    WHERE f.storage_path = name
-      AND (public.myshift_is_org_manager(f.organization_id)
-        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
-  )
-)
-WITH CHECK (
-  bucket_id = 'myshift-job-files'
-  AND EXISTS (
-    SELECT 1 FROM public.organization_projects p
-    WHERE p.id = split_part(name, '/', 2)::uuid
-      AND p.organization_id = split_part(name, '/', 1)::uuid
-      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
-  )
-);
-
+-- Storage objektumok közvetlen cseréje tiltott; új verzió új objektumként tölthető fel.
 DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot" ON storage.objects;
 CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot"
 ON storage.objects FOR DELETE TO authenticated
