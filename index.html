@@ -7802,7 +7802,7 @@ async function myshiftCompanyLoadMembers(){
  if(!target||!orgId||!myshiftSupabase)return;
  const callerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
  const canViewMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
- const canEditMembers=!!callerMembership&&["admin","company_admin"].includes(callerMembership.role);
+ const canEditMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
  if(!canViewMembers){target.innerHTML='<div class="company-audit-empty">A munkatárslista megtekintéséhez megfelelő céges jogosultság szükséges.</div>';return;}
  const inviteForm=document.querySelector("#companyMembersPanel .company-invite-form");
  if(inviteForm)inviteForm.hidden=!canEditMembers;
@@ -7866,7 +7866,7 @@ async function myshiftCompanySendInvite(){
  const role=$("companyInviteRole")?.value||"worker";
  const button=$("companyInviteButton"),status=$("companyInviteStatus");
  if(!email){if(status)status.textContent="Add meg a munkatárs e-mail-címét.";return;}
- if(!myshiftCompanyOrganizationId||!["admin","company_admin"].includes(myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)?.role)){if(status)status.textContent="Csak Céges rendszergazda küldhet meghívót.";return;}
+ if(!myshiftCompanyOrganizationId||!myshiftCompanyCanManageMembers()){if(status)status.textContent="Csak aktív Céges rendszergazda vagy Cégvezető küldhet meghívót.";return;}
  if(button)button.disabled=true;
  if(status)status.textContent="Meghívó küldése…";
  try{
@@ -7940,7 +7940,7 @@ async function myshiftCompanySetOwnerCapability(userId,enabled){
 }
 async function myshiftCompanyUpdateMember(id,field,value){
  const orgId=myshiftCompanyOrganizationId,status=$("companyMembersStatus");
- if(!["admin","company_admin"].includes(myshiftCompanyMemberships.find(x=>x.organization_id===orgId)?.role)||!["role","status"].includes(field))return;
+ if(!myshiftCompanyCanManageMembers()||!["role","status"].includes(field))return;
  if(!(field==="role"?["worker","group_leader","office_admin","company_admin",...(myshiftIsPlatformAdmin?["company_owner"]:[])]:["active","suspended"]).includes(value))return;
  if(status)status.textContent="Módosítás mentése…";
  try{
