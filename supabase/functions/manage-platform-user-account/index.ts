@@ -89,6 +89,7 @@ Deno.serve(async (req: Request) => {
       .from("myshift_platform_audit_log")
       .select("operation,changed_at")
       .eq("target_user_id", targetUserId)
+      .in("operation", ["platform_user_suspended", "platform_user_restored"])
       .order("changed_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -99,11 +100,11 @@ Deno.serve(async (req: Request) => {
     if (action === "suspend" && wasSuspended && !platformSuspended) {
       return json({ error: "A fiók már más okból tiltott. Ezt a tiltást a MYSHIFT nem írhatja felül." }, 409);
     }
-    if (action === "restore" && !platformSuspended) {
+    if (action === "restore" && !platformSuspended && wasSuspended) {
       return json({ error: "A fiók nem MYSHIFT-platformfelfüggesztés miatt tiltott, ezért itt nem állítható vissza." }, 409);
     }
     if ((action === "suspend" && platformSuspended && wasSuspended) ||
-        (action === "restore" && !wasSuspended)) {
+        (action === "restore" && !wasSuspended && latestAudit?.operation === "platform_user_restored")) {
       return json({ success: true, unchanged: true, public_id: publicId });
     }
 
@@ -134,7 +135,11 @@ Deno.serve(async (req: Request) => {
       const rollbackDuration = previousBan && new Date(previousBan).getTime() > Date.now()
         ? Math.max(1, Math.ceil((new Date(previousBan).getTime() - Date.now()) / 3600000)) + "h"
         : "none";
-      await admin.auth.admin.updateUserById(targetUserId, { ban_duration: rollbackDuration });
+      const { error: rollbackError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: rollbackDuration });
+      if (rollbackError) {
+        console.error("MYSHIFT platform account audit rollback failed:", rollbackError);
+        return json({ error: "A naplózás és az automatikus visszaállítás sem sikerült. A fiók állapotát az adminisztrátori naplóban és a felhasználói listában azonnal ellenőrizni kell." }, 500);
+      }
       return json({ error: "A művelet naplózása nem sikerült; a fiók korábbi állapotát visszaállítottuk." }, 500);
     }
 
