@@ -15,6 +15,9 @@ BEGIN
     INSERT INTO public.organization_projects(organization_id,name,description,status,created_by)
     VALUES(p_organization_id,'Műhely','Minden dolgozó alapértelmezett munkahelye.','active',p_created_by)
     RETURNING id INTO v_project_id;
+  ELSE
+    UPDATE public.organization_projects SET status='active',updated_at=now()
+    WHERE id=v_project_id AND organization_id=p_organization_id AND status<>'active';
   END IF;
   RETURN v_project_id;
 END;
@@ -93,6 +96,9 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_workshop_id uuid; v_project_status text; v_is_member boolean;
 BEGIN
+  IF public.myshift_is_organization_restore_context(NEW.organization_id) THEN RETURN NEW; END IF;
+  IF TG_OP='UPDATE' AND NEW.project_id IS NOT DISTINCT FROM OLD.project_id
+     AND NEW.category IS NOT DISTINCT FROM OLD.category THEN RETURN NEW; END IF;
   IF NEW.category<>'work' THEN NEW.project_id:=NULL; RETURN NEW; END IF;
   IF NEW.project_id IS NULL THEN
     SELECT p.id INTO v_workshop_id FROM public.organization_projects AS p
