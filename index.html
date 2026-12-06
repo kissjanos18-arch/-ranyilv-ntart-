@@ -12939,6 +12939,75 @@ header #saveStatus{
 #companySchedulePanel .company-schedule-absence-warning{display:none;margin:12px 0;padding:12px 14px;border:1px solid rgba(255,190,90,.3);border-radius:11px;background:rgba(255,174,66,.09);color:#ffd08a;font-size:12px;font-weight:700}
 #companySchedulePanel .company-schedule-absence-warning.is-warning{display:block}
 @media(max-width:680px){#companySchedulePanel .company-schedule-absence-main{grid-template-columns:minmax(0,1fr) auto;gap:5px 9px}#companySchedulePanel .company-schedule-absence-main span{grid-column:1/-1}#companySchedulePanel .company-schedule-absence-main b{grid-column:2;grid-row:1}}
+
+
+/* MYSHIFT PERSONAL NAV RESTORE — keep the full personal navigation separate from company compact mode. */
+@media (min-width:761px){
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav{
+  width:252px!important;min-width:252px!important;max-width:252px!important;
+  padding:28px 17px!important;gap:7px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:before{
+  padding:5px 12px 25px!important;margin-bottom:12px!important;font-size:15px!important;letter-spacing:2px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:after{
+  margin:auto 9px 5px!important;padding-top:18px!important;font-size:9px!important;letter-spacing:1.3px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group{
+  display:flex!important;flex-direction:column!important;gap:7px!important;margin-top:8px!important;padding-top:12px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group-label{
+  display:block!important;padding:0 12px 3px!important;font-size:9px!important;letter-spacing:1.6px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav button{
+  min-height:48px!important;padding:0 13px!important;gap:13px!important;font-size:12px!important;white-space:normal!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav button .nav-icon{
+  width:25px!important;height:25px!important;min-width:25px!important;flex:0 0 25px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) header{
+  left:252px!important;margin-left:0!important;width:calc(100vw - 252px)!important;max-width:calc(100vw - 252px)!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) main{
+  left:252px!important;margin:0!important;width:calc(100vw - 252px)!important;max-width:calc(100vw - 252px)!important;
+ }
+}
+@media (max-width:760px){
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav{
+  top:auto!important;bottom:0!important;left:0!important;right:0!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:76px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:center!important;justify-content:flex-start!important;gap:5px!important;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom))!important;
+  border-right:0!important;border-top:1px solid var(--mp-line)!important;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav::-webkit-scrollbar{display:none}
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:before,
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:after,
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .mobile-group-toggle,
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group-label{display:none!important}
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group{
+  display:contents!important;position:static!important;max-height:none!important;overflow:visible!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group.hidden{display:none!important}
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav>button[data-page="home"],
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group>button:not(.hidden):not([hidden]){
+  display:flex!important;position:relative!important;flex:0 0 auto!important;
+  width:auto!important;min-width:66px!important;max-width:104px!important;min-height:49px!important;
+  flex-direction:column!important;justify-content:center!important;align-items:center!important;
+  gap:3px!important;margin:0!important;padding:5px 6px!important;border-radius:9px!important;
+  font-size:9px!important;line-height:1.15!important;text-align:center!important;white-space:normal!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav button .nav-icon{
+  width:20px!important;height:20px!important;min-width:20px!important;flex:0 0 20px!important;font-size:15px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav button .nav-icon svg{width:17px!important;height:17px!important}
+ body:not(.myshift-company-active):not(.myshift-platform-active) main{padding-bottom:100px!important}
+}
+
 </style>
 </body>
 </html>
