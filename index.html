@@ -7981,7 +7981,9 @@ function myshiftCompanyEntryMinutes(entry){
  if(category==="work"){
   const start=String(entry.start_time||"00:00").split(":").map(Number);
   const end=String(entry.end_time||"00:00").split(":").map(Number);
-  return Math.max(0,(end[0]*60+end[1])-(start[0]*60+start[1])-Number(entry.break_minutes||0));
+  let startMinutes=start[0]*60+start[1],endMinutes=end[0]*60+end[1];
+  if(endMinutes<startMinutes)endMinutes+=1440;
+  return Math.max(0,endMinutes-startMinutes-Number(entry.break_minutes||0));
  }
  if(category==="vacation"||category==="sick_leave")return Math.max(0,Number(entry.leave_hours||0)*60);
  return 0;
@@ -8689,7 +8691,7 @@ async function myshiftCompanyExportPayrollCsv(){
    start+=chunk;
   }
   const settings=new Map((sr.data||[]).map(x=>[x.user_id,x])),adjustments=new Map((ar.data||[]).map(x=>[x.user_id,x]));
-  const hours=(rows,category)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===category).reduce((sum,e)=>sum+(category==="work"?Math.max(0,((Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5))+Number(e.break_minutes||0)))/60):Math.max(0,Number(e.leave_hours||0))),0);
+  const hours=(rows,category)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===category).reduce((sum,e)=>sum+(category==="work"?myshiftCompanyEntryMinutes(e)/60:Math.max(0,Number(e.leave_hours||0))),0);
   const rows=[["Hónap","Dolgozó","Bér típusa","Órabér (Ft)","Munkaóra","Normál óra","Túlóra","Túlóra díj (%)","Ünnepnapi óra","Ünnepnapi díj (%)","Szabadságóra","Szabadság díja (Ft)","Betegszabadságóra","Betegszabadság díj (%)","Egyéb pótlék (Ft)","Becsült összeg (Ft)","Jóváhagyási alap"]];
   for(const member of members){
    const id=member.user_id,s=settings.get(id)||{},a=adjustments.get(id)||{},mine=entries.filter(e=>e.user_id===id);
@@ -8732,7 +8734,7 @@ async function myshiftCompanyLoadPayrollReport(){
   start+=chunk;
  }
  const sm=new Map((sr.data||[]).map(x=>[x.user_id,x])),am=new Map((ar.data||[]).map(x=>[x.user_id,x]));
- const getHours=(rows,cat)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===cat).reduce((n,e)=>n+(cat==="work"?Math.max(0,((Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5))+Number(e.break_minutes||0)))/60):Number(e.leave_hours||0)),0);
+ const getHours=(rows,cat)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===cat).reduce((n,e)=>n+(cat==="work"?myshiftCompanyEntryMinutes(e)/60:Number(e.leave_hours||0)),0);
  const money=n=>Math.round(n).toLocaleString("hu-HU")+" Ft",fmt=n=>Number(n).toLocaleString("hu-HU",{maximumFractionDigits:2});
  out.innerHTML=members.map(member=>{
   const id=member.user_id,s=sm.get(id)||{},a=am.get(id)||{},rows=entries.filter(e=>e.user_id===id),work=getHours(rows,"work"),sick=getHours(rows,"sick_leave"),vac=getHours(rows,"vacation"),ot=Math.min(work,Number(a.overtime_hours||0)),holiday=Math.min(Math.max(0,work-ot),Number(a.holiday_hours||0)),regular=Math.max(0,work-ot-holiday),rate=Number(s.hourly_rate||0),otPct=Number(s.overtime_percent??150),sickPct=Number(s.sick_leave_percent??70),holidayPct=Number(s.holiday_percent??100),other=Number(a.other_allowance||0),vacationPay=rate*vac,total=vacationPay+rate*regular+rate*ot*otPct/100+rate*holiday*holidayPct/100+rate*sick*sickPct/100+other,basis=s.pay_basis==="gross"?"bruttó":"nettó";
@@ -8752,7 +8754,7 @@ async function myshiftCompanyLoadMyPayroll(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
  if(!membership||membership.status!=="active"){out.textContent="Nincs aktív céges tagság.";return;}
  const monthEl=$("companyMyPayrollMonth");
- if(monthEl&&!/^\\d{4}-\\d{2}$/.test(monthEl.value||""))monthEl.value=myshiftCompanyDateKey(new Date()).slice(0,7);
+ if(monthEl&&!/^\d{4}-\d{2}$/.test(monthEl.value||""))monthEl.value=myshiftCompanyDateKey(new Date()).slice(0,7);
  const month=monthEl?.value||myshiftCompanyDateKey(new Date()).slice(0,7),[y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
  out.innerHTML="<div class='company-audit-empty'>Saját béradatok betöltése…</div>";
  const [sr,ar,er]=await Promise.all([
@@ -8762,7 +8764,7 @@ async function myshiftCompanyLoadMyPayroll(){
  ]);
  const err=sr.error||ar.error||er.error;if(err){out.textContent="A saját béradatok betöltése nem sikerült: "+err.message;return;}
  const settings=sr.data||{},adjust=ar.data||{},entries=er.data||[],approved=entries.filter(e=>e.approval_status==="approved"),pending=entries.filter(e=>e.approval_status==="pending").length;
- const hours=(rows,cat)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===cat).reduce((n,e)=>n+(cat==="work"?Math.max(0,((Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5))+Number(e.break_minutes||0)))/60):Number(e.leave_hours||0)),0);
+ const hours=(rows,cat)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===cat).reduce((n,e)=>n+(cat==="work"?myshiftCompanyEntryMinutes(e)/60:Number(e.leave_hours||0)),0);
  const work=hours(approved,"work"),sick=hours(approved,"sick_leave"),vac=hours(approved,"vacation"),rate=Number(settings.hourly_rate||0),otPct=Number(settings.overtime_percent??150),sickPct=Number(settings.sick_leave_percent??70),holidayPct=Number(settings.holiday_percent??100),ot=Math.min(work,Number(adjust.overtime_hours||0)),holiday=Math.min(Math.max(0,work-ot),Number(adjust.holiday_hours||0)),regular=Math.max(0,work-ot-holiday),other=Number(adjust.other_allowance||0),vacationPay=rate*vac,total=vacationPay+rate*regular+rate*ot*otPct/100+rate*holiday*holidayPct/100+rate*sick*sickPct/100+other,basis=settings.pay_basis==="gross"?"bruttó":"nettó";
  const fmt=n=>Number(n).toLocaleString("hu-HU",{maximumFractionDigits:2}),money=n=>Math.round(n).toLocaleString("hu-HU")+" Ft";
  const rateText=sr.data?money(rate)+"/óra":"Nincs még beállítva",rateType=sr.data?basis+" órabér":"A cég még nem rögzített órabért";
