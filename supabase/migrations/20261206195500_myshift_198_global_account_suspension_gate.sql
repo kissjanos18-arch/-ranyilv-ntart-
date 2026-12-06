@@ -10,7 +10,10 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_user_id uuid := auth.uid();
-  v_jwt_role text := current_setting('request.jwt.claim.role', true);
+  v_jwt_role text := COALESCE(
+    current_setting('request.jwt.claims', true)::jsonb ->> 'role',
+    current_setting('request.jwt.claim.role', true)
+  );
   v_banned_until timestamptz;
   v_deleted_at timestamptz;
 BEGIN
