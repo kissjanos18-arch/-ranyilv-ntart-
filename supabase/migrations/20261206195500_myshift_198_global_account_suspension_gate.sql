@@ -2,7 +2,7 @@
 -- Supabase Auth ban blocks sign-in/refresh; this pre-request gate also rejects already-issued JWTs.
 -- Realtime and Storage are not enabled for this project; they require separate policy gates if enabled later.
 
-CREATE OR REPLACE FUNCTION public.myshift_api_pre_request()
+CREATE OR REPLACE FUNCTION private.myshift_api_pre_request()
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -14,7 +14,7 @@ DECLARE
   v_deleted_at timestamptz;
 BEGIN
   -- Anonymous requests and trusted server-side service-role calls are not end-user sessions.
-  IF v_user_id IS NULL OR auth.role() = 'service_role' THEN
+  IF v_user_id IS NULL THEN
     RETURN;
   END IF;
 
@@ -30,12 +30,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.myshift_api_pre_request() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.myshift_api_pre_request() TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.myshift_api_pre_request() FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.myshift_api_pre_request() TO anon, authenticated, service_role;
 
 -- Read-only inspection before this migration confirmed no existing database-level pre-request hook.
-ALTER ROLE authenticator SET pgrst.db_pre_request = 'public.myshift_api_pre_request';
+ALTER ROLE authenticator SET pgrst.db_pre_request = 'private.myshift_api_pre_request';
 NOTIFY pgrst, 'reload config';
 
-COMMENT ON FUNCTION public.myshift_api_pre_request() IS
+COMMENT ON FUNCTION private.myshift_api_pre_request() IS
   'Rejects every PostgREST request from a banned or deleted end-user account, including requests carrying an unexpired access JWT. Trusted service_role and anonymous requests pass this account-specific check.';
