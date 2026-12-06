@@ -8716,7 +8716,7 @@ function myshiftCompanyProjectMapFocus(projectId){
  if(marker)marker.layer.openPopup();
 }
 function myshiftCompanyRenderProjectMap(){
- const host=$("companyProjectMap");if(!host)return;
+ const host=$("companyProjectMap");if(!host||!host.offsetWidth)return;
  if(!window.L){const list=$("companyProjectMapList");if(list)list.innerHTML='<div class="company-audit-empty">A térképmotor nem töltődött be. Frissítsd az oldalt.</div>';return;}
  if(!myshiftCompanyProjectMap){
   myshiftCompanyProjectMap=L.map(host,{scrollWheelZoom:false}).setView([47.1625,19.5033],7);
