@@ -8519,7 +8519,7 @@ function myshiftCompanyRenderProjects(){
   const canDelete=isAdmin&&!isWorkshop;
   const canAssignMembers=isAdmin||isManager;
   const statusLabel=project.status==="active"?"Aktív":project.status==="completed"?"Lezárva":project.status==="archived"?"Archiválva":(project.status||"Állapot nincs megadva");
-  const statusAction=canEdit&&!isWorkshop?'<button type="button" class="secondary" onclick="myshiftCompanyProjectSetStatus(\\''+myshiftCompanyEscape(project.id)+'\\',\\''+(isClosed?"active":"completed")+'\\')">'+(isClosed?"Projekt újranyitása":"Projekt lezárása")+'</button>':(isWorkshop?'<span class="muted">Minden dolgozó alapprojektje · nem zárható le</span>':"");
+  const statusAction=canEdit&&!isWorkshop?'<button type="button" class="secondary" onclick=&quot;myshiftCompanyProjectSetStatus(&quot;'+myshiftCompanyEscape(project.id)+'&quot;,&quot;'+(isClosed?"active":"completed")+'&quot;)&quot;>'+(isClosed?"Projekt újranyitása":"Projekt lezárása")+'</button>':(isWorkshop?'<span class="muted">Minden dolgozó alapprojektje · nem zárható le</span>':"");
   const members=statusAction+assignments.map(a=>{
    const known=myshiftCompanyProjectMembers.find(m=>m.user_id===a.user_id);
    const name=a.user_id===myId?(known?.name||myshiftCloudUser?.email||"Saját fiók"):(known?.name||known?.email||"Csapattag");
