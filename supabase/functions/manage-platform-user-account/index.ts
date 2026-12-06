@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
     const wasSuspended = !!previousBan && new Date(previousBan).getTime() > Date.now();
     const { data: latestAudit, error: latestAuditError } = await admin
       .from("myshift_platform_audit_log")
-      .select("operation,changed_at")
+      .select("operation,changed_at,new_data")
       .eq("target_user_id", targetUserId)
       .in("operation", ["platform_user_suspended", "platform_user_restored"])
       .order("changed_at", { ascending: false })
@@ -96,7 +96,11 @@ Deno.serve(async (req: Request) => {
     if (latestAuditError) return json({ error: "A fiók korábbi adminisztrációs állapotát nem sikerült ellenőrizni." }, 500);
 
     // Never clear a ban that was not created by this platform suspension workflow.
-    const platformSuspended = latestAudit?.operation === "platform_user_suspended";
+    const auditedBanUntil = latestAudit?.new_data?.banned_until || null;
+    const platformSuspended = latestAudit?.operation === "platform_user_suspended"
+      && !!auditedBanUntil
+      && !!previousBan
+      && new Date(auditedBanUntil).getTime() === new Date(previousBan).getTime();
     if (action === "suspend" && wasSuspended && !platformSuspended) {
       return json({ error: "A fiók már más okból tiltott. Ezt a tiltást a MYSHIFT nem írhatja felül." }, 409);
     }
