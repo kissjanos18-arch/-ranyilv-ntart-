@@ -8236,6 +8236,8 @@ async function myshiftCompanyEditWorkEntry(entryId){
   .select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,approved_by")
   .eq("id",entryId).eq("organization_id",myshiftCompanyOrganizationId).maybeSingle();
  if(loadError||!entry||entry.user_id!==myshiftCloudUser?.id){alert("A saját bejegyzés betöltése nem sikerült.");return;}
+ const {data:privateNote,error:noteError}=await myshiftSupabase.rpc("myshift_get_own_work_entry_note",{p_work_entry_id:entryId});
+ if(noteError){alert("A saját megjegyzés betöltése nem sikerült: "+(noteError.message||"Ismeretlen hiba"));return;}
  const approvalRequired=myshiftCompanyOrganizations.find(o=>o.id===myshiftCompanyOrganizationId)?.work_approval_required!==false;
  if(!(entry.approval_status==="pending"||entry.approval_status==="rejected"||(entry.approval_status==="approved"&&entry.approved_by===null&&!approvalRequired))){
   alert("Ez a bejegyzés már vezető által jóváhagyott vagy zárolt. Közvetlenül nem módosítható; használj javítási kérelmet.");return;
