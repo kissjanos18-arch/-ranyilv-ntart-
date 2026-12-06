@@ -142,7 +142,7 @@ BEGIN
   IF p_organization_id IS NULL
      OR p_invited_by IS NULL
      OR v_email IS NULL
-     OR v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+     OR v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
      OR p_role NOT IN ('worker', 'group_leader', 'office_admin', 'company_admin', 'company_owner')
      OR p_token_hash IS NULL
      OR p_token_hash !~ '^[a-f0-9]{64}$'
