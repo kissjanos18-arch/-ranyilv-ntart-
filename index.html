@@ -8688,13 +8688,25 @@ async function myshiftCompanyLoadPayrollReport(){
  access.textContent="Céges béradatok betöltése…";out.innerHTML="";await myshiftCompanyLoadTimeline();
  const members=(myshiftCompanyTimelineMembers||[]).filter(x=>x?.user_id);if(!members.length){access.textContent="Nincs megjeleníthető dolgozó.";return;}
  const ids=members.map(x=>x.user_id),[y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
- const [sr,ar,er]=await Promise.all([
+ const [sr,ar]=await Promise.all([
   myshiftSupabase.from("organization_payroll_settings").select("user_id,hourly_rate,pay_basis,overtime_percent,sick_leave_percent,holiday_percent").eq("organization_id",myshiftCompanyOrganizationId).in("user_id",ids),
-  myshiftSupabase.from("organization_payroll_monthly_adjustments").select("user_id,overtime_hours,holiday_hours,other_allowance").eq("organization_id",myshiftCompanyOrganizationId).eq("payroll_month",from).in("user_id",ids),
-  myshiftSupabase.from("organization_work_entries").select("user_id,category,start_time,end_time,break_minutes,leave_hours").eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").gte("work_date",from).lte("work_date",to).in("user_id",ids).limit(5000)
+  myshiftSupabase.from("organization_payroll_monthly_adjustments").select("user_id,overtime_hours,holiday_hours,other_allowance").eq("organization_id",myshiftCompanyOrganizationId).eq("payroll_month",from).in("user_id",ids)
  ]);
- const err=sr.error||ar.error||er.error;if(err){access.textContent="Betöltési hiba: "+err.message;return;}
- const sm=new Map((sr.data||[]).map(x=>[x.user_id,x])),am=new Map((ar.data||[]).map(x=>[x.user_id,x])),entries=er.data||[];
+ const err=sr.error||ar.error;if(err){access.textContent="Betöltési hiba: "+err.message;return;}
+ // A havi bérkimutatás minden jóváhagyott bejegyzést feldolgoz, nem csak az első 5000 sort.
+ let entries=[],start=0,chunk=1000;
+ while(true){
+  const page=await myshiftSupabase.from("organization_work_entries")
+   .select("user_id,category,start_time,end_time,break_minutes,leave_hours")
+   .eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved")
+   .gte("work_date",from).lte("work_date",to).in("user_id",ids)
+   .order("work_date").range(start,start+chunk-1);
+  if(page.error){access.textContent="Munkaidőadatok betöltési hibája: "+page.error.message;return;}
+  entries=entries.concat(page.data||[]);
+  if(!page.data||page.data.length<chunk)break;
+  start+=chunk;
+ }
+ const sm=new Map((sr.data||[]).map(x=>[x.user_id,x])),am=new Map((ar.data||[]).map(x=>[x.user_id,x]));
  const getHours=(rows,cat)=>rows.filter(e=>myshiftCompanyCategoryToDb(e.category)===cat).reduce((n,e)=>n+(cat==="work"?Math.max(0,((Number((e.end_time||"00:00").slice(0,2))*60+Number((e.end_time||"00:00").slice(3,5)))-(Number((e.start_time||"00:00").slice(0,2))*60+Number((e.start_time||"00:00").slice(3,5))+Number(e.break_minutes||0)))/60):Number(e.leave_hours||0)),0);
  const money=n=>Math.round(n).toLocaleString("hu-HU")+" Ft",fmt=n=>Number(n).toLocaleString("hu-HU",{maximumFractionDigits:2});
  out.innerHTML=members.map(member=>{
