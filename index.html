@@ -8704,15 +8704,30 @@ async function myshiftCompanyLoadMyPayroll(){
  '<p class="company-payroll-note">A bérbeállításokat a cég kezeli. Ezen az oldalon csak megtekinteni tudod a saját adataidat.</p>';
 }
 async function myshiftCompanySavePayrollMember(id,monthStart){
- const status=$("pr_status_"+id);if(!myshiftCompanyCanManagePayroll()){if(status)status.textContent="Nincs jogosultság.";return;}
+ const status=$("pr_status_"+id);
+ if(!myshiftCompanyCanManagePayroll()){if(status)status.textContent="Nincs jogosultság.";return;}
  const v=k=>Number($("pr_"+k+"_"+id)?.value),rate=v("rate"),ot=v("ot"),sick=v("sick"),holiday=v("holiday"),oth=v("oth"),hh=v("hh"),other=v("other"),basis=$("pr_basis_"+id)?.value;
- if(![rate,ot,sick,holiday,oth,hh,other].every(Number.isFinite)||rate<0||ot<100||ot>500||sick<0||sick>100||holiday<100||holiday>500||oth<0||hh<0||other<0){if(status)status.textContent="Hibás érték.";return;}
- if(status)status.textContent="Mentés…";const common={organization_id:myshiftCompanyOrganizationId,user_id:id,updated_by:myshiftCloudUser.id};
- const [a,b]=await Promise.all([
-  myshiftSupabase.from("organization_payroll_settings").upsert({...common,hourly_rate:rate,pay_basis:basis,overtime_percent:ot,sick_leave_percent:sick,holiday_percent:holiday},{onConflict:"organization_id,user_id"}),
-  myshiftSupabase.from("organization_payroll_monthly_adjustments").upsert({...common,payroll_month:monthStart,overtime_hours:oth,holiday_hours:hh,other_allowance:other},{onConflict:"organization_id,user_id,payroll_month"})
- ]);
- if(a.error||b.error){if(status)status.textContent="Mentési hiba: "+(a.error||b.error).message;return;}if(status)status.textContent="Mentve.";await myshiftCompanyLoadPayrollReport();
+ if(![rate,ot,sick,holiday,oth,hh,other].every(Number.isFinite)||rate<0||ot<100||ot>500||sick<0||sick>100||holiday<100||holiday>500||oth<0||hh<0||other<0||!["net","gross"].includes(basis)){
+  if(status)status.textContent="Hibás érték.";return;
+ }
+ if(status)status.textContent="Mentés…";
+ const {data,error}=await myshiftSupabase.rpc("myshift_save_company_payroll_member",{
+  p_organization_id:myshiftCompanyOrganizationId,
+  p_user_id:id,
+  p_payroll_month:monthStart,
+  p_hourly_rate:rate,
+  p_pay_basis:basis,
+  p_overtime_percent:ot,
+  p_sick_leave_percent:sick,
+  p_holiday_percent:holiday,
+  p_overtime_hours:oth,
+  p_holiday_hours:hh,
+  p_other_allowance:other
+ });
+ if(error){if(status)status.textContent="Mentési hiba: "+(error.message||"Ismeretlen hiba");return;}
+ if(data?.success!==true){if(status)status.textContent="A szerver nem igazolta vissza a mentést.";return;}
+ if(status)status.textContent="Mentve.";
+ await myshiftCompanyLoadPayrollReport();
 }
 
 let myshiftCompanyDrivesMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
