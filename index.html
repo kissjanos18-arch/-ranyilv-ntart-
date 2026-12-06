@@ -4974,6 +4974,21 @@ body.myshift-platform-active nav.glass-nav{display:none!important}
 .company-workspace-actions button{width:auto;margin:0}
 .company-audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .company-audit-toolbar select{max-width:360px;background:#171d28;color:#f4f5fa;border-color:#ffffff20}
+.company-project-map-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,.8fr);gap:14px;margin:12px 0 16px}
+.company-project-map{min-height:430px;border:1px solid #ffffff20;border-radius:16px;overflow:hidden;background:#171c25}
+.company-project-map .leaflet-tile{filter:grayscale(1) invert(1) brightness(.68) contrast(1.16)}
+.company-project-map .leaflet-control-attribution{background:#111c!important;color:#aaa!important}
+.company-project-map .leaflet-control-attribution a{color:#e45a65!important}
+.company-project-map .leaflet-control-zoom a{background:#202329!important;color:#fff!important;border-color:#444!important}
+.company-project-map .leaflet-popup-content-wrapper,.company-project-map .leaflet-popup-tip{background:#171d28;color:#f4f5fa}
+.company-project-map-side{min-width:0;padding:14px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(145deg,#171f2b,#111620)}
+.company-project-map-side-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;color:#fff;font-size:13px}
+.company-project-map-list{display:grid;gap:8px;max-height:400px;overflow:auto}
+.company-project-map-item{width:100%;padding:11px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff05;color:#e8ebf2;text-align:left;cursor:pointer}
+.company-project-map-item strong,.company-project-map-item small{display:block}
+.company-project-map-item small{margin-top:4px;color:#aab1c0;font-size:10px;overflow-wrap:anywhere}
+.company-project-map-item:disabled{opacity:.55;cursor:default}
+@media(max-width:760px){.company-project-map-layout{grid-template-columns:1fr}.company-project-map{min-height:340px}.company-project-map-list{max-height:260px}}
 .company-project-create{margin:0 0 18px;padding:18px;border:1px solid rgba(255,75,105,.24);border-radius:16px;background:linear-gradient(145deg,rgba(94,24,44,.18),rgba(17,22,32,.92))}
 .company-project-create h3{margin:0 0 12px;color:#fff}.company-project-create form{display:grid;gap:10px}.company-project-create label,.company-project-card label{display:grid;gap:6px;color:#c5cbd7;font-size:12px;font-weight:700}
 .company-project-create input,.company-project-create textarea,.company-project-card input,.company-project-card textarea,.company-project-card select{width:100%;min-width:0;padding:10px 12px;border:1px solid #ffffff20;border-radius:10px;background:#0d121c;color:#f4f5fa;font:inherit}
@@ -6152,6 +6167,7 @@ header #saveStatus{
   <form id="companyProjectCreateForm" onsubmit="myshiftCompanyProjectCreate(event)">
    <label>Projekt neve<input id="companyProjectNewName" type="text" maxlength="120" required placeholder="Projekt vagy munkaterület neve"></label>
    <label>Leírás<textarea id="companyProjectNewDescription" maxlength="2000" rows="3" placeholder="Opcionális projektleírás"></textarea></label>
+   <label>Projekt címe / helyszíne<input id="companyProjectNewAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Utca, házszám, település"></label>
    <button type="submit" id="companyProjectCreateButton">Projekt létrehozása</button>
    <p id="companyProjectCreateStatus" class="muted" role="status"></p>
   </form>
@@ -6159,6 +6175,14 @@ header #saveStatus{
  <div class="company-project-toolbar"><span id="companyProjectsScope" class="muted">Céges projektek</span><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Frissítés</button></div>
  <div id="companyProjectsList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div>
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
+</div>
+<div id="companyProjectMapPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / PROJECT MAP</p><h2>Céges projektek térképe</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei a megadott helyszínük alapján.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Térkép frissítése</button></div>
+ <div class="company-project-map-layout">
+  <div id="companyProjectMap" class="company-project-map" role="application" aria-label="Céges projektek térképe"></div>
+  <div class="company-project-map-side"><div class="company-project-map-side-head"><strong>Projektek</strong><span id="companyProjectMapCount" class="muted">0 helyszín</span></div><div id="companyProjectMapList" class="company-project-map-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div></div>
+ </div>
+ <p class="timeline-footnote">A térkép csak azokat a céges projekteket jelöli, amelyekhez cím és sikeresen meghatározott koordináta tartozik. A térképadatok az OpenStreetMap szolgáltatásából származnak.</p>
 </div>
 <div id="companyStatisticsPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY ANALYTICS</p><h2>Céges statisztikák</h2><p class="timeline-lead">Éves munkaidő-, távollét- és projektáttekintés a számodra elérhető céges adatokból.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyStatisticsMove(-1)">‹</button><input type="number" id="companyStatisticsYear" min="2000" max="2100" step="1" aria-label="Statisztika éve" onchange="myshiftCompanyLoadStatistics()"><button type="button" onclick="myshiftCompanyStatisticsMove(1)">›</button></div></div>
@@ -8649,7 +8673,7 @@ async function myshiftCompanyLoadProjects(){
  target.innerHTML='<div class="company-audit-empty">Céges projektek betöltése…</div>';
  try{
   const {data:projects,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_projects")
-   .select("id,organization_id,name,description,status,created_by,created_at,updated_at")
+   .select("id,organization_id,name,description,address,latitude,longitude,status,created_by,created_at,updated_at")
    .eq("organization_id",orgId).order("created_at",{ascending:false}).order("id",{ascending:true}));
   if(error)throw error;
   myshiftCompanyProjects=projects||[];
@@ -8667,9 +8691,57 @@ async function myshiftCompanyLoadProjects(){
    myshiftCompanyProjectMembers=options?.members||[];
   }
   myshiftCompanyRenderProjects();
+  myshiftCompanyRenderProjectMap();
  }catch(error){
   target.innerHTML='<div class="company-audit-empty">A céges projektek betöltése nem sikerült: '+myshiftCompanyEscape(error?.message||"Ismeretlen hiba")+'</div>';
  }
+}
+let myshiftCompanyProjectMap=null;
+let myshiftCompanyProjectMapMarkers=[];
+async function myshiftCompanyProjectGeocodeAddress(address){
+ const query=String(address||"").trim();if(!query)return null;
+ try{
+  const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(query),{headers:{Accept:"application/json"}});
+  if(!response.ok)return null;
+  const results=await response.json(),hit=results?.[0];if(!hit)return null;
+  const lat=Number(hit.lat),lng=Number(hit.lon);
+  return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180?{lat,lng}:null;
+ }catch(error){return null;}
+}
+function myshiftCompanyProjectMapFocus(projectId){
+ const project=myshiftCompanyProjects.find(x=>x.id===projectId);
+ if(!project||project.latitude==null||project.longitude==null||!myshiftCompanyProjectMap)return;
+ myshiftCompanyProjectMap.setView([Number(project.latitude),Number(project.longitude)],15,{animate:false});
+ const marker=myshiftCompanyProjectMapMarkers.find(x=>x.projectId===projectId);
+ if(marker)marker.layer.openPopup();
+}
+function myshiftCompanyRenderProjectMap(){
+ const host=$("companyProjectMap");if(!host)return;
+ if(!window.L){const list=$("companyProjectMapList");if(list)list.innerHTML='<div class="company-audit-empty">A térképmotor nem töltődött be. Frissítsd az oldalt.</div>';return;}
+ if(!myshiftCompanyProjectMap){
+  myshiftCompanyProjectMap=L.map(host,{scrollWheelZoom:false}).setView([47.1625,19.5033],7);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png?myshift=20261206",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(myshiftCompanyProjectMap);
+ }
+ myshiftCompanyProjectMapMarkers.forEach(x=>x.layer.remove());myshiftCompanyProjectMapMarkers=[];
+ const located=myshiftCompanyProjects.filter(p=>p.latitude!=null&&p.longitude!=null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude)));
+ const count=$("companyProjectMapCount");if(count)count.textContent=located.length+" / "+myshiftCompanyProjects.length+" helyszín";
+ const list=$("companyProjectMapList");
+ if(list){
+  list.innerHTML=myshiftCompanyProjects.length?myshiftCompanyProjects.map(p=>{
+   const has=p.latitude!=null&&p.longitude!=null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
+   return '<button type="button" class="company-project-map-item" '+(has?'onclick="myshiftCompanyProjectMapFocus(\\''+myshiftCompanyEscape(p.id)+'\\')"':'disabled')+'><strong>'+myshiftCompanyEscape(p.name||"Névtelen projekt")+'</strong><small>'+(p.address?myshiftCompanyEscape(p.address):(has?"Helyszín megadva":"Nincs megadott cím"))+'</small></button>';
+  }).join(""):'<div class="company-audit-empty">Ehhez a céges munkaterülethez még nincs projekt.</div>';
+ }
+ located.forEach(project=>{
+  const marker=L.marker([Number(project.latitude),Number(project.longitude)]).addTo(myshiftCompanyProjectMap);
+  const popup='<strong>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</strong>'+(project.address?'<br>'+myshiftCompanyEscape(project.address):"")+'<br><small>'+myshiftCompanyEscape(project.status==="active"?"Aktív":project.status==="completed"?"Lezárva":"Archiválva")+'</small>';
+  marker.bindPopup(popup);myshiftCompanyProjectMapMarkers.push({projectId:project.id,layer:marker});
+ });
+ if(located.length){
+  const bounds=L.latLngBounds(located.map(p=>[Number(p.latitude),Number(p.longitude)]));
+  myshiftCompanyProjectMap.fitBounds(bounds,{padding:[28,28],maxZoom:14});
+ }else myshiftCompanyProjectMap.setView([47.1625,19.5033],7);
+ setTimeout(()=>myshiftCompanyProjectMap?.invalidateSize(),100);
 }
 function myshiftCompanyRenderProjects(){
  const target=$("companyProjectsList");if(!target)return;
@@ -8693,34 +8765,36 @@ function myshiftCompanyRenderProjects(){
   }).join("");
   const memberSelect=canAssignMembers?'<div class="company-project-member-actions"><select id="companyProjectMember_'+project.id+'" aria-label="Munkatárs kiválasztása"><option value="">Munkatárs kiválasztása</option>'+myshiftCompanyProjectMembers.filter(m=>m.user_id&&m.status==="active"&&!assignments.some(a=>a.user_id===m.user_id)).map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("")+'</select>'+(isAdmin?'<select id="companyProjectRole_'+project.id+'" aria-label="Projektbeli szerepkör"><option value="worker">Dolgozó</option><option value="manager">Projektfelelős</option></select>':'')+'<button type="button" class="secondary" onclick="myshiftCompanyProjectAddMember(\''+myshiftCompanyEscape(project.id)+'\')">Hozzárendelés</button></div>':"";
   return '<article class="company-project-card"><div class="company-project-card-head"><div><h3>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</h3><div class="company-project-status">'+myshiftCompanyEscape(statusLabel)+'</div></div><small class="muted">'+assignments.length+' hozzárendelés</small></div>'+
-   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
+   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
    '<div><strong style="display:block;margin-bottom:8px;color:#cbd2df;font-size:12px">Projektcsapat</strong><div class="company-project-member-list">'+(members||'<div class="company-audit-empty">Nincs megjeleníthető hozzárendelés.</div>')+'</div></div>'+memberSelect+'</article>';
  }).join("");
 }
 async function myshiftCompanyProjectCreate(event){
  event?.preventDefault();
  if(!myshiftCompanyProjectIsAdmin()){alert("Projekt létrehozásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
- const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
+ const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",address=$("companyProjectNewAddress")?.value.trim()||"",status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
  if(!name){if(status)status.textContent="A projekt neve kötelező.";return;}
  if(button){button.disabled=true;button.textContent="Létrehozás…";}
  try{
-  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,created_by:myshiftCloudUser.id});
+  const geo=address?await myshiftCompanyProjectGeocodeAddress(address):null;
+  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,created_by:myshiftCloudUser.id});
   if(error)throw error;
   if($("companyProjectCreateForm"))$("companyProjectCreateForm").reset();
-  if(status)status.textContent="A céges projekt létrejött.";
+  if(status)status.textContent=address&&!geo?"A projekt létrejött, de a címet nem sikerült térképi koordinátára váltani. A címet később módosíthatod.":"A céges projekt létrejött.";
   await myshiftCompanyLoadProjects();
  }catch(error){if(status)status.textContent="A projekt létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");}
  finally{if(button){button.disabled=false;button.textContent="Projekt létrehozása";}}
 }
 async function myshiftCompanyProjectSave(projectId){
- const project=myshiftCompanyProjects.find(x=>x.id===projectId),name=$("companyProjectName_"+projectId)?.value.trim()||"",description=$("companyProjectDescription_"+projectId)?.value.trim()||"";
+ const project=myshiftCompanyProjects.find(x=>x.id===projectId),name=$("companyProjectName_"+projectId)?.value.trim()||"",description=$("companyProjectDescription_"+projectId)?.value.trim()||"",address=$("companyProjectAddress_"+projectId)?.value.trim()||"";
  if(!project)return;
  if(String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"&&name!=="Műhely"){alert("A Műhely alapprojekt neve nem módosítható.");return;}
  const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
  if(!myshiftCompanyProjectIsAdmin()){alert("A projekt adatainak módosításához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  if(!name){alert("A projekt neve kötelező.");return;}
  try{
-  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
+  const geo=address?await myshiftCompanyProjectGeocodeAddress(address):null;
+  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
   if(error)throw error;
   await myshiftCompanyLoadProjects();
  }catch(error){alert("A projekt módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
@@ -9700,6 +9774,7 @@ function myshiftCompanyShowPage(page){
   statistics:{title:"Céges statisztikák",description:"Éves munkaidő-, távollét- és projektstatisztikák a számodra elérhető céges adatokból."},
   yearly:{title:"Céges éves kimutatás",description:"Az éves összesítés a céges munkaidő-adatokra épül majd."},
   projects:{title:"Céges projektkezelés",description:"A céges projektek és munkahelyek külön céges adatként lesznek kezelve."},
+  "project-map":{title:"Céges projektek térképe",description:"A vállalkozás projektjeinek címei és helyszínei térképen."},
   "project-map":{title:"Céges projektek térképe",description:"A térkép a vállalkozás projektjeit fogja megjeleníteni."},
   "job-file":{title:"Céges JOB FILE",description:"A céges munkalapok és kapcsolódó dokumentumok külön céges tárhelyet kapnak."},
   vault:{title:"Céges Vault",description:"A céges dokumentumok és bizalmas adatok elkülönített kezelése."},
@@ -9719,7 +9794,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -9766,6 +9841,9 @@ function myshiftCompanyShowPage(page){
   void myshiftCompanyLoadMyPayroll();
  }else if(page==="projects"){
   $("companyProjectsPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadProjects();
+ }else if(page==="project-map"){
+  $("companyProjectMapPanel")?.classList.remove("hidden");
   void myshiftCompanyLoadProjects();
  }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
