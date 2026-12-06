@@ -9136,7 +9136,7 @@ async function myshiftCompanyLoadStatistics(){
  const yearInput=$("companyStatisticsYear"),summary=$("companyStatisticsSummary"),monthsHost=$("companyStatisticsMonths"),projectsHost=$("companyStatisticsProjects"),categoriesHost=$("companyStatisticsCategories");
  if(!yearInput||!summary||!monthsHost||!projectsHost||!categoriesHost||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const currentYear=new Date().getFullYear();
- if(!/^\\d{4}$/.test(String(yearInput.value||""))||Number(yearInput.value)<2000||Number(yearInput.value)>2100)yearInput.value=String(currentYear);
+ if(!/^\d{4}$/.test(String(yearInput.value||""))||Number(yearInput.value)<2000||Number(yearInput.value)>2100)yearInput.value=String(currentYear);
  const year=Number(yearInput.value),from=year+"-01-01",to=year+"-12-31";
  summary.innerHTML="";monthsHost.innerHTML="<p class='muted'>Statisztikák betöltése…</p>";projectsHost.innerHTML="";categoriesHost.innerHTML="";
  await myshiftCompanyLoadTimeline();
