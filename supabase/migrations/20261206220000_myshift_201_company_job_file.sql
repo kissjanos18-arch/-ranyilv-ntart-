@@ -169,7 +169,7 @@ CREATE POLICY "MYSHIFT JOB FILE: uploader project manager or company admin delet
 ON public.organization_job_files FOR DELETE TO authenticated
 USING (
   public.myshift_is_org_manager(organization_id)
-  OR uploaded_by = (SELECT auth.uid())
+  OR (uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(project_id))
   OR EXISTS (
     SELECT 1 FROM public.organization_project_members pm
     JOIN public.organization_members om
@@ -258,7 +258,7 @@ USING (
     WHERE f.storage_path = name
       AND (
         public.myshift_is_org_manager(f.organization_id)
-        OR f.uploaded_by = (SELECT auth.uid())
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id))
         OR EXISTS (
           SELECT 1 FROM public.organization_project_members pm
           JOIN public.organization_members om
