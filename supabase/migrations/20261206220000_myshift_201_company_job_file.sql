@@ -181,15 +181,33 @@ USING (
   )
 );
 
-CREATE POLICY "MYSHIFT JOB FILE: uploader or company admin update file notes"
+CREATE POLICY "MYSHIFT JOB FILE: uploader project manager or company admin update file notes"
 ON public.organization_job_files FOR UPDATE TO authenticated
 USING (
   public.myshift_is_org_manager(organization_id)
   OR (uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(project_id))
+  OR EXISTS (
+    SELECT 1 FROM public.organization_project_members pm
+    JOIN public.organization_members om
+      ON om.organization_id = pm.organization_id AND om.user_id = pm.user_id
+    WHERE pm.organization_id = organization_job_files.organization_id
+      AND pm.project_id = organization_job_files.project_id
+      AND pm.user_id = (SELECT auth.uid())
+      AND pm.project_role = 'manager' AND om.status = 'active'
+  )
 )
 WITH CHECK (
   public.myshift_is_org_manager(organization_id)
   OR (uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(project_id))
+  OR EXISTS (
+    SELECT 1 FROM public.organization_project_members pm
+    JOIN public.organization_members om
+      ON om.organization_id = pm.organization_id AND om.user_id = pm.user_id
+    WHERE pm.organization_id = organization_job_files.organization_id
+      AND pm.project_id = organization_job_files.project_id
+      AND pm.user_id = (SELECT auth.uid())
+      AND pm.project_role = 'manager' AND om.status = 'active'
+  )
 );
 
 CREATE OR REPLACE FUNCTION public.myshift_guard_job_file_identity()
