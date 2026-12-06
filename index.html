@@ -8168,7 +8168,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
-   const canApprove=approvalMembership?.role!=="office_admin"&&!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
+   const isApprovalManager=["admin","company_admin"].includes(approvalMembership?.role);\n   const canApprove=approvalMembership?.role!=="office_admin"&&!own&&e.approval_status==="pending"&&(isApprovalOwner||isApprovalManager||isApprovalGroupLeader||(!!e.project_id&&managerProjectIds.has(e.project_id)));
    const isAbsence=e.category==="vacation"||e.category==="sick_leave";
    const approvalActions=canApprove
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">' +(isAbsence?"Távollét jóváhagyása":"Jóváhagyás")+'</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">' +(isAbsence?"Távollét elutasítása":"Elutasítás")+'</button>':"";
@@ -8189,7 +8189,7 @@ async function myshiftCompanyLoadWorkEntries(){
  const membership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId);
  const isReviewOwner=membership?.role==="company_owner"||membership?.permissions?.company_owner===true;
  const isOfficeAdmin=approvalMembership?.role==="office_admin";
- const canReadRequests=isOfficeAdmin||isReviewOwner||isApprovalGroupLeader||managerProjectIds.size>0;
+ const isApprovalManager=["admin","company_admin"].includes(approvalMembership?.role);\n const canReadRequests=isOfficeAdmin||isReviewOwner||isApprovalManager||isApprovalGroupLeader||managerProjectIds.size>0;
  requestsPanel.classList.toggle("hidden",!canReadRequests);
  if(!canReadRequests)return;
  requestsTarget.innerHTML='<div class="company-audit-empty">Javítási kérelmek betöltése…</div>';
@@ -8210,7 +8210,7 @@ async function myshiftCompanyLoadWorkEntries(){
   if(scopeError){requestsTarget.innerHTML='<div class="company-audit-empty">A munkacsoport jogosultságainak ellenőrzése nem sikerült: '+myshiftCompanyEscape(scopeError.message)+'</div>';return;}
   groupMemberIds=new Set((scopeData?.members||[]).map(member=>member.user_id).filter(userId=>userId&&userId!==myshiftCloudUser?.id));
  }
- const reviewableRequests=isOfficeAdmin?requests:requests.filter(r=>isReviewOwner||(isApprovalGroupLeader&&groupMemberIds.has(userByEntry.get(r.work_entry_id)))||(!!projectByEntry.get(r.work_entry_id)&&managerProjectIds.has(projectByEntry.get(r.work_entry_id))));
+ const reviewableRequests=isOfficeAdmin?requests:requests.filter(r=>isReviewOwner||isApprovalManager||(isApprovalGroupLeader&&groupMemberIds.has(userByEntry.get(r.work_entry_id)))||(!!projectByEntry.get(r.work_entry_id)&&managerProjectIds.has(projectByEntry.get(r.work_entry_id))));
  if(!reviewableRequests.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs olyan függő javítási kérelem, amely a hozzád rendelt projekthez tartozik.</div>';return;}
  requestsTarget.innerHTML=reviewableRequests.map(r=>{
   const details='<article class="company-audit-item"><div class="company-audit-item-head"><strong>Javítási kérelem</strong><time>'+myshiftCompanyEscape(r.created_at?new Date(r.created_at).toLocaleString("hu-HU"):"")+'</time></div><div class="company-audit-meta">Dolgozó: '+myshiftCompanyEscape(r.requested_by)+' · Bejegyzés: '+myshiftCompanyEscape(r.work_entry_id)+'</div><p>'+myshiftCompanyEscape(r.reason)+'</p>';
