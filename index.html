@@ -14154,5 +14154,42 @@ header #saveStatus{
 @media(max-width:900px){#companyProjectsPanel .company-project-layout{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-workspace{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-projectbar{grid-template-columns:1fr}#companyProjectMapPanel .company-project-map-layout{grid-template-columns:1fr}}\n@media(max-width:720px){#companyProjectsPanel .project-center-grid{grid-template-columns:1fr}}
 @media(max-width:560px){#companyProjectsPanel .company-project-portfolio,#companyProjectsPanel .company-project-create{padding:15px}#companyProjectsPanel .company-project-toolbar-actions{grid-template-columns:1fr 1fr}#companyProjectsPanel .company-project-toolbar-actions input{grid-column:1/-1}#companyProjectsPanel .project-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectsPanel .company-project-edit-grid{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-notes,#companyJobFilePanel .company-jobfile-content{padding:15px}#companyJobFilePanel .company-jobfile-folder-list{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectMapPanel .company-project-map-workspace{padding:12px}}
 </style>
+
+<style id="myshift-company-projects-visual-parity-v3">
+#companyProjectsPanel{min-width:0;overflow:hidden}
+#companyProjectsPanel .company-project-layout{display:grid!important;grid-template-columns:minmax(260px,.68fr) minmax(0,1.32fr)!important;gap:22px!important;align-items:start!important}
+#companyProjectsPanel .company-project-create:not(.hidden){display:block;min-width:0;box-sizing:border-box;padding:22px!important;border:1px solid #ffffff14!important;border-radius:20px!important;background:linear-gradient(145deg,#191b24,#101117)!important;box-shadow:none!important}
+#companyProjectsPanel .company-project-create h3{margin:0 0 16px;color:#fff;font-size:18px}
+#companyProjectsPanel .company-project-create form{display:grid;gap:12px}
+#companyProjectsPanel .company-project-create form>label{display:grid;gap:7px;color:#b9bbc6;font-size:12px}
+#companyProjectsPanel .company-project-create input,#companyProjectsPanel .company-project-create textarea{width:100%;min-width:0;box-sizing:border-box;padding:13px 15px;min-height:46px;border:1px solid #ffffff20;border-radius:12px;background:#0d0f15;color:#fff}
+#companyProjectsPanel .company-project-create form>button{min-height:46px}
+#companyProjectsPanel .company-project-portfolio{min-width:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#companyProjectsPanel .project-center-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:18px 0}
+#companyProjectsPanel .project-center-head h3{margin:0;color:#fff;font-size:18px}
+#companyProjectsPanel .project-center-head span{font-size:11px;color:#9699a8}
+#companyProjectsPanel .company-project-toolbar.project-center-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;align-items:stretch;margin:0 0 15px!important}
+#companyProjectsPanel .company-project-toolbar-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr) auto!important;gap:9px!important;min-width:0}
+#companyProjectsPanel .company-project-toolbar input,#companyProjectsPanel .company-project-toolbar select{width:100%;min-width:0;max-width:none;box-sizing:border-box;padding:12px 14px;border:1px solid #ffffff1a;border-radius:11px;background:#151720;color:#fff}
+#companyProjectsPanel #companyProjectsList.company-audit-list{display:block!important;width:100%;min-width:0;margin:0;padding:0}
+#companyProjectsPanel #companyProjectsList>.project-center-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important;width:100%;min-width:0}
+#companyProjectsPanel #companyProjectsList .project-card{display:block!important;position:relative;overflow:hidden;min-width:0;width:100%;box-sizing:border-box;padding:19px!important;border:1px solid #ffffff12!important;border-radius:18px!important;color:#fff;background:linear-gradient(145deg,#1b1d27,#111219)!important}
+#companyProjectsPanel #companyProjectsList .project-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(#ff7188,#bd1e42)}
+#companyProjectsPanel #companyProjectsList .project-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#companyProjectsPanel #companyProjectsList .project-card-name{font-size:16px;font-weight:800;overflow-wrap:anywhere;color:#fff}
+#companyProjectsPanel #companyProjectsList .project-card-sub{font-size:10px;color:#999cab;margin-top:5px}
+#companyProjectsPanel #companyProjectsList .project-card-hours{font-size:25px;font-weight:850;letter-spacing:-1px;margin-top:19px;color:#fff;font-variant-numeric:tabular-nums}
+#companyProjectsPanel #companyProjectsList .project-card-hours small{font-size:11px;color:#a7a9b5;font-weight:500;letter-spacing:0}
+#companyProjectsPanel #companyProjectsList .project-card-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px;padding-top:13px;border-top:1px solid #ffffff12}
+#companyProjectsPanel #companyProjectsList .project-card-metrics span{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel #companyProjectsList .project-card-metrics strong{display:block;color:#fff;font-size:13px;margin-top:5px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel #companyProjectsList .project-card-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:16px!important}
+#companyProjectsPanel #companyProjectsList .project-card-actions button{width:100%;min-width:0;min-height:46px;white-space:normal;overflow-wrap:break-word;word-break:normal;padding:9px 8px;font-size:12px;line-height:1.25}
+#companyProjectsPanel #companyProjectsList .company-project-team,#companyProjectsPanel #companyProjectsList .company-project-admin-editor{margin-top:13px;padding-top:12px;border-top:1px solid #ffffff12}
+#companyProjectsPanel #companyProjectsList .company-project-team summary,#companyProjectsPanel #companyProjectsList .company-project-admin-editor summary{cursor:pointer;color:#cbd2df;font-size:12px;font-weight:750}
+@media(max-width:1100px){#companyProjectsPanel .company-project-layout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:720px){#companyProjectsPanel .company-project-layout{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}#companyProjectsPanel .company-project-toolbar-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}#companyProjectsPanel .company-project-toolbar-actions button{grid-column:1/-1}#companyProjectsPanel #companyProjectsList>.project-center-grid{grid-template-columns:1fr!important}#companyProjectsPanel #companyProjectsList .project-card{padding:17px!important}#companyProjectsPanel #companyProjectsList .project-card-hours{font-size:23px}}
+</style>
+
 </body>
 </html>
