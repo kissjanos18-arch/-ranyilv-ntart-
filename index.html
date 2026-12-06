@@ -6322,7 +6322,7 @@ header #saveStatus{
      <option value="worker">Dolgozó</option>
      <option value="group_leader">Csoportvezető</option>
      <option value="office_admin">Irodai ügyintéző</option>
-     <option value="company_admin">Céges rendszergazda</option>
+     <option value="company_admin" hidden>Céges rendszergazda</option>
      <option value="company_owner" hidden>Cégvezető</option>
     </select>
     <button id="companyInviteButton" type="button" onclick="myshiftCompanySendInvite()">Meghívó küldése</button>
@@ -7997,7 +7997,7 @@ async function myshiftCompanySetOwnerCapability(userId,enabled){
 async function myshiftCompanyUpdateMember(id,field,value){
  const orgId=myshiftCompanyOrganizationId,status=$("companyMembersStatus");
  if(!myshiftCompanyCanManageMembers()||!["role","status"].includes(field))return;
- if(!(field==="role"?["worker","group_leader","office_admin","company_admin",...(myshiftIsPlatformAdmin?["company_owner"]:[])]:["active","suspended"]).includes(value))return;
+ if(!(field==="role"?["worker","group_leader","office_admin",...(myshiftIsPlatformAdmin?["company_admin","company_owner"]:[])]:["active","suspended"]).includes(value))return;
  if(status)status.textContent="Módosítás mentése…";
  try{
   const {data:m,error:checkError}=await myshiftSupabase.from("organization_members").select("user_id").eq("id",id).eq("organization_id",orgId).maybeSingle();
