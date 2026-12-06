@@ -10106,8 +10106,20 @@ function myshiftCompanyJobFileClosePreview(){
 }
 async function myshiftCompanyJobFileDownload(fileId){
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId);if(!file||file.file_kind==="note")return;
- try{const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");window.open(data.signedUrl,"_blank","noopener,noreferrer");}
- catch(error){myshiftCompanyJobFileSetStatus("A fájl megnyitása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+ // A böngészők az await utáni window.open hívást gyakran blokkolják.
+ // Az üres lapot ezért közvetlenül a felhasználói kattintáskor nyitjuk meg.
+ const popup=window.open("about:blank","_blank");
+ if(!popup){myshiftCompanyJobFileSetStatus("A böngésző blokkolta a letöltési ablakot. Engedélyezd az előugró ablakokat ehhez az oldalhoz.",true);return;}
+ try{
+  popup.opener=null;
+  const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
+  if(error)throw error;
+  if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");
+  popup.location.href=data.signedUrl;
+ }catch(error){
+  try{popup.close();}catch(_){}
+  myshiftCompanyJobFileSetStatus("A fájl megnyitása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);
+ }
 }
 async function myshiftCompanyJobFileDelete(fileId){
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();if(!file||!project)return;
