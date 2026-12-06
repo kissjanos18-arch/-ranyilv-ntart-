@@ -10034,7 +10034,7 @@ function myshiftCompanyJobFileRender(){
   const isNote=f.file_kind==="note",canDelete=canManage||f.uploaded_by===myshiftCloudUser?.id;
   const typeLabel=isNote?"JEGYZET":f.file_kind==="photo"?"FOTÓ":f.file_kind==="pdf"?"PDF":f.file_kind==="worksheet"?"MUNKALAP":"DOKUMENTUM";
   const size=isNote?"Jegyzet":(Number(f.size_bytes||0)/1024/1024).toFixed(Number(f.size_bytes)<1024*1024?2:1)+" MB";
-  return '<article class="company-jobfile-item"><div class="company-jobfile-file-icon">'+(isNote?"✎":f.file_kind==="photo"?"▧":f.file_kind==="pdf"?"PDF":"▤")+'</div><div class="company-jobfile-file-main"><strong>'+myshiftCompanyJobFileEscape(f.file_name)+'</strong><span>'+typeLabel+' · '+size+' · '+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span>'+(isNote?'<p>'+myshiftCompanyJobFileEscape(f.note_text||"")+'</p>':'')+'</div><div class="company-jobfile-actions">'+(!isNote?'<button type="button" class="secondary" onclick="myshiftCompanyJobFilePreview(\''+f.id+'\')">Előnézet</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileDownload(\''+f.id+'\')">Letöltés</button>':'')+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';
+  return '<article class="company-jobfile-item"><div class="company-jobfile-file-icon">'+(isNote?"✎":f.file_kind==="photo"?"▧":f.file_kind==="pdf"?"PDF":"▤")+'</div><div class="company-jobfile-file-main"><strong>'+myshiftCompanyJobFileEscape(f.file_name)+'</strong><span>'+typeLabel+' · '+size+' · '+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span>'+(isNote?'<p>'+myshiftCompanyJobFileEscape(f.note_text||"")+'</p>':'')+'</div><div class="company-jobfile-actions">'+(!isNote?'<button type="button" class="secondary" onclick="myshiftCompanyJobFilePreview(\''+f.id+'\')">Előnézet</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileDownload(\''+f.id+'\')">Letöltés</button>':'')+(isNote&&canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyJobFileEditNote(\''+f.id+'\')">Szerkesztés</button>':"")+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';
  }).join(""):'<div class="company-audit-empty">Ebben a mappában még nincs fájl vagy jegyzet.</div>';
  const upload=$("companyJobFileUpload"),note=$("companyJobFileNote");if(upload)upload.disabled=!project;if(note)note.disabled=!project;
  const scope=$("companyJobFileScope");if(scope)scope.textContent=project.name+" · "+(canManage?"Projektmappák kezelése engedélyezett":"Projektfájlok feltöltése engedélyezett");
@@ -10120,6 +10120,21 @@ async function myshiftCompanyJobFileDownload(fileId){
   try{popup.close();}catch(_){}
   myshiftCompanyJobFileSetStatus("A fájl megnyitása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);
  }
+}
+async function myshiftCompanyJobFileEditNote(fileId){
+ const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();
+ if(!file||file.file_kind!=="note"||!project)return;
+ if(!myshiftCompanyJobFileCanManage(project.id)&&file.uploaded_by!==myshiftCloudUser?.id)return;
+ const next=prompt("Projektjegyzet szerkesztése:",file.note_text||"");
+ if(next===null)return;
+ const note=next.trim();
+ if(!note){alert("A jegyzet nem lehet üres. Törléshez használd a Törlés gombot.");return;}
+ if(note.length>20000){alert("A jegyzet legfeljebb 20 000 karakter lehet.");return;}
+ try{
+  const {error}=await myshiftSupabase.from("organization_job_files").update({note_text:note}).eq("id",fileId).eq("organization_id",myshiftCompanyOrganizationId).eq("file_kind","note");
+  if(error)throw error;
+  await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("A projektjegyzet frissítve.");
+ }catch(error){myshiftCompanyJobFileSetStatus("A jegyzet módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileDelete(fileId){
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();if(!file||!project)return;
