@@ -3296,6 +3296,7 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 @media(max-width:760px){.company-calendar-metrics{gap:6px;margin-bottom:10px}.company-calendar-metric{padding:9px}.company-calendar-metric strong{font-size:16px}#companyCalendarPanel>.company-calendar-month-panel{padding:15px!important;border-radius:13px!important}.company-calendar-month-heading{grid-template-columns:42px minmax(0,1fr) 42px!important;gap:8px!important;margin-bottom:14px!important}.company-calendar-month-heading h2{font-size:19px!important}.company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}.company-calendar-grid{gap:4px!important}.company-calendar-grid .dayname{font-size:9px!important;letter-spacing:.5px!important;padding:7px 0 9px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:clamp(52px,12.5vw,65px)!important}.company-calendar-grid>.day{border-radius:9px!important;gap:4px!important;padding:5px 1px!important}.company-calendar-grid>.day:before{left:5px;right:5px;height:2px}.company-calendar-grid .calendar-day-number{font-size:13px!important}.company-calendar-grid .calendar-day-hours{font-size:8px!important;letter-spacing:-.2px!important}.company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
 @media(max-width:380px){.company-calendar-grid{gap:3px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:49px!important}.company-calendar-grid .calendar-day-hours{font-size:7px!important}}
 @media(prefers-reduced-motion:reduce){.company-calendar-grid>.day,.company-calendar-month-heading button{transition:none!important}}
+.company-statistics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}.company-statistics-card{min-width:0;margin:14px 0;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,#1b2432,#111721)}.company-statistics-bars{display:grid;gap:12px}.company-statistics-bar-row{display:grid;grid-template-columns:minmax(58px,90px) minmax(40px,1fr) auto;align-items:center;gap:10px;min-width:0;color:#aab3c2;font-size:11px}.company-statistics-bar-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.company-statistics-bar-row>strong{color:#f3f5f8;font-size:11px;white-space:nowrap}.company-statistics-bar-track{height:9px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.07)}.company-statistics-bar-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a51f3b,#ff526f);box-shadow:0 0 12px rgba(255,48,79,.24)}.company-statistics-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.company-statistics-category-grid article{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025)}.company-statistics-category-grid span{color:#9da8b8;font-size:11px}.company-statistics-category-grid strong{color:#f5f6fa;font-size:16px}@media(max-width:760px){.company-statistics-grid{grid-template-columns:1fr}.company-statistics-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.company-statistics-bar-row{grid-template-columns:54px minmax(35px,1fr) auto;gap:7px}}
 </style>
 <style>
 /* Calendar markers for Hungarian public holidays and shifted work/rest days. */
@@ -6150,6 +6151,13 @@ header #saveStatus{
  <div id="companyProjectsList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div>
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
 </div>
+<div id="companyStatisticsPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY ANALYTICS</p><h2>Céges statisztikák</h2><p class="timeline-lead">Éves munkaidő-, távollét- és projektáttekintés a számodra elérhető céges adatokból.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyStatisticsMove(-1)">‹</button><input type="number" id="companyStatisticsYear" min="2000" max="2100" step="1" aria-label="Statisztika éve" onchange="myshiftCompanyLoadStatistics()"><button type="button" onclick="myshiftCompanyStatisticsMove(1)">›</button></div></div>
+ <div id="companyStatisticsSummary" class="timeline-summary"></div>
+ <div class="company-statistics-grid"><section class="company-statistics-card"><div class="company-yearly-section-head"><div><span class="timeline-eyebrow">HAVI ALAKULÁS</span><h3>Ledolgozott munkaidő</h3></div></div><div id="companyStatisticsMonths" class="company-statistics-bars"></div></section><section class="company-statistics-card"><div class="company-yearly-section-head"><div><span class="timeline-eyebrow">PROJEKTMEGOSZLÁS</span><h3>Munkaórák projektenként</h3></div></div><div id="companyStatisticsProjects" class="company-statistics-bars"></div></section></div>
+ <div class="company-statistics-card"><div class="company-yearly-section-head"><div><span class="timeline-eyebrow">MUNKAIDŐ ÉS TÁVOLLÉT</span><h3>Kategóriák éves megoszlása</h3></div></div><div id="companyStatisticsCategories" class="company-statistics-category-grid"></div></div>
+ <p class="timeline-footnote">A statisztika kizárólag a kiválasztott céges munkaterület és a bejelentkezett felhasználó adat-hozzáférési körébe tartozó bejegyzéseket használja.</p>
+</div>
 <div id="companyYearlyReportPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY YEARLY REPORT</p><h2>Céges éves kimutatás</h2><p class="timeline-lead">Éves munkaidő- és távollét-összesítés dolgozónként, hónaponként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyYearlyReportMove(-1)">‹</button><input type="number" id="companyYearlyReportYear" min="2000" max="2100" step="1" aria-label="Kimutatás éve" onchange="myshiftCompanyLoadYearlyReport()"><button type="button" onclick="myshiftCompanyYearlyReportMove(1)">›</button></div></div>
  <div class="company-audit-toolbar"><label for="companyYearlyReportMemberSelect">Munkatárs</label><select id="companyYearlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadYearlyReport()"><option value="">Minden jogosult munkatárs</option></select></div>
@@ -8667,6 +8675,39 @@ function myshiftCompanyYearlyReportMove(delta){
  if(el)el.value=String(Math.max(2000,Math.min(2100,year+delta)));
  void myshiftCompanyLoadYearlyReport();
 }
+function myshiftCompanyStatisticsMove(delta){
+ const el=$("companyStatisticsYear"),year=Number(el?.value)||new Date().getFullYear();
+ if(el)el.value=String(Math.max(2000,Math.min(2100,year+delta)));
+ void myshiftCompanyLoadStatistics();
+}
+async function myshiftCompanyLoadStatistics(){
+ const yearInput=$("companyStatisticsYear"),summary=$("companyStatisticsSummary"),monthsHost=$("companyStatisticsMonths"),projectsHost=$("companyStatisticsProjects"),categoriesHost=$("companyStatisticsCategories");
+ if(!yearInput||!summary||!monthsHost||!projectsHost||!categoriesHost||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ const currentYear=new Date().getFullYear();
+ if(!/^\\d{4}$/.test(String(yearInput.value||""))||Number(yearInput.value)<2000||Number(yearInput.value)>2100)yearInput.value=String(currentYear);
+ const year=Number(yearInput.value),from=year+"-01-01",to=year+"-12-31";
+ summary.innerHTML="";monthsHost.innerHTML="<p class='muted'>Statisztikák betöltése…</p>";projectsHost.innerHTML="";categoriesHost.innerHTML="";
+ await myshiftCompanyLoadTimeline();
+ const members=(myshiftCompanyTimelineMembers||[]).filter(x=>x?.user_id),ids=members.map(x=>x.user_id);
+ if(!ids.length){monthsHost.innerHTML="<p class='muted'>Nincs elérhető munkatárs.</p>";return;}
+ const q=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries").select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,project_id").eq("organization_id",myshiftCompanyOrganizationId).gte("work_date",from).lte("work_date",to).in("user_id",ids).order("work_date",{ascending:true}).order("id",{ascending:true}));
+ if(q.error){monthsHost.innerHTML="<p class='muted'>A statisztika betöltése nem sikerült: "+myshiftCompanyEscape(q.error.message)+"</p>";return;}
+ const rows=q.data||[],mins=e=>myshiftCompanyEntryMinutes(e),fmt=n=>(n/60).toLocaleString("hu-HU",{maximumFractionDigits:1}),kind=e=>myshiftCompanyCategoryToDb(e.category);
+ const work=rows.filter(e=>kind(e)==="work"),vac=rows.filter(e=>kind(e)==="vacation"),sick=rows.filter(e=>kind(e)==="sick_leave"),other=rows.filter(e=>!["work","vacation","sick_leave"].includes(kind(e)));
+ const total=work.reduce((n,e)=>n+mins(e),0),vacTotal=vac.reduce((n,e)=>n+mins(e),0),sickTotal=sick.reduce((n,e)=>n+mins(e),0),breakTotal=work.reduce((n,e)=>n+Number(e.break_minutes||0),0);
+ const unique=new Set(rows.map(e=>e.user_id)).size,pending=rows.filter(e=>e.approval_status==="pending").length;
+ summary.innerHTML=[["Dolgozók",unique],["Munkaidő",fmt(total)+" óra"],["Szabadság",fmt(vacTotal)+" óra"],["Betegszabadság",fmt(sickTotal)+" óra"],["Szünet",fmt(breakTotal)+" óra"],["Függő jóváhagyás",pending]].map(([a,b])=>"<article class='timeline-stat'><small>"+a+"</small><strong>"+b+"</strong></article>").join("");
+ const monthNames=["Jan","Feb","Már","Ápr","Máj","Jún","Júl","Aug","Szep","Okt","Nov","Dec"],monthTotals=Array.from({length:12},(_,i)=>work.filter(e=>Number(e.work_date.slice(5,7))===i+1).reduce((n,e)=>n+mins(e),0)),maxMonth=Math.max(1,...monthTotals);
+ monthsHost.innerHTML=monthNames.map((name,i)=>"<div class='company-statistics-bar-row'><span>"+name+"</span><div class='company-statistics-bar-track'><i style='width:"+Math.round(monthTotals[i]/maxMonth*100)+"%'></i></div><strong>"+fmt(monthTotals[i])+" h</strong></div>").join("");
+ const pids=[...new Set(work.map(e=>e.project_id).filter(Boolean))],projectNames={};
+ if(pids.length){const p=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",myshiftCompanyOrganizationId).in("id",pids);if(p.error){projectsHost.innerHTML="<p class='muted'>A projektmegoszlás nem tölthető be.</p>";}else (p.data||[]).forEach(x=>projectNames[x.id]=x.name||"Céges projekt");}
+ const projectTotals=new Map();work.forEach(e=>{const key=e.project_id||"none";projectTotals.set(key,(projectTotals.get(key)||0)+mins(e));});
+ const sortedProjects=[...projectTotals.entries()].sort((a,b)=>b[1]-a[1]),maxProject=Math.max(1,...sortedProjects.map(x=>x[1]));
+ projectsHost.innerHTML=sortedProjects.length?sortedProjects.map(([key,n])=>"<div class='company-statistics-bar-row'><span title='"+myshiftCompanyEscape(key==="none"?"Nincs projekthez rendelve":projectNames[key]||"Céges projekt")+"'>"+myshiftCompanyEscape(key==="none"?"Projekt nélkül":projectNames[key]||"Céges projekt")+"</span><div class='company-statistics-bar-track'><i style='width:"+Math.round(n/maxProject*100)+"%'></i></div><strong>"+fmt(n)+" h</strong></div>").join(""):"<p class='muted'>Nincs projektbe sorolt munkaidő.</p>";
+ const categories=[["Ledolgozott munkaidő",total],["Szabadság",vacTotal],["Betegszabadság",sickTotal],["Egyéb bejegyzés",other.reduce((n,e)=>n+mins(e),0)]];
+ categoriesHost.innerHTML=categories.map(([label,n])=>"<article><span>"+label+"</span><strong>"+fmt(n)+" óra</strong></article>").join("");
+ if(!rows.length){monthsHost.innerHTML="<p class='muted'>"+year+" évben még nincs elérhető munkaidő-bejegyzés.</p>";projectsHost.innerHTML="<p class='muted'>Nincs projektadat.</p>";}
+}
 async function myshiftCompanyLoadYearlyReport(){
  const yearInput=$("companyYearlyReportYear"),out=$("companyYearlyReportContent"),sum=$("companyYearlyReportSummary"),monthsHost=$("companyYearlyReportMonths"),sel=$("companyYearlyReportMemberSelect");
  if(!yearInput||!out||!sum||!monthsHost||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
@@ -9532,7 +9573,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -9595,8 +9636,10 @@ function myshiftCompanyShowPage(page){
   if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanViewWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
   const firstSettingsPanel=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
   if(firstSettingsPanel)firstSettingsPanel.scrollIntoView({block:"start",behavior:"auto"});
- }else{
-  const route=routes[page];
+ }else if(page==="statistics"){
+  $("companyStatisticsPanel")?.classList.remove("hidden");
+  void myshiftCompanyLoadStatistics();
+ }else{const route=routes[page];
   if($("companyRouteTitle"))$("companyRouteTitle").textContent=route.title;
   if($("companyRouteDescription"))$("companyRouteDescription").textContent=route.description;
   $("companyRoutePlaceholder")?.classList.remove("hidden");
