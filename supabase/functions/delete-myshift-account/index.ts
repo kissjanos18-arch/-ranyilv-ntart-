@@ -56,6 +56,29 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // Never allow the final platform administrator to delete their own account.
+    const { data: platformAdmin, error: platformAdminError } = await admin
+      .from("myshift_platform_admins")
+      .select("user_id")
+      .eq("user_id", userData.user.id)
+      .maybeSingle();
+    if (platformAdminError) throw platformAdminError;
+    if (platformAdmin) {
+      const { count: otherPlatformAdmins, error: countError } = await admin
+        .from("myshift_platform_admins")
+        .select("user_id", { count: "exact", head: true })
+        .neq("user_id", userData.user.id);
+      if (countError) throw countError;
+      if ((otherPlatformAdmins ?? 0) < 1) {
+        return new Response(JSON.stringify({
+          error: "A fiók nem törölhető, mert ez az egyetlen MYSHIFT platformfőadmin-fiók. Előbb egy másik platformfőadmin hozzáférését kell biztosítani."
+        }), {
+          status: 409,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
     // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id);
