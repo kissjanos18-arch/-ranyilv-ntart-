@@ -10341,7 +10341,8 @@ async function myshiftCompanyVaultLoad(){
   if(!Array.isArray(myshiftCompanyProjects)||!myshiftCompanyProjects.length)await myshiftCompanyLoadProjects();
   const {data,error}=await myshiftSupabase.from("organization_job_files").select("id,organization_id,project_id,folder_id,uploaded_by,storage_path,file_name,mime_type,size_bytes,file_kind,note_text,created_at,updated_at").eq("organization_id",myshiftCompanyOrganizationId).order("created_at",{ascending:false});
   if(error)throw error;
-  myshiftCompanyVaultFiles=data||[];
+  const accessibleProjectIds=new Set((myshiftCompanyProjects||[]).filter(project=>project.organization_id===myshiftCompanyOrganizationId&&myshiftCompanyJobFileCanAccessProject(project.id)).map(project=>project.id));
+  myshiftCompanyVaultFiles=(data||[]).filter(file=>file.organization_id===myshiftCompanyOrganizationId&&accessibleProjectIds.has(file.project_id));
   myshiftCompanyVaultRender();
   if(status)status.textContent="A Vault naprakész · a szerveroldali céges hozzáférési szabályok érvényesülnek.";
  }catch(error){
