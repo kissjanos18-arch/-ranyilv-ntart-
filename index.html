@@ -8729,7 +8729,7 @@ function myshiftCompanyRenderProjectMap(){
  if(list){
   list.innerHTML=myshiftCompanyProjects.length?myshiftCompanyProjects.map(p=>{
    const has=p.latitude!=null&&p.longitude!=null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
-   return '<button type="button" class="company-project-map-item" '+(has?'onclick="myshiftCompanyProjectMapFocus(\\''+myshiftCompanyEscape(p.id)+'\\')"':'disabled')+'><strong>'+myshiftCompanyEscape(p.name||"Névtelen projekt")+'</strong><small>'+(p.address?myshiftCompanyEscape(p.address):(has?"Helyszín megadva":"Nincs megadott cím"))+'</small></button>';
+   return '<button type="button" class="company-project-map-item" '+(has?'onclick="myshiftCompanyProjectMapFocus(\''+myshiftCompanyEscape(p.id)+'\')"':'disabled')+'><strong>'+myshiftCompanyEscape(p.name||"Névtelen projekt")+'</strong><small>'+(p.address?myshiftCompanyEscape(p.address):(has?"Helyszín megadva":"Nincs megadott cím"))+'</small></button>';
   }).join(""):'<div class="company-audit-empty">Ehhez a céges munkaterülethez még nincs projekt.</div>';
  }
  located.forEach(project=>{
