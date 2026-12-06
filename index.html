@@ -10059,7 +10059,7 @@ async function myshiftCompanyJobFileDelete(fileId){
 let myshiftCompanyProjectMapPeriod="all";
 let myshiftCompanyProjectMapWorkEntries=[];
 let myshiftCompanyProjectDetailId="";
-async function myshiftCompanyProjectLoadWorkEntries(){
+async async function myshiftCompanyProjectLoadWorkEntries(){
  if(!myshiftSupabase||!myshiftCompanyOrganizationId)return;
  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries")
   .select("id,project_id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status")
