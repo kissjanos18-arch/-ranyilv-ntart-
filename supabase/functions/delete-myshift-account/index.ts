@@ -142,11 +142,17 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Do not revoke sessions before deletion. A concurrent reference or a
-    // database trigger can still reject deleteUser after the preflight checks.
-    // If deletion fails, the account and its sessions must remain untouched.
-    // On success, auth.sessions are removed by the auth.users ON DELETE CASCADE;
-    // already-issued access JWTs remain valid until their normal expiration.
+    // Revoke refresh tokens only after all known deterministic blockers have
+    // passed. This prevents the known protected-membership/FK cases from logging
+    // the user out before returning a 409 response.
+    // Supabase access JWTs already issued can remain valid until exp; this
+    // revocation invalidates refresh sessions, not already-issued access JWTs.
+    const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
+    if (revokeError) throw revokeError;
+
+    // Delete the Auth user; Auth-owned sessions are removed with the user.
+    // A rare concurrent database reference can still reject deletion after
+    // revocation, so full atomicity requires a future transactional design.
     // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
     // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id);
