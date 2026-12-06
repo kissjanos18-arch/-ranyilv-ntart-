@@ -8,9 +8,6 @@
 -- SECURITY DEFINER RPC-n keresztül történik; a kliens nem használ közvetlen
 -- UPDATE műveletet az organizations táblán.
 
-DROP POLICY IF EXISTS "MYSHIFT: csak admin módosíthatja a céget"
-  ON public.organizations;
-
 -- A táblaszintű és a korábban kiosztott oszlopszintű UPDATE-jogot is
 -- visszavonjuk. A táblaszintű REVOKE önmagában nem törli az explicit
 -- oszlopszintű jogosultságokat.
