@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS public.organization_job_files (
   folder_id uuid,
   uploaded_by uuid NOT NULL REFERENCES auth.users(id),
   storage_path text NOT NULL UNIQUE,
+  CONSTRAINT organization_job_files_storage_path_matches_id CHECK (storage_path = organization_id::text || '/' || project_id::text || '/' || id::text),
   file_name text NOT NULL CHECK (char_length(btrim(file_name)) BETWEEN 1 AND 255),
   mime_type text NOT NULL CHECK (char_length(mime_type) BETWEEN 1 AND 160),
   size_bytes bigint NOT NULL CHECK (size_bytes BETWEEN 0 AND 26214400),
@@ -225,8 +226,7 @@ ON storage.objects FOR SELECT TO authenticated
 USING (
   bucket_id = 'myshift-job-files'
   AND split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  AND EXISTS (
+  AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  AND EXISTS (
     SELECT 1 FROM public.organization_projects p
     WHERE p.id = split_part(name, '/', 2)::uuid
       AND p.organization_id = split_part(name, '/', 1)::uuid
@@ -241,6 +241,229 @@ WITH CHECK (
   bucket_id = 'myshift-job-files'
   AND split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot"
+ON storage.objects FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+)
+WITH CHECK (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot"
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+);
+
+COMMENT ON TABLE public.organization_job_folders IS
+  'Céges JOB FILE projektmappák. A mappa mindig egy szervezet egy projektjéhez tartozik.';
+COMMENT ON TABLE public.organization_job_files IS
+  'Céges JOB FILE fájlmetaadatok és projekthez kötött jegyzetek. A bináris tartalom privát Supabase Storage bucketben van.';
+
+  AND split_part(name, '/', 3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: privát projektfájl feltöltése" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: privát projektfájl feltöltése"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'myshift-job-files'
+  AND split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot"
+ON storage.objects FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+)
+WITH CHECK (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot"
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+);
+
+COMMENT ON TABLE public.organization_job_folders IS
+  'Céges JOB FILE projektmappák. A mappa mindig egy szervezet egy projektjéhez tartozik.';
+COMMENT ON TABLE public.organization_job_files IS
+  'Céges JOB FILE fájlmetaadatok és projekthez kötött jegyzetek. A bináris tartalom privát Supabase Storage bucketben van.';
+
+  AND array_length(string_to_array(name, '/'), 1) = 3
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: privát projektfájl feltöltése" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: privát projektfájl feltöltése"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'myshift-job-files'
+  AND split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot"
+ON storage.objects FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+)
+WITH CHECK (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot"
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+);
+
+COMMENT ON TABLE public.organization_job_folders IS
+  'Céges JOB FILE projektmappák. A mappa mindig egy szervezet egy projektjéhez tartozik.';
+COMMENT ON TABLE public.organization_job_files IS
+  'Céges JOB FILE fájlmetaadatok és projekthez kötött jegyzetek. A bináris tartalom privát Supabase Storage bucketben van.';
+
+  AND split_part(name, '/', 3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin módosíthat Storage objektumot"
+ON storage.objects FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+)
+WITH CHECK (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_projects p
+    WHERE p.id = split_part(name, '/', 2)::uuid
+      AND p.organization_id = split_part(name, '/', 1)::uuid
+      AND (public.myshift_is_org_manager(p.organization_id) OR public.myshift_is_project_member(p.id))
+  )
+);
+
+DROP POLICY IF EXISTS "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot" ON storage.objects;
+CREATE POLICY "MYSHIFT JOB FILE: feltöltő vagy céges admin törölhet Storage objektumot"
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id = 'myshift-job-files'
+  AND EXISTS (
+    SELECT 1 FROM public.organization_job_files f
+    WHERE f.storage_path = name
+      AND (public.myshift_is_org_manager(f.organization_id)
+        OR (f.uploaded_by = (SELECT auth.uid()) AND public.myshift_is_project_member(f.project_id)))
+  )
+);
+
+COMMENT ON TABLE public.organization_job_folders IS
+  'Céges JOB FILE projektmappák. A mappa mindig egy szervezet egy projektjéhez tartozik.';
+COMMENT ON TABLE public.organization_job_files IS
+  'Céges JOB FILE fájlmetaadatok és projekthez kötött jegyzetek. A bináris tartalom privát Supabase Storage bucketben van.';
+
+  AND array_length(string_to_array(name, '/'), 1) = 3
   AND EXISTS (
     SELECT 1 FROM public.organization_projects p
     WHERE p.id = split_part(name, '/', 2)::uuid
