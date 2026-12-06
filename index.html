@@ -6244,9 +6244,9 @@ header #saveStatus{
     <form id="companyWorkEntryForm" onsubmit="myshiftCompanySaveWorkEntry(event)">
      <label>Dátum<input id="companyWorkDate" type="date" required></label>
      <label>Nap típusa<select id="companyWorkCategory" onchange="myshiftCompanyWorkCategoryChanged()"><option>Munka</option><option>Szabadság</option><option>Betegszabadság</option><option>Nem dolgoztam</option></select></label>
-     <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="08:00"></label>
+     <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="07:30"></label>
      <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
-     <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="0"></label>
+     <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="30"></label>
      <label id="companyWorkProjectWrap">Munkahely / projekt<select id="companyWorkProject"><option value="">Projektek betöltése…</option></select><small class="muted">Alapértelmezés: Műhely. Ha máshol dolgoztál, válaszd ki az aktív projektet.</small></label>
      <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
      <p id="companyWorkLeaveRequestHint" class="muted hidden" style="margin:0">A szabadság- és betegszabadság-igény mindig vezetői jóváhagyásra vár, a munkaidő-jóváhagyási beállítástól függetlenül. A vezető a jövőbeli igényeket a műszaknaptárban is látja; a távollét csak jóváhagyás után végleges.</p>
