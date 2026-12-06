@@ -5630,6 +5630,19 @@ header #saveStatus{
 @media(max-width:650px){#companyProjectDetailModal{padding:8px}#companyProjectDetailModal .company-project-detail-dialog{padding:15px;max-height:94vh}#companyProjectDetailModal .company-project-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectDetailModal .company-project-detail-grid{grid-template-columns:1fr}#companyProjectMapPanel .company-project-map-filters{align-items:stretch}#companyProjectMapPanel .company-project-map-filters select{flex:1;max-width:none}}
 </style>
 
+
+<style id="myshift-company-project-toolbar-v1">
+#companyProjectsList .company-project-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#companyProjectsList .company-project-toolbar-actions input{min-width:190px;max-width:260px;padding:10px 12px;border:1px solid #ffffff20;border-radius:9px;background:#0b111c;color:#fff}
+#companyProjectsList .company-project-toolbar-actions select{min-width:110px}
+#companyProjectsList .company-project-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#companyProjectsList .company-project-detail-stats article{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid #ffffff10;border-radius:10px;background:#ffffff04}
+#companyProjectsList .company-project-detail-stats small{color:#9ba6b7;font-size:9px}
+#companyProjectsList .company-project-detail-stats strong{font-size:14px}
+#companyProjectsList .company-project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#companyProjectsList .company-project-card-actions button{width:auto;min-height:34px;padding:7px 11px;font-size:10px}
+@media(max-width:650px){#companyProjectsList .company-project-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.6fr);width:100%}#companyProjectsList .company-project-toolbar-actions input{max-width:none;min-width:0}#companyProjectsList .company-project-toolbar-actions button{grid-column:1/-1;width:100%}#companyProjectsList .company-project-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -6255,7 +6268,7 @@ header #saveStatus{
    <p id="companyProjectCreateStatus" class="muted" role="status"></p>
   </form>
  </div>
- <div class="company-project-toolbar"><span id="companyProjectsScope" class="muted">Céges projektek</span><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Frissítés</button></div>
+ <div class="company-project-toolbar"><span id="companyProjectsScope" class="muted">Céges projektek</span><div class="company-project-toolbar-actions"><input id="companyProjectsSearch" type="search" placeholder="Projekt vagy helyszín keresése…" oninput="myshiftCompanyRenderProjects()"><select id="companyProjectsStatus" aria-label="Projektállapot szűrése" onchange="myshiftCompanyRenderProjects()"><option value="all">Minden projekt</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Frissítés</button></div></div>
  <div id="companyProjectsList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div>
  <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
 </div>
@@ -8880,7 +8893,10 @@ function myshiftCompanyRenderProjects(){
  const target=$("companyProjectsList");if(!target)return;
  if(!myshiftCompanyProjects.length){target.innerHTML='<div class="company-audit-empty">Ehhez a céges munkaterülethez még nincs megjeleníthető projekt.</div>';return;}
  const isAdmin=myshiftCompanyProjectIsAdmin(),isOwner=myshiftCompanyProjectIsOwner(),myId=myshiftCloudUser?.id;
- target.innerHTML=myshiftCompanyProjects.map(project=>{
+ const query=($("companyProjectsSearch")?.value||"").trim().toLocaleLowerCase("hu-HU"),statusFilter=$("companyProjectsStatus")?.value||"all";
+ const visibleProjects=myshiftCompanyProjects.filter(p=>(statusFilter==="all"||p.status===statusFilter)&&(!query||(p.name+" "+(p.address||"")+" "+(p.description||"")).toLocaleLowerCase("hu-HU").includes(query)));
+ if(!visibleProjects.length){target.innerHTML='<div class="company-audit-empty">Nincs a keresésnek megfelelő céges projekt.</div>';return;}
+ target.innerHTML=visibleProjects.map(project=>{
   const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===project.id);
   const isManager=assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
   const canEdit=isAdmin;
@@ -9953,6 +9969,10 @@ async function myshiftCompanyJobFileLoadData(){
   if(folderResult.error)throw folderResult.error;if(fileResult.error)throw fileResult.error;
   myshiftCompanyJobFileFolders=folderResult.data||[];myshiftCompanyJobFileFiles=fileResult.data||[];
   if(!myshiftCompanyJobFileFolders.some(f=>f.id===myshiftCompanyJobFileFolderId))myshiftCompanyJobFileFolderId="";
+  if(!myshiftCompanyJobFileFolderId){
+   const preferred=myshiftCompanyJobFileFolders.find(f=>f.name==="Egyéb dokumentumok");
+   if(preferred)myshiftCompanyJobFileFolderId=preferred.id;
+  }
   myshiftCompanyJobFileRender();
   myshiftCompanyJobFileSetStatus("A projekt fájljai naprakészek.");
  }catch(error){myshiftCompanyJobFileSetStatus("A projektfájlok nem tölthetők be: "+(error?.message||"Ismeretlen hiba"),true);if(filesHost)filesHost.innerHTML='<div class="company-audit-empty">A fájllista betöltése sikertelen.</div>';}
@@ -10010,8 +10030,10 @@ async function myshiftCompanyJobFileUpload(fileList){
  for(const file of files){
   const id=myshiftCompanyJobFileUuid(),path=myshiftCompanyOrganizationId+"/"+project.id+"/"+id;
   const kind=file.type.startsWith("image/")?"photo":file.type==="application/pdf"?"pdf":/munkalap/i.test(file.name)?"worksheet":"document";
+  const automaticFolderName=kind==="photo"?"Fotók":kind==="worksheet"?"Munkalapok":kind==="pdf"?"Ajánlatok":"Egyéb dokumentumok";
+  const targetFolderId=myshiftCompanyJobFileFolderId||(myshiftCompanyJobFileFolders.find(f=>f.name===automaticFolderName)?.id||null);
   try{
-   const {error:metaError}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:myshiftCompanyJobFileFolderId||null,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,file_kind:kind});
+   const {error:metaError}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:targetFolderId,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,file_kind:kind});
    if(metaError)throw metaError;
    const {error:uploadError}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).upload(path,file,{contentType:file.type,upsert:false});
    if(uploadError){await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);throw uploadError;}
