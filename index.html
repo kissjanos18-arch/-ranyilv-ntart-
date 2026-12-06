@@ -5776,6 +5776,9 @@ header #saveStatus{
   <input type="checkbox" id="commuteHome">
   Hazamentem
  </label>
+ <label for="commuteDailyDistance">Napi távolság egy irányba (km)</label>
+ <input type="number" id="commuteDailyDistance" min="0" max="10000" step="0.1" value="0">
+ <p class="muted">A bejelölt oda- és visszaút alapján számoljuk a napi térítést, 30 Ft/km díjjal.</p>
 </div>
 <label>Napi bónusz (%)</label><input type="number" id="bonus" min="0" value="0">
 <p class="muted" id="workedPreview">Ledolgozott idő: 8,00 óra</p>
@@ -10090,8 +10093,10 @@ function loadWork(e){
   $("breakMinutes").value=30;
  }
 $("dailyTask").value=e?.dailyTask||"";
- $("bonus").value=e?.bonus??0;
+ const selectedProject=projects.find(p=>p.name===oldPlace);
+ $("bonus").value=e?.bonus??selectedProject?.bonus??0;
  $("leaveHours").value=e?.leaveHours??8;
+ $("commuteDailyDistance").value=e?.commuteDailyDistance??0;
 
  $("commuteTo").checked=e?.commuteTo===true;
  $("commuteHome").checked=e?.commuteHome===true;
@@ -10343,7 +10348,8 @@ async function saveWork(){
   dailyTask:$("dailyTask").value,
   bonus,leaveHours,
   commuteTo:$("commuteTo").checked,
-  commuteHome:$("commuteHome").checked
+  commuteHome:$("commuteHome").checked,
+  commuteDailyDistance:category==="Munka"?Math.max(0,Number($("commuteDailyDistance").value)||0):0
  };
  if(myshiftCalendarSaveInProgress)return;
  myshiftCalendarSaveInProgress=true;
@@ -10392,12 +10398,13 @@ function renderWeek(){
 }
 function calculate(es){
  let normal=0,extra=0,vac=0,sick=0,bonus=0,holidayHours=0;
+ let rate=Number(settings.rate??3000);
  es.forEach(e=>{
- if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday")holidayHours+=h;bonus+=h*(Number(e.bonus)||0)/100*(settings.rate||3000)}
+ if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday")holidayHours+=h;bonus+=h*(Number(e.bonus)||0)/100*rate}
  if(e.category==="Szabadság")vac+=Number(e.leaveHours)||0;
  if(e.category==="Betegszabadság")sick+=Number(e.leaveHours)||0;
  });
- let rate=Number(settings.rate??3000),holidayPremium=holidayHours*rate*(Number(settings.holiday??100)/100),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus+holidayPremium;
+ let holidayPremium=holidayHours*rate*(Number(settings.holiday??100)/100),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus+holidayPremium;
  return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,total};
 }
   function duration(a,b){
@@ -10450,16 +10457,19 @@ let drivingPay=driving*rate;
 
 let kmPay=km*Number(settings.kmRate??7);
 
-// Munkába járás kilométereinek számítása
-let commuteTrips=workEntries.reduce((sum,e)=>{
+// Munkába járás: műhelynapon automatikus oda-vissza út,
+// projekt esetén a dolgozó napi egyirányú távolsága és a jelölt utak alapján.
+let commuteTrips=0;
+let commuteKm=workEntries.reduce((sum,e)=>{
  if(e.workplace==="Műhely"){
-  return sum+2;
+  commuteTrips+=2;
+  return sum+2*Number(settings.commuteDistance??0);
  }
-
- return sum+(e.commuteTo?1:0)+(e.commuteHome?1:0);
+ const trips=(e.commuteTo?1:0)+(e.commuteHome?1:0);
+ commuteTrips+=trips;
+ const oneWayKm=Number(e.commuteDailyDistance??settings.commuteDistance??0);
+ return sum+trips*oneWayKm;
 },0);
-
-let commuteKm=commuteTrips*Number(settings.commuteDistance??0);
 let commutePay=commuteKm*Number(settings.commuteRate??30);
 
 let totalWithDriving=c.total+drivingPay+kmPay+commutePay;
@@ -11047,6 +11057,7 @@ if(select.value==="Műhely"){
 
  if(project){
   $("planned").value=project.hours;
+  $("bonus").value=Number(project.bonus)||0;
   preview();
  }
 }
@@ -11342,8 +11353,15 @@ function addProject(){
   alert("Adj meg érvényes óraszámot!");
   return;
  }
+ let bonusRaw=prompt("Projekt alapértelmezett bónusza (%):", "0");
+ if(bonusRaw===null)return;
+ let bonus=Number(bonusRaw);
+ if(!Number.isFinite(bonus)||bonus<0||bonus>1000){
+  alert("A projektbónusz 0 és 1000% közötti szám legyen.");
+  return;
+ }
 
- projects.push({name:name,hours:hours});
+ projects.push({name:name,hours:hours,bonus:bonus});
  persist();
  $("newProject").value="";
  renderProjects();
@@ -11428,7 +11446,7 @@ function renderProjects(){
  }
  list.innerHTML='<div class="project-center-grid">'+rows.map(({p,i,total,extra,days,tasks})=>`
   <article class="project-card">
-   <div class="project-card-top"><div><div class="project-card-name">${safe(p.name)}</div><div class="project-card-sub">PROJEKT · ALAPÉRTELMEZETT NAP ${fmt(p.hours)} ÓRA</div></div><span class="insight-symbol">▱</span></div>
+   <div class="project-card-top"><div><div class="project-card-name">${safe(p.name)}</div><div class="project-card-sub">PROJEKT · ALAPNAP ${fmt(p.hours)} ÓRA · BÓNUSZ ${Number(p.bonus)||0}%</div></div><span class="insight-symbol">▱</span></div>
    <div class="project-card-hours">${fmt(total)} <small>ledolgozott óra</small></div>
    <div class="project-card-metrics">
     <div><span>Munkanap</span><strong>${days}</strong></div>
@@ -11436,8 +11454,18 @@ function renderProjects(){
     <div><span>Átlag / nap</span><strong>${days?fmt(total/days):"0"} óra</strong></div>
    </div>
    ${tasks.length?'<div class="project-card-sub" style="margin-top:13px">Legutóbbi feladatok: '+tasks.map(safe).join(" · ")+'</div>':""}
-   <div class="project-card-actions"><button class="secondary" onclick="openProjectLocation(${i})">${Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))?"Helyszín módosítása":"Helyszín kijelölése"}</button><button class="secondary" onclick="setProjectHours(${i})">Munkaóra módosítása</button><button class="danger" onclick="removeProject(${i})">Projekt törlése</button></div>
+   <div class="project-card-actions"><button class="secondary" onclick="openProjectLocation(${i})">${Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))?"Helyszín módosítása":"Helyszín kijelölése"}</button><button class="secondary" onclick="setProjectHours(${i})">Munkaóra módosítása</button><button class="secondary" onclick="setProjectBonus(${i})">Bónusz módosítása</button><button class="danger" onclick="removeProject(${i})">Projekt törlése</button></div>
   </article>`).join("")+'</div>';
+}
+
+function setProjectBonus(i){
+ const project=projects[i];if(!project)return;
+ const raw=prompt("Projekt alapértelmezett bónusza (%):",String(Number(project.bonus)||0));
+ if(raw===null)return;
+ const bonus=Number(raw);
+ if(!Number.isFinite(bonus)||bonus<0||bonus>1000){alert("A projektbónusz 0 és 1000% közötti szám legyen.");return;}
+ project.bonus=bonus;
+ persist();renderProjects();
 }
 
 function removeProject(i){
