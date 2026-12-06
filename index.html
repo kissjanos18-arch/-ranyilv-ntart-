@@ -9969,10 +9969,6 @@ async function myshiftCompanyJobFileLoadData(){
   if(folderResult.error)throw folderResult.error;if(fileResult.error)throw fileResult.error;
   myshiftCompanyJobFileFolders=folderResult.data||[];myshiftCompanyJobFileFiles=fileResult.data||[];
   if(!myshiftCompanyJobFileFolders.some(f=>f.id===myshiftCompanyJobFileFolderId))myshiftCompanyJobFileFolderId="";
-  if(!myshiftCompanyJobFileFolderId){
-   const preferred=myshiftCompanyJobFileFolders.find(f=>f.name==="Egyéb dokumentumok");
-   if(preferred)myshiftCompanyJobFileFolderId=preferred.id;
-  }
   myshiftCompanyJobFileRender();
   myshiftCompanyJobFileSetStatus("A projekt fájljai naprakészek.");
  }catch(error){myshiftCompanyJobFileSetStatus("A projektfájlok nem tölthetők be: "+(error?.message||"Ismeretlen hiba"),true);if(filesHost)filesHost.innerHTML='<div class="company-audit-empty">A fájllista betöltése sikertelen.</div>';}
@@ -10015,10 +10011,10 @@ async function myshiftCompanyJobFileDeleteFolder(folderId){
 async function myshiftCompanyJobFileAddNote(){
  const project=myshiftCompanyJobFileCurrentProject(),input=$("companyJobFileNote"),note=(input?.value||"").trim();if(!project||!note)return;
  if(note.length>20000){alert("A jegyzet legfeljebb 20 000 karakter lehet.");return;}
- const id=myshiftCompanyJobFileUuid(),path=myshiftCompanyOrganizationId+"/"+project.id+"/"+id;
+ const id=myshiftCompanyJobFileUuid(),path=myshiftCompanyOrganizationId+"/"+project.id+"/"+id,folderId=myshiftCompanyJobFileFolderId||(myshiftCompanyJobFileFolders.find(f=>f.name==="Munkalapok")?.id||null);
  myshiftCompanyJobFileSetStatus("Jegyzet mentése…");
  try{
-  const {error}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:myshiftCompanyJobFileFolderId||null,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:"Jegyzet – "+new Date().toLocaleString("hu-HU"),mime_type:"text/plain",size_bytes:0,file_kind:"note",note_text:note});
+  const {error}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:folderId,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:"Jegyzet – "+new Date().toLocaleString("hu-HU"),mime_type:"text/plain",size_bytes:0,file_kind:"note",note_text:note});
   if(error)throw error;if(input)input.value="";await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("A projektjegyzet elmentve.");
  }catch(error){myshiftCompanyJobFileSetStatus("A jegyzet mentése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
