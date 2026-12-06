@@ -7773,10 +7773,14 @@ async function myshiftCompanyLoadMembers(){
  const {data:overview,error}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
  const data=overview?.members;
  if(error){target.innerHTML='<div class="company-audit-empty">Betöltési hiba: '+myshiftCompanyEscape(error.message)+'</div>';return;}
- const {data:invitations,error:invitationError}=await myshiftSupabase.from("organization_invitations")
-  .select("id,email,role,created_at,expires_at,accepted_at,revoked_at")
-  .eq("organization_id",orgId).order("created_at",{ascending:false});
- if(invitationError){target.innerHTML='<div class="company-audit-empty">A meghívások betöltése nem sikerült: '+myshiftCompanyEscape(invitationError.message)+'</div>';return;}
+ let invitations=[];
+ if(canEditMembers){
+  const {data:rows,error:invitationError}=await myshiftSupabase.from("organization_invitations")
+   .select("id,email,role,created_at,expires_at,accepted_at,revoked_at")
+   .eq("organization_id",orgId).order("created_at",{ascending:false});
+  if(invitationError){target.innerHTML='<div class="company-audit-empty">A meghívások betöltése nem sikerült: '+myshiftCompanyEscape(invitationError.message)+'</div>';return;}
+  invitations=rows||[];
+ }
  target.innerHTML=(data||[]).map(m=>{
   const self=m.user_id===myshiftCloudUser?.id;
   const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"],["company_admin","Céges rendszergazda"]];
