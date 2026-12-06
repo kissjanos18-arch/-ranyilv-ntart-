@@ -8795,7 +8795,7 @@ async function myshiftCompanyLoadProjects(){
  target.innerHTML='<div class="company-audit-empty">Céges projektek betöltése…</div>';
  try{
   const {data:projects,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_projects")
-   .select("id,organization_id,name,description,address,latitude,longitude,status,created_by,created_at,updated_at")
+   .select("id,organization_id,name,description,address,latitude,longitude,status,default_hours,bonus_percent,created_by,created_at,updated_at")
    .eq("organization_id",orgId).order("created_at",{ascending:false}).order("id",{ascending:true}));
   if(error)throw error;
   myshiftCompanyProjects=projects||[];
@@ -8812,6 +8812,7 @@ async function myshiftCompanyLoadProjects(){
    if(optionsError)throw optionsError;
    myshiftCompanyProjectMembers=options?.members||[];
   }
+  await myshiftCompanyProjectLoadWorkEntries();
   myshiftCompanyRenderProjects();
   myshiftCompanyRenderProjectMap();
  }catch(error){
@@ -8844,25 +8845,35 @@ function myshiftCompanyRenderProjectMap(){
   myshiftCompanyProjectMap=L.map(host,{scrollWheelZoom:false}).setView([47.1625,19.5033],7);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png?myshift=20261206",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(myshiftCompanyProjectMap);
  }
- myshiftCompanyProjectMapMarkers.forEach(x=>x.layer.remove());myshiftCompanyProjectMapMarkers=[];
- const located=myshiftCompanyProjects.filter(p=>p.latitude!=null&&p.longitude!=null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude)));
- const count=$("companyProjectMapCount");if(count)count.textContent=located.length+" / "+myshiftCompanyProjects.length+" helyszín";
- const list=$("companyProjectMapList");
- if(list){
-  list.innerHTML=myshiftCompanyProjects.length?myshiftCompanyProjects.map(p=>{
-   const has=p.latitude!=null&&p.longitude!=null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
-   return '<button type="button" class="company-project-map-item" '+(has?'onclick="myshiftCompanyProjectMapFocus(\''+myshiftCompanyEscape(p.id)+'\')"':'disabled')+'><strong>'+myshiftCompanyEscape(p.name||"Névtelen projekt")+'</strong><small>'+(p.address?myshiftCompanyEscape(p.address):(has?"Helyszín megadva":"Nincs megadott cím"))+'</small></button>';
-  }).join(""):'<div class="company-audit-empty">Ehhez a céges munkaterülethez még nincs projekt.</div>';
- }
- located.forEach(project=>{
-  const marker=L.marker([Number(project.latitude),Number(project.longitude)]).addTo(myshiftCompanyProjectMap);
-  const popup='<strong>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</strong>'+(project.address?'<br>'+myshiftCompanyEscape(project.address):"")+'<br><small>'+myshiftCompanyEscape(project.status==="active"?"Aktív":project.status==="completed"?"Lezárva":"Archiválva")+'</small>';
-  marker.bindPopup(popup);myshiftCompanyProjectMapMarkers.push({projectId:project.id,layer:marker});
+ const yearSelect=$("companyProjectMapYear"),monthSelect=$("companyProjectMapMonth"),statusSelect=$("companyProjectMapStatus"),now=new Date();
+ const years=[...new Set([now.getFullYear(),...myshiftCompanyProjectMapWorkEntries.map(e=>Number(String(e.work_date||"").slice(0,4))).filter(y=>y>=2000&&y<=2100)])].sort((a,b)=>b-a);
+ if(yearSelect){const prev=yearSelect.value;yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");yearSelect.value=years.includes(Number(prev))?prev:String(now.getFullYear());yearSelect.style.display=myshiftCompanyProjectMapPeriod==="all"?"none":"block";}
+ if(monthSelect){if(!monthSelect.options.length)monthSelect.innerHTML=Array.from({length:12},(_,i)=>'<option value="'+String(i+1).padStart(2,"0")+'">'+new Date(2020,i,1).toLocaleDateString("hu-HU",{month:"long"})+'</option>').join("");if(!monthSelect.value)monthSelect.value=String(now.getMonth()+1).padStart(2,"0");monthSelect.style.display=myshiftCompanyProjectMapPeriod==="month"?"block":"none";}
+ const year=yearSelect?.value||String(now.getFullYear()),month=monthSelect?.value||String(now.getMonth()+1).padStart(2,"0"),status=statusSelect?.value||"all",query=($("companyProjectMapSearch")?.value||"").trim().toLocaleLowerCase("hu-HU");
+ const periodLabel=myshiftCompanyProjectMapPeriod==="all"?"Összes időszak":myshiftCompanyProjectMapPeriod==="year"?year+" · teljes év":new Date(Number(year),Number(month)-1,1).toLocaleDateString("hu-HU",{month:"long",year:"numeric"});
+ const filtered=myshiftCompanyProjects.filter(p=>{
+  const text=(p.name+" "+(p.address||"")+" "+(p.description||"")).toLocaleLowerCase("hu-HU");
+  return (!query||text.includes(query))&&(status==="all"||p.status===status);
  });
- if(located.length){
-  const bounds=L.latLngBounds(located.map(p=>[Number(p.latitude),Number(p.longitude)]));
-  myshiftCompanyProjectMap.fitBounds(bounds,{padding:[28,28],maxZoom:14});
- }else myshiftCompanyProjectMap.setView([47.1625,19.5033],7);
+ const rows=filtered.map(p=>{
+  const entries=myshiftCompanyProjectMapWorkEntries.filter(e=>e.project_id===p.id&&e.category==="work"&&(myshiftCompanyProjectMapPeriod==="all"||(myshiftCompanyProjectMapPeriod==="year"&&String(e.work_date).slice(0,4)===year)||(myshiftCompanyProjectMapPeriod==="month"&&String(e.work_date).slice(0,7)===year+"-"+month)));
+  const hours=entries.reduce((sum,e)=>sum+myshiftCompanyEntryMinutes(e),0)/60;
+  const has=p.latitude!=null&&p.longitude!=null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
+  return {p,entries,hours,has,days:new Set(entries.map(e=>e.work_date)).size};
+ });
+ myshiftCompanyProjectMapMarkers.forEach(x=>x.layer.remove());myshiftCompanyProjectMapMarkers=[];
+ const located=rows.filter(x=>x.has);
+ const count=$("companyProjectMapCount");if(count)count.textContent=located.length+" / "+rows.length+" helyszín";
+ const summary=$("companyProjectMapSearchStatus");if(summary)summary.textContent=periodLabel+" · "+rows.length+" projekt · "+located.length+" térképi helyszín";
+ const list=$("companyProjectMapList");
+ if(list)list.innerHTML=rows.length?rows.map(({p,entries,hours,has,days})=>'<button type="button" class="company-project-map-item" onclick="myshiftCompanyProjectOpenDetail(\''+myshiftCompanyEscape(p.id)+'\')"><strong>'+myshiftCompanyEscape(p.name||"Névtelen projekt")+'</strong><small>'+(p.address?myshiftCompanyEscape(p.address):(has?"Helyszín megadva":"Nincs megadott cím"))+' · '+days+' munkanap</small><b>'+hours.toLocaleString("hu-HU",{maximumFractionDigits:2})+' óra</b></button>').join(""):'<div class="company-audit-empty">Nincs a szűrésnek megfelelő céges projekt.</div>';
+ located.forEach(({p,entries,hours,days})=>{
+  const marker=L.marker([Number(p.latitude),Number(p.longitude)]).addTo(myshiftCompanyProjectMap);
+  const popup='<strong>'+myshiftCompanyEscape(p.name||"Névtelen projekt")+'</strong>'+(p.address?'<br>'+myshiftCompanyEscape(p.address):"")+'<br><small>'+hours.toLocaleString("hu-HU",{maximumFractionDigits:2})+' óra · '+days+' munkanap</small><br><button type="button" onclick="myshiftCompanyProjectOpenDetail(\''+myshiftCompanyEscape(p.id)+'\')">Projekt adatlap</button>';
+  marker.bindPopup(popup);myshiftCompanyProjectMapMarkers.push({projectId:p.id,layer:marker});
+ });
+ if(located.length){const bounds=L.latLngBounds(located.map(x=>[Number(x.p.latitude),Number(x.p.longitude)]));myshiftCompanyProjectMap.fitBounds(bounds,{padding:[28,28],maxZoom:13});}
+ else myshiftCompanyProjectMap.setView([47.1625,19.5033],7);
  setTimeout(()=>myshiftCompanyProjectMap?.invalidateSize(),100);
 }
 function myshiftCompanyRenderProjects(){
@@ -8873,6 +8884,9 @@ function myshiftCompanyRenderProjects(){
   const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===project.id);
   const isManager=assignments.some(x=>x.user_id===myId&&x.project_role==="manager");
   const canEdit=isAdmin;
+  const projectEntries=myshiftCompanyProjectMapWorkEntries.filter(e=>e.project_id===project.id&&e.category==="work");
+  const projectHours=projectEntries.reduce((sum,e)=>sum+myshiftCompanyEntryMinutes(e),0)/60;
+  const projectDays=new Set(projectEntries.map(e=>e.work_date)).size;
   const isWorkshop=String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely";
   const isClosed=project.status!=="active";
   const canDelete=isAdmin&&!isWorkshop;
@@ -8887,19 +8901,22 @@ function myshiftCompanyRenderProjects(){
   }).join("");
   const memberSelect=canAssignMembers?'<div class="company-project-member-actions"><select id="companyProjectMember_'+project.id+'" aria-label="Munkatárs kiválasztása"><option value="">Munkatárs kiválasztása</option>'+myshiftCompanyProjectMembers.filter(m=>m.user_id&&m.status==="active"&&!assignments.some(a=>a.user_id===m.user_id)).map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("")+'</select>'+(isAdmin?'<select id="companyProjectRole_'+project.id+'" aria-label="Projektbeli szerepkör"><option value="worker">Dolgozó</option><option value="manager">Projektfelelős</option></select>':'')+'<button type="button" class="secondary" onclick="myshiftCompanyProjectAddMember(\''+myshiftCompanyEscape(project.id)+'\')">Hozzárendelés</button></div>':"";
   return '<article class="company-project-card"><div class="company-project-card-head"><div><h3>'+myshiftCompanyEscape(project.name||"Névtelen projekt")+'</h3><div class="company-project-status">'+myshiftCompanyEscape(statusLabel)+'</div></div><small class="muted">'+assignments.length+' hozzárendelés</small></div>'+
-   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
+   '<div class="company-project-detail-stats"><article><small>Összes munkaóra</small><strong>'+projectHours.toLocaleString("hu-HU",{maximumFractionDigits:2})+'</strong></article><article><small>Munkanapok</small><strong>'+projectDays+'</strong></article><article><small>Alapóra / nap</small><strong>'+Number(project.default_hours||8)+'</strong></article><article><small>Bónusz</small><strong>'+Number(project.bonus_percent||0)+'%</strong></article></div>'+
+   '<div class="company-project-card-actions"><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenDetail(\''+myshiftCompanyEscape(project.id)+'\')">Projekt adatlap</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileOpenProject(\''+myshiftCompanyEscape(project.id)+'\')">JOB FILE</button></div>'+
+   (canEdit?'<div class="company-project-edit-grid"><label>Projekt neve<input id="companyProjectName_'+project.id+'" maxlength="120" value="'+myshiftCompanyEscape(project.name||"")+'"></label><label>Projekt címe / helyszíne<input id="companyProjectAddress_'+project.id+'" maxlength="300" value="'+myshiftCompanyEscape(project.address||"")+'" placeholder="Utca, házszám, település"></label><label class="wide">Leírás<textarea id="companyProjectDescription_'+project.id+'" maxlength="2000" rows="2">'+myshiftCompanyEscape(project.description||"")+'</textarea></label><label>Alapértelmezett napi munkaóra<input id="companyProjectHours_'+project.id+'" type="number" min="0.25" max="24" step="0.25" value="'+Number(project.default_hours||8)+'"></label><label>Projektbónusz (%)<input id="companyProjectBonus_'+project.id+'" type="number" min="0" max="1000" step="0.5" value="'+Number(project.bonus_percent||0)+'"></label></div><div class="company-project-actions"><button type="button" onclick="myshiftCompanyProjectSave(\''+myshiftCompanyEscape(project.id)+'\')">Módosítások mentése</button>'+(canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyProjectDelete(\''+myshiftCompanyEscape(project.id)+'\')">Projekt törlése</button>':"")+'</div>':(project.description?'<p class="muted">'+myshiftCompanyEscape(project.description)+'</p>':""))+
    '<div><strong style="display:block;margin-bottom:8px;color:#cbd2df;font-size:12px">Projektcsapat</strong><div class="company-project-member-list">'+(members||'<div class="company-audit-empty">Nincs megjeleníthető hozzárendelés.</div>')+'</div></div>'+memberSelect+'</article>';
  }).join("");
 }
 async function myshiftCompanyProjectCreate(event){
  event?.preventDefault();
  if(!myshiftCompanyProjectIsAdmin()){alert("Projekt létrehozásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
- const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",address=$("companyProjectNewAddress")?.value.trim()||"",status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
+ const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",address=$("companyProjectNewAddress")?.value.trim()||"",defaultHours=Number($("companyProjectNewHours")?.value||8),bonusPercent=Number($("companyProjectNewBonus")?.value||0),status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
  if(!name){if(status)status.textContent="A projekt neve kötelező.";return;}
+ if(!Number.isFinite(defaultHours)||defaultHours<=0||defaultHours>24||!Number.isFinite(bonusPercent)||bonusPercent<0||bonusPercent>1000){if(status)status.textContent="Az alapóra 0–24 közötti pozitív érték, a bónusz 0–1000% lehet.";return;}
  if(button){button.disabled=true;button.textContent="Létrehozás…";}
  try{
   const geo=address?await myshiftCompanyProjectGeocodeAddress(address):null;
-  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,created_by:myshiftCloudUser.id});
+  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,default_hours:defaultHours,bonus_percent:bonusPercent,created_by:myshiftCloudUser.id});
   if(error)throw error;
   if($("companyProjectCreateForm"))$("companyProjectCreateForm").reset();
   if(status)status.textContent=address&&!geo?"A projekt létrejött, de a címet nem sikerült térképi koordinátára váltani. A címet később módosíthatod.":"A céges projekt létrejött.";
@@ -8908,15 +8925,16 @@ async function myshiftCompanyProjectCreate(event){
  finally{if(button){button.disabled=false;button.textContent="Projekt létrehozása";}}
 }
 async function myshiftCompanyProjectSave(projectId){
- const project=myshiftCompanyProjects.find(x=>x.id===projectId),name=$("companyProjectName_"+projectId)?.value.trim()||"",description=$("companyProjectDescription_"+projectId)?.value.trim()||"",address=$("companyProjectAddress_"+projectId)?.value.trim()||"";
+ const project=myshiftCompanyProjects.find(x=>x.id===projectId),name=$("companyProjectName_"+projectId)?.value.trim()||"",description=$("companyProjectDescription_"+projectId)?.value.trim()||"",address=$("companyProjectAddress_"+projectId)?.value.trim()||"",defaultHours=Number($("companyProjectHours_"+projectId)?.value||8),bonusPercent=Number($("companyProjectBonus_"+projectId)?.value||0);
  if(!project)return;
  if(String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"&&name!=="Műhely"){alert("A Műhely alapprojekt neve nem módosítható.");return;}
  const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
  if(!myshiftCompanyProjectIsAdmin()){alert("A projekt adatainak módosításához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  if(!name){alert("A projekt neve kötelező.");return;}
+ if(!Number.isFinite(defaultHours)||defaultHours<=0||defaultHours>24||!Number.isFinite(bonusPercent)||bonusPercent<0||bonusPercent>1000){alert("Az alapóra 0–24 közötti pozitív érték, a bónusz 0–1000% lehet.");return;}
  try{
   const geo=address?await myshiftCompanyProjectGeocodeAddress(address):null;
-  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
+  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,default_hours:defaultHours,bonus_percent:bonusPercent,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
   if(error)throw error;
   await myshiftCompanyLoadProjects();
  }catch(error){alert("A projekt módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
@@ -9948,7 +9966,8 @@ function myshiftCompanyJobFileRender(){
  const allActive=!myshiftCompanyJobFileFolderId;
  const folderButtons=[{id:"",name:"Összes dokumentum",count:myshiftCompanyJobFileFiles.length},...myshiftCompanyJobFileFolders.map(f=>({...f,count:folderCounts[f.id]||0}))];
  if(folderHost)folderHost.innerHTML=folderButtons.map(f=>'<div class="company-jobfile-folder'+(f.id===myshiftCompanyJobFileFolderId?' active':'')+'"><button type="button" class="company-jobfile-folder-select" onclick="myshiftCompanyJobFileSelectFolder(\''+myshiftCompanyJobFileEscape(f.id)+'\')"><span class="company-jobfile-folder-icon">▰</span><span>'+myshiftCompanyJobFileEscape(f.name)+'</span><small>'+f.count+' elem</small></button>'+(f.id&&canManage?'<button type="button" class="company-jobfile-folder-delete" aria-label="Mappa törlése" onclick="myshiftCompanyJobFileDeleteFolder(\''+myshiftCompanyJobFileEscape(f.id)+'\')">×</button>':'')+'</div>').join("")||'<div class="company-audit-empty">Még nincs mappa. A projektfelelős vagy céges admin létrehozhatja az elsőt.</div>';
- const visible=myshiftCompanyJobFileFiles.filter(f=>!myshiftCompanyJobFileFolderId||f.folder_id===myshiftCompanyJobFileFolderId);
+ const query=($("companyJobFileSearch")?.value||"").trim().toLocaleLowerCase("hu-HU");
+ const visible=myshiftCompanyJobFileFiles.filter(f=>(!myshiftCompanyJobFileFolderId||f.folder_id===myshiftCompanyJobFileFolderId)&&(!query||[f.file_name,f.note_text,...myshiftCompanyJobFileFolders.filter(x=>x.id===f.folder_id).map(x=>x.name)].join(" ").toLocaleLowerCase("hu-HU").includes(query)));
  if(count)count.textContent=visible.length+" elem";
  if(fileHost)fileHost.innerHTML=visible.length?visible.map(f=>{
   const isNote=f.file_kind==="note",canDelete=canManage||f.uploaded_by===myshiftCloudUser?.id;
@@ -10071,6 +10090,7 @@ function myshiftCompanyProjectOpenDetail(projectId){
   '<section class="company-project-detail-recent"><h3>Legutóbbi projektmunkanapok</h3>'+(recent.map(e=>'<div><span>'+safe(new Date(e.work_date+"T12:00:00").toLocaleDateString("hu-HU"))+'</span><strong>'+((myshiftCompanyEntryMinutes(e)/60).toLocaleString("hu-HU",{maximumFractionDigits:2}))+' óra</strong><small>'+safe(e.approval_status==="approved"?"Jóváhagyva":e.approval_status==="pending"?"Jóváhagyásra vár":"Elutasítva")+'</small></div>').join("")||'<p class="muted">Ehhez a projekthez még nincs rögzített munkaidő.</p>')+'</section>';
  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
 }
+function myshiftCompanyJobFileOpenProject(projectId){myshiftCompanyJobFileProjectId=projectId;myshiftCompanyShowPage("job-file");}
 function myshiftCompanyProjectCloseDetail(){const modal=$("companyProjectDetailModal");if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}}
 function myshiftCompanyProjectOpenJobFile(){
  const id=myshiftCompanyProjectDetailId;if(!id)return;
