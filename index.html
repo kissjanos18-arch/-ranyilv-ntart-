@@ -6429,6 +6429,12 @@ header #saveStatus{
   <h3 id="companyRouteTitle">Céges funkció</h3>
   <p id="companyRouteDescription" class="muted">Ez a céges menüpont külön céges funkciót fog kapni.</p>
   <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
+ <div id="companyVaultPanel" class="company-route-panel panel hidden">
+  <span class="company-workspace-kicker">MYSHIFT / COMPANY VAULT</span>
+  <h3 style="margin-top:8px">Céges dokumentumtár</h3>
+  <p class="muted">A céges dokumentumok a vállalkozás projektjeihez kötött, jogosultságkezelt JOB FILE tárhelyen érhetők el. A személyes MYSHIFT mentései és fájljai itt nem jelennek meg.</p>
+  <div class="company-home-quick-grid"><button type="button" class="company-employee-home-card" onclick="showPage('job-file')"><span class="company-employee-home-icon" aria-hidden="true">▤</span><span class="company-employee-home-copy"><strong>Céges JOB FILE megnyitása</strong><small>Projektmappák, jegyzetek, fotók és dokumentumok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button></div>
+  <p id="companyVaultStatus" class="muted" role="status" aria-live="polite">A céges dokumentumtár a projekt-hozzárendeléseid alapján érhető el.</p>
  </div>
  <details id="companyAuditPanel" class="panel company-audit-collapsible">
   <summary class="company-audit-summary"><span class="company-audit-summary-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></span><span class="company-audit-summary-chevron" aria-hidden="true"></span></summary>
@@ -9098,7 +9104,7 @@ async function myshiftCompanyLoadStatistics(){
  const yearInput=$("companyStatisticsYear"),summary=$("companyStatisticsSummary"),monthsHost=$("companyStatisticsMonths"),projectsHost=$("companyStatisticsProjects"),categoriesHost=$("companyStatisticsCategories");
  if(!yearInput||!summary||!monthsHost||!projectsHost||!categoriesHost||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const currentYear=new Date().getFullYear();
- if(!/^\\d{4}$/.test(String(yearInput.value||""))||Number(yearInput.value)<2000||Number(yearInput.value)>2100)yearInput.value=String(currentYear);
+ if(!/^\d{4}$/.test(String(yearInput.value||""))||Number(yearInput.value)<2000||Number(yearInput.value)>2100)yearInput.value=String(currentYear);
  const year=Number(yearInput.value),from=year+"-01-01",to=year+"-12-31";
  summary.innerHTML="";monthsHost.innerHTML="<p class='muted'>Statisztikák betöltése…</p>";projectsHost.innerHTML="";categoriesHost.innerHTML="";
  await myshiftCompanyLoadTimeline();
@@ -10312,7 +10318,7 @@ function myshiftCompanyShowPage(page){
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
  }
- const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
+ const panelIds=["companyNotificationsPanel","companyHomePanel","companySchedulePanel","companyEmployeeProfilePanel","companyDrivingPanel","companyGaragePanel","companyInspectionExpiriesPanel","companyTimelinePanel","companyDailyReportPanel","companyMonthlyReportPanel","companyStatisticsPanel","companyYearlyReportPanel","companyMyPayrollPanel","companyProjectsPanel","companyProjectMapPanel","companyJobFilePanel","companyVaultPanel","companyRoutePlaceholder","companyCalendarPanel","companyWorkEntriesPanel","companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"];
  panelIds.forEach(id=>$(id)?.classList.add("hidden"));
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  if(page==="home"){
@@ -10367,6 +10373,10 @@ function myshiftCompanyShowPage(page){
  }else if(page==="job-file"){
   $("companyJobFilePanel")?.classList.remove("hidden");
   void myshiftCompanyJobFileLoad();
+ }else if(page==="vault"){
+  $("companyVaultPanel")?.classList.remove("hidden");
+  const status=$("companyVaultStatus");
+  if(status)status.textContent="A céges fájlok a JOB FILE projekt-hozzáférési szabályai szerint érhetők el; személyes mentés nem kerül ide.";
  }else if(page==="calendar"){
   $("companyCalendarPanel")?.classList.remove("hidden");
   $("companyWorkEntriesPanel")?.classList.remove("hidden");
@@ -10379,7 +10389,7 @@ function myshiftCompanyShowPage(page){
   $("companyMembersPanel")?.classList.toggle("hidden",!myshiftCompanyCanManageMembers());
   $("companyWorkGroupsPanel")?.classList.toggle("hidden",!myshiftCompanyCanViewWorkGroups());
   if(myshiftCompanyCanViewWorkGroups())void myshiftCompanyLoadWorkGroups();
-  if($("companyWorkspaceEmpty")&&!myshiftCompanyCanViewAudit()&&!myshiftCompanyCanViewWorkGroups()&&!myshiftCompanyCanManageMembers())$("companyWorkspaceEmpty").classList.remove("hidden");
+  if($("companyWorkspaceEmpty")){const hasSettingsAccess=myshiftCompanyCanViewAudit()||myshiftCompanyCanManageApproval()||myshiftCompanyCanManageMembers()||myshiftCompanyCanViewWorkGroups();if(!hasSettingsAccess){$("companyWorkspaceEmpty").textContent="A jelenlegi céges szerepkörödhöz nem tartozik kezelhető beállítási panel. A hozzáférést a cégvezető vagy a céges rendszergazda tudja módosítani.";$("companyWorkspaceEmpty").classList.remove("hidden");}else $("companyWorkspaceEmpty").textContent="";}
   const firstSettingsPanel=["companyAuditPanel","companyApprovalPanel","companyMembersPanel","companyWorkGroupsPanel"].map(id=>$(id)).find(panel=>panel&&!panel.classList.contains("hidden"));
   if(firstSettingsPanel)firstSettingsPanel.scrollIntoView({block:"start",behavior:"auto"});
  }else if(page==="statistics"){
