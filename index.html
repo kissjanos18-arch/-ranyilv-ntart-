@@ -6305,13 +6305,13 @@ header #saveStatus{
 <div id="companyProjectMapPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / PROJECT MAP</p><h2>Céges projektek térképe</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei a megadott helyszínük alapján.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Térkép frissítése</button></div>
  <div class="company-project-map-tools">
-  <div class="company-project-map-search"><input id="companyProjectMapSearch" type="search" placeholder="Projekt, település vagy cím keresése…" onkeydown="if(event.key==='Enter'){event.preventDefault();myshiftCompanyProjectMapSearch()}"><button type="button" class="secondary" onclick="myshiftCompanyProjectMapSearch()">Keresés</button></div>
+  <div class="company-project-map-search project-map-search"><input id="companyProjectMapSearch" type="search" placeholder="Projekt, település vagy cím keresése…" onkeydown="if(event.key==='Enter'){event.preventDefault();myshiftCompanyProjectMapSearch()}"><button type="button" class="secondary" onclick="myshiftCompanyProjectMapSearch()">Keresés</button></div>
   <div class="company-project-map-filters"><div class="company-project-period"><button type="button" class="active" data-company-period="all" onclick="myshiftCompanyProjectMapSetPeriod('all')">Összes</button><button type="button" data-company-period="month" onclick="myshiftCompanyProjectMapSetPeriod('month')">Havi</button><button type="button" data-company-period="year" onclick="myshiftCompanyProjectMapSetPeriod('year')">Éves</button></div><select id="companyProjectMapYear" aria-label="Év" onchange="myshiftCompanyRenderProjectMap()"></select><select id="companyProjectMapMonth" aria-label="Hónap" onchange="myshiftCompanyRenderProjectMap()"></select><select id="companyProjectMapStatus" aria-label="Projektállapot" onchange="myshiftCompanyRenderProjectMap()"><option value="all">Minden állapot</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select></div>
   <p id="companyProjectMapSearchStatus" class="muted" role="status">A térkép a céges projektek helyszíneit és az időszak projektmunka-adatait mutatja.</p>
  </div>
  <div class="company-project-map-layout">
-  <div id="companyProjectMap" class="company-project-map" role="application" aria-label="Céges projektek térképe"></div>
-  <div class="company-project-map-side"><div class="company-project-map-side-head"><strong>Projektek</strong><span id="companyProjectMapCount" class="muted">0 helyszín</span></div><div id="companyProjectMapList" class="company-project-map-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div></div>
+  <div id="companyProjectMap" class="company-project-map project-overview-map" role="application" aria-label="Céges projektek térképe"></div>
+  <div class="company-project-map-side"><div class="company-project-map-side-head project-map-list-head"><strong>Projektek</strong><span id="companyProjectMapCount" class="muted">0 helyszín</span></div><div id="companyProjectMapList" class="company-project-map-list project-map-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div></div>
  </div>
  <p class="timeline-footnote">A térkép csak azokat a céges projekteket jelöli, amelyekhez cím és sikeresen meghatározott koordináta tartozik. A térképadatok az OpenStreetMap szolgáltatásából származnak.</p>
 
@@ -10041,7 +10041,7 @@ function myshiftCompanyJobFileRender(){
   const isNote=f.file_kind==="note",canDelete=myshiftCompanyJobFileCanAccessProject(project.id)&&(canManage||f.uploaded_by===myshiftCloudUser?.id);
   const typeLabel=isNote?"JEGYZET":f.file_kind==="photo"?"FOTÓ":f.file_kind==="pdf"?"PDF":f.file_kind==="worksheet"?"MUNKALAP":"DOKUMENTUM";
   const size=isNote?"Jegyzet":(Number(f.size_bytes||0)/1024/1024).toFixed(Number(f.size_bytes)<1024*1024?2:1)+" MB";
-  return '<article class="company-jobfile-item"><div class="company-jobfile-file-icon">'+(isNote?"✎":f.file_kind==="photo"?"▧":f.file_kind==="pdf"?"PDF":"▤")+'</div><div class="company-jobfile-file-main"><strong>'+myshiftCompanyJobFileEscape(f.file_name)+'</strong><span>'+typeLabel+' · '+size+' · '+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span>'+(isNote?'<p>'+myshiftCompanyJobFileEscape(f.note_text||"")+'</p>':'')+'</div><div class="company-jobfile-actions">'+(!isNote?'<button type="button" class="secondary" onclick="myshiftCompanyJobFilePreview(\''+f.id+'\')">Előnézet</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileDownload(\''+f.id+'\')">Letöltés</button>':'')+(isNote&&canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyJobFileEditNote(\''+f.id+'\')">Szerkesztés</button>':"")+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';
+  return '<article class="company-jobfile-item jobfile-file"><div class="company-jobfile-file-icon jobfile-file-icon">'+(isNote?"✎":f.file_kind==="photo"?"▧":f.file_kind==="pdf"?"PDF":"▤")+'</div><div class="company-jobfile-file-main"><strong>'+myshiftCompanyJobFileEscape(f.file_name)+'</strong><span>'+typeLabel+' · '+size+' · '+myshiftCompanyJobFileEscape(new Date(f.created_at).toLocaleString("hu-HU"))+'</span>'+(isNote?'<p>'+myshiftCompanyJobFileEscape(f.note_text||"")+'</p>':'')+'</div><div class="company-jobfile-actions">'+(!isNote?'<button type="button" class="secondary" onclick="myshiftCompanyJobFilePreview(\''+f.id+'\')">Előnézet</button><button type="button" class="secondary" onclick="myshiftCompanyJobFileDownload(\''+f.id+'\')">Letöltés</button>':'')+(isNote&&canDelete?'<button type="button" class="secondary" onclick="myshiftCompanyJobFileEditNote(\''+f.id+'\')">Szerkesztés</button>':"")+(canDelete?'<button type="button" class="danger" onclick="myshiftCompanyJobFileDelete(\''+f.id+'\')">Törlés</button>':'')+'</div></article>';
  }).join(""):'<div class="company-audit-empty">Ebben a mappában még nincs fájl vagy jegyzet.</div>';
  const upload=$("companyJobFileUpload"),note=$("companyJobFileNote"),canAccess=myshiftCompanyJobFileCanAccessProject(project.id);if(upload)upload.disabled=!project||!canAccess;if(note)note.disabled=!project||!canAccess;
  const scope=$("companyJobFileScope");if(scope)scope.textContent=project.name+" · "+(canManage?"Projektmappák kezelése engedélyezett":"Projektfájlok feltöltése engedélyezett");
@@ -13849,5 +13849,72 @@ header #saveStatus{
 }
 </style>
 
+
+<style id="myshift-company-exact-parity-v2">
+/* Reuse the personal MYSHIFT visual language without sharing company data or permissions. */
+#companyProjectsPanel #companyProjectsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#companyProjectsPanel .company-project-card{position:relative;display:grid;gap:13px;overflow:hidden;min-width:0;padding:19px;background:linear-gradient(145deg,#1b1d27,#111219);border:1px solid #ffffff12;border-radius:18px;color:#fff}
+#companyProjectsPanel .company-project-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(#ff7188,#bd1e42)}
+#companyProjectsPanel .company-project-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#companyProjectsPanel .company-project-card-head h3{margin:0;color:#fff;font-size:16px;font-weight:800;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-status{margin-top:5px;color:#ff8798;font-size:10px;font-weight:800;letter-spacing:.08em}
+#companyProjectsPanel .company-project-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 0;padding-top:13px;border-top:1px solid #ffffff12}
+#companyProjectsPanel .company-project-detail-stats article{min-width:0;padding:0;border:0;background:transparent}
+#companyProjectsPanel .company-project-detail-stats small{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel .company-project-detail-stats strong{display:block;margin-top:5px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel .company-project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#companyProjectsPanel .company-project-card-actions button,#companyProjectsPanel .company-project-actions button{flex:1;min-width:95px;min-height:40px}
+#companyProjectsPanel .company-project-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#companyProjectsPanel .company-project-edit-grid label{display:grid;gap:6px;color:#aab1bf;font-size:11px;font-weight:750}
+#companyProjectsPanel .company-project-edit-grid input,#companyProjectsPanel .company-project-edit-grid textarea{width:100%;min-width:0;box-sizing:border-box;background:#111722;color:#f5f6fa;border:1px solid #ffffff1a;border-radius:11px;padding:11px}
+#companyProjectsPanel .company-project-member{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #ffffff10;border-radius:10px;background:#ffffff05;color:#dce1ea;font-size:12px}
+#companyProjectMapPanel .company-project-map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#companyProjectMapPanel .project-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 12px}
+#companyProjectMapPanel .project-map-search input{min-width:0;margin:0!important;background:#151720;color:#fff;border:1px solid #ffffff1a;border-radius:11px;padding:12px 14px}
+#companyProjectMapPanel .project-map-search button{min-width:104px}
+#companyProjectMapPanel .company-project-period{display:grid;grid-template-columns:auto minmax(180px,260px) auto;gap:8px 14px;align-items:center;margin:0 0 14px;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:#141820}
+#companyProjectMapPanel .company-project-period button{padding:8px 13px;border:1px solid #343b48;background:#1a202a;color:#c5cad3;border-radius:9px;font-size:11px}
+#companyProjectMapPanel .company-project-period button.active{background:linear-gradient(135deg,#a91f39,#e13b55);color:#fff;border-color:transparent}
+#companyProjectMapPanel .company-project-period select{min-width:0;background:#111722;color:#f5f6fa;border:1px solid #ffffff1a;border-radius:10px;padding:10px}
+#companyProjectMapPanel .company-project-map{height:300px;min-height:320px;width:100%;border-radius:13px;overflow:hidden;background:#171b23}
+#companyProjectMapPanel .company-project-map .leaflet-tile{filter:grayscale(1) invert(1) hue-rotate(180deg) brightness(.72) contrast(.9)}
+#companyProjectMapPanel .company-project-map .leaflet-container{background:#171a20}
+#companyProjectMapPanel .company-project-map .leaflet-control-zoom a{background:#202631;color:#f4f5f7;border-color:#39414e}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution{background:rgba(12,15,20,.78);color:#aab1bd}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution a{color:#d5d9e0}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content-wrapper,#companyProjectMapPanel .company-project-map .leaflet-popup-tip{background:#1b202b;color:#f5f6fa;border:1px solid rgba(255,255,255,.12)}
+#companyProjectMapPanel .ms-project-pin-wrap{background:transparent!important;border:0!important}
+#companyProjectMapPanel .ms-project-pin{display:block;width:19px;height:19px;background:#ed294b;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 0 0 5px rgba(237,41,75,.18),0 4px 14px #000b}
+#companyProjectMapPanel .project-map-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 10px}
+#companyProjectMapPanel .project-map-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#companyProjectMapPanel .company-project-map-item{display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:linear-gradient(145deg,#1b202a,#121720);color:#f4f5f8;text-align:left;box-shadow:none}
+#companyProjectMapPanel .company-project-map-item strong{display:block;flex:1;overflow-wrap:anywhere;font-size:13px}
+#companyProjectMapPanel .company-project-map-item small{display:block;color:#969eae;font-size:10px;line-height:1.35}
+#companyJobFilePanel .company-jobfile-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end;margin:18px 0}
+#companyJobFilePanel .company-jobfile-toolbar label{display:grid;gap:7px;color:#aab1bf;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#companyJobFilePanel .company-jobfile-toolbar input,#companyJobFilePanel .company-jobfile-toolbar select{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#111722;color:#f5f6fa;padding:12px;font:inherit}
+#companyJobFilePanel .jobfile-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin-top:16px}
+#companyJobFilePanel .jobfile-panel{min-width:0;padding:17px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:linear-gradient(150deg,rgba(26,32,44,.96),rgba(14,18,26,.98))}
+#companyJobFilePanel .company-jobfile-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025);min-width:0}
+#companyJobFilePanel .company-jobfile-file-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(255,48,79,.2);border-radius:12px;background:rgba(255,48,79,.09);color:#ff7187;font-size:11px;font-weight:900}
+#companyJobFilePanel .company-jobfile-file-main{display:grid;gap:5px;min-width:0;color:#edf0f6;font-size:12px}
+#companyJobFilePanel .company-jobfile-file-main span{color:#858d9d;font-size:10px}
+#companyJobFilePanel .company-jobfile-file-main p{white-space:pre-wrap;overflow-wrap:anywhere;color:#e5e8ef;font-size:13px;line-height:1.55}
+#companyJobFilePanel .company-jobfile-actions{display:flex;flex-wrap:wrap;gap:7px}
+#companyJobFilePanel .company-jobfile-actions button{min-height:34px;padding:7px 10px;font-size:11px}
+@media(max-width:720px){
+ #companyProjectsPanel #companyProjectsList{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel .company-project-card{padding:17px}
+ #companyProjectsPanel .company-project-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #companyProjectsPanel .company-project-edit-grid{grid-template-columns:minmax(0,1fr)}
+ #companyProjectMapPanel .company-project-period{grid-template-columns:1fr}
+ #companyProjectMapPanel .company-project-map{height:340px}
+ #companyProjectMapPanel .project-map-list{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-toolbar,#companyJobFilePanel .jobfile-columns{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .jobfile-panel{padding:14px}
+ #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
+}
+</style>
 </body>
 </html>
