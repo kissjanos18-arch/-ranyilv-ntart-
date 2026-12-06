@@ -5606,6 +5606,7 @@ header #saveStatus{
 </span>
   <span>Vezetés</span>
  </button></div>
+  <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div><button data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button></div>
 <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div><button data-page="monthly" onclick="showPage('monthly')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -5629,7 +5630,15 @@ header #saveStatus{
 </span>
   <span>Éves</span>
  </button></div>
-
+  <div class="nav-group"><div class="nav-group-label">PROJEKTEK</div><button data-page="projects" onclick="showPage('projects')">
+  <span class="nav-icon">
+ <svg viewBox="0 0 24 24">
+  <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/>
+  <path d="M3 10h18"/>
+ </svg>
+</span>
+  <span>Projektkezelés</span>
+ </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M8 12h8M8 15.5h8M8 19h5"/></svg></span><span>JOB FILE</span></button></div>
   <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button data-page="vault" onclick="showPage('vault')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings" onclick="showPage('settings')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
@@ -12674,9 +12683,9 @@ body.myshift-company-active .myshift-header-notification-wrap{display:flex}
 }
 /* Align desktop header and content to the user's marked sidebar edge; keep mobile untouched. */
 @media(min-width:761px){
- nav.glass-nav{position:fixed!important;left:0!important;right:auto!important;width:195px!important;min-width:195px!important;max-width:195px!important;margin:0!important;transform:none!important}
- header{position:relative!important;left:195px!important;right:auto!important;margin:0!important;width:calc(100vw - 195px)!important;max-width:calc(100vw - 195px)!important;min-width:0!important;box-sizing:border-box!important}
- main{position:relative!important;left:195px!important;right:auto!important;margin:0!important;width:calc(100vw - 195px)!important;max-width:calc(100vw - 195px)!important;min-width:0!important;box-sizing:border-box!important}
+ nav.glass-nav{position:fixed!important;left:0!important;right:auto!important;width:175px!important;min-width:175px!important;max-width:175px!important;margin:0!important;transform:none!important}
+ header{position:relative!important;left:175px!important;right:auto!important;margin:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;min-width:0!important;box-sizing:border-box!important}
+ main{position:relative!important;left:175px!important;right:auto!important;margin:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;min-width:0!important;box-sizing:border-box!important}
 }
 </style>
 
