@@ -6657,7 +6657,7 @@ header #saveStatus{
      <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
      <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="30"></label>
      <label id="companyWorkLocationWrap">Munkavégzés helye<select id="companyWorkLocation" onchange="myshiftCompanyWorkLocationChanged()"><option value="workshop">Műhelyben</option><option value="site">Külső helyszínen</option></select></label>
-     <label id="companyWorkProjectWrap">Projekt (nem kötelező)<select id="companyWorkProject" onchange="this.dataset.autoWorkshopProjectId=''" disabled><option value="">Projektlista betöltése…</option></select><small class="muted">Ha a munkához tartozik projekt, válaszd ki. Műhelymunka esetén a „Műhely” projekt automatikusan kiválasztódik, ha hozzá vagy rendelve.</small></label>
+     <label id="companyWorkProjectWrap">Projekt (nem kötelező)<select id="companyWorkProject" disabled><option value="">Projektlista betöltése…</option></select><small class="muted">Ha a munkához tartozik projekt, válaszd ki. Műhelymunka esetén a „Műhely” projekt automatikusan kiválasztódik, ha hozzá vagy rendelve.</small></label>
      <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
      <p id="companyWorkLeaveRequestHint" class="muted hidden" style="margin:0">A szabadság- és betegszabadság-igény mindig vezetői jóváhagyásra vár, a munkaidő-jóváhagyási beállítástól függetlenül. A vezető a jövőbeli igényeket a műszaknaptárban is látja; a távollét csak jóváhagyás után végleges.</p>
      <label>Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
@@ -8675,29 +8675,17 @@ async function myshiftCompanyLoadCalendar(){
 }
 function myshiftCompanyWorkLocationChanged(){
  const isWork=($("companyWorkCategory")?.value||"Munka")==="Munka";
- const isWorkshop=isWork&&($("companyWorkLocation")?.value||"workshop")==="workshop";
  const wrap=$("companyWorkProjectWrap"),select=$("companyWorkProject");
  if(wrap)wrap.classList.toggle("hidden",!isWork);
- const hasAssignedActiveProject=!!select&&[...select.options].some(option=>!!option.value);
- if(select)select.required=isWorkshop&&hasAssignedActiveProject;
- if(isWorkshop&&hasAssignedActiveProject&&!select.disabled){
-  const workshop=[...select.options].find(option=>String(option.textContent||"").trim().toLocaleLowerCase("hu-HU")==="műhely");
-  if(workshop){
-   select.value=workshop.value;
-   select.dataset.autoWorkshopProjectId=workshop.value;
-  }
- }else if(isWork&&!isWorkshop&&select&&!select.disabled){
-  const autoWorkshopId=select.dataset.autoWorkshopProjectId||"";
-  if(autoWorkshopId&&select.value===autoWorkshopId)select.value="";
-  delete select.dataset.autoWorkshopProjectId;
- }
+ // A projekt minden céges munkanapnál opcionális, helyszíntől függetlenül.
+ if(select)select.required=false;
 }
 async function myshiftCompanyLoadWorkEntryProjects(){
  const select=$("companyWorkProject");
  if(!select||!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser)return;
  select.innerHTML="";select.disabled=true;select.required=false;
  try{
-  // A projekt opcionális. Ha a dolgozóhoz rendelt aktív „Műhely” projekt létezik, műhelymunka esetén alapértelmezetten azt választjuk.
+  // A projekt minden munkavégzési helyen opcionális; csak a dolgozóhoz rendelt aktív projektek jelennek meg.
   const {data:assignments,error:assignmentError}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_project_members")
    .select("project_id").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id));
   if(assignmentError)throw assignmentError;
