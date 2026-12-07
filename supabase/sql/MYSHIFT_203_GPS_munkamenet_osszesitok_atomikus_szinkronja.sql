@@ -39,8 +39,7 @@ BEGIN
 
   IF FOUND THEN
     v_distance_m := 6371000 * 2 * pg_catalog.asin(
-      pg_catalog.least(
-        1,
+      LEAST(1::double precision,
         pg_catalog.sqrt(
           pg_catalog.power(pg_catalog.sin(pg_catalog.radians(NEW.latitude - v_previous.latitude) / 2), 2)
           + pg_catalog.cos(pg_catalog.radians(v_previous.latitude))
@@ -58,7 +57,7 @@ BEGIN
 
   UPDATE public.organization_drive_sessions
      SET point_count = COALESCE(point_count, 0) + 1,
-         km = pg_catalog.round(COALESCE(km, 0) + v_distance_m / 1000, 3),
+         km = pg_catalog.round(COALESCE(km, 0)::numeric + (v_distance_m / 1000)::numeric, 3),
          updated_at = pg_catalog.now()
    WHERE id = NEW.session_id
      AND organization_id = NEW.organization_id
@@ -109,8 +108,7 @@ distances AS (
     SELECT
       session_id,
       6371000 * 2 * pg_catalog.asin(
-        pg_catalog.least(
-          1,
+        LEAST(1::double precision,
           pg_catalog.sqrt(
             pg_catalog.power(pg_catalog.sin(pg_catalog.radians(latitude - previous_latitude) / 2), 2)
             + pg_catalog.cos(pg_catalog.radians(previous_latitude))
@@ -129,7 +127,7 @@ point_counts AS (
   GROUP BY session_id
 ),
 distance_totals AS (
-  SELECT session_id, pg_catalog.round(pg_catalog.sum(distance_km), 3) AS km
+  SELECT session_id, pg_catalog.round(pg_catalog.sum(distance_km)::numeric, 3) AS km
   FROM distances
   GROUP BY session_id
 )
