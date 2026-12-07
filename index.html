@@ -5716,13 +5716,28 @@ header #saveStatus{
   overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
   line-height:1.2!important;padding-right:2px!important;
  }
+ /* Csak egyetlen piros CSS-nyíl maradjon; az örökölt szöveges/fehér jelölést teljesen letiltjuk. */
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:before{
+  content:none!important;display:none!important;border:0!important;
+ }
  body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after{
-  width:9px!important;height:9px!important;right:14px!important;
-  border-color:#ff526d!important;z-index:2!important;
+  content:""!important;display:block!important;font-size:0!important;line-height:0!important;
+  width:8px!important;height:8px!important;right:12px!important;top:50%!important;
+  color:transparent!important;border:0!important;border-right:2px solid #ff526d!important;
+  border-bottom:2px solid #ff526d!important;z-index:3!important;
+  transform:translateY(-70%) rotate(45deg)!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle[aria-expanded="true"]:after{
+  transform:translateY(-25%) rotate(225deg)!important;
  }
  body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
   min-width:0!important;max-width:100%!important;overflow:hidden!important;
-  gap:10px!important;padding-left:12px!important;padding-right:38px!important;
+  gap:9px!important;padding-left:10px!important;padding-right:29px!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle>span:last-child{
+  font-size:10.5px!important;letter-spacing:-.25px!important;
+  flex:1 1 auto!important;min-width:0!important;max-width:100%!important;
+  padding:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
  }
  body.myshift-company-active nav.glass-nav>.nav-group.mobile-open{max-height:70vh!important}
  body.myshift-company-active nav.glass-nav>.nav-group>button{
