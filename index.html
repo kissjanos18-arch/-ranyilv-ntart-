@@ -10556,6 +10556,7 @@ async function myshiftCompanyVaultDownload(fileId){
 }
 function myshiftCompanyShowPage(page){
  void myshiftCompanyRefreshNotificationBadge();
+ if(page==="garage"&&!myshiftCompanyCanManageVehicles()){page="home";}
  if(page==="inspection-expiries"&&!myshiftCompanyCanViewInspectionDashboard()){page="home";}
  const routes={
   home:{title:"Céges kezdőlap",description:"A kiválasztott vállalkozás áttekintése."},
