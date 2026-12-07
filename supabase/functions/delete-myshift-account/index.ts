@@ -67,6 +67,14 @@ Deno.serve(async (req: Request) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    // Service-role deletion operations bypass the PostgREST pre-request gate.
+    // Reject deleted accounts explicitly, as well as currently suspended accounts.
+    if (currentAuthData.user.deleted_at) {
+      return new Response(JSON.stringify({ error: "A törölt MYSHIFT-fiók nem indíthat fióktörlést." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const bannedUntil = currentAuthData.user.banned_until;
     if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
       return new Response(JSON.stringify({ error: "A felfüggesztett MYSHIFT-fiók nem indíthat fióktörlést." }), {
