@@ -10560,14 +10560,9 @@ function showPage(p){
 function syncMobileActiveGroup(page){
  const nav=document.querySelector("nav.glass-nav");if(!nav)return;
  const pageGroups={
-  "home":"",
-  "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","employees":"MUNKAVÉGZÉS","schedule":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS",
-  "garage":"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",
-  "monthly":"PÉNZÜGYEK","my-payroll":"PÉNZÜGYEK","vault":"RENDSZER",
-  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK",
-  "projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK",
-  "settings":"RENDSZER","audit-log":"RENDSZER","approvals":"RENDSZER","employees-permissions":"RENDSZER","work-groups":"RENDSZER",
-  "platform-admin":"KÖZPONTI ADMIN"
+  "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","employees":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS","garage":"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",
+  "monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
+  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER","platform-admin":"KÖZPONTI ADMIN"
  };
  const activeLabel=pageGroups[page]||"";
  nav.querySelectorAll(".nav-group").forEach(group=>{
