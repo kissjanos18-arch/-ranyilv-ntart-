@@ -10330,7 +10330,7 @@ async function myshiftCompanyProjectLoadWorkEntries(){
  if(!myshiftSupabase||!myshiftCompanyOrganizationId)return;
  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries")
   .select("id,project_id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status")
-  .eq("organization_id",myshiftCompanyOrganizationId).order("work_date",{ascending:false}).order("id",{ascending:true}));
+  .eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").order("work_date",{ascending:false}).order("id",{ascending:true}));
  if(error)throw error;
  myshiftCompanyProjectMapWorkEntries=data||[];
 }
