@@ -8675,10 +8675,12 @@ async function myshiftCompanyLoadCalendar(){
 }
 function myshiftCompanyWorkLocationChanged(){
  const isWork=($("companyWorkCategory")?.value||"Munka")==="Munka";
+ const isWorkshop=isWork&&($("companyWorkLocation")?.value||"workshop")==="workshop";
  const wrap=$("companyWorkProjectWrap"),select=$("companyWorkProject");
  if(wrap)wrap.classList.toggle("hidden",!isWork);
- if(select)select.required=false;
- if(isWork&&$("companyWorkLocation")?.value==="workshop"&&select&&!select.disabled){
+ const hasAssignedActiveProject=!!select&&[...select.options].some(option=>!!option.value);
+ if(select)select.required=isWorkshop&&hasAssignedActiveProject;
+ if(isWorkshop&&hasAssignedActiveProject&&!select.disabled){
   const workshop=[...select.options].find(option=>String(option.textContent||"").trim().toLocaleLowerCase("hu-HU")==="műhely");
   if(workshop)select.value=workshop.value;
  }
@@ -8738,7 +8740,10 @@ async function myshiftCompanySaveWorkEntry(event){
  if((category==="Szabadság"||category==="Betegszabadság")&&(!Number.isFinite(leaveHours)||leaveHours<0||leaveHours>24)){if(status)status.textContent="A távolléti órák 0 és 24 között lehetnek.";return;}
  const workLocation=isWork?($("companyWorkLocation")?.value||"workshop"):"";
  if(isWork&&!["workshop","site"].includes(workLocation)){if(status)status.textContent="Válaszd ki, hogy a műhelyben vagy külső helyszínen dolgoztál.";return;}
- const selectedProjectId=isWork?($("companyWorkProject")?.value||null):null;
+ const projectSelect=$("companyWorkProject");
+ const hasAssignedActiveProject=isWork&&workLocation==="workshop"&&!!projectSelect&&[...projectSelect.options].some(option=>!!option.value);
+ const selectedProjectId=isWork?(projectSelect?.value||null):null;
+ if(hasAssignedActiveProject&&!selectedProjectId){if(status)status.textContent="Műhelymunka esetén válassz a hozzád rendelt aktív projektek közül, ha van ilyen projekt.";return;}
  const payload={organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:selectedProjectId,work_location:workLocation||null};
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
