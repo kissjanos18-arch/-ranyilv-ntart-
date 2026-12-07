@@ -9819,7 +9819,7 @@ async function myshiftCompanyLoadVehicleHistory(vehicle,host){
     members=result.data.members.map(x=>({...x,name:x.name||"Munkatárs"}));
    }
   }
-  const names=new Map(members.map(x=>[x.user_id,x.name||x.email||"Munkatárs"]));
+  const names=new Map(members.map(x=>[x.user_id,x.name||"Munkatárs"]));
   if(myshiftCloudUser?.id&&!names.has(myshiftCloudUser.id))names.set(myshiftCloudUser.id,myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját bejegyzés");
   host.replaceChildren();host.dataset.loaded="true";
   const heading=document.createElement("strong");heading.textContent="Vezetési előzmények";host.appendChild(heading);
