@@ -6656,8 +6656,8 @@ header #saveStatus{
      <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="07:30"></label>
      <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
      <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="30"></label>
-     <label id="companyWorkProjectWrap">Projekt<select id="companyWorkProject"><option value="">Hozzárendelt projektek betöltése…</option></select><small class="muted">Csak a hozzád rendelt aktív projektek jelennek meg.</small></label>
-     <label id="companyWorkLocationWrap">Munkavégzés helye<select id="companyWorkLocation"><option value="workshop">Műhelyben</option><option value="site">Helyszínen</option></select></label>
+     <label id="companyWorkLocationWrap">Munkavégzés helye<select id="companyWorkLocation" onchange="myshiftCompanyWorkLocationChanged()"><option value="workshop">Műhelyben</option><option value="site">Külső helyszínen</option></select></label>
+     <label id="companyWorkProjectWrap">Projekt (nem kötelező)<select id="companyWorkProject" disabled><option value="">Projektlista betöltése…</option></select><small class="muted">Ha a munkához tartozik projekt, válaszd ki. Műhelymunka esetén a „Műhely” projekt automatikusan kiválasztódik, ha hozzá vagy rendelve.</small></label>
      <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
      <p id="companyWorkLeaveRequestHint" class="muted hidden" style="margin:0">A szabadság- és betegszabadság-igény mindig vezetői jóváhagyásra vár, a munkaidő-jóváhagyási beállítástól függetlenül. A vezető a jövőbeli igényeket a műszaknaptárban is látja; a távollét csak jóváhagyás után végleges.</p>
      <label>Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
@@ -8579,6 +8579,7 @@ function myshiftCompanyWorkCategoryChanged(){
  $("companyWorkEndWrap")?.classList.toggle("hidden",!isWork);
  $("companyWorkBreakWrap")?.classList.toggle("hidden",!isWork);
  $("companyWorkLeaveWrap")?.classList.toggle("hidden",!isAbsence);
+ myshiftCompanyWorkLocationChanged();
  const button=$("companyWorkSaveButton"),hint=$("companyWorkLeaveRequestHint");
  if(button)button.textContent=isAbsence?"Távollétigény beküldése":"Céges bejegyzés mentése";
  if(hint)hint.classList.toggle("hidden",!isAbsence);
@@ -8672,40 +8673,47 @@ async function myshiftCompanyLoadCalendar(){
  }
  myshiftCompanyRenderCalendar();
 }
+function myshiftCompanyWorkLocationChanged(){
+ const isWork=($("companyWorkCategory")?.value||"Munka")==="Munka";
+ const isWorkshop=isWork&&($("companyWorkLocation")?.value||"workshop")==="workshop";
+ const wrap=$("companyWorkProjectWrap"),select=$("companyWorkProject");
+ if(wrap)wrap.classList.toggle("hidden",!isWork);
+ const hasAssignedActiveProject=!!select&&[...select.options].some(option=>!!option.value);
+ if(select)select.required=isWorkshop&&hasAssignedActiveProject;
+ if(isWorkshop&&hasAssignedActiveProject&&!select.disabled){
+  const workshop=[...select.options].find(option=>String(option.textContent||"").trim().toLocaleLowerCase("hu-HU")==="műhely");
+  if(workshop)select.value=workshop.value;
+ }
+}
 async function myshiftCompanyLoadWorkEntryProjects(){
- const select=$("companyWorkProject"),wrap=$("companyWorkProjectWrap");
+ const select=$("companyWorkProject");
  if(!select||!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser)return;
- if(wrap)wrap.classList.remove("hidden");
- select.innerHTML="";
+ select.innerHTML="";select.disabled=true;select.required=false;
  try{
-  // A napi bevitelnél kizárólag az aktuális, aktív dolgozóhoz rendelt projektek jelenhetnek meg.
+  // A projekt opcionális. Ha a dolgozóhoz rendelt aktív „Műhely” projekt létezik, műhelymunka esetén alapértelmezetten azt választjuk.
   const {data:assignments,error:assignmentError}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_project_members")
    .select("project_id").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id));
   if(assignmentError)throw assignmentError;
   const assignedIds=[...new Set((assignments||[]).map(item=>item.project_id).filter(Boolean))];
-  if(!assignedIds.length){
-   const option=document.createElement("option");option.value="";option.textContent="Nincs hozzád rendelt projekt";
-   select.appendChild(option);select.disabled=true;
-   const status=$("companyWorkSaveStatus");if(status)status.textContent="Munka rögzítéséhez előbb rendelj hozzá egy projektet a céges projektkezelőben.";
-   return;
-  }
+  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Nincs projekt / nem tartozik projekthez";
+  select.appendChild(placeholder);
+  if(!assignedIds.length){select.disabled=false;myshiftCompanyWorkLocationChanged();return;}
   const {data:projects,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_projects")
    .select("id,name,status").eq("organization_id",myshiftCompanyOrganizationId).eq("status","active")
    .in("id",assignedIds).order("name",{ascending:true}).order("id",{ascending:true}));
   if(error)throw error;
   const active=(projects||[]).filter(project=>project.status==="active"&&assignedIds.includes(project.id));
-  if(!active.length)throw new Error("Nincs aktív projekt a hozzárendeléseid között. Jelezd a céges rendszergazdának.");
   active.forEach(project=>{
    const option=document.createElement("option");option.value=project.id;
-   option.textContent=project.name||"Névtelen projekt";
-   select.appendChild(option);
+   option.textContent=project.name||"Névtelen projekt";select.appendChild(option);
   });
-  const workshop=active.find(project=>String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely");
-  select.value=workshop?.id||active[0].id;select.disabled=false;
+  select.disabled=false;
+  myshiftCompanyWorkLocationChanged();
  }catch(error){
-  select.disabled=true;
-  const option=document.createElement("option");option.value="";option.textContent="A projektlista nem tölthető be";select.appendChild(option);
-  const status=$("companyWorkSaveStatus");if(status)status.textContent="A projektlista nem tölthető be: "+(error?.message||"Ismeretlen hiba");
+  select.disabled=false;
+  select.innerHTML="";
+  const option=document.createElement("option");option.value="";option.textContent="Projektlista nem elérhető – projekt nélkül is menthető";select.appendChild(option);
+  const status=$("companyWorkSaveStatus");if(status)status.textContent="A projektlista nem tölthető be: "+(error?.message||"Ismeretlen hiba")+". A projekt nélküli rögzítés továbbra is lehetséges.";
  }
 }
 
@@ -8730,10 +8738,12 @@ async function myshiftCompanySaveWorkEntry(event){
   if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>endMinutes-startMinutes){if(status)status.textContent="A szünet nem lehet negatív vagy hosszabb a munkaidőnél.";return;}
  }
  if((category==="Szabadság"||category==="Betegszabadság")&&(!Number.isFinite(leaveHours)||leaveHours<0||leaveHours>24)){if(status)status.textContent="A távolléti órák 0 és 24 között lehetnek.";return;}
- const selectedProjectId=isWork?($("companyWorkProject")?.value||""):null;
- if(isWork&&!selectedProjectId){if(status)status.textContent="Munka rögzítéséhez válaszd ki a Műhelyt vagy egy aktív projektet.";return;}
- const workLocation=isWork?($("companyWorkLocation")?.value||""):"";
- if(isWork&&!["workshop","site"].includes(workLocation)){if(status)status.textContent="Válaszd ki, hogy a műhelyben vagy helyszínen dolgoztál.";return;}
+ const workLocation=isWork?($("companyWorkLocation")?.value||"workshop"):"";
+ if(isWork&&!["workshop","site"].includes(workLocation)){if(status)status.textContent="Válaszd ki, hogy a műhelyben vagy külső helyszínen dolgoztál.";return;}
+ const projectSelect=$("companyWorkProject");
+ const hasAssignedActiveProject=isWork&&workLocation==="workshop"&&!!projectSelect&&[...projectSelect.options].some(option=>!!option.value);
+ const selectedProjectId=isWork?(projectSelect?.value||null):null;
+ if(hasAssignedActiveProject&&!selectedProjectId){if(status)status.textContent="Műhelymunka esetén válassz a hozzád rendelt aktív projektek közül, ha van ilyen projekt.";return;}
  const payload={organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:selectedProjectId,work_location:workLocation||null};
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
