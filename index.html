@@ -5673,6 +5673,80 @@ header #saveStatus{
 @media(max-width:600px){#companyProjectLocationModal{padding:7px}#companyProjectLocationModal .company-project-location-dialog{padding:12px}#companyProjectLocationModal .company-project-location-actions{align-items:stretch;flex-direction:column}#companyProjectLocationModal .company-project-location-actions>div{display:grid;grid-template-columns:1fr 1fr}#companyProjectLocationModal .company-project-location-map{min-height:250px;height:48vh}}
 </style>
 
+<style id="myshift-company-desktop-navigation-final">
+/* Kizárólag a Céges MYSHIFT asztali navigációja. Mobilnézetet nem módosít. */
+@media(min-width:761px){
+ body.myshift-company-active nav.glass-nav{
+  width:174px!important;min-width:174px!important;max-width:174px!important;
+  padding:12px 11px!important;gap:7px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ body.myshift-company-active header{
+  left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important;
+ }
+ body.myshift-company-active main{
+  left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
+  display:flex!important;position:relative!important;box-sizing:border-box!important;
+  width:100%!important;min-height:56px!important;flex:0 0 56px!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:11px!important;padding:0 34px 0 12px!important;margin:0!important;
+  border:1px solid rgba(255,255,255,.09)!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#171c27,#10141d)!important;color:#d4d8e1!important;
+  text-align:left!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;
+  box-shadow:none!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after{
+  content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;
+  border-right:2px solid #ff526d;border-bottom:2px solid #ff526d;
+  transform:translateY(-70%) rotate(45deg);transition:transform .16s ease;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle[aria-expanded="true"]:after{
+  transform:translateY(-25%) rotate(225deg);
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle .nav-icon{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;color:#ff647d!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle .nav-icon svg{width:22px!important;height:22px!important}
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active,
+ body.myshift-company-active nav.glass-nav>button[data-page="home"].active{
+  color:#fff!important;border-color:rgba(255,70,99,.9)!important;
+  background:linear-gradient(105deg,rgba(241,43,75,.43),rgba(168,14,45,.2))!important;
+  box-shadow:inset 4px 0 #ff304f,0 0 0 1px rgba(238,35,69,.15),0 5px 16px rgba(0,0,0,.2)!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active .nav-icon{color:#fff!important}
+ body.myshift-company-active nav.glass-nav>.nav-group{
+  display:none!important;flex-direction:column!important;gap:5px!important;
+  width:calc(100% - 10px)!important;box-sizing:border-box!important;
+  margin:0 0 5px 10px!important;padding:8px 0 8px 9px!important;
+  border:0!important;border-left:2px solid rgba(255,48,79,.58)!important;
+  max-height:0!important;overflow:hidden!important;opacity:0!important;
+  transition:max-height .18s ease,opacity .16s ease!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group.mobile-open{
+  display:flex!important;max-height:70vh!important;overflow-y:auto!important;opacity:1!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>.nav-group-label{display:none!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>button{
+  display:flex!important;align-items:center!important;min-height:43px!important;width:100%!important;
+  box-sizing:border-box!important;padding:0 9px!important;border-radius:9px!important;
+  font-size:11px!important;white-space:normal!important;text-align:left!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>button.active,
+ body.myshift-company-active nav.glass-nav>.nav-group>button[aria-current="page"]{
+  color:#fff!important;border:1px solid rgba(255,91,117,.72)!important;
+  background:linear-gradient(100deg,rgba(241,43,75,.38),rgba(241,43,75,.11))!important;
+  box-shadow:inset 4px 0 #ff304f,0 4px 13px rgba(0,0,0,.16)!important;font-weight:900!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>button.active .nav-icon,
+ body.myshift-company-active nav.glass-nav>.nav-group>button[aria-current="page"] .nav-icon{color:#ff8295!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after,
+ body.myshift-company-active nav.glass-nav>.nav-group{transition:none!important}
+}
+</style>
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -12355,7 +12429,7 @@ function openMyshiftReportPrintWindow(reportMarkup,reportCss){
  }
  const safeCss=String(reportCss||"");
  const printScript='<script>function myshiftPrintReport(){var isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(!isIOS){window.focus();window.print();return;}var button=document.getElementById("myshiftPrintNow");var originalLabel=button.textContent;button.disabled=true;button.textContent="PDF KÉSZÍTÉSE…";var pdfTab=window.open("about:blank","_blank");function fail(message){if(pdfTab&&!pdfTab.closed)pdfTab.close();button.disabled=false;button.textContent=originalLabel;alert(message);}function generate(){if(typeof html2pdf!=="function"){fail("A PDF-készítő nem töltődött be. Ellenőrizd az internetkapcsolatot.");return;}var options={margin:8,filename:"MYSHIFT-jelentes.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:1.6,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"landscape"}};html2pdf().set(options).from(document.querySelector(".myshift-report-body")).outputPdf("blob").then(function(blob){var url=URL.createObjectURL(blob);if(pdfTab&&!pdfTab.closed){pdfTab.location.href=url;}else{window.location.href=url;}button.disabled=false;button.textContent=originalLabel;}).catch(function(){fail("Nem sikerült elkészíteni a PDF-et. Próbáld újra.");});}if(typeof html2pdf==="function"){generate();return;}var loader=document.createElement("script");loader.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js";loader.onload=generate;loader.onerror=function(){fail("A PDF-készítő letöltése nem sikerült. Ellenőrizd az internetkapcsolatot.");};document.head.appendChild(loader);}<\/script>';
- const printHtml='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – Jelentés</title><style>'+safeCss+'</style><style>html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#20232b!important}body{box-sizing:border-box!important;margin:12px!important;padding:0!important}.myshift-print-actions{position:sticky;top:0;z-index:9999;display:flex;gap:10px;align-items:center;padding:10px;margin:-12px -12px 14px;background:#151821;color:#fff}.myshift-print-actions button,.myshift-print-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #777;border-radius:8px;background:#b51e39;color:#fff;text-decoration:none;font:700 13px Arial,sans-serif;cursor:pointer}.myshift-print-actions a{background:#292d38}.myshift-report-body{display:block!important;width:100%!important;max-width:none!important;height:auto!important;overflow:visible!important}@media print{@page{margin:8mm}.myshift-print-actions{display:none!important}html,body{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.myshift-report-body{display:block!important;overflow:visible!important}.myshift-report-body *{break-inside:auto}tr,.card,.tile{break-inside:avoid;page-break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="myshift-print-actions"><button type="button" id="myshiftPrintNow" onclick="myshiftPrintReport()">PDF / NYOMTATÁS</button><a href="https://kissjanos18-arch.github.io/-ranyilv-ntart-/" target="_self">← VISSZA A MYSHIFT-HEZ</a></div><main class="myshift-report-body">'+reportMarkup+'</main>'+printScript+'</body></html>';
+ const printHtml='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MYSHIFT – Jelentés</title><style>'+safeCss+'</style><style>html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#20232b!important}body{box-sizing:border-box!important;margin:12px!important;padding:0!important}.myshift-print-actions{position:sticky;top:0;z-index:9999;display:flex;gap:10px;align-items:center;padding:10px;margin:-12px -12px 14px;background:#151821;color:#fff}.myshift-print-actions button,.myshift-print-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #777;border-radius:8px;background:#b51e39;color:#fff;text-decoration:none;font:700 13px Arial,sans-serif;cursor:pointer}.myshift-print-actions a{background:#292d38}.myshift-report-body{display:block!important;width:100%!important;max-width:none!important;height:auto!important;overflow:visible!important}@media print{@page{margin:8mm}.myshift-print-actions{display:none!important}html,body{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.myshift-report-body{display:block!important;overflow:visible!important}.myshift-report-body *{break-inside:auto}tr,.card,.tile{break-inside:avoid;page-break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="myshift-print-actions"><button type="button" id="myshiftPrintNow" onclick="myshiftPrintReport()">PDF / NYOMTATÁS</button><a href="https://kissjanos18-arch.github.io/-ranyilv-ntart-/" target="_self">← VISSZA A MYSHIFT-HEZ</a></div><main class="myshift-report-body">'+reportMarkup+'</main>'+printScript+'\n\n\n</body></html>';
  printWindow.document.open();
  printWindow.document.write(printHtml);
  printWindow.document.close();
@@ -14257,6 +14331,7 @@ body.myshift-company-active nav.glass-nav .nav-group>button[aria-current="page"]
  body.myshift-company-active nav.glass-nav .mobile-group-toggle,body.myshift-company-active nav.glass-nav .nav-group{transition:none!important}
 }
 </style>
+
 </body>
 </html>
 
