@@ -132,19 +132,13 @@ Deno.serve(async (req: Request) => {
     // Keep company history intact. Soft-deleting the Auth user preserves the
     // auth.users row and therefore all historical foreign-key references.
     // Current access is removed separately: suspend every active company
-    // membership and remove only current project-assignment links.
+    // membership while preserving all project, shift, work and driving history.
     const { error: suspendMembershipsError } = await admin
       .from("organization_members")
       .update({ status: "suspended" })
       .eq("user_id", userData.user.id)
       .eq("status", "active");
     if (suspendMembershipsError) throw suspendMembershipsError;
-
-    const { error: removeProjectAssignmentsError } = await admin
-      .from("organization_project_members")
-      .delete()
-      .eq("user_id", userData.user.id);
-    if (removeProjectAssignmentsError) throw removeProjectAssignmentsError;
 
     // Revoke refresh tokens after removing current company access. Soft deletion
     // below also marks the Auth account deleted; the PostgREST pre-request gate
