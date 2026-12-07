@@ -129,29 +129,48 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Keep company history intact. Soft-deleting the Auth user preserves the
-    // auth.users row and therefore all historical foreign-key references.
-    // Current access is removed separately: suspend every active company
-    // membership while preserving all project, shift, work and driving history.
-    const { error: suspendMembershipsError } = await admin
+    // Keep company history intact. Soft deletion retains the Auth user row;
+    // the historical user_id values remain available for joins and attribution.
+    // Record exactly which active memberships this request suspends so a failed
+    // Auth operation can restore only those rows, without reactivating older
+    // suspensions made by a company administrator.
+    const { data: suspendedMemberships, error: suspendMembershipsError } = await admin
       .from("organization_members")
       .update({ status: "suspended" })
       .eq("user_id", userData.user.id)
-      .eq("status", "active");
+      .eq("status", "active")
+      .select("id");
     if (suspendMembershipsError) throw suspendMembershipsError;
 
-    // Revoke refresh tokens after removing current company access. Soft deletion
-    // below also marks the Auth account deleted; the PostgREST pre-request gate
-    // rejects any already-issued JWT that is still presented.
-    const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
-    if (revokeError) throw revokeError;
+    const suspendedMembershipIds = (suspendedMemberships ?? []).map((membership) => membership.id);
 
-    // Soft-delete the Auth user: deleted_at disables the account while keeping
-    // auth.users and company-history foreign keys intact. This is intentional;
-    // a hard delete here would cascade-delete memberships, work entries, shifts,
-    // payroll rows, driving records and GPS points.
+    const restoreMembershipsAfterFailure = async () => {
+      if (suspendedMembershipIds.length === 0) return;
+      const { error } = await admin
+        .from("organization_members")
+        .update({ status: "active" })
+        .in("id", suspendedMembershipIds)
+        .eq("status", "suspended");
+      if (error) {
+        console.error("MYSHIFT account deletion membership rollback failed:", error);
+        throw error;
+      }
+    };
+
+    // If token revocation fails, restore the memberships changed by this request.
+    const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
+    if (revokeError) {
+      await restoreMembershipsAfterFailure();
+      throw revokeError;
+    }
+
+    // Soft-delete the Auth user. If it fails, restore only the memberships
+    // suspended above; the revoked session can be recreated by signing in again.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id, true);
-    if (accountDeleteError) throw accountDeleteError;
+    if (accountDeleteError) {
+      await restoreMembershipsAfterFailure();
+      throw accountDeleteError;
+    }
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
