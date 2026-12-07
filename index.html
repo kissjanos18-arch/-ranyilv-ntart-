@@ -9812,14 +9812,14 @@ async function myshiftCompanyLoadVehicleHistory(vehicle,host){
   if(error)throw error;
   let members=myshiftCompanyCalendarMembersOrganizationId===myshiftCompanyOrganizationId?myshiftCompanyCalendarMembers:[];
   if(!members.length){
-   const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
-   const wide=["admin","company_admin","company_owner"].includes(membership?.role)||membership?.permissions?.company_owner===true;
-   if(wide||membership?.role==="group_leader"){
-    const result=await myshiftSupabase.rpc("myshift_company_work_groups_overview",{p_organization_id:myshiftCompanyOrganizationId});
-    if(!result.error&&Array.isArray(result.data?.members))members=result.data.members.map(x=>({...x,name:x.name||x.email||"Munkatárs"}));
+   // A jogosultsági kör RPC a csoportvezetőnek kizárólag a saját csoportját adja vissza.
+   // Nem használjuk a teljes munkacsoport-listázót, amely vezetői/adminisztrációs célú.
+   const result=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:myshiftCompanyOrganizationId});
+   if(!result.error&&Array.isArray(result.data?.members)){
+    members=result.data.members.map(x=>({...x,name:x.name||"Munkatárs"}));
    }
   }
-  const names=new Map(members.map(x=>[x.user_id,x.name||x.email||"Munkatárs"]));
+  const names=new Map(members.map(x=>[x.user_id,x.name||"Munkatárs"]));
   if(myshiftCloudUser?.id&&!names.has(myshiftCloudUser.id))names.set(myshiftCloudUser.id,myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját bejegyzés");
   host.replaceChildren();host.dataset.loaded="true";
   const heading=document.createElement("strong");heading.textContent="Vezetési előzmények";host.appendChild(heading);
