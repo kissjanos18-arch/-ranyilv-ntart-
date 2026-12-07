@@ -5823,6 +5823,20 @@ header #saveStatus{
 .company-settings-overview strong{display:block;margin-top:7px;color:#f4f6fb;font-size:13px;overflow-wrap:anywhere}
 @media(max-width:680px){.company-vault-toolbar{grid-template-columns:1fr}.company-vault-list{grid-template-columns:1fr}.company-settings-overview{grid-template-columns:1fr}}
 </style>
+<style id='myshift-home-card-icons-v1'>
+#home .action-icon,#home .cmd-panel-icon,#home .cmd-strip-icon,#home .note-symbol,.company-employee-home-icon{display:grid;place-items:center;flex:none}
+#home .action-icon,#home .cmd-panel-icon,#home .cmd-strip-icon,.company-employee-home-icon{position:relative;isolation:isolate;border:1px solid rgba(255,80,105,.24)!important;background:linear-gradient(145deg,rgba(255,48,79,.17),rgba(255,255,255,.035))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 16px rgba(0,0,0,.2),0 0 16px rgba(255,48,79,.08);color:#ff7189!important}
+#home .action-icon svg{width:22px;height:22px}
+#home .cmd-panel-icon svg{width:23px;height:23px}
+#home .cmd-strip-icon svg{width:19px;height:19px}
+.company-employee-home-icon svg{width:21px;height:21px}
+#home .note-symbol svg{width:27px;height:27px;fill:none;stroke:#ff647f;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,48,79,.3))}
+#home .action-icon svg,#home .cmd-panel-icon svg,#home .cmd-strip-icon svg,.company-employee-home-icon svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#home .action-icon,#home .cmd-panel-icon,#home .cmd-strip-icon,.company-employee-home-icon{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+#home .dash-action-card button:hover .action-icon,.company-employee-home-card:hover .company-employee-home-icon{transform:translateY(-2px);border-color:rgba(255,80,105,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 7px 18px rgba(0,0,0,.24),0 0 20px rgba(255,48,79,.16)}
+@media(prefers-reduced-motion:reduce){#home .action-icon,#home .cmd-panel-icon,#home .cmd-strip-icon,.company-employee-home-icon{transition:none}}
+</style>
+
 </head>
 <body>
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -5986,12 +6000,12 @@ header #saveStatus{
  <div class="dash-lower-grid">
   <div class="dash-action-card">
    <span class="eyebrow">GYORS ELÉRÉS</span><h3>Mit szeretnél<br>rögzíteni?</h3>
-   <button onclick="showPage('calendar')"><span class="action-icon">◷</span><span><b>Munkaidő</b><small>Napi bejegyzés és jelenlét</small></span><i>↗</i></button>
-   <button onclick="showPage('driving')"><span class="action-icon">⌁</span><span><b>Vezetési napló</b><small>Utak, kilométerek és idő</small></span><i>↗</i></button>
-   <button onclick="showPage('projects')"><span class="action-icon">▱</span><span><b>Projektek</b><small>Munkák és helyszínek kezelése</small></span><i>↗</i></button>
+   <button onclick="showPage('calendar')"><span class="action-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='24' cy='24' r='17'/><path d='M24 13v12l8 5'/></svg></span><span><b>Munkaidő</b><small>Napi bejegyzés és jelenlét</small></span><i>↗</i></button>
+   <button onclick="showPage('driving')"><span class="action-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='m8 28 3-10a4 4 0 0 1 4-3h18a4 4 0 0 1 4 3l3 10v9H8z'/><path d='M11 27h26M15 37v3m18-3v3M16 20h16'/></svg></span><span><b>Vezetési napló</b><small>Utak, kilométerek és idő</small></span><i>↗</i></button>
+   <button onclick="showPage('projects')"><span class="action-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M5 14a3 3 0 0 1 3-3h12l4 5h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z'/><path d='M5 20h38'/></svg></span><span><b>Projektek</b><small>Munkák és helyszínek kezelése</small></span><i>↗</i></button>
   </div>
   <div class="dash-note-card">
-   <div class="note-top"><span class="eyebrow">PRO TIP</span><span class="note-symbol">✳</span></div>
+   <div class="note-top"><span class="eyebrow">PRO TIP</span><span class="note-symbol"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='m24 5 4.5 13.5L42 23l-13.5 4.5L24 41l-4.5-13.5L6 23l13.5-4.5z'/><path d='m37 5 1.5 4.5L43 11l-4.5 1.5L37 17l-1.5-4.5L31 11l4.5-1.5z'/></svg></span></div>
    <h3>Ne maradjon ki<br>egyetlen munkanap sem.</h3>
    <p>A napi munkaidő rögzítéséről szóló értesítést a Beállítások oldalon tudod bekapcsolni.</p>
    <button onclick="showPage('settings')">Emlékeztető beállítása <span>→</span></button>
@@ -6370,14 +6384,14 @@ header #saveStatus{
   <h3 style="margin-top:8px">Üdvözlünk a céges MYSHIFT-ben</h3>
   <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
   <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
-   <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon" aria-hidden="true">♙</span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon" aria-hidden="true">⌘</span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" onclick="showPage('yearly')"><span class="company-employee-home-icon" aria-hidden="true">▥</span><span class="company-employee-home-copy"><strong>Éves kimutatás</strong><small>Teljes éves munkaidő és távollét</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button><button type="button" class="company-employee-home-card" onclick="showPage('schedule')"><span class="company-employee-home-icon" aria-hidden="true">◷</span><span class="company-employee-home-copy"><strong>Műszakbeosztás</strong><small>Heti beosztás és dolgozói műszakok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" onclick="showPage('projects')"><span class="company-employee-home-icon" aria-hidden="true">▱</span><span class="company-employee-home-copy"><strong>Projektek</strong><small>Céges projektek és munkahelyek</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" onclick="showPage('project-map')"><span class="company-employee-home-icon" aria-hidden="true">⌖</span><span class="company-employee-home-copy"><strong>Projektek térképe</strong><small>Helyszínek térképes áttekintése</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" onclick="showPage('job-file')"><span class="company-employee-home-icon" aria-hidden="true">▤</span><span class="company-employee-home-copy"><strong>JOB FILE</strong><small>Projektmappák és munkalapok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" id="companyHomeGarageCard" onclick="showPage('garage')" hidden><span class="company-employee-home-icon" aria-hidden="true">◈</span><span class="company-employee-home-copy"><strong>Járműpark · GARAGE</strong><small>Céges járművek és futásteljesítmény</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
-   <button type="button" class="company-employee-home-card" id="companyHomeInspectionCard" onclick="showPage('inspection-expiries')" hidden><span class="company-employee-home-icon" aria-hidden="true">◷</span><span class="company-employee-home-copy"><strong>Műszaki lejáratok</strong><small>Vizsgák és közelgő határidők</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon icon-employees" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='19' cy='16' r='6'/><path d='M7 39v-4a12 12 0 0 1 24 0v4z'/><path d='M31 12a6 6 0 0 1 0 12m3 4a9 9 0 0 1 7 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon icon-groups" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='17' cy='17' r='5'/><circle cx='32' cy='17' r='5'/><path d='M5 38v-3a12 12 0 0 1 24 0v3M27 27a11 11 0 0 1 16 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('yearly')"><span class="company-employee-home-icon icon-yearly" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M8 40V24h8v16M20 40V12h8v28M32 40V19h8v21M5 40h38'/></svg></span><span class="company-employee-home-copy"><strong>Éves kimutatás</strong><small>Teljes éves munkaidő és távollét</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button><button type="button" class="company-employee-home-card" onclick="showPage('schedule')"><span class="company-employee-home-icon icon-schedule" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><rect x='7' y='10' width='34' height='31' rx='4'/><path d='M15 6v8m18-8v8M7 19h34M15 27h5m8 0h5m-18 7h5m8 0h5'/></svg></span><span class="company-employee-home-copy"><strong>Műszakbeosztás</strong><small>Heti beosztás és dolgozói műszakok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('projects')"><span class="company-employee-home-icon icon-projects" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M5 14a3 3 0 0 1 3-3h12l4 5h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z'/><path d='M5 20h38'/></svg></span><span class="company-employee-home-copy"><strong>Projektek</strong><small>Céges projektek és munkahelyek</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('project-map')"><span class="company-employee-home-icon icon-map" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='m6 12 12-6 12 6 12-6v30l-12 6-12-6-12 6z'/><path d='M18 6v30m12-24v30'/><circle cx='24' cy='20' r='4'/><path d='M24 24v5'/></svg></span><span class="company-employee-home-copy"><strong>Projektek térképe</strong><small>Helyszínek térképes áttekintése</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('job-file')"><span class="company-employee-home-icon icon-jobfile" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M13 5h15l8 8v30H13z'/><path d='M28 5v9h8M19 23h11m-11 7h11m-11 7h7'/></svg></span><span class="company-employee-home-copy"><strong>JOB FILE</strong><small>Projektmappák és munkalapok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeGarageCard" onclick="showPage('garage')" hidden><span class="company-employee-home-icon icon-garage" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M5 20 24 7l19 13v22H5z'/><path d='M13 42V24h22v18M18 30h12m-12 6h12'/></svg></span><span class="company-employee-home-copy"><strong>Járműpark · GARAGE</strong><small>Céges járművek és futásteljesítmény</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeInspectionCard" onclick="showPage('inspection-expiries')" hidden><span class="company-employee-home-icon icon-inspection" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='22' cy='23' r='15'/><path d='m14 23 5 5 11-12m4 14 8 8'/></svg></span><span class="company-employee-home-copy"><strong>Műszaki lejáratok</strong><small>Vizsgák és közelgő határidők</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
   </div>  <div id="companyWorkGroupsPanel" class="panel hidden">
   <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
   <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
@@ -13151,7 +13165,7 @@ function renderHome(){
  if(host)host.innerHTML=`
   <div class="cmd-main-grid">
    <article class="cmd-panel cmd-trend-panel">
-    <div class="cmd-panel-head"><div><span class="eyebrow">TELJESÍTMÉNY / 06 HÓNAP</span><h3>Munkaórák alakulása</h3></div><span class="cmd-panel-icon">↗</span></div>
+    <div class="cmd-panel-head"><div><span class="eyebrow">TELJESÍTMÉNY / 06 HÓNAP</span><h3>Munkaórák alakulása</h3></div><span class="cmd-panel-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M7 36V12m0 24h34'/><path d='m12 29 9-9 7 5 11-13'/><path d='M31 12h8v8'/></svg></span></div>
     <div class="cmd-trend-chart">${trendHtml}</div>
     <div class="cmd-footnote">Az ábra a rögzített munkanapokból számol.</div>
    </article>
@@ -13163,21 +13177,21 @@ function renderHome(){
     <button class="cmd-outline-btn" onclick="showPage('monthly')">Részletes havi kimutatás <b>↗</b></button>
    </article>
    <article class="cmd-panel">
-    <div class="cmd-panel-head"><div><span class="eyebrow">MUNKAVÉGZÉS</span><h3>Helyszínek megoszlása</h3></div><span class="cmd-panel-icon">⌖</span></div>
+    <div class="cmd-panel-head"><div><span class="eyebrow">MUNKAVÉGZÉS</span><h3>Helyszínek megoszlása</h3></div><span class="cmd-panel-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M38 20c0 11-14 23-14 23S10 31 10 20a14 14 0 1 1 28 0Z'/><circle cx='24' cy='20' r='4'/></svg></span></div>
     <div class="cmd-place-list">${placeHtml}</div>
     <button class="cmd-text-btn" onclick="showPage('projects')">Projektek megnyitása →</button>
    </article>
    <article class="cmd-panel">
-    <div class="cmd-panel-head"><div><span class="eyebrow">NAPLÓ</span><h3>Legutóbbi munkanapok</h3></div><span class="cmd-panel-icon">◷</span></div>
+    <div class="cmd-panel-head"><div><span class="eyebrow">NAPLÓ</span><h3>Legutóbbi munkanapok</h3></div><span class="cmd-panel-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='24' cy='24' r='17'/><path d='M24 13v12l8 5'/></svg></span></div>
     <div class="cmd-recent-list">${recentHtml}</div>
     <button class="cmd-text-btn" onclick="showPage('calendar')">Naptár megnyitása →</button>
    </article>
   </div>
   <div class="cmd-bottom-strip">
-   <div><span class="cmd-strip-icon">⌁</span><span><small>Vezetett távolság</small><strong>${fmt(km)} km</strong></span></div>
-   <div><span class="cmd-strip-icon">◴</span><span><small>Vezetési idő</small><strong>${fmt(driveHours)} óra</strong></span></div>
-   <div><span class="cmd-strip-icon">▱</span><span><small>Aktív projektek</small><strong>${projectCount} db</strong></span></div>
-   <div><span class="cmd-strip-icon">✳</span><span><small>Becsült nettó bér</small><strong>${money(c.total)}</strong></span></div>
+   <div><span class="cmd-strip-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='m8 28 3-10a4 4 0 0 1 4-3h18a4 4 0 0 1 4 3l3 10v9H8z'/><path d='M11 27h26M15 37v3m18-3v3M16 20h16'/></svg></span><span><small>Vezetett távolság</small><strong>${fmt(km)} km</strong></span></div>
+   <div><span class="cmd-strip-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='24' cy='24' r='17'/><path d='M24 13v12l8 5'/></svg></span><span><small>Vezetési idő</small><strong>${fmt(driveHours)} óra</strong></span></div>
+   <div><span class="cmd-strip-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M5 14a3 3 0 0 1 3-3h12l4 5h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z'/><path d='M5 20h38'/></svg></span><span><small>Aktív projektek</small><strong>${projectCount} db</strong></span></div>
+   <div><span class="cmd-strip-icon"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='m24 5 4.5 13.5L42 23l-13.5 4.5L24 41l-4.5-13.5L6 23l13.5-4.5z'/><path d='m37 5 1.5 4.5L43 11l-4.5 1.5L37 17l-1.5-4.5L31 11l4.5-1.5z'/></svg></span><span><small>Becsült nettó bér</small><strong>${money(c.total)}</strong></span></div>
   </div>`;
 }
 function renderStatistics(){
