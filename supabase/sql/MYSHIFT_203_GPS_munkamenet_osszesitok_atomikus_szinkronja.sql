@@ -16,6 +16,19 @@ DECLARE
   v_previous record;
   v_distance_m double precision := 0;
 BEGIN
+  -- A munkamenetsor zárolása sorosítja az azonos útvonal pontjainak
+  -- aggregálását akkor is, ha több kliens egyszerre küld pontot.
+  PERFORM 1
+    FROM public.organization_drive_sessions s
+   WHERE s.id = NEW.session_id
+     AND s.organization_id = NEW.organization_id
+     AND s.user_id = NEW.user_id
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'A GPS-ponthoz tartozó vezetési munkamenet nem található.';
+  END IF;
+
   SELECT p.latitude, p.longitude
     INTO v_previous
     FROM public.organization_drive_gps_points p
@@ -89,17 +102,12 @@ distances AS (
   SELECT
     session_id,
     CASE
-      WHEN previous_latitude IS NULL THEN 0
-      ELSE
-        CASE
-          WHEN distance_m < 3 OR distance_m >= 1000 THEN 0
-          ELSE distance_m / 1000
-        END
+      WHEN distance_m < 3 OR distance_m >= 1000 THEN 0
+      ELSE distance_m / 1000
     END AS distance_km
   FROM (
     SELECT
       session_id,
-      previous_latitude,
       6371000 * 2 * pg_catalog.asin(
         pg_catalog.least(
           1,
@@ -115,28 +123,29 @@ distances AS (
     WHERE previous_latitude IS NOT NULL
   ) calculated
 ),
-aggregated AS (
-  SELECT
-    p.session_id,
-    pg_catalog.count(*)::integer AS point_count,
-    pg_catalog.round(COALESCE(pg_catalog.sum(d.distance_km), 0), 3) AS km
-  FROM public.organization_drive_gps_points p
-  LEFT JOIN distances d ON d.session_id = p.session_id
-  GROUP BY p.session_id
+point_counts AS (
+  SELECT session_id, pg_catalog.count(*)::integer AS point_count
+  FROM public.organization_drive_gps_points
+  GROUP BY session_id
+),
+distance_totals AS (
+  SELECT session_id, pg_catalog.round(pg_catalog.sum(distance_km), 3) AS km
+  FROM distances
+  GROUP BY session_id
 )
 UPDATE public.organization_drive_sessions s
-   SET point_count = COALESCE(a.point_count, 0),
-       km = COALESCE(a.km, 0),
+   SET point_count = COALESCE(pc.point_count, 0),
+       km = COALESCE(dt.km, 0),
        updated_at = pg_catalog.now()
   FROM (
     SELECT
       s2.id,
-      COALESCE(a2.point_count, 0) AS point_count,
-      COALESCE(a2.km, 0) AS km
+      COALESCE(pc.point_count, 0) AS point_count,
+      COALESCE(dt.km, 0) AS km
     FROM public.organization_drive_sessions s2
-    LEFT JOIN aggregated a2 ON a2.session_id = s2.id
-  ) a
- WHERE s.id = a.id;
-
+    LEFT JOIN point_counts pc ON pc.session_id = s2.id
+    LEFT JOIN distance_totals dt ON dt.session_id = s2.id
+  ) totals
+ WHERE s.id = totals.id;
 COMMENT ON FUNCTION public.myshift_sync_drive_session_gps_totals() IS
   'GPS-pont beszúrásakor tranzakciósan frissíti a vezetési munkamenet pontszámát és útvonal-kilométerét.';
