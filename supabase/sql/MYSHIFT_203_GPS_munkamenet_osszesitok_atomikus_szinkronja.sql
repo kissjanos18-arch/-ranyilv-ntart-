@@ -132,8 +132,8 @@ distance_totals AS (
   GROUP BY session_id
 )
 UPDATE public.organization_drive_sessions s
-   SET point_count = COALESCE(pc.point_count, 0),
-       km = COALESCE(dt.km, 0),
+   SET point_count = totals.point_count,
+       km = totals.km,
        updated_at = pg_catalog.now()
   FROM (
     SELECT
