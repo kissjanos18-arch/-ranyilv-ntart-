@@ -5792,20 +5792,41 @@ header #saveStatus{
 </nav>
 
 <script>
-/* Desktop sidebar stays permanently expanded; no dropdown/collapse behavior. */
+/* Céges MYSHIFT desktop accordion. A személyes navigációhoz nem nyúl. */
 (function(){
  const nav=document.querySelector('nav.glass-nav');
- if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
- nav.querySelectorAll('.nav-group').forEach(group=>{
-  group.classList.remove('is-collapsed');
-  group.classList.add('is-expanded');
-  const label=group.querySelector('.nav-group-label');
-  if(label){
-   label.removeAttribute('role');
-   label.removeAttribute('tabindex');
-   label.removeAttribute('aria-expanded');
-  }
+ if(!nav)return;
+ nav.querySelectorAll(':scope > .nav-group').forEach(group=>{
+  const label=group.querySelector(':scope > .nav-group-label');
+  if(!label||label.tagName==='BUTTON')return;
+  const toggle=document.createElement('button');
+  toggle.type='button';toggle.className='nav-group-label';
+  toggle.textContent=label.textContent.trim();
+  toggle.setAttribute('aria-expanded','false');
+  label.replaceWith(toggle);
+  toggle.addEventListener('click',()=>{
+   if(!document.body.classList.contains('myshift-company-active'))return;
+   const opening=!group.classList.contains('is-expanded');
+   nav.querySelectorAll(':scope > .nav-group').forEach(other=>{
+    other.classList.remove('is-expanded');
+    const t=other.querySelector(':scope > .nav-group-label');
+    if(t)t.setAttribute('aria-expanded','false');
+   });
+   if(opening){group.classList.add('is-expanded');toggle.setAttribute('aria-expanded','true');}
+  });
  });
+ window.syncCompanyDesktopNavigation=function(page){
+  if(!document.body.classList.contains('myshift-company-active'))return;
+  const nav=document.querySelector('nav.glass-nav');if(!nav)return;
+  nav.querySelectorAll(':scope > .nav-group').forEach(group=>{
+   const label=group.querySelector(':scope > .nav-group-label');
+   const active=!!group.querySelector(':scope > button[data-page].active');
+   group.classList.toggle('is-active',active);
+   if(label){label.classList.toggle('is-active',active);label.setAttribute('aria-expanded',group.classList.contains('is-expanded')?'true':'false');}
+   if(active){group.classList.add('is-expanded');if(label)label.setAttribute('aria-expanded','true');}
+   else if(page){group.classList.remove('is-expanded');if(label)label.setAttribute('aria-expanded','false');}
+  });
+ };
 })();
 </script>
 
@@ -10399,6 +10420,7 @@ function myshiftCompanyShowPage(page){
   button.setAttribute("aria-current",active?"page":"false");
  });
  syncMobileActiveGroup(page);
+ if(typeof window.syncCompanyDesktopNavigation==="function")window.syncCompanyDesktopNavigation(page);
  window.scrollTo({top:0,left:0,behavior:"auto"});
  const mainContent=document.querySelector("main");
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
@@ -14255,6 +14277,37 @@ body.myshift-company-active nav.glass-nav .nav-group>button[aria-current="page"]
 }
 @media(prefers-reduced-motion:reduce){
  body.myshift-company-active nav.glass-nav .mobile-group-toggle,body.myshift-company-active nav.glass-nav .nav-group{transition:none!important}
+}
+
+/* Desktop accordion: the category heading is a real, aligned toggle. */
+@media(min-width:761px){
+ body.myshift-company-active nav.glass-nav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important}
+ body.myshift-company-active nav.glass-nav>.nav-group{display:flex!important;flex-direction:column!important;gap:5px!important;margin:0!important;padding:0!important;border:0!important;max-height:none!important;overflow:visible!important;opacity:1!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>.nav-group-label{
+  appearance:none!important;-webkit-appearance:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  position:relative!important;box-sizing:border-box!important;width:100%!important;min-height:56px!important;margin:0!important;padding:0 36px 0 12px!important;
+  border:1px solid rgba(255,255,255,.075)!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#171c27,#10141d)!important;color:#c2c7d2!important;
+  font:800 12px/1.2 inherit!important;letter-spacing:.35px!important;text-align:left!important;cursor:pointer!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>.nav-group-label:after{
+  content:"⌄"!important;position:absolute!important;right:13px!important;top:50%!important;transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;width:18px!important;height:22px!important;
+  color:#ff526f!important;font-size:21px!important;font-weight:800!important;line-height:1!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group.is-expanded>.nav-group-label:after{content:"⌃"!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>.nav-group-label.is-active{
+  color:#fff!important;border-color:rgba(255,91,117,.82)!important;
+  background:linear-gradient(110deg,rgba(241,43,75,.38),rgba(168,14,45,.18))!important;
+  box-shadow:inset 4px 0 #ff304f,0 0 0 1px rgba(238,35,69,.12),0 5px 17px rgba(0,0,0,.2)!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group:not(.is-expanded)>button[data-page]{display:none!important}
+ body.myshift-company-active nav.glass-nav>.nav-group.is-expanded>button[data-page]{display:flex!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>button[data-page].active{
+  min-height:44px!important;color:#fff!important;border:1px solid rgba(255,91,117,.62)!important;
+  border-radius:10px!important;background:linear-gradient(100deg,rgba(241,43,75,.34),rgba(241,43,75,.10))!important;
+  box-shadow:inset 4px 0 #ff304f,0 4px 13px rgba(0,0,0,.16)!important;font-weight:900!important;
+ }
 }
 </style>
 </body>
