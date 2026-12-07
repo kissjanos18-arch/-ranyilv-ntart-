@@ -53,6 +53,11 @@ Deno.serve(async (req: Request) => {
     if (currentAuthError || !currentAuthData?.user) {
       return json({ error: "A felhasználói fiók nem található." }, 404);
     }
+    // Service-role invitation RPCs bypass the PostgREST pre-request gate.
+    // Re-check both global account states here, including soft-deleted Auth users.
+    if (currentAuthData.user.deleted_at) {
+      return json({ error: "A törölt MYSHIFT-fiók nem használhat meghívásokat." }, 403);
+    }
     const bannedUntil = currentAuthData.user.banned_until;
     if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
       return json({ error: "A felfüggesztett MYSHIFT-fiók nem használhat meghívásokat." }, 403);
