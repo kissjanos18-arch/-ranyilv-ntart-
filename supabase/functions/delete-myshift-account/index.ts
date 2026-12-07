@@ -136,6 +136,8 @@ Deno.serve(async (req: Request) => {
       ["organization_drive_sessions", "created_by"],
       ["organization_drives", "created_by"],
       ["organization_invitations", "invited_by"],
+      ["organization_job_files", "uploaded_by"],
+      ["organization_job_folders", "created_by"],
       ["organization_payroll_monthly_adjustments", "updated_by"],
       ["organization_payroll_settings", "updated_by"],
       ["organization_projects", "created_by"],
