@@ -5709,6 +5709,26 @@ header #saveStatus{
   width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;color:#ff647d!important;
  }
  body.myshift-company-active nav.glass-nav>.mobile-group-toggle .nav-icon svg{width:22px!important;height:22px!important}
+ /* Egységes, túlcsordulásmentes főmenü-gombok; az örökölt fehér nyíl eltüntetése. */
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:before{display:none!important;content:none!important}
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle>span:last-child{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  line-height:1.2!important;padding-right:2px!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after{
+  width:9px!important;height:9px!important;right:14px!important;
+  border-color:#ff526d!important;z-index:2!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
+  min-width:0!important;max-width:100%!important;overflow:hidden!important;
+  gap:10px!important;padding-left:12px!important;padding-right:38px!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group.mobile-open{max-height:70vh!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>button{
+  min-width:0!important;overflow:hidden!important;overflow-wrap:anywhere!important;
+ }
+
  body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active,
  body.myshift-company-active nav.glass-nav>button[data-page="home"].active{
   color:#fff!important;border-color:rgba(255,70,99,.9)!important;
@@ -10647,10 +10667,14 @@ function setupMobileGroupNavigation(){
  nav.addEventListener("click",event=>{
   const pageButton=event.target.closest("button[data-page]");
   if(!pageButton)return;
+  const desktopCompany=document.body.classList.contains("myshift-company-active")&&window.matchMedia("(min-width:761px)").matches;
+  const selectedGroup=desktopCompany?pageButton.closest(".nav-group"):null;
   groups.forEach(group=>{
-   group.classList.remove("mobile-open");
-   const toggle=group.querySelector(".mobile-group-toggle");
-   if(toggle)toggle.setAttribute("aria-expanded","false");
+   const keepOpen=!!selectedGroup&&group===selectedGroup;
+   group.classList.toggle("mobile-open",keepOpen);
+   const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")
+    ?group.previousElementSibling:group.querySelector(".mobile-group-toggle");
+   if(toggle)toggle.setAttribute("aria-expanded",String(keepOpen));
   });
   syncMobileActiveGroup(pageButton.dataset.page);
  });
