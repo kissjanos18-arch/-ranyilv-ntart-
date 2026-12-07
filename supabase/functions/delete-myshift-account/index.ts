@@ -129,61 +129,34 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Check restrictive audit/ownership references before attempting deletion.
-    // These records must be transferred or otherwise handled by the company first;
-    // never remove company history implicitly as part of personal account deletion.
-    const deletionReferences = [
-      ["organization_drive_sessions", "created_by"],
-      ["organization_drives", "created_by"],
-      ["organization_invitations", "invited_by"],
-      ["organization_job_files", "uploaded_by"],
-      ["organization_job_folders", "created_by"],
-      ["organization_payroll_monthly_adjustments", "updated_by"],
-      ["organization_payroll_settings", "updated_by"],
-      ["organization_projects", "created_by"],
-      ["organization_vehicles", "created_by"],
-      ["organization_work_entry_edit_requests", "requested_by"],
-      ["organization_work_entry_edit_requests", "reviewed_by"],
-      ["organization_work_groups", "created_by"],
-      ["organization_work_entries", "created_by"],
-      ["organization_work_entries", "approved_by"],
-      ["organizations", "created_by"],
-    ] as const;
+    // Keep company history intact. Soft-deleting the Auth user preserves the
+    // auth.users row and therefore all historical foreign-key references.
+    // Current access is removed separately: suspend every active company
+    // membership and remove only current project-assignment links.
+    const { error: suspendMembershipsError } = await admin
+      .from("organization_members")
+      .update({ status: "suspended" })
+      .eq("user_id", userData.user.id)
+      .eq("status", "active");
+    if (suspendMembershipsError) throw suspendMembershipsError;
 
-    const referenceChecks = await Promise.all(
-      deletionReferences.map(async ([table, column]) => {
-        const { count, error } = await admin
-          .from(table)
-          .select("id", { count: "exact", head: true })
-          .eq(column, userData.user.id);
-        if (error) throw error;
-        return count ?? 0;
-      }),
-    );
+    const { error: removeProjectAssignmentsError } = await admin
+      .from("organization_project_members")
+      .delete()
+      .eq("user_id", userData.user.id);
+    if (removeProjectAssignmentsError) throw removeProjectAssignmentsError;
 
-    if (referenceChecks.some((count) => count > 0)) {
-      return new Response(JSON.stringify({
-        error: "A fiók még céges rekordokhoz kapcsolódik (például cég vagy projekt létrehozójaként, meghívó küldőjeként, béradat módosítójaként vagy jóváhagyóként). A törlés előtt ezeket a kapcsolatokat a céges adminisztrációban rendezni vagy átadni kell. Céges adat nem törlődött."
-      }), {
-        status: 409,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Revoke refresh tokens only after all known deterministic blockers have
-    // passed. This prevents the known protected-membership/FK cases from logging
-    // the user out before returning a 409 response.
-    // Supabase access JWTs already issued can remain valid until exp; this
-    // revocation invalidates refresh sessions, not already-issued access JWTs.
+    // Revoke refresh tokens after removing current company access. Soft deletion
+    // below also marks the Auth account deleted; the PostgREST pre-request gate
+    // rejects any already-issued JWT that is still presented.
     const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
     if (revokeError) throw revokeError;
 
-    // Delete the Auth user; Auth-owned sessions are removed with the user.
-    // A rare concurrent database reference can still reject deletion after
-    // revocation, so full atomicity requires a future transactional design.
-    // A felhasználó törlése a myshift_user_data.user_id idegen kulcsán
-    // beállított ON DELETE CASCADE miatt a felhőrekordot is eltávolítja.
-    const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id);
+    // Soft-delete the Auth user: deleted_at disables the account while keeping
+    // auth.users and company-history foreign keys intact. This is intentional;
+    // a hard delete here would cascade-delete memberships, work entries, shifts,
+    // payroll rows, driving records and GPS points.
+    const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id, true);
     if (accountDeleteError) throw accountDeleteError;
 
     return new Response(JSON.stringify({ success: true }), {
