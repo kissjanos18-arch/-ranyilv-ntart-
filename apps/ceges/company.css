@@ -1285,3 +1285,7 @@ body.myshift-company-active nav.glass-nav .nav-group>button[aria-current="page"]
 @media(prefers-reduced-motion:reduce){
  body.myshift-company-active nav.glass-nav .mobile-group-toggle,body.myshift-company-active nav.glass-nav .nav-group{transition:none!important}
 }
+
+
+/* ===== myshift-company-calendar-identity-v1 ===== */
+
