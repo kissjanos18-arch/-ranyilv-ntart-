@@ -32,3 +32,10 @@ Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI
 - A központi fejléc saját MYSHIFT logót és ikont használ.
 - A PWA manifest saját start URL-lel és scope-pal rendelkezik.
 - Ez a telepítési/gyorsítótár-réteg nem bizonyítja önmagában a teljes alkalmazáskód vagy az adatbázis teljes izolációját; a böngészős offline és telepítési teszt még hátravan.
+
+## Központi hitelesítési újraellenőrzés
+
+- A közös runtime Auth-eseménynevet és növekvő session-revíziót továbbít a feliratkozóknak.
+- A központi alkalmazás az új bejelentkezési, tokenfrissítési és felhasználófrissítési eseményeknél ismét meghívja a `myshift_is_platform_admin` ellenőrzést.
+- Az új ellenőrzés érvényteleníti a korábban indult központi adatlekéréseket és jogosultságellenőrzéseket.
+- Ez kliensoldali védelem; a platform RPC-k és az érzékeny műveletek szerveroldali jogosultsági ellenőrzése továbbra is kötelező.
