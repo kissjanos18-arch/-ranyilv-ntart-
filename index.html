@@ -7817,10 +7817,10 @@ function myshiftCloudMergeWithBaseline(remote){
 
 function myshiftCloudContent(){const d=myshiftCloudSnapshot();delete d.updatedAt;return JSON.stringify(myshiftCloudCanonical(d));}
 async function myshiftCloudUpload(force=false,retryContext=null){
- if(myshiftCurrentWorkspace()!=="personal"||!await myshiftHasPersonalWorkspaceAccess())return;
  const uploadUserId=retryContext?.userId||myshiftCloudUser?.id;
  const uploadGeneration=retryContext?.generation??myshiftCloudRetryGeneration;
- const uploadIsCurrent=()=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
+ const uploadIsCurrent=()=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId&&myshiftCurrentWorkspace()==="personal";
+ if(!uploadIsCurrent()||!await myshiftHasPersonalWorkspaceAccess()||!uploadIsCurrent())return;
  if(!uploadIsCurrent())return;
  while(myshiftCloudUploading){await new Promise(resolve=>setTimeout(resolve,100));if(!uploadIsCurrent())return;}
  myshiftCloudUploading=true;
@@ -7874,9 +7874,11 @@ async function myshiftCloudUpload(force=false,retryContext=null){
 async function myshiftCloudSyncNow(){
  if(!myshiftSupabase||!myshiftCloudUser)return;
  if(myshiftCurrentWorkspace()!=="personal")return;
- if(!await myshiftHasPersonalWorkspaceAccess()){myshiftCloudReady=false;myshiftCloudStatus("Ehhez a fiókhoz nincs aktív Saját MYSHIFT-hozzáférés. A személyes szinkronizálás nem indul el.",true);return;}
- if(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){myshiftCloudSyncAfterSave=true;myshiftCloudStatus("Mentés folyamatban. A felhőellenőrzés a mentés után folytatódik.");return;}
  const syncUserId=myshiftCloudUser.id,syncGeneration=myshiftCloudRetryGeneration;
+ const syncIsCurrent=()=>myshiftCloudUser?.id===syncUserId&&myshiftCloudRetryGeneration===syncGeneration&&myshiftCurrentWorkspace()==="personal";
+ if(!await myshiftHasPersonalWorkspaceAccess()){if(syncIsCurrent()){myshiftCloudReady=false;myshiftCloudStatus("Ehhez a fiókhoz nincs aktív Saját MYSHIFT-hozzáférés. A személyes szinkronizálás nem indul el.",true);}return;}
+ if(!syncIsCurrent())return;
+ if(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){myshiftCloudSyncAfterSave=true;myshiftCloudStatus("Mentés folyamatban. A felhőellenőrzés a mentés után folytatódik.");return;}
  myshiftCloudStatus("Felhőadatok ellenőrzése…");
  try{
   const owner=localStorage.getItem(myshiftCloudOwnerKey),hasLocal=myshiftCloudHasLocalData();
