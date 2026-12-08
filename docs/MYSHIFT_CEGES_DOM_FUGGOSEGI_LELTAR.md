@@ -6,12 +6,12 @@ Forrás: `apps/sajat/index.html` fő inline JavaScript-blokkja
 
 ## Mérési eredmények
 
-- Céges névtérhez tartozó függvénydeklarációk: **175** (a név szerinti keresés önmagában nem jelenti azt, hogy mind önállóan áthelyezhető).
+- Céges névtérhez tartozó függvénydeklarációk: **174** (a név szerinti keresés önmagában nem jelenti azt, hogy mind önállóan áthelyezhető).
 - Céges állapotváltozók a leválasztandó blokkban: **43**.
 - A céges JavaScriptből közvetlenül hivatkozott, egyedi DOM-azonosítók: **245**.
 - A céges funkcióblokk önállóan vizsgált mérete: **271,793 karakter**.
 
-A jelenlegi `apps/ceges/index.html` még nem tartalmazza ezeket a DOM-elemeket. Ezért a céges JavaScript bekötése előtt a céges felület HTML-vázát is át kell emelni a régi, teljes alkalmazásból, és össze kell vetni a függvények által elvárt azonosítókkal.
+A `company-workspace.html` külön kivonat már tartalmazza a céges felület fő DOM-elemeit. A jelenlegi `apps/ceges/index.html` még nem tölti be ezt a kivonatot. Ezért a céges JavaScript bekötése előtt a céges felület HTML-vázát is át kell emelni a régi, teljes alkalmazásból, és össze kell vetni a függvények által elvárt azonosítókkal.
 
 ## Leválasztandó céges állapot
 
