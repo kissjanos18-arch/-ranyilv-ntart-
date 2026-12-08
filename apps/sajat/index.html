@@ -9425,6 +9425,7 @@ async function myshiftCompanyVaultDownload(fileId){
  }catch(error){try{popup.close();}catch(_){}if($("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
 }
 function myshiftCompanyShowPage(page){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  void myshiftCompanyRefreshNotificationBadge();
  if(page==="garage"&&!myshiftCompanyCanManageVehicles()){page="home";}
  if(page==="inspection-expiries"&&!myshiftCompanyCanViewInspectionDashboard()){page="home";}
