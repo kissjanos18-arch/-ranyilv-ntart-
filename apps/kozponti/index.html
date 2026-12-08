@@ -49,7 +49,7 @@
         <p class="central-status" id="central-dashboard-status" role="status" aria-live="polite">Statisztika betöltésre vár.</p>
       </section>
       <section class="central-pane" data-central-pane="companies" hidden>
-        <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><div class="central-list-tools"><input id="central-company-search" class="central-search" type="search" placeholder="Keresés cégnév vagy azonosító alapján" aria-label="Vállalkozások keresése"><span class="central-count" id="central-company-count">–</span></div></div>
+        <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><div class="central-list-tools"><input id="central-company-search" class="central-search" type="search" placeholder="Keresés cégnév vagy azonosító alapján" aria-label="Vállalkozások keresése"><select id="central-company-filter" class="central-filter" aria-label="Vállalkozások szűrése"><option value="">Minden vállalkozás</option><option value="active">Van aktív tagság</option><option value="inactive">Nincs aktív tagság</option><option value="invites">Van függő meghívás</option></select><span class="central-count" id="central-company-count">–</span></div></div>
         <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
       </section>
@@ -108,7 +108,7 @@
           const organizations = data.organizations;
           $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
           list.innerHTML = organizations.length ? organizations.map(org => `
-            <article class="central-company">
+            <article class="central-company" data-active-memberships="${Number(org.active_memberships)||0}" data-pending-invitations="${Number(org.pending_invitations)||0}">
               <div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>${escapeHtml(org.id || "")}</span></div>
               <div class="central-company-metrics">
                 <span>Összes tagság <strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
@@ -204,12 +204,19 @@
         if (!input || !list) return;
         const query = input.value.trim().toLocaleLowerCase("hu-HU");
         const statusFilter = inputId === "central-user-search" ? $("central-user-status-filter")?.value || "" : "";
+        const companyFilter = inputId === "central-company-search" ? $("central-company-filter")?.value || "" : "";
         const cards = [...list.querySelectorAll(cardSelector)];
         let visibleCount = 0;
         cards.forEach(card => {
           const matchesText = query === "" || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
           const matchesStatus = !statusFilter || card.dataset.accountStatus === statusFilter;
-          card.hidden = !(matchesText && matchesStatus);
+          const activeMembers = Number(card.dataset.activeMemberships || 0);
+          const pendingInvites = Number(card.dataset.pendingInvitations || 0);
+          const matchesCompany = !companyFilter ||
+            (companyFilter === "active" && activeMembers > 0) ||
+            (companyFilter === "inactive" && activeMembers === 0) ||
+            (companyFilter === "invites" && pendingInvites > 0);
+          card.hidden = !(matchesText && matchesStatus && matchesCompany);
           if (!card.hidden) visibleCount++;
         });
         const countNode = $(inputId === "central-user-search" ? "central-user-count" : "central-company-count");
@@ -289,6 +296,7 @@
       $("central-refresh").addEventListener("click", loadDashboard);
       $("central-user-refresh").addEventListener("click", loadUsers);
       $("central-company-search").addEventListener("input", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
+      $("central-company-filter").addEventListener("change", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
       $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-status-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-list").addEventListener("click", event => {
