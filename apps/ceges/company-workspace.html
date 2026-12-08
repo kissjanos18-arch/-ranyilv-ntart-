@@ -170,7 +170,6 @@
  <div id="companyVaultList" class="company-vault-list" aria-live="polite"><div class="company-vault-empty">A dokumentumok betöltésre várnak.</div></div>
  <p class="timeline-footnote">A Vault a céges JOB FILE privát tárhelyét használja. Csak azok a fájlok jelennek meg, amelyekhez a bejelentkezett fióknak a szerveroldali RLS- és projektjogosultságok alapján hozzáférése van. A személyes MYSHIFT fájljai nem kerülnek ide.</p>
 </div>
-<div id="companyStatisticsPanel"
 <div id="companyStatisticsPanel" class="panel hidden">
  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY ANALYTICS</p><h2>Céges statisztikák</h2><p class="timeline-lead">Éves munkaidő-, távollét- és projektáttekintés a számodra elérhető céges adatokból.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyStatisticsMove(-1)">‹</button><input type="number" id="companyStatisticsYear" min="2000" max="2100" step="1" aria-label="Statisztika éve" onchange="myshiftCompanyLoadStatistics()"><button type="button" onclick="myshiftCompanyStatisticsMove(1)">›</button></div></div>
  <div id="companyStatisticsSummary" class="timeline-summary"></div>
@@ -247,7 +246,6 @@
  </div>
  <p class="muted">A további beállítási és adminisztrációs műveletek a szerepkörödnek megfelelően jelennek meg lentebb.</p>
 </div>
-<details id="companyAuditPanel"
 <details id="companyAuditPanel" class="panel company-audit-collapsible">
   <summary class="company-audit-summary"><span class="company-audit-summary-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></span><span class="company-audit-summary-chevron" aria-hidden="true"></span></summary>
   <div class="company-audit-collapsible-content">
