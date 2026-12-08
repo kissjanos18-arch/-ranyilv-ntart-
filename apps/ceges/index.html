@@ -92,7 +92,7 @@
     let myshiftSupabase=null,myshiftCloudUser=null,myshiftIsPlatformAdmin=false;
     const myshiftCurrentWorkspace=()=> "company";
     function myshiftCloudStatus(message,isError=false){const el=document.getElementById("companyCloudStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b99":"";}}
-    function syncMobileActiveGroup(){ }
+    function syncMobileActiveGroup(page){document.querySelectorAll(".company-shell-nav button[data-page]").forEach(button=>{const active=button.dataset.page===page;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});}
     function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);}
     function myshiftCloseWorkspaceSwitcher(){}
     async function myshiftCompanySignIn(){
@@ -115,7 +115,7 @@
       myshiftSupabase=state.client;myshiftCloudUser=state.user;
       const auth=document.getElementById("companyAuthPanel"),app=document.getElementById("companyAppShell"),setup=document.getElementById("companyOrganizationSetup"),out=document.getElementById("companySignOutButton"),email=document.getElementById("companySignedInEmail");
       if(!state.user){auth?.classList.remove("hidden");if(app)app.hidden=true;if(setup)setup.hidden=true;if(out)out.hidden=true;if(email)email.textContent="Nincs bejelentkezve";return;}
-      if(auth)auth.classList.add("hidden");if(out)out.hidden=false;if(email)email.textContent=state.user.email||"Bejelentkezve";
+      if(auth)auth.classList.add("hidden");if(setup)setup.hidden=true;if(out)out.hidden=false;if(email)email.textContent=state.user.email||"Bejelentkezve";
       if(app)app.hidden=false;
       if(typeof myshiftCompanyBootstrap==="function")void myshiftCompanyBootstrap();
     }
