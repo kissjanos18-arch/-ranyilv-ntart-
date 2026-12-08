@@ -54,3 +54,11 @@ Ez a forrásszintű ellenőrzés nem böngészős futásidejű vagy adatbázis-r
 A céges függőségi dokumentumok:
 - `docs/MYSHIFT_CEGES_JS_LEVALASZTASI_TERV.md`
 - `docs/MYSHIFT_CEGES_DOM_FUGGOSEGI_LELTAR.md`
+
+## Hitelesítési események és elavult válaszok elleni védelem
+
+- A közös runtime eseményenként növekvő `revision` értéket ad a feliratkozóknak.
+- Az `initialize()` nem írhatja felül az időközben érkezett frissebb Auth-eseményt.
+- A `signIn()` és `signOut()` csak akkor publikál tartalék állapotot, ha az Auth-listener nem publikált közben újabb állapotot.
+- A céges bootstrap saját session-generációt és felhasználóazonosítót ellenőriz a hálózati lépések után; a régi felhasználóhoz tartozó válasz nem folytathatja az új munkamenet feldolgozását.
+- A SAJÁT PWA hitelesítési kódja még a monolitikus példányban található; a közös runtime-ra történő teljes átállítás és a személyes adatok regressziós ellenőrzése külön, későbbi migrációs feladat.
