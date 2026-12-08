@@ -7562,6 +7562,24 @@ function myshiftLocalWorkspaceWriteActive(snapshot){
  loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();
 }
 function myshiftLocalWorkspaceEmptySnapshot(){return {app:"MYSHIFT",version:1,works:[],drives:[],projects:[],settings:{commuteDistance:0,commuteRate:30,kmRate:7},garageVehicles:[]};}
+function myshiftLocalWorkspaceClearActive(){
+ ["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));
+ works=[];drives=[];projects=[];garageVehicles=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};
+ loadSettings();loadWork(null);renderAll();
+}
+function myshiftLocalWorkspaceRestorePersonal(userId){
+ if(!userId)throw new Error("A személyes munkaterület visszaállításához hiányzik a fiókazonosító.");
+ const scopedKey=myshiftLocalWorkspaceStorageKey(userId,"personal","");
+ const raw=localStorage.getItem(scopedKey)||localStorage.getItem(MYSHIFT_LOCAL_WORKSPACE_PREFIX+String(userId));
+ let snapshot=myshiftLocalWorkspaceEmptySnapshot();
+ if(raw){
+  const parsed=JSON.parse(raw);
+  if(!parsed||parsed.app!=="MYSHIFT"||!Array.isArray(parsed.works)||!Array.isArray(parsed.drives)||!Array.isArray(parsed.projects)||!parsed.settings||typeof parsed.settings!=="object"||Array.isArray(parsed.settings))throw new Error("A személyes munkaterület helyi adatcsomagja hibás; az adatokhoz nem nyúltunk.");
+  snapshot=parsed;
+ }
+ myshiftLocalWorkspaceWriteActive(snapshot);
+ myshiftLocalWorkspaceSave(userId,snapshot,"personal","");
+}
 async function myshiftLocalWorkspaceActivate(userId){
  if(!userId||myshiftLocalWorkspaceActiveUserId===userId)return;
  const previousOwner=localStorage.getItem(myshiftCloudOwnerKey)||"",hadLocalData=myshiftCloudHasLocalData(),currentSnapshot=myshiftCloudSnapshot();
@@ -8363,6 +8381,11 @@ async function myshiftSelectWorkspace(workspace,options={}){
    if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A központi munkaterület kizárólag a MYSHIFT főadminisztrátor számára érhető el.";
    return;
   }
+  if(myshiftCloudUser?.id&&myshiftCurrentWorkspace()==="personal"){
+   try{myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot(),"personal","");}
+   catch(error){console.warn("MYSHIFT személyes adatok mentése a központi nézet előtt nem sikerült:",error);return;}
+  }
+  myshiftLocalWorkspaceClearActive();
   try{myshiftSetWorkspacePreference("platform");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
   document.body.classList.remove("myshift-company-active");
   document.body.classList.add("myshift-platform-active");
@@ -8381,8 +8404,12 @@ async function myshiftSelectWorkspace(workspace,options={}){
    if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="Ehhez a fiókhoz még nincs Saját MYSHIFT-hozzáférés. Ha személyes munkaterületet is szeretnél, aktiváld külön.";
    return;
   }
+  if(myshiftCloudUser?.id){
+   if(myshiftCurrentWorkspace()==="personal"){try{myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot(),"personal","");}catch(error){console.warn("MYSHIFT személyes adatok mentése munkaterületváltás előtt nem sikerült:",error);return;}}
+   try{myshiftLocalWorkspaceRestorePersonal(myshiftCloudUser.id);}catch(error){if($( "workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A személyes munkaterület nem tölthető vissza: "+(error?.message||"Ismeretlen hiba");return;}
+  }
   try{myshiftSetWorkspacePreference("personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
-  document.body.classList.remove("myshift-company-active");
+  document.body.classList.remove("myshift-company-active","myshift-platform-active");
   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
   $("personalWorkspaceChoice")?.classList.add("is-current");
   $("companyWorkspaceChoice")?.classList.remove("is-current");
@@ -8435,6 +8462,13 @@ async function myshiftSelectWorkspace(workspace,options={}){
   if(message)message.textContent="Nem sikerült elérni az aktív céges munkaterületeket. A személyes MYSHIFT maradt aktív.";
   return;
  }
+ // A személyes pillanatképet a névtérbe mentettük; a közös memóriából
+ // és a régi kulcsokból eltávolítjuk, mielőtt céges adatokat jelenítünk meg.
+ if(myshiftCloudUser?.id&&myshiftCurrentWorkspace()==="personal"){
+  try{myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot(),"personal","");}
+  catch(error){if(message)message.textContent="A személyes adatok mentése nem sikerült; a céges váltást megszakítottuk.";return;}
+ }
+ myshiftLocalWorkspaceClearActive();
  document.body.classList.remove("myshift-platform-active");
  document.body.classList.add("myshift-company-active");
  try{myshiftSetWorkspacePreference("company");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
