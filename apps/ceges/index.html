@@ -119,7 +119,7 @@
       catch(error){myshiftCloudStatus(error?.message||"A fiók létrehozása nem sikerült.",true);}
     }
     async function myshiftCompanySignOut(){
-      try{await window.MYSHIFT_RUNTIME.signOut();document.getElementById("companyAppShell").hidden=true;document.getElementById("companyOrganizationSetup").hidden=true;document.getElementById("companyAuthPanel").classList.remove("hidden");document.getElementById("companySignOutButton").hidden=true;document.getElementById("companySignedInEmail").textContent="Nincs bejelentkezve";myshiftCompanyAccessRevoked=false;myshiftCompanyOrganizationId="";myshiftCloudStatus("Kiléptél. A helyi személyes adatokhoz nem nyúltunk.");}
+      try{await window.MYSHIFT_RUNTIME.signOut();document.getElementById("companyAppShell").hidden=true;document.getElementById("companyOrganizationSetup").hidden=true;document.getElementById("companyAuthPanel").classList.remove("hidden");document.getElementById("companySignOutButton").hidden=true;document.getElementById("companySignedInEmail").textContent="Nincs bejelentkezve";if(typeof myshiftCompanyResetSessionState==="function")myshiftCompanyResetSessionState();myshiftCloudStatus("Kiléptél. A helyi személyes adatokhoz nem nyúltunk.");}
       catch(error){myshiftCloudStatus(error?.message||"A kijelentkezés nem sikerült.",true);}
     }
     function myshiftCompanyApplySession(state){
