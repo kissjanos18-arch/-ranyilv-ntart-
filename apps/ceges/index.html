@@ -143,8 +143,7 @@
         const script=document.createElement("script");script.src="./company.js";script.async=false;
         script.onload=async()=>{
           window.MYSHIFT_RUNTIME.subscribe(myshiftCompanyApplySession);
-          const state=await window.MYSHIFT_RUNTIME.initialize();
-          myshiftCompanyApplySession(state);
+          await window.MYSHIFT_RUNTIME.initialize();
         };
         script.onerror=()=>myshiftCloudStatus("A céges funkciómodul betöltése nem sikerült.",true);
         document.body.appendChild(script);
