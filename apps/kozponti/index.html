@@ -54,7 +54,7 @@
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
       </section>
       <section class="central-pane" data-central-pane="users" hidden>
-        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-list-tools"><input id="central-user-search" class="central-search" type="search" placeholder="Keresés név, e-mail vagy MYSHIFT-azonosító alapján" aria-label="Felhasználók keresése"><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
+        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-list-tools"><input id="central-user-search" class="central-search" type="search" placeholder="Keresés név, e-mail vagy MYSHIFT-azonosító alapján" aria-label="Felhasználók keresése"><select id="central-user-status-filter" class="central-filter" aria-label="Fiókállapot szűrése"><option value="">Minden fiókállapot</option><option value="active">Aktív</option><option value="suspended">Felfüggesztett</option><option value="pending_email">E-mail-megerősítésre vár</option><option value="invited">Meghívott</option><option value="deleted">Törölt</option><option value="anonymous">Anonim</option></select><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
         <div class="central-user-list" id="central-user-list"><p class="central-muted">A felhasználói lista betöltésre vár.</p></div>
         <p class="central-status" id="central-user-status" role="status" aria-live="polite"></p>
       </section>
@@ -166,7 +166,7 @@
             const action = canManage
               ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+(user.account_status_key==="suspended"?"restore":"suspend")+'">'+(user.account_status_key==="suspended"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
               : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
-            return '<article class="central-user-card"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
+            return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
           }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
           if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
         } catch (error) {
@@ -201,8 +201,11 @@
         const input = $(inputId), list = $(listId);
         if (!input || !list) return;
         const query = input.value.trim().toLocaleLowerCase("hu-HU");
+        const statusFilter = inputId === "central-user-search" ? $("central-user-status-filter")?.value || "" : "";
         list.querySelectorAll(cardSelector).forEach(card => {
-          card.hidden = query !== "" && !card.textContent.toLocaleLowerCase("hu-HU").includes(query);
+          const matchesText = query === "" || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
+          const matchesStatus = !statusFilter || card.dataset.accountStatus === statusFilter;
+          card.hidden = !(matchesText && matchesStatus);
         });
       }
       function status(message, error = false) {
@@ -265,6 +268,7 @@
       $("central-user-refresh").addEventListener("click", loadUsers);
       $("central-company-search").addEventListener("input", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
       $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
+      $("central-user-status-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-list").addEventListener("click", event => {
         const button = event.target.closest(".central-account-action");
         if (button) changeUserAccount(button);
