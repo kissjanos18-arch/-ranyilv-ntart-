@@ -6066,7 +6066,7 @@ function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthS
 
 function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
 function myshiftCloudHasLocalData(){return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys:["works","drives","projects","settings","myshift_garage_vehicles_v1"].filter(key=>localStorage.getItem(key)!==null)});}
-function myshiftCloudApply(data){if(!data||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles)))throw new Error("A felhőben tárolt adatok formátuma nem érvényes.");try{const preApplyBackup=myshiftAutoBackupCapture();setTimeout(()=>{void myshiftAutoBackupSave(preApplyBackup);},0);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
+function myshiftCloudApply(data){const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);try{const preApplyBackup=myshiftAutoBackupCapture();setTimeout(()=>{void myshiftAutoBackupSave(preApplyBackup);},0);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
 function myshiftCloudEnsureDriveIds(list){
  // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
  // provide a durable identity across devices. The merge layer handles these conservatively.
@@ -6092,7 +6092,7 @@ const myshiftCloudWorkMismatch=window.MYSHIFT_SYNC_ENGINE.workMismatch;
 const myshiftCloudArrayDiff=window.MYSHIFT_SYNC_ENGINE.arrayDiff;
 function myshiftCloudRemoteAdoptionBlocker(remote){
  try{
-  if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return "A felhőadatok szerkezete nem megfelelő.";
+  const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(remote);if(!validation.ok)return "A felhőadatok szerkezete nem megfelelő.";
   const local=myshiftCloudSnapshot();
   const localProjects=(local.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
   const remoteProjects=(remote.projects||[]).map(p=>typeof p==="string"?{name:p,hours:8}:p);
@@ -9474,7 +9474,7 @@ function importBackup(event){
    const safetyFile=downloadBackupSnapshot(safetySnapshot,"myshift-visszaallitas-elotti-mentes");
    works=data.works;
    drives=data.drives;
-   projects=data.projects.map(p=>typeof p==="string"?{name:p,hours:8}:p);
+   projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);
    settings=data.settings;
    if(hasGarage)garageVehicles=data.garageVehicles;
    applied=true;
