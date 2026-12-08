@@ -226,9 +226,9 @@ async function myshiftCompanySelectOrganization(organizationId){
  try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
- const garageGroup=document.querySelector("nav.glass-nav .garage-nav-group");
+ const garageGroup=document.querySelector(".company-shell-nav .garage-nav-group");
  if(garageGroup)garageGroup.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());
- const inspectionNavButton=document.querySelector('nav.glass-nav button[data-page="inspection-expiries"]');
+ const inspectionNavButton=document.querySelector('.company-shell-nav button[data-page="inspection-expiries"]');
  if(inspectionNavButton)inspectionNavButton.classList.toggle("hidden",!myshiftCompanyCanViewInspectionDashboard());
  const workGroupsCard=$("companyHomeWorkGroupsCard");
  if(workGroupsCard)workGroupsCard.hidden=!myshiftCompanyCanViewWorkGroups();
