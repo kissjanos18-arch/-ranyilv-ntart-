@@ -13,5 +13,5 @@ self.addEventListener("fetch", event => {
   event.respondWith(fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put("./index.html",response.clone()));return response;}).catch(()=>caches.match("./index.html").then(cached=>cached||caches.match("./"))));
   return;
  }
- if(url.origin===self.location.origin)event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put(request,response.clone()));return response;})));
+ if(url.origin===self.location.origin)event.respondWith(caches.open(APP_CACHE).then(cache => cache.match(request)).then(cached=>cached||fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put(request,response.clone()));return response;})));
 });
