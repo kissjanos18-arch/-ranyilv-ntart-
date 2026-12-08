@@ -6365,8 +6365,6 @@ let myshiftSupabase=null,myshiftCloudUser=null,myshiftIsPlatformAdmin=false,mysh
 function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);const state=isError||/hiba|ütközés|válaszd ki|ellenőrzés szükséges|újabb adat van/i.test(message)?"is-error":/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)?"is-synced":/(ellenőrzés|mentés|belépés|létrehozása|várakozás)/i.test(message)?"is-pending":/(Kiléptél|bejelentkezés szükséges)/i.test(message)?"is-idle":"is-pending";badge.classList.remove("is-synced","is-pending","is-error","is-idle");badge.classList.add(state);}}
 function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
 
-function myshiftRenderPlatformAdminNav(){myshiftIsPlatformAdmin=false;}
-async function myshiftRefreshPlatformAdmin(){myshiftIsPlatformAdmin=false;myshiftRenderPlatformAdminNav();}
 
 
 function myshiftCloudSnapshot(){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works,drives,projects,settings,garageVehicles};}
