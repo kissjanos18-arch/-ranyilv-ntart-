@@ -7614,7 +7614,7 @@ async function myshiftLocalWorkspaceUnloadToGuest(){
  works=[];drives=[];projects=[];garageVehicles=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};
  loadSettings();loadWork(null);renderAll();showPage("home");
 }
-function myshiftCloudApply(data){if(!data||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles)))throw new Error("A felhőben tárolt adatok formátuma nem érvényes.");try{const preApplyBackup=myshiftAutoBackupCapture();setTimeout(()=>{void myshiftAutoBackupSave(preApplyBackup);},0);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}myshiftLocalWorkspaceWriteActive(data);if(myshiftCloudUser){localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);myshiftLocalWorkspacePersistActive();}}
+function myshiftCloudApply(data){if(!data||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles)))throw new Error("A felhőben tárolt adatok formátuma nem érvényes.");try{if(myshiftCurrentWorkspace()==="personal"){const backupDatabaseName=myshiftAutoBackupDbName(),preApplyBackup=myshiftAutoBackupCapture();setTimeout(()=>{void myshiftAutoBackupSave(preApplyBackup,backupDatabaseName);},0);}}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}myshiftLocalWorkspaceWriteActive(data);if(myshiftCloudUser){localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);myshiftLocalWorkspacePersistActive();}}
 function myshiftCloudEnsureDriveIds(list){
  // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
  // provide a durable identity across devices. The merge layer handles these conservatively.
@@ -8090,14 +8090,21 @@ function myshiftAutoBackupCapture(){
  return JSON.parse(JSON.stringify(buildBackupSnapshot()));
 }
 function myshiftAutoBackupSchedule(){
- try{void myshiftAutoBackupSave(myshiftAutoBackupCapture());}
- catch(error){console.warn("MYSHIFT automatic backup snapshot:",error);}
+ // A jelenlegi backup snapshot a közös helyi works/drives/projects állapotból
+ // készül, ami a személyes munkaterület adata. Céges/platform névtérbe
+ // ezt tilos elmenteni; a céges mentés külön, szerveroldali folyamat lesz.
+ if(myshiftCurrentWorkspace()!=="personal")return;
+ try{
+  const databaseName=myshiftAutoBackupDbName();
+  const backup=myshiftAutoBackupCapture();
+  void myshiftAutoBackupSave(backup,databaseName);
+ }catch(error){console.warn("MYSHIFT automatic backup snapshot:",error);}
 }
-async function myshiftAutoBackupSave(backup){
+async function myshiftAutoBackupSave(backup,databaseName=myshiftAutoBackupDbName()){
  let db;
  try{
   if(!backup)backup=myshiftAutoBackupCapture();
-  db=await myshiftAutoBackupOpen();
+  db=await myshiftAutoBackupOpen(databaseName);
   const tx=db.transaction("snapshots","readwrite");
   const store=tx.objectStore("snapshots");
   const done=new Promise((resolve,reject)=>{
