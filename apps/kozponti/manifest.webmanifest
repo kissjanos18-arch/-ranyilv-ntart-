@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "MYSHIFT KÖZPONTI – Platformfelügyelet",
+  "short_name": "MYSHIFT KÖZPONTI",
+  "description": "Központi felhasználó-, szervezet- és platformadminisztráció",
+  "lang": "hu",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b12",
+  "theme_color": "#090b12",
+  "icons": [{"src":"./myshift-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
