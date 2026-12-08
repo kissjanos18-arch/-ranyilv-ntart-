@@ -19,11 +19,11 @@ self.addEventListener("fetch", event => {
     event.respondWith(fetch(request).then(response => {
       if (response && response.ok) caches.open(APP_CACHE).then(cache => cache.put("./index.html", response.clone()));
       return response;
-    }).catch(() => caches.match("./index.html").then(cached => cached || caches.match("./"))));
+    }).catch(() => caches.open(APP_CACHE).then(cache => cache.match(new URL("./index.html", self.registration.scope).href).then(cached => cached || cache.match(new URL("./", self.registration.scope).href)))));
     return;
   }
   if (url.origin === self.location.origin) {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    event.respondWith(caches.open(APP_CACHE).then(cache => cache.match(request)).then(cached => cached || fetch(request).then(response => {
       if (response && response.ok) caches.open(APP_CACHE).then(cache => cache.put(request, response.clone()));
       return response;
     })));
@@ -33,6 +33,6 @@ self.addEventListener("fetch", event => {
     event.respondWith(fetch(request).then(response => {
       if (response && (response.ok || response.type === "opaque")) caches.open(APP_CACHE).then(cache => cache.put(request, response.clone()));
       return response;
-    }).catch(() => caches.match(request)));
+    }).catch(() => caches.open(APP_CACHE).then(cache => cache.match(request))));
   }
 });
