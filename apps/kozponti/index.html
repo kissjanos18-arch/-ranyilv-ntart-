@@ -49,12 +49,12 @@
         <p class="central-status" id="central-dashboard-status" role="status" aria-live="polite">Statisztika betöltésre vár.</p>
       </section>
       <section class="central-pane" data-central-pane="companies" hidden>
-        <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><span class="central-count" id="central-company-count">–</span></div>
+        <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><div class="central-list-tools"><input id="central-company-search" class="central-search" type="search" placeholder="Keresés cégnév vagy azonosító alapján" aria-label="Vállalkozások keresése"><span class="central-count" id="central-company-count">–</span></div></div>
         <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
       </section>
       <section class="central-pane" data-central-pane="users" hidden>
-        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-user-tools"><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
+        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-list-tools"><input id="central-user-search" class="central-search" type="search" placeholder="Keresés név, e-mail vagy MYSHIFT-azonosító alapján" aria-label="Felhasználók keresése"><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
         <div class="central-user-list" id="central-user-list"><p class="central-muted">A felhasználói lista betöltésre vár.</p></div>
         <p class="central-status" id="central-user-status" role="status" aria-live="polite"></p>
       </section>
@@ -197,6 +197,14 @@
           button.disabled = false;
         }
       }
+      function filterCentralCards(inputId, listId, cardSelector) {
+        const input = $(inputId), list = $(listId);
+        if (!input || !list) return;
+        const query = input.value.trim().toLocaleLowerCase("hu-HU");
+        list.querySelectorAll(cardSelector).forEach(card => {
+          card.hidden = query !== "" && !card.textContent.toLocaleLowerCase("hu-HU").includes(query);
+        });
+      }
       function status(message, error = false) {
         const node = $("central-status");
         node.textContent = message;
@@ -255,6 +263,8 @@
       document.querySelectorAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
       $("central-refresh").addEventListener("click", loadDashboard);
       $("central-user-refresh").addEventListener("click", loadUsers);
+      $("central-company-search").addEventListener("input", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
+      $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-list").addEventListener("click", event => {
         const button = event.target.closest(".central-account-action");
         if (button) changeUserAccount(button);
