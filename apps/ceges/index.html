@@ -123,6 +123,9 @@
       catch(error){myshiftCloudStatus(error?.message||"A kijelentkezés nem sikerült.",true);}
     }
     function myshiftCompanyApplySession(state){
+      const previousUserId=myshiftCloudUser?.id||"";
+      const nextUserId=state.user?.id||"";
+      if(previousUserId!==nextUserId&&typeof myshiftCompanyResetSessionState==="function")myshiftCompanyResetSessionState();
       myshiftSupabase=state.client;myshiftCloudUser=state.user;
       const auth=document.getElementById("companyAuthPanel"),app=document.getElementById("companyAppShell"),setup=document.getElementById("companyOrganizationSetup"),out=document.getElementById("companySignOutButton"),email=document.getElementById("companySignedInEmail");
       if(!state.user){auth?.classList.remove("hidden");if(app)app.hidden=true;if(setup)setup.hidden=true;if(out)out.hidden=true;if(email)email.textContent="Nincs bejelentkezve";return;}
