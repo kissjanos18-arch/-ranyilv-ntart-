@@ -9,7 +9,7 @@ Vizsgált fájl: `apps/sajat/index.html`
 - A SAJÁT alkalmazás fő inline JavaScript-blokkja az `index.html` 6041. sorában kezdődik és a 11877. sorban zárul.
 - A céges funkciók törzse a 6622–9285. sorok között található; a függvénydeklarációk és a céges állapotváltozók ebben a közös script-környezetben élnek.
 - A jelenlegi céges belépési pont (`apps/ceges/index.html`) még csak külön alkalmazáskeret. Nem tölti be ezt a funkciókészletet, nincs hozzákapcsolva céges hitelesítés vagy adatkezelés.
-- A vizsgálat 172 céges nevű függvényazonosítót talált. A név szerinti kivágás önmagában nem biztonságos.
+- A vizsgálat 174 céges nevű függvénydeklarációt talált. A függvények külön fájlba kerültek, de a közös runtime és DOM bekötése még hátravan.
 
 ## Megerősített közös függőségek
 
@@ -37,11 +37,11 @@ Különösen fontos, hogy a céges függvények jelenleg közvetlenül használj
 
 ## Biztonságos leválasztási sorrend
 
-1. A céges DOM- és eseménykezelő-hivatkozások teljes listájának elkészítése.
+1. A céges DOM- és eseménykezelő-hivatkozások teljes listájának elkészítése. (A külön DOM-leltár már elkészült.)
 2. A közös hitelesítési és adatlekérő függőségek azonosítása, majd stabil shared runtime API kialakítása.
-3. A céges állapotdeklarációk elkülönítése a céges modulba.
-4. A céges funkciók klasszikus script-kompatibilis modulhatárba emelése. A meglévő inline `onclick` hivatkozások miatt az exportált kezelők globális elérhetőségét tudatosan kell fenntartani, vagy az eseménykezelést delegált listenerre kell átállítani.
-5. A SAJÁT HTML-ből a céges függvények eltávolítása csak azután, hogy a céges belépési pont önállóan betölti az új modulokat.
+3. A céges JavaScript kivonat külön `company.js` fájlban már elő van készítve; a klasszikus script betöltés és globális kezelők ellenőrzése hátravan.
+4. A teljes céges HTML-felület bekötése, majd a shared runtime és a céges modul összekapcsolása.
+5. A SAJÁT HTML-ből a céges függvények eltávolítása csak azután, hogy a céges belépési pont önállóan betölti és működteti az új modulokat.
 6. A KÖZPONTI admin kód külön leltára és leválasztása, külön platform-admin session-ellenőrzéssel.
 
 ## Nem módosítható védelmi feltételek
