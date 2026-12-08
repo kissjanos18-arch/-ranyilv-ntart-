@@ -56,3 +56,10 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 .central-user-protected{display:inline-flex;margin-top:12px;color:#ffcf91;font-size:10px;font-weight:800}
 .central-user-tools{flex-wrap:wrap}
 @media(max-width:640px){.central-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.central-admin-heading,.central-pane-heading{align-items:flex-start;flex-direction:column}.central-user-head{flex-direction:column}.central-tabs{gap:6px}.central-tab{flex:1;padding:9px 8px}.central-user-tools{width:100%;justify-content:space-between}}
+
+.central-list-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;min-width:min(100%,360px)}
+.central-search{width:min(100%,320px);min-height:40px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#0d111a;color:var(--text);font:inherit;font-size:12px}
+.central-search::placeholder{color:#7f8798}
+.central-search:focus{outline:2px solid rgba(255,48,79,.35);border-color:var(--red)}
+.central-company[hidden],.central-user-card[hidden]{display:none!important}
+@media(max-width:640px){.central-list-tools{width:100%;min-width:0;justify-content:stretch}.central-search{width:100%;flex:1 1 100%}}
