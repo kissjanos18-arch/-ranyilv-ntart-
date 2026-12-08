@@ -63,3 +63,8 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 .central-search:focus{outline:2px solid rgba(255,48,79,.35);border-color:var(--red)}
 .central-company[hidden],.central-user-card[hidden]{display:none!important}
 @media(max-width:640px){.central-list-tools{width:100%;min-width:0;justify-content:stretch}.central-search{width:100%;flex:1 1 100%}}
+
+.central-filter{min-height:40px;max-width:210px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:#0d111a;color:var(--text);font:inherit;font-size:12px}
+.central-filter:focus{outline:2px solid rgba(255,48,79,.35);border-color:var(--red)}
+.central-list-tools .central-filter{flex:0 1 190px}
+@media(max-width:640px){.central-list-tools .central-filter{width:100%;max-width:none;flex:1 1 100%}}
