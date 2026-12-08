@@ -8173,6 +8173,14 @@ async function exportLatestAutoBackup(){
  finally{if(db)db.close();}
 }
 function persist(){
+ // A globális helyi tömbök kizárólag a Saját MYSHIFT adatai.
+ // Céges/központi nézetből sem a régi localStorage kulcsokat, sem a
+ // személyes automatikus mentést/felhőszinkront nem írhatjuk felül.
+ if(typeof myshiftCurrentWorkspace==="function"&&myshiftCurrentWorkspace()!=="personal"){
+  let status=$("saveStatus");
+  if(status){status.textContent="● Céges adatok mentése a munkaterület szerverén történik";status.style.color="#9aa4b2";}
+  return;
+ }
  localStorage.setItem("works",JSON.stringify(works));
  localStorage.setItem("drives",JSON.stringify(drives));
  localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));
