@@ -7817,10 +7817,10 @@ function myshiftCloudMergeWithBaseline(remote){
 
 function myshiftCloudContent(){const d=myshiftCloudSnapshot();delete d.updatedAt;return JSON.stringify(myshiftCloudCanonical(d));}
 async function myshiftCloudUpload(force=false,retryContext=null){
- if(myshiftCurrentWorkspace()!=="personal"||!await myshiftHasPersonalWorkspaceAccess())return;
  const uploadUserId=retryContext?.userId||myshiftCloudUser?.id;
  const uploadGeneration=retryContext?.generation??myshiftCloudRetryGeneration;
- const uploadIsCurrent=()=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
+ const uploadIsCurrent=()=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId&&myshiftCurrentWorkspace()==="personal";
+ if(!uploadIsCurrent()||!await myshiftHasPersonalWorkspaceAccess()||!uploadIsCurrent())return;
  if(!uploadIsCurrent())return;
  while(myshiftCloudUploading){await new Promise(resolve=>setTimeout(resolve,100));if(!uploadIsCurrent())return;}
  myshiftCloudUploading=true;
@@ -7874,9 +7874,11 @@ async function myshiftCloudUpload(force=false,retryContext=null){
 async function myshiftCloudSyncNow(){
  if(!myshiftSupabase||!myshiftCloudUser)return;
  if(myshiftCurrentWorkspace()!=="personal")return;
- if(!await myshiftHasPersonalWorkspaceAccess()){myshiftCloudReady=false;myshiftCloudStatus("Ehhez a fiókhoz nincs aktív Saját MYSHIFT-hozzáférés. A személyes szinkronizálás nem indul el.",true);return;}
- if(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){myshiftCloudSyncAfterSave=true;myshiftCloudStatus("Mentés folyamatban. A felhőellenőrzés a mentés után folytatódik.");return;}
  const syncUserId=myshiftCloudUser.id,syncGeneration=myshiftCloudRetryGeneration;
+ const syncIsCurrent=()=>myshiftCloudUser?.id===syncUserId&&myshiftCloudRetryGeneration===syncGeneration&&myshiftCurrentWorkspace()==="personal";
+ if(!await myshiftHasPersonalWorkspaceAccess()){if(syncIsCurrent()){myshiftCloudReady=false;myshiftCloudStatus("Ehhez a fiókhoz nincs aktív Saját MYSHIFT-hozzáférés. A személyes szinkronizálás nem indul el.",true);}return;}
+ if(!syncIsCurrent())return;
+ if(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){myshiftCloudSyncAfterSave=true;myshiftCloudStatus("Mentés folyamatban. A felhőellenőrzés a mentés után folytatódik.");return;}
  myshiftCloudStatus("Felhőadatok ellenőrzése…");
  try{
   const owner=localStorage.getItem(myshiftCloudOwnerKey),hasLocal=myshiftCloudHasLocalData();
@@ -7886,7 +7888,7 @@ async function myshiftCloudSyncNow(){
   if(!owner&&!hasLocal)localStorage.setItem(myshiftCloudOwnerKey,syncUserId);
   const {data:row,error}=await myshiftSupabase.from("myshift_user_data").select("data,updated_at").eq("user_id",syncUserId).maybeSingle();
   if(error)throw error;
-  if(syncGeneration!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==syncUserId||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(myshiftCloudUser?.id===syncUserId&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
+  if(!syncIsCurrent()||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(syncIsCurrent()&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
   const remote=row?.data;
   if(!remote){myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;await myshiftCloudUpload(true,{generation:syncGeneration,userId:syncUserId});myshiftCloudStartPolling();return;}
   const localContent=myshiftCloudContent(),remoteContent=JSON.stringify(myshiftCloudCanonical((({updatedAt,...rest})=>rest)(remote)));
@@ -7910,18 +7912,19 @@ async function myshiftCloudSyncNow(){
   }
   myshiftCloudPending=remote;$("cloudConflict")?.classList.remove("hidden");
   myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az eltérés oka: "+(adoptionBlocker||"ismeretlen")+". Egyik adatot sem írtuk felül.",true);
- }catch(error){myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
+ }catch(error){if(syncIsCurrent())myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudCheckRemote(){
- if(document.visibilityState==="hidden"||myshiftCurrentWorkspace()!=="personal")return;
- if(!await myshiftHasPersonalWorkspaceAccess())return;
- if(myshiftCurrentWorkspace()==="company"&&!await myshiftCompanyVerifyActiveAccess())return;
- if(!myshiftCloudReady||!myshiftCloudUser||myshiftCloudChecking||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
- const checkUserId=myshiftCloudUser.id,checkGeneration=myshiftCloudRetryGeneration;myshiftCloudChecking=true;
+ if(document.visibilityState==="hidden"||myshiftCurrentWorkspace()!=="personal"||!myshiftCloudUser)return;
+ const checkUserId=myshiftCloudUser.id,checkGeneration=myshiftCloudRetryGeneration;
+ const checkIsCurrent=()=>myshiftCloudUser?.id===checkUserId&&myshiftCloudRetryGeneration===checkGeneration&&myshiftCurrentWorkspace()==="personal";
+ if(!await myshiftHasPersonalWorkspaceAccess()||!checkIsCurrent())return;
+ if(!myshiftCloudReady||myshiftCloudChecking||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
+ myshiftCloudChecking=true;
  try{
   const {data:row,error}=await myshiftSupabase.from("myshift_user_data").select("data,updated_at").eq("user_id",checkUserId).maybeSingle();
+  if(!checkIsCurrent()||!myshiftCloudReady||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
   if(error)throw error;
-  if(checkGeneration!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==checkUserId||!myshiftCloudReady||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
   if(!row?.data||row.updated_at===myshiftCloudLastRemoteUpdatedAt)return;
   const localContent=myshiftCloudContent();
   if(localContent===myshiftCloudBaseline){
@@ -7936,8 +7939,8 @@ async function myshiftCloudCheckRemote(){
   const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;
   myshiftCloudStatus("A két eszköz módosításainak összevezetése és mentése…");
   void myshiftCloudUploadWithRetry(generation);
- }catch(error){myshiftCloudStatus("Felhőellenőrzési hiba: "+(error.message||"Ismeretlen hiba"),true);}
- finally{myshiftCloudChecking=false;}
+ }catch(error){if(checkIsCurrent())myshiftCloudStatus("Felhőellenőrzési hiba: "+(error.message||"Ismeretlen hiba"),true);}
+ finally{if(checkGeneration===myshiftCloudRetryGeneration)myshiftCloudChecking=false;}
 }
 function myshiftCloudStartPolling(){if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);myshiftCloudPollTimer=setInterval(myshiftCloudCheckRemote,20000);}
 async function myshiftCloudResolve(choice){try{if(!myshiftCloudPending)return;if(choice==="cloud"){const resolveUserId=myshiftCloudUser?.id;if(!resolveUserId||myshiftCurrentWorkspace()!=="personal")throw new Error("A személyes felhőadatok csak a Saját MYSHIFT munkaterületen tölthetők be.");myshiftCloudApply(myshiftCloudPending,resolveUserId,"personal");myshiftCloudReady=true;const check=await myshiftSupabase.from("myshift_user_data").select("updated_at").eq("user_id",resolveUserId).maybeSingle();if(myshiftCloudUser?.id!==resolveUserId||myshiftCurrentWorkspace()!=="personal")throw new Error("A munkaterület közben megváltozott; a szinkronállapotot nem módosítottuk.");if(check.error)throw check.error;myshiftCloudLastRemoteUpdatedAt=check.data?.updated_at||null;myshiftCloudSetBaseline(myshiftCloudSnapshot());myshiftCloudStatus("A felhőadatok betöltve.");}else{myshiftCloudLastRemoteUpdatedAt=null;await myshiftCloudUpload(true);}myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");myshiftCloudStartPolling();}catch(error){myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
@@ -7972,49 +7975,74 @@ async function myshiftReadLegacyIndexedDb(name,storeName){
   request.onblocked=()=>reject(new Error("A régi helyi adatbázist egy másik megnyitott MYSHIFT-lap zárolja. Zárd be a többi lapot, majd próbáld újra."));
  });
 }
-async async function myshiftMigrateLegacyIndexedDb(userId){
+async function myshiftMigrateLegacyIndexedDb(userId){
  const marker="myshift_legacy_idb_imported_v1:"+userId;
- if(!userId||myshiftCloudUser?.id!==userId)throw new Error("A régi adatok migrációja csak a bejelentkezett tulajdonos fiókjában indítható.");
+ const migrationWorkspace=myshiftCurrentWorkspace();
+ const migrationGeneration=myshiftCloudRetryGeneration;
+ const migrationIsCurrent=()=>!!userId&&myshiftCloudUser?.id===userId&&migrationWorkspace==="personal"&&myshiftCurrentWorkspace()==="personal"&&myshiftCloudRetryGeneration===migrationGeneration;
+ const assertMigrationCurrent=()=>{if(!migrationIsCurrent())throw new Error("A fiók vagy a munkaterület migráció közben megváltozott. A régi adatbázisok érintetlenek maradtak; jelentkezz vissza a Saját MYSHIFT munkaterületre és próbáld újra.");};
+ assertMigrationCurrent();
  if(localStorage.getItem(marker)==="1")return {backups:0,files:0,alreadyImported:true};
  const [backups,files]=await Promise.all([
   myshiftReadLegacyIndexedDb("myshift_auto_backups_v1","snapshots"),
   myshiftReadLegacyIndexedDb("myshift_job_file_v1","files")
  ]);
- if(myshiftCloudUser?.id!==userId)throw new Error("A fiók migráció közben megváltozott. A régi adatbázisok érintetlenek maradtak; jelentkezz vissza és próbáld újra.");
- // Pontosan ugyanazokat a célneveket használjuk, mint a normál személyes
- // mentési és JOB FILE műveletek; a forrás adatbázisokat nem töröljük.
+ assertMigrationCurrent();
+ // Determinisztikus célazonosítókat használunk: ha a folyamat félbeszakad,
+ // az újrapróbálás ugyanazokat a rekordokat írja felül, nem duplikálja őket.
+ const backupDbName="myshift_auto_backups_v2_"+userId+"_personal_-";
+ const jobFileDbName="myshift_job_file_v2_"+userId+"_personal_personal";
  if(backups.length){
-  const db=await myshiftAutoBackupOpen("myshift_auto_backups_v2_"+userId+"_personal_-");
+  assertMigrationCurrent();
+  const db=await myshiftAutoBackupOpen(backupDbName);
   try{
-   if(myshiftCloudUser?.id!==userId)throw new Error("A fiók megváltozott a mentések átvétele közben.");
+   assertMigrationCurrent();
    const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots");
    for(const item of backups){
+    assertMigrationCurrent();
     if(!item||item.id===undefined||!item.data)throw new Error("Egy régi automatikus mentés formátuma hibás; a migráció nem fejeződött be.");
     store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
    }
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A régi automatikus mentések átvétele nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A régi automatikus mentések átvétele megszakadt."));});
+   assertMigrationCurrent();
   }finally{db.close();}
  }
  if(files.length){
-  const db=await myshiftJobFileOpen("myshift_job_file_v2_"+userId+"_personal_personal");
+  assertMigrationCurrent();
+  const db=await myshiftJobFileOpen(jobFileDbName);
   try{
-   if(myshiftCloudUser?.id!==userId)throw new Error("A fiók megváltozott a JOB FILE mellékletek átvétele közben.");
+   assertMigrationCurrent();
    const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
    for(const item of files){
+    assertMigrationCurrent();
     if(!item||item.id===undefined||!item.projectName||!item.blob)throw new Error("Egy régi JOB FILE melléklet hiányos; a migráció nem fejeződött be.");
     store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
    }
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A régi JOB FILE mellékletek átvétele nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A régi JOB FILE mellékletek átvétele megszakadt."));});
+   assertMigrationCurrent();
   }finally{db.close();}
  }
- if(myshiftCloudUser?.id!==userId)throw new Error("A fiók a migráció végén megváltozott. A forrásadatok megmaradtak; ellenőrzés után újrapróbálható.");
+ assertMigrationCurrent();
  localStorage.setItem(marker,"1");
  return {backups:backups.length,files:files.length,alreadyImported:false};
 }
 async function myshiftCloudClaimLegacy(){
  if(!myshiftCloudUser){myshiftCloudStatus("A helyi adatok hozzárendeléséhez jelentkezz be.",true);return;}
- try{const raw=localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY);if(!raw)throw new Error("A korábban elkülönített régi adatcsomag nem található.");
-  myshiftLocalWorkspaceWriteActive(JSON.parse(raw));await myshiftMigrateLegacyIndexedDb(myshiftCloudUser.id);localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot());
+ const claimUserId=myshiftCloudUser.id,claimGeneration=myshiftCloudRetryGeneration,claimWorkspace=myshiftCurrentWorkspace();
+ const claimIsCurrent=()=>myshiftCloudUser?.id===claimUserId&&myshiftCloudRetryGeneration===claimGeneration&&claimWorkspace==="personal"&&myshiftCurrentWorkspace()==="personal";
+ try{if(!claimIsCurrent())throw new Error("A régi helyi adatok csak az aktív Saját MYSHIFT munkaterületen rendelhetők fiókhoz.");
+  const raw=localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY);if(!raw)throw new Error("A korábban elkülönített régi adatcsomag nem található.");
+  const legacySnapshot=JSON.parse(raw);if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a hozzárendelés megszakadt.");
+  await myshiftMigrateLegacyIndexedDb(claimUserId);
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
+  // Csak a helyi IndexedDB-adatok sikeres átvétele után állítjuk vissza az aktív állapotot.
+  // Így egy megszakadt migráció nem írja felül idő előtt az aktuális munkaterületet.
+  myshiftLocalWorkspaceWriteActive(legacySnapshot);
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
+  myshiftLocalWorkspaceSave(claimUserId,myshiftCloudSnapshot());
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
+  localStorage.setItem(myshiftCloudOwnerKey,claimUserId);
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
   localStorage.removeItem(MYSHIFT_LOCAL_LEGACY_KEY);localStorage.removeItem(MYSHIFT_LOCAL_LEGACY_PENDING_KEY);$("cloudOwnershipPrompt")?.classList.add("hidden");
   myshiftCloudStatus("A régi helyi adatok ehhez a fiókhoz rendelve. Felhőadatok ellenőrzése…");myshiftCloudSyncNow();
  }catch(error){myshiftCloudStatus("A régi helyi adatok hozzárendelése nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}
@@ -8034,7 +8062,8 @@ function myshiftCloudArchiveAndSwitch(){
  }catch(error){myshiftCloudStatus("Nem sikerült elkülöníteni a helyi adatokat: "+(error.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudUploadWithRetry(generation){const delays=[2000,5000,10000];const userId=myshiftCloudUser?.id;if(!userId)return;try{for(let attempt=0;attempt<=delays.length;attempt++){if(generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;try{await myshiftCloudUpload(false,{generation,userId});if(generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;return;}catch(error){if(generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;const status=Number(error?.status||error?.context?.status||0);const message=String(error?.message||"");const retryable=[408,425,429].includes(status)||status>=500||(status===0&&/failed to fetch|fetch failed|networkerror|network request failed|load failed|timeout|temporar/i.test(message));if(!retryable||attempt===delays.length){myshiftCloudStatus("Felhőmentési hiba: "+(error?.message||"Ismeretlen hiba"),true);return;}myshiftCloudStatus("Átmeneti felhőhiba. Újrapróbálkozás ("+(attempt+1)+"/3)…");await new Promise(resolve=>setTimeout(resolve,delays[attempt]));}}}finally{if(generation===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===userId){myshiftCloudSavePending=false;if(myshiftCloudSyncAfterSave){myshiftCloudSyncAfterSave=false;void myshiftCloudSyncNow();}else if(myshiftCloudReady)void myshiftCloudCheckRemote();}}}
-function myshiftCloudSchedule(){if(!myshiftCloudReady||!myshiftCloudUser)return;const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;myshiftCloudStatus("Mentés várakozik…");clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudTimer=setTimeout(()=>{myshiftCloudTimer=null;myshiftCloudUploadWithRetry(generation);},1200);}
+function myshiftCloudPausePersonalSync(){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudChecking=false;}
+function myshiftCloudSchedule(){if(!myshiftCloudReady||!myshiftCloudUser||myshiftCurrentWorkspace()!=="personal")return;const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;myshiftCloudStatus("Mentés várakozik…");clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudTimer=setTimeout(()=>{myshiftCloudTimer=null;if(generation!==myshiftCloudRetryGeneration||myshiftCurrentWorkspace()!=="personal")return;myshiftCloudUploadWithRetry(generation);},1200);}
 async function myshiftCloudRequestPasswordReset(){const email=$("cloudEmail")?.value.trim();if(!email){myshiftCloudStatus("Először add meg az e-mail-címedet.",true);return;}myshiftCloudStatus("Jelszó-visszaállító e-mail küldése…");const redirectTo=location.origin+location.pathname+"?type=recovery";const {error}=await myshiftSupabase.auth.resetPasswordForEmail(email,{redirectTo});if(error){myshiftCloudStatus("Nem sikerült elküldeni a visszaállító e-mailt: "+error.message,true);return;}myshiftCloudStatus("Ha a címhez tartozik MYSHIFT-fiók, elküldtük a jelszó-visszaállító e-mailt. Nézd meg a beérkező leveleket és a spam mappát is.");}
 function myshiftCloudShowPasswordRecovery(){const signedOut=$("cloudAuthSignedOut"),signedIn=$("cloudAuthSignedIn"),recovery=$("cloudPasswordRecovery");if(signedOut)signedOut.classList.add("hidden");if(signedIn)signedIn.classList.add("hidden");if(recovery)recovery.classList.remove("hidden");myshiftCloudStatus("Adj meg egy új jelszót.");}
 async function myshiftCloudUpdatePassword(){const password=$("cloudNewPassword")?.value||"",confirmPassword=$("cloudConfirmPassword")?.value||"";if(password.length<8){myshiftCloudStatus("Az új jelszó legalább 8 karakter legyen.",true);return;}if(password!==confirmPassword){myshiftCloudStatus("A két jelszó nem egyezik.",true);return;}const {error}=await myshiftSupabase.auth.updateUser({password});if(error){myshiftCloudStatus("Nem sikerült megváltoztatni a jelszót: "+error.message,true);return;}myshiftPasswordRecovery=false;$("cloudPasswordRecovery")?.classList.add("hidden");history.replaceState(null,"",location.pathname);myshiftCloudStatus("A jelszavad sikeresen megváltozott. Most már bejelentkezhetsz az új jelszóval.");try{await myshiftSupabase.auth.signOut({scope:"local"});}catch(signOutError){console.warn("A helyi munkamenet lezárása nem sikerült:",signOutError);}}
@@ -8142,9 +8171,14 @@ function myshiftAutoBackupSchedule(){
 }
 async function myshiftAutoBackupSave(backup,databaseName=myshiftAutoBackupDbName()){
  let db;
+ const backupUserId=myshiftCloudUser?.id||"guest";
+ const backupWorkspace=myshiftCurrentWorkspace();
+ const backupIsCurrent=()=>myshiftCurrentWorkspace()==="personal"&&backupWorkspace==="personal"&&(myshiftCloudUser?.id||"guest")===backupUserId&&databaseName===myshiftAutoBackupDbName();
  try{
+  if(backupWorkspace!=="personal"||!backupIsCurrent())return;
   if(!backup)backup=myshiftAutoBackupCapture();
   db=await myshiftAutoBackupOpen(databaseName);
+  if(!backupIsCurrent())return;
   const tx=db.transaction("snapshots","readwrite");
   const store=tx.objectStore("snapshots");
   const done=new Promise((resolve,reject)=>{
@@ -8401,6 +8435,7 @@ async function myshiftSelectWorkspace(workspace,options={}){
    try{myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot(),"personal","");}
    catch(error){console.warn("MYSHIFT személyes adatok mentése a központi nézet előtt nem sikerült:",error);return;}
   }
+  myshiftCloudPausePersonalSync();
   myshiftLocalWorkspaceClearActive();
   try{myshiftSetWorkspacePreference("platform");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
   document.body.classList.remove("myshift-company-active");
@@ -8484,6 +8519,7 @@ async function myshiftSelectWorkspace(workspace,options={}){
   try{myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot(),"personal","");}
   catch(error){if(message)message.textContent="A személyes adatok mentése nem sikerült; a céges váltást megszakítottuk.";return;}
  }
+ myshiftCloudPausePersonalSync();
  myshiftLocalWorkspaceClearActive();
  document.body.classList.remove("myshift-platform-active");
  document.body.classList.add("myshift-company-active");
@@ -8747,10 +8783,13 @@ async function myshiftCompanyAcceptPendingInvite(){
  const invitationId=myshiftCloudUser.user_metadata?.myshift_company_invitation_id||"";
  if(!inviteToken&&!invitationId)return;
  myshiftCompanyAcceptInFlight=true;
+ const inviteUserId=myshiftCloudUser.id;
+ const inviteIsCurrent=()=>myshiftCloudUser?.id===inviteUserId;
  try{
   const body={action:"accept"};
   if(inviteToken)body.token=inviteToken;else body.invitation_id=invitationId;
   const {data,error}=await myshiftSupabase.functions.invoke("manage-company-invitation",{body});
+  if(!inviteIsCurrent())return;
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
   if(data?.already_accepted){
@@ -8766,9 +8805,12 @@ async function myshiftCompanyAcceptPendingInvite(){
   // Friss meghívás elfogadásakor egyszer váltunk át a céges felületre,
   // majd eltávolítjuk az egyszer használatos meghívásazonosítót.
   if(!inviteToken){
+   if(!inviteIsCurrent())return;
    const {error:metadataError}=await myshiftSupabase.auth.updateUser({data:{myshift_company_invitation_id:null}});
+   if(!inviteIsCurrent())return;
    if(metadataError)console.warn("MYSHIFT: a meghívás metaadatának törlése nem sikerült:",metadataError);
   }
+  if(!inviteIsCurrent())return;
   alert("A céges meghívást elfogadtad. A munkaterület most betöltődik.");
   await myshiftSelectWorkspace("company",{restore:true});
  }catch(error){alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
@@ -12659,20 +12701,27 @@ function renderJobFile(){
  void renderJobFileAttachments(jobFileSelectedProject);
 }
 function addJobFileNote(){
- const project=projects.find(p=>p.name===jobFileSelectedProject),input=$("jobFileNoteText"),textValue=(input?.value||"").trim();
- if(!project||!textValue)return;
+ const workspace=myshiftCurrentWorkspace(),projectName=jobFileSelectedProject;
+ if(workspace!=="personal")return;
+ const project=projects.find(p=>p.name===projectName),input=$("jobFileNoteText"),textValue=(input?.value||"").trim();
+ if(!project||!textValue||myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  if(!Array.isArray(project.jobFileNotes))project.jobFileNotes=[];
  project.jobFileNotes.push({id:myshiftJobFileId(),text:textValue,createdAt:new Date().toISOString()});
  persist();
+ if(myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  if(input)input.value="";
  renderJobFile();
 }
 function removeJobFileNote(noteId){
- const project=projects.find(p=>p.name===jobFileSelectedProject);
- if(!project||!Array.isArray(project.jobFileNotes))return;
+ const workspace=myshiftCurrentWorkspace(),projectName=jobFileSelectedProject;
+ if(workspace!=="personal")return;
+ const project=projects.find(p=>p.name===projectName);
+ if(!project||!Array.isArray(project.jobFileNotes)||myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  if(!confirm("Biztosan törlöd ezt a projektjegyzetet?"))return;
+ if(myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  project.jobFileNotes=project.jobFileNotes.filter(note=>note.id!==noteId);
  persist();
+ if(myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  renderJobFile();
 }
 function myshiftJobFileFolderIcon(name){
@@ -12766,7 +12815,7 @@ async function renderJobFileAttachments(projectName){
   const tx=db.transaction("files","readonly"),request=tx.objectStore("files").getAll();
   const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error("A fájllista nem olvasható."));});
   db.close();db=null;
-  if($("jobFileProject")?.value!==projectName)return;
+  if(myshiftJobFileDbName()!==storageScope||$("jobFileProject")?.value!==projectName)return;
   const projectRecords=records.filter(item=>item.projectName===projectName).map(item=>({...item,folder:item.folder||myshiftJobFileDefaultFolder(item)}));
   const folderProject=projects.find(item=>item.name===projectName),folderNames=folderProject?myshiftJobFileFolders(folderProject):[];
   const folderHost=$("jobFileCustomFolders");
@@ -12798,6 +12847,7 @@ async function jobFileAddAttachments(input){
   const targetFolder=jobFileSelectedFolder!=="__all__"&&folders.includes(jobFileSelectedFolder)?jobFileSelectedFolder:"Egyéb dokumentumok";
   for(const file of accepted)store.add({id:myshiftJobFileId(),projectName,name:file.name,type:file.type||"application/octet-stream",size:file.size,folder:targetFolder,createdAt:new Date().toISOString(),blob:file});
   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájlok mentése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájlmentés megszakadt."));});
+  if(myshiftJobFileDbName()!==storageScope||$("jobFileProject")?.value!==projectName)return;
   if(tooLarge.length)alert("Néhány fájl kimaradt, mert meghaladta a 25 MB-os fájlonkénti korlátot.");
  }catch(error){console.error("MYSHIFT JOB FILE upload:",error);alert("A fájlok helyi mentése nem sikerült. Ellenőrizd az eszköz szabad tárhelyét.");}
  finally{if(db)db.close();if(input)input.value="";}
@@ -12811,6 +12861,7 @@ async function downloadJobFileAttachment(id){
   if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem nyitottuk meg.");
   const request=db.transaction("files","readonly").objectStore("files").get(id);
   const item=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+  if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem nyitottuk meg.");
   if(!item||!item.blob){alert("A fájl nem található ezen az eszközön.");return;}
   const url=URL.createObjectURL(item.blob),a=document.createElement("a");
   a.href=url;a.download=item.name||"myshift-fajl";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
@@ -12828,6 +12879,7 @@ async function openJobFilePreview(id){
   if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem nyitottuk meg.");
   const request=db.transaction("files","readonly").objectStore("files").get(id);
   const item=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("A fájl nem olvasható."));});
+  if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. Az előnézetet nem nyitottuk meg.");
   if(!item||!item.blob)throw new Error("A fájl nem található ezen az eszközön.");
   const isImage=String(item.type||"").startsWith("image/"),isPdf=item.type==="application/pdf"||/\.pdf$/i.test(item.name||"");
   if(!isImage&&!isPdf)throw new Error("Ehhez a fájltípushoz nem érhető el előnézet.");
@@ -12869,6 +12921,7 @@ async function deleteJobFileAttachment(id){
   if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem töröltük.");
   const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);
   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+  if(myshiftJobFileDbName()!==storageScope)return;
  }catch(error){console.error("MYSHIFT JOB FILE delete:",error);alert("A fájl törlése nem sikerült.");}
  finally{if(db)db.close();}
  await renderJobFileAttachments(jobFileSelectedProject);
