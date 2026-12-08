@@ -109,12 +109,21 @@
           $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
           list.innerHTML = organizations.length ? organizations.map(org => `
             <article class="central-company" data-active-memberships="${Number(org.active_memberships)||0}" data-pending-invitations="${Number(org.pending_invitations)||0}">
-              <div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>${escapeHtml(org.id || "")}</span></div>
+              <div class="central-company-head"><div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>Szervezeti azonosító: ${escapeHtml(org.id || "–")}</span></div><span class="central-company-state ${Number(org.active_memberships)>0?"is-active":"is-inactive"}">${Number(org.active_memberships)>0?"Aktív tagság":"Nincs aktív tagság"}</span></div>
               <div class="central-company-metrics">
                 <span>Összes tagság <strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
                 <span>Aktív <strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
                 <span>Meghívás <strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
               </div>
+              <details class="central-company-details">
+                <summary>Összesítő részletei</summary>
+                <div class="central-company-detail-grid">
+                  <span>Összes tagsági rekord<strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
+                  <span>Aktív tagság<strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
+                  <span>Függő meghívás<strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
+                </div>
+                <p class="central-muted">Ez az adatlap a központi összesítő RPC által visszaadott adatokat mutatja. Egyéni tagsági adatok és szerepkörök a felhasználói listában tekinthetők át.</p>
+              </details>
             </article>`).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
           filterCentralCards("central-company-search","central-company-list",".central-company");
           if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
