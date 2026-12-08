@@ -68,3 +68,7 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 .central-filter:focus{outline:2px solid rgba(255,48,79,.35);border-color:var(--red)}
 .central-list-tools .central-filter{flex:0 1 190px}
 @media(max-width:640px){.central-list-tools .central-filter{width:100%;max-width:none;flex:1 1 100%}}
+
+.central-company[hidden]{display:none!important}
+.central-list-tools .central-filter{flex:0 1 190px}
+@media(max-width:640px){.central-list-tools .central-filter{width:100%;max-width:none;flex:1 1 100%}}
