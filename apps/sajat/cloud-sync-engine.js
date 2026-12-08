@@ -49,5 +49,7 @@ function arrayDiff(localList,remoteList){
  const remainingLocal=localKeys.slice(),remoteOnly=[];remoteKeys.forEach((key,index)=>{const found=remainingLocal.indexOf(key);if(found>=0)remainingLocal.splice(found,1);else remoteOnly.push(remoteList[index]);});
  return {localOnly,remoteOnly};
 }
-global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff});
+function createSnapshot(data){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works:data.works,drives:data.drives,projects:data.projects,settings:data.settings,garageVehicles:data.garageVehicles};}
+function hasLocalData(data){return data.works.length>0||data.drives.length>0||data.projects.length>0||data.garageVehicles.length>0||data.storedKeys.length>0;}
+global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData});
 })(window);
