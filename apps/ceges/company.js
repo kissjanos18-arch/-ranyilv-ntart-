@@ -20,14 +20,83 @@ let myshiftCompanyMemberNames={};
 let myshiftCompanyAccessCheckRunning=false;
 let myshiftCompanyAccessRevoked=false;
 let myshiftCompanyAccessPollTimer=null;
-async function myshiftCompanyVerifyActiveAccess(){
-if(window.MYSHIFT_APP_KIND==="sajat")return true;
+let myshiftCompanyBootstrapRunning=false;
+async function myshiftCompanyBootstrap(preferredOrganizationId=""){
+ if(myshiftCompanyBootstrapRunning)return;
+ myshiftCompanyBootstrapRunning=true;
+ myshiftCompanyAccessRevoked=false;
+ try{
+  if(!myshiftSupabase||!myshiftCloudUser){
+   $("companyAuthPanel")?.classList.remove("hidden");
+   $("companyOrganizationSetup")?.classList.add("hidden");
+   $("company-workspace")?.classList.add("hidden");
+   return;
+  }
+  $("companyAuthPanel")?.classList.add("hidden");
+  myshiftCloudStatus("Céges tagságok betöltése…");
+  const {data:memberships,error:membershipError}=await myshiftSupabase
+   .from("organization_members")
+   .select("organization_id,user_id,role,status,permissions,work_group_id")
+   .eq("user_id",myshiftCloudUser.id);
+  if(membershipError)throw membershipError;
+  myshiftCompanyMemberships=(memberships||[]).filter(item=>item.status==="active");
+  const organizationIds=[...new Set(myshiftCompanyMemberships.map(item=>item.organization_id).filter(Boolean))];
+  if(!organizationIds.length){
+   myshiftCompanyOrganizations=[];
+   myshiftCompanyOrganizationId="";
+   $("companyOrganizationSetup")?.classList.remove("hidden");
+   $("company-workspace")?.classList.add("hidden");
+   const empty=$("companyOrganizationMessage");
+   if(empty)empty.textContent="Ehhez a fiókhoz még nincs aktív céges tagság. Hozz létre céges munkaterületet, vagy kérd meg a cégvezetőt, hogy küldjön meghívót.";
+   myshiftCloudStatus("Bejelentkezve. Aktív céges tagság még nincs.");
+   return;
+  }
+  const {data:organizations,error:organizationError}=await myshiftSupabase
+   .from("organizations")
+   .select("id,name,work_approval_required")
+   .in("id",organizationIds);
+  if(organizationError)throw organizationError;
+  const visible=new Map((organizations||[]).map(item=>[item.id,item]));
+  myshiftCompanyOrganizations=myshiftCompanyMemberships
+   .filter(item=>visible.has(item.organization_id))
+   .map(item=>({...visible.get(item.organization_id)}));
+  myshiftCompanyMemberships=myshiftCompanyMemberships.filter(item=>visible.has(item.organization_id));
+  if(!myshiftCompanyOrganizations.length)throw new Error("A fiókhoz tartozó céges munkaterületek nem érhetők el.");
+  const savedKey="myshift_company_org_"+myshiftCloudUser.id;
+  let saved="";
+  try{saved=localStorage.getItem(savedKey)||"";}catch(error){}
+  const selected=preferredOrganizationId&&myshiftCompanyMemberships.some(item=>item.organization_id===preferredOrganizationId)
+   ?preferredOrganizationId
+   :saved&&myshiftCompanyMemberships.some(item=>item.organization_id===saved)
+    ?saved:myshiftCompanyMemberships[0].organization_id;
+  const select=$("companyOrganizationSelect");
+  if(select){
+   select.innerHTML=myshiftCompanyOrganizations.map(org=>'<option value="'+myshiftCompanyEscape(org.id)+'">'+myshiftCompanyEscape(org.name||"Céges munkaterület")+'</option>').join("");
+   select.value=selected;
+  }
+  $("companyOrganizationSetup")?.classList.add("hidden");
+  $("company-workspace")?.classList.remove("hidden");
+  await myshiftCompanySelectOrganization(selected);
+  if(myshiftCompanyOrganizationId===selected){
+   myshiftCompanyShowPage("home");
+   myshiftCloudStatus("Céges munkaterület betöltve.");
+  }
+ }catch(error){
+  console.error("MYSHIFT CÉGES indulás:",error);
+  myshiftCloudStatus("A céges munkaterület betöltése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);
+  const empty=$("companyOrganizationMessage");
+  if(empty){empty.textContent="A céges adatok betöltése nem sikerült. Frissítsd az oldalt, vagy jelentkezz ki és be újra.";$("companyOrganizationSetup")?.classList.remove("hidden");}
+ }finally{
+  myshiftCompanyBootstrapRunning=false;
+ }
+}
 
- if(myshiftCurrentWorkspace()!=="company"||!myshiftCloudUser||!myshiftSupabase)return true;
+async function myshiftCompanyVerifyActiveAccess(){
+ if(!myshiftCloudUser||!myshiftSupabase)return false;
  if(myshiftCompanyAccessCheckRunning)return false;
  if(myshiftCompanyAccessRevoked)return false;
  const organizationId=myshiftCompanyOrganizationId;
- if(!organizationId)return true;
+ if(!organizationId)return false;
  const userId=myshiftCloudUser.id;
  myshiftCompanyAccessCheckRunning=true;
  try{
@@ -38,33 +107,25 @@ if(window.MYSHIFT_APP_KIND==="sajat")return true;
    .eq("user_id",userId)
    .maybeSingle();
   if(error)throw error;
-  if(myshiftCloudUser?.id!==userId||myshiftCompanyOrganizationId!==organizationId)return true;
+  if(myshiftCloudUser?.id!==userId||myshiftCompanyOrganizationId!==organizationId)return false;
   if(membership?.status==="active")return true;
   myshiftCompanyAccessRevoked=true;
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
-  document.body.classList.remove("myshift-company-active","myshift-platform-active");
-  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
-  $("personalWorkspaceChoice")?.classList.add("is-current");
-  $("companyWorkspaceChoice")?.classList.remove("is-current");
-  if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";
   myshiftCompanyOrganizationId="";
   myshiftCompanyOrganizations=[];
   myshiftCompanyMemberships=[];
-  myshiftCompanyMemberNames={};
-  if(Array.isArray(myshiftCompanyCalendarMembers))myshiftCompanyCalendarMembers=[];
-  showPage("home");
-  myshiftCloudStatus("A céges hozzáférés már nem aktív. A céges adatok eltávolítása folyamatban…",true);
-  location.reload();
+  const empty=$("companyWorkspaceEmpty");
+  if(empty){empty.classList.remove("hidden");empty.textContent="A céges tagságod nem aktív vagy már nem érvényes. A céges adatokhoz nem férhetsz hozzá.";}
+  myshiftCloudStatus("A céges tagság nem aktív. A munkaterület lezárva.",true);
+  document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }catch(error){
-  console.warn("MYSHIFT céges hozzáférés ellenőrzése sikertelen:",error);
+  console.warn("MYSHIFT céges tagságellenőrzés sikertelen:",error);
   myshiftCompanyAccessRevoked=true;
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(storageError){}
-  document.body.classList.remove("myshift-company-active","myshift-platform-active");
   myshiftCompanyOrganizationId="";
-  showPage("home");
-  myshiftCloudStatus("A céges hozzáférést nem sikerült ellenőrizni. A céges nézet biztonsági okból bezárul.",true);
-  location.reload();
+  const empty=$("companyWorkspaceEmpty");
+  if(empty){empty.classList.remove("hidden");empty.textContent="A céges hozzáférést nem sikerült ellenőrizni. Biztonsági okból a céges munkaterület lezárult.";}
+  myshiftCloudStatus("A céges hozzáférés ellenőrzése nem sikerült. Próbáld újra később.",true);
+  document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }finally{
   myshiftCompanyAccessCheckRunning=false;
@@ -91,7 +152,7 @@ async function myshiftCreateCompanyWorkspace(){
   if(!created?.organization_id)throw new Error("A létrehozás eredménye hiányos.");
   if(message)message.textContent="A "+(created.organization_name||name)+" munkaterület létrejött. Admin jogosultság aktív.";
   $("companyWorkspaceCreateBox")?.classList.add("hidden");
-  await myshiftSelectWorkspace("company");
+  await myshiftCompanyBootstrap(created.organization_id);
  }catch(error){
   if(message)message.textContent="A céges munkaterület létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");
  }finally{
@@ -99,16 +160,11 @@ async function myshiftCreateCompanyWorkspace(){
  }
 }
 async function myshiftSelectWorkspace(workspace){
- if(workspace!=="personal")return;
- try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
- document.body.classList.remove("myshift-company-active","myshift-platform-active");
- showPage("home");
+ if(workspace!=="company")return;
+ await myshiftCompanyBootstrap();
 }
-
 async function myshiftRestoreWorkspace(){
- try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
- document.body.classList.remove("myshift-company-active","myshift-platform-active");
- showPage("home");
+ await myshiftCompanyBootstrap();
 }
 
 async function myshiftCompanySetWorkApprovalRequired(required){
