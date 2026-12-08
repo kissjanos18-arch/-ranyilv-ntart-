@@ -60,5 +60,6 @@ function retryDelays(){return [2000,5000,10000];}
 function isRetryableError(error){const status=Number(error?.status||error?.context?.status||0),message=String(error?.message||"");return [408,425,429].includes(status)||status>=500||(status===0&&/failed to fetch|fetch failed|networkerror|network request failed|load failed|timeout|temporar/i.test(message));}
 function startPolling(callback,currentTimer,interval){if(currentTimer)clearInterval(currentTimer);return setInterval(callback,interval||20000);}
 function stopPolling(timer){if(timer)clearInterval(timer);return null;}
-global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects,readRemote,readRemoteVersion,writeRemote,retryDelays,isRetryableError,startPolling,stopPolling});
+function cancelPending(state){clearTimeout(state.saveTimer);return {retryGeneration:(Number(state.retryGeneration)||0)+1,saveTimer:null,pollTimer:stopPolling(state.pollTimer)};}
+global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects,readRemote,readRemoteVersion,writeRemote,retryDelays,isRetryableError,startPolling,stopPolling,cancelPending});
 })(window);
