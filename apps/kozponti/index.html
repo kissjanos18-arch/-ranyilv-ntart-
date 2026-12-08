@@ -35,6 +35,7 @@
         <button type="button" class="central-tab is-active" data-central-tab="overview">Áttekintés</button>
         <button type="button" class="central-tab" data-central-tab="companies">Vállalkozások</button>
         <button type="button" class="central-tab" data-central-tab="users">Felhasználók</button>
+        <button type="button" class="central-tab" data-central-tab="invitations">Meghívások</button>
       </nav>
       <section class="central-pane" data-central-pane="overview">
         <div class="central-pane-heading"><div><h2>Rendszerstatisztika</h2><p>A platform összesített, szerveroldali adatai</p></div><button class="central-secondary" id="central-refresh" type="button">Frissítés</button></div>
@@ -52,6 +53,11 @@
         <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><div class="central-list-tools"><input id="central-company-search" class="central-search" type="search" placeholder="Keresés cégnév vagy azonosító alapján" aria-label="Vállalkozások keresése"><select id="central-company-filter" class="central-filter" aria-label="Vállalkozások szűrése"><option value="">Minden vállalkozás</option><option value="active">Van aktív tagság</option><option value="inactive">Nincs aktív tagság</option><option value="invites">Van függő meghívás</option></select><span class="central-count" id="central-company-count">–</span></div></div>
         <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="central-pane" data-central-pane="invitations" hidden>
+        <div class="central-pane-heading"><div><h2>Központi meghívások</h2><p>Meghívások összesített áttekintése a platform felhasználói adataiból</p></div><div class="central-list-tools"><input id="central-invitation-search" class="central-search" type="search" placeholder="Keresés cégnév vagy e-mail alapján" aria-label="Meghívások keresése"><select id="central-invitation-filter" class="central-filter" aria-label="Meghívások szűrése"><option value="">Minden állapot</option><option value="pending">Függőben</option><option value="accepted">Elfogadva</option><option value="expired">Lejárt</option><option value="revoked">Visszavonva</option><option value="unknown">Ismeretlen</option></select><span class="central-count" id="central-invitation-count">–</span><button class="central-secondary" id="central-invitation-refresh" type="button">Frissítés</button></div></div>
+        <div class="central-invitation-list" id="central-invitation-list"><p class="central-muted">A meghívások betöltésre várnak.</p></div>
+        <p class="central-status" id="central-invitation-status" role="status" aria-live="polite"></p>
       </section>
       <section class="central-pane" data-central-pane="users" hidden>
         <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-list-tools"><input id="central-user-search" class="central-search" type="search" placeholder="Keresés név, e-mail vagy MYSHIFT-azonosító alapján" aria-label="Felhasználók keresése"><select id="central-user-status-filter" class="central-filter" aria-label="Fiókállapot szűrése"><option value="">Minden fiókállapot</option><option value="active">Aktív</option><option value="suspended">Felfüggesztett</option><option value="pending_email">E-mail-megerősítésre vár</option><option value="invited">Meghívott</option><option value="deleted">Törölt</option><option value="anonymous">Anonim</option></select><select id="central-user-role-filter" class="central-filter" aria-label="Céges szerepkör szűrése"><option value="">Minden céges szerepkör</option></select><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
@@ -79,6 +85,7 @@
         document.querySelectorAll("[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
         if (name === "companies") loadCompanies();
         if (name === "users") loadUsers();
+        if (name === "invitations") loadInvitations();
       }
       async function loadDashboard() {
         const generation = adminDataGeneration, userId = activeUserId;
@@ -186,6 +193,62 @@
           if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
         } finally {
           if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-user-refresh").disabled = false;
+        }
+      }
+      let invitationListGeneration = 0;
+      function filterInvitationCards() {
+        const query = $("central-invitation-search").value.trim().toLocaleLowerCase("hu-HU");
+        const filter = $("central-invitation-filter").value;
+        const list = $("central-invitation-list");
+        const cards = [...list.querySelectorAll(".central-invitation-card")];
+        let visible = 0;
+        cards.forEach(card => {
+          const matchesText = !query || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
+          const matchesStatus = !filter || card.dataset.invitationStatus === filter;
+          card.hidden = !(matchesText && matchesStatus);
+          if (!card.hidden) visible++;
+        });
+        $("central-invitation-count").textContent = visible === cards.length
+          ? numberFormat.format(cards.length) + " meghívás"
+          : numberFormat.format(visible) + " / " + numberFormat.format(cards.length) + " meghívás";
+        let empty = list.querySelector(".central-filter-empty");
+        if (cards.length && !visible) {
+          if (!empty) {
+            empty = document.createElement("p");
+            empty.className = "central-muted central-filter-empty";
+            empty.textContent = "Nincs a keresési feltételeknek megfelelő meghívás.";
+            list.appendChild(empty);
+          }
+        } else if (empty) empty.remove();
+      }
+      async function loadInvitations() {
+        const generation = ++invitationListGeneration;
+        const sessionGeneration = adminDataGeneration, userId = activeUserId;
+        const list = $("central-invitation-list"), statusNode = $("central-invitation-status");
+        $("central-invitation-refresh").disabled = true;
+        if (statusNode) statusNode.textContent = "Meghívások lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
+          if (generation !== invitationListGeneration || sessionGeneration !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (error) throw error;
+          if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
+          const invitations = data.users.flatMap(user => (Array.isArray(user.invitations) ? user.invitations : []).map(inv => ({
+            ...inv, invitedUser: user.name || user.email || user.public_id || "Ismeretlen felhasználó"
+          })));
+          const rank = {pending:0,accepted:1,expired:2,revoked:3};
+          invitations.sort((a,b) => (rank[String(a.status||"").toLowerCase()] ?? 4) - (rank[String(b.status||"").toLowerCase()] ?? 4));
+          list.innerHTML = invitations.length ? invitations.map(inv => {
+            const rawStatus = String(inv.status || "").toLowerCase();
+            const meta = invitationMeta(rawStatus);
+            const stateKey = ["pending","accepted","expired","revoked"].includes(rawStatus) ? rawStatus : "unknown";
+            return '<article class="central-invitation-card" data-invitation-status="'+stateKey+'"><div class="central-invitation-head"><div><h3>'+escapeHtml(inv.organization || "Ismeretlen vállalkozás")+'</h3><p>'+escapeHtml(inv.email || "E-mail nincs megadva")+'</p></div><span class="central-user-tag is-'+meta.kind+'">'+escapeHtml(meta.label)+'</span></div><div class="central-invitation-meta"><span>Kapcsolódó fiók <strong>'+escapeHtml(inv.invitedUser)+'</strong></span><span>Lejárat <strong>'+escapeHtml(dateLabel(inv.expires_at))+'</strong></span></div></article>';
+          }).join("") : '<p class="central-muted">Jelenleg nincs megjeleníthető meghívás.</p>';
+          filterInvitationCards();
+          if (statusNode) statusNode.textContent = invitations.length + " meghívás betöltve.";
+        } catch (error) {
+          if (generation === invitationListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A meghívások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally {
+          if (generation === invitationListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-invitation-refresh").disabled = false;
         }
       }
       async function changeUserAccount(button) {
@@ -321,6 +384,9 @@
       document.querySelectorAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
       $("central-refresh").addEventListener("click", loadDashboard);
       $("central-user-refresh").addEventListener("click", loadUsers);
+      $("central-invitation-refresh").addEventListener("click", loadInvitations);
+      $("central-invitation-search").addEventListener("input", filterInvitationCards);
+      $("central-invitation-filter").addEventListener("change", filterInvitationCards);
       $("central-company-search").addEventListener("input", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
       $("central-company-filter").addEventListener("change", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
       $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
