@@ -34,6 +34,7 @@
       <nav class="central-tabs" aria-label="Központi menü">
         <button type="button" class="central-tab is-active" data-central-tab="overview">Áttekintés</button>
         <button type="button" class="central-tab" data-central-tab="companies">Vállalkozások</button>
+        <button type="button" class="central-tab" data-central-tab="users">Felhasználók</button>
       </nav>
       <section class="central-pane" data-central-pane="overview">
         <div class="central-pane-heading"><div><h2>Rendszerstatisztika</h2><p>A platform összesített, szerveroldali adatai</p></div><button class="central-secondary" id="central-refresh" type="button">Frissítés</button></div>
@@ -51,6 +52,11 @@
         <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><span class="central-count" id="central-company-count">–</span></div>
         <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="central-pane" data-central-pane="users" hidden>
+        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-user-tools"><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
+        <div class="central-user-list" id="central-user-list"><p class="central-muted">A felhasználói lista betöltésre vár.</p></div>
+        <p class="central-status" id="central-user-status" role="status" aria-live="polite"></p>
       </section>
       <p class="central-status central-global-status" id="central-global-status" role="status" aria-live="polite"></p>
     </section>
@@ -71,6 +77,7 @@
         document.querySelectorAll("[data-central-tab]").forEach(button => button.classList.toggle("is-active", button.dataset.centralTab === name));
         document.querySelectorAll("[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
         if (name === "companies") loadCompanies();
+        if (name === "users") loadUsers();
       }
       async function loadDashboard() {
         const node = $("central-dashboard-status");
@@ -109,6 +116,81 @@
           if (statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
         }
       }
+      let userListGeneration = 0;
+      const dateLabel = value => { if (!value) return "–"; const d = new Date(value); return Number.isNaN(d.getTime()) ? "–" : d.toLocaleDateString("hu-HU"); };
+      const accountMeta = {
+        active:{label:"Aktív fiók",kind:"active",detail:"A fiók használható."},
+        invited:{label:"Meghívott",kind:"pending",detail:"A meghívás elfogadása vagy a belépés még függőben lehet."},
+        pending_email:{label:"E-mail-megerősítésre vár",kind:"pending",detail:"Az e-mail-cím megerősítése még nem történt meg."},
+        suspended:{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."},
+        deleted:{label:"Törölt",kind:"danger",detail:"A fiók töröltként szerepel."},
+        anonymous:{label:"Anonim fiók",kind:"neutral",detail:"Anonim hitelesítési fiók."}
+      };
+      const invitationMeta = value => ({
+        pending:{label:"Meghívás függőben",kind:"pending"},
+        accepted:{label:"Meghívás elfogadva",kind:"active"},
+        expired:{label:"Meghívás lejárt",kind:"danger"},
+        revoked:{label:"Meghívás visszavonva",kind:"danger"}
+      }[String(value||"").toLowerCase()] || {label:"Meghívás állapota ismeretlen",kind:"neutral"});
+      async function loadUsers() {
+        const generation = ++userListGeneration;
+        const list = $("central-user-list"), statusNode = $("central-user-status");
+        $("central-user-refresh").disabled = true;
+        if (statusNode) statusNode.textContent = "Felhasználói adatok lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
+          if (generation !== userListGeneration || !activeUserId) return;
+          if (error) throw error;
+          if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
+          const users = data.users;
+          $("central-user-count").textContent = numberFormat.format(users.length) + " felhasználó";
+          list.innerHTML = users.length ? users.map(user => {
+            const account = accountMeta[user.account_status_key] || {label:user.account_status||"Ismeretlen állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."};
+            const memberships = Array.isArray(user.memberships) ? user.memberships : [];
+            const invitations = Array.isArray(user.invitations) ? user.invitations : [];
+            const membershipHtml = memberships.length ? memberships.map(m => {
+              const isActive = String(m.status||"").toLowerCase() === "aktív";
+              return '<div class="central-user-subrow"><span>'+escapeHtml(m.organization||"Ismeretlen cég")+'</span><span class="central-user-tag">'+escapeHtml(m.role||"Ismeretlen szerepkör")+'</span><span class="central-user-tag '+(isActive?"is-active":"")+'">'+escapeHtml(m.status||"Ismeretlen státusz")+'</span></div>';
+            }).join("") : '<p class="central-muted">Nincs céges tagság</p>';
+            const invitationHtml = invitations.length ? '<div class="central-user-invites"><span class="central-user-section-label">Meghívások</span>'+invitations.map(inv => {
+              const meta = invitationMeta(inv.status);
+              return '<div class="central-user-subrow"><span>'+escapeHtml(inv.organization||"Ismeretlen cég")+'</span><span>'+escapeHtml(inv.email||"E-mail nincs megadva")+'</span><span class="central-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="central-muted">Lejár: '+escapeHtml(dateLabel(inv.expires_at))+'</span></div>';
+            }).join("")+'</div>' : "";
+            const canManage = !user.is_platform_admin && user.account_status_key !== "deleted";
+            const action = canManage
+              ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+(user.account_status_key==="suspended"?"restore":"suspend")+'">'+(user.account_status_key==="suspended"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
+              : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
+            return '<article class="central-user-card"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
+          }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
+          if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
+        } catch (error) {
+          if (generation === userListGeneration && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
+        } finally {
+          if (generation === userListGeneration) $("central-user-refresh").disabled = false;
+        }
+      }
+      async function changeUserAccount(button) {
+        const publicId = button.dataset.publicId || "", action = button.dataset.action || "";
+        const card = button.closest(".central-user-card"), statusNode = card?.querySelector('[role="status"]');
+        if (!publicId || !["suspend","restore"].includes(action)) return;
+        const suspend = action === "suspend";
+        const prompt = suspend
+          ? "Biztosan felfüggeszted ezt a MYSHIFT-fiókot? A hozzáférés minden eszközön letiltásra kerül."
+          : "Visszaállítod ezt a MYSHIFT-fiókot? A felhasználó újra bejelentkezhet.";
+        if (!window.confirm(prompt)) return;
+        button.disabled = true;
+        if (statusNode) statusNode.textContent = suspend ? "Felfüggesztés…" : "Visszaállítás…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().functions.invoke("manage-platform-user-account",{body:{public_id:publicId,action}});
+          if (error) throw error;
+          if (!data?.success) throw new Error(data?.error||"A szerver nem erősítette meg a műveletet.");
+          if (statusNode) statusNode.textContent = suspend ? "A fiók felfüggesztve." : "A fiók visszaállítva.";
+          await loadUsers();
+        } catch (error) {
+          if (statusNode) statusNode.textContent = "Nem sikerült: " + (error?.message||"Ismeretlen hiba");
+          button.disabled = false;
+        }
+      }
       function status(message, error = false) {
         const node = $("central-status");
         node.textContent = message;
@@ -116,6 +198,7 @@
       }
       function showSignedOut(message) {
         checkGeneration++;
+        userListGeneration++;
         activeUserId = "";
         $("central-admin-panel").hidden = true;
         $("central-auth-panel").hidden = false;
@@ -157,6 +240,11 @@
       }
       document.querySelectorAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
       $("central-refresh").addEventListener("click", loadDashboard);
+      $("central-user-refresh").addEventListener("click", loadUsers);
+      $("central-user-list").addEventListener("click", event => {
+        const button = event.target.closest(".central-account-action");
+        if (button) changeUserAccount(button);
+      });
       $("central-login-form").addEventListener("submit", async event => {
         event.preventDefault();
         const email = $("central-email").value.trim();
