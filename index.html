@@ -7895,18 +7895,33 @@ function myshiftCloudStartPolling(){if(myshiftCloudPollTimer)clearInterval(myshi
 async function myshiftCloudResolve(choice){try{if(!myshiftCloudPending)return;if(choice==="cloud"){myshiftCloudApply(myshiftCloudPending);myshiftCloudReady=true;const check=await myshiftSupabase.from("myshift_user_data").select("updated_at").eq("user_id",myshiftCloudUser.id).maybeSingle();if(check.error)throw check.error;myshiftCloudLastRemoteUpdatedAt=check.data?.updated_at||null;myshiftCloudSetBaseline(myshiftCloudSnapshot());myshiftCloudStatus("A felhőadatok betöltve.");}else{myshiftCloudLastRemoteUpdatedAt=null;await myshiftCloudUpload(true);}myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");myshiftCloudStartPolling();}catch(error){myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
 function myshiftCloudShowOwnershipPrompt(mode){const panel=$("cloudOwnershipPrompt");if(!panel)return;panel.dataset.mode=mode;panel.classList.remove("hidden");$("cloudConflict")?.classList.add("hidden");const title=$("cloudOwnershipTitle"),detail=$("cloudOwnershipDetail"),claim=$("cloudClaimLocalButton");if(mode==="legacy"){if(title)title.textContent="A helyi adatok még nincsenek fiókhoz rendelve.";if(detail)detail.textContent="Csak akkor rendeld ehhez a fiókhoz, ha biztosan ehhez a felhasználóhoz tartoznak. Tesztfióknál válaszd az elkülönítést.";if(claim)claim.classList.remove("hidden");}else{if(title)title.textContent="Ezen az eszközön egy másik fiók adatai vannak.";if(detail)detail.textContent="Ezeket az adatokat nem töltjük fel az új fiókba. Az elkülönítés előtt külön helyi biztonsági másolat készül.";if(claim)claim.classList.add("hidden");}myshiftCloudReady=false;myshiftCloudStatus("Fiókhoz rendelés szükséges. A szinkronizálás szünetel.",true);}
 async function myshiftReadLegacyIndexedDb(name,storeName){
+ if(!("indexedDB" in window))return [];
+ // A régi adatbázis létezését előbb ellenőrizzük. Az indexedDB.open() önmagában
+ // létrehozná a hiányzó adatbázist, ami hamis "sikeres migrációhoz" vezethetne.
+ if(typeof indexedDB.databases!=="function")throw new Error("Ezen a böngészőn a régi helyi adatbázisok biztonságos felderítése nem támogatott. A régi adatok érintetlenül megmaradtak.");
+ const databases=await indexedDB.databases();
+ if(!Array.isArray(databases)||!databases.some(item=>item?.name===name))return [];
  return new Promise((resolve,reject)=>{
-  if(!("indexedDB" in window)){resolve([]);return;}
-  const request=indexedDB.open(name,1);
-  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(storeName))db.createObjectStore(storeName,{keyPath:"id"});};
+  // Verzió nélkül nyitjuk meg a már létező adatbázist, így egy régebbi
+  // vagy újabb séma sem vált ki VersionError-t, és nem indítunk upgrade-et.
+  const request=indexedDB.open(name);
   request.onsuccess=()=>{
    const db=request.result;
+   db.onversionchange=()=>db.close();
    if(!db.objectStoreNames.contains(storeName)){db.close();resolve([]);return;}
+   let settled=false;
+   const finish=(error,rows)=>{
+    if(settled)return;settled=true;db.close();
+    if(error)reject(error);else resolve(rows||[]);
+   };
    const tx=db.transaction(storeName,"readonly"),get=tx.objectStore(storeName).getAll();
-   get.onsuccess=()=>{const rows=get.result||[];db.close();resolve(rows);};
-   get.onerror=()=>{const error=get.error;db.close();reject(error||new Error("A régi helyi adatbázis nem olvasható."));};
+   get.onsuccess=()=>finish(null,get.result||[]);
+   get.onerror=()=>finish(get.error||new Error("A régi helyi adatbázis nem olvasható."));
+   tx.onabort=()=>finish(tx.error||new Error("A régi helyi adatbázis olvasása megszakadt."));
+   tx.onerror=()=>finish(tx.error||new Error("A régi helyi adatbázis olvasása sikertelen."));
   };
   request.onerror=()=>reject(request.error||new Error("A régi helyi adatbázis nem nyitható meg."));
+  request.onblocked=()=>reject(new Error("A régi helyi adatbázist egy másik megnyitott MYSHIFT-lap zárolja. Zárd be a többi lapot, majd próbáld újra."));
  });
 }
 async function myshiftMigrateLegacyIndexedDb(userId){
@@ -7917,7 +7932,7 @@ async function myshiftMigrateLegacyIndexedDb(userId){
   myshiftReadLegacyIndexedDb("myshift_job_file_v1","files")
  ]);
  if(backups.length){
-  const db=await myshiftAutoBackupOpen();
+  const db=await myshiftAutoBackupOpen("myshift_auto_backups_v2_"+userId+"_personal");
   try{
    const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots");
    for(const item of backups)store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
@@ -7925,7 +7940,7 @@ async function myshiftMigrateLegacyIndexedDb(userId){
   }finally{db.close();}
  }
  if(files.length){
-  const db=await myshiftJobFileOpen();
+  const db=await myshiftJobFileOpen("myshift_job_file_v2_"+userId+"_personal_personal");
   try{
    const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
    for(const item of files)store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
@@ -8039,10 +8054,10 @@ let selectedDate = today();
 let driveCalendarMonth = new Date();
 function myshiftAutoBackupDbName(){const user=myshiftCloudUser?.id||"guest",workspace=typeof myshiftCurrentWorkspace==="function"?myshiftCurrentWorkspace():"personal";return "myshift_auto_backups_v2_"+user+"_"+workspace;}
 const MYSHIFT_AUTO_BACKUP_LIMIT=10;
-function myshiftAutoBackupOpen(){
+function myshiftAutoBackupOpen(databaseName=myshiftAutoBackupDbName()){
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("Az automatikus mentéshez az IndexedDB nem érhető el."));return;}
-  const request=indexedDB.open(myshiftAutoBackupDbName(),1);
+  const request=indexedDB.open(databaseName,1);
   request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("snapshots"))db.createObjectStore("snapshots",{keyPath:"id"});};
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error||new Error("Az automatikus mentési tárhely nem nyitható meg."));
@@ -12494,10 +12509,10 @@ function myshiftJobFileFolders(project){
 function myshiftJobFileDefaultFolder(file){
  return String(file?.type||"").startsWith("image/")?"Fotók":"Egyéb dokumentumok";
 }
-function myshiftJobFileOpen(){
+function myshiftJobFileOpen(databaseName=myshiftJobFileDbName()){
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("Ezen az eszközön nem érhető el a helyi fájltár."));return;}
-  const request=indexedDB.open(myshiftJobFileDbName(),1);
+  const request=indexedDB.open(databaseName,1);
   request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("files"))db.createObjectStore("files",{keyPath:"id"});};
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error||new Error("A JOB FILE helyi tárhelye nem nyitható meg."));
