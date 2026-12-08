@@ -7565,7 +7565,10 @@ function myshiftLocalWorkspaceEmptySnapshot(){return {app:"MYSHIFT",version:1,wo
 async function myshiftLocalWorkspaceActivate(userId){
  if(!userId||myshiftLocalWorkspaceActiveUserId===userId)return;
  const previousOwner=localStorage.getItem(myshiftCloudOwnerKey)||"",hadLocalData=myshiftCloudHasLocalData(),currentSnapshot=myshiftCloudSnapshot();
- if(previousOwner&&previousOwner!==userId&&hadLocalData)myshiftLocalWorkspaceSave(previousOwner,currentSnapshot);
+ const previousWorkspace=myshiftCurrentWorkspace();
+ // A közös works/drives/projects állapot a személyes munkaterületé.
+ // Céges és központi nézetből nem mentjük ezt a csomagot másik névtérbe.
+ if(previousOwner&&previousOwner!==userId&&hadLocalData&&previousWorkspace==="personal")myshiftLocalWorkspaceSave(previousOwner,currentSnapshot,"personal","");
  if(!previousOwner&&hadLocalData&&!localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY)){localStorage.setItem(MYSHIFT_LOCAL_LEGACY_KEY,JSON.stringify(currentSnapshot));localStorage.setItem(MYSHIFT_LOCAL_LEGACY_PENDING_KEY,"1");}
  let target=null;
  try{const scopedRaw=localStorage.getItem(myshiftLocalWorkspaceStorageKey(userId,"personal",""));
@@ -7584,7 +7587,10 @@ async function myshiftLocalWorkspaceActivate(userId){
   if(preference==="personal"||preference==="company"||preference==="platform")myshiftSetWorkspacePreference(preference);
   else if(previousOwner!==userId)myshiftSetWorkspacePreference("personal");
  }catch(error){console.warn("MYSHIFT fiókspecifikus beállítások betöltése nem sikerült:",error);}
- myshiftLocalWorkspaceActiveUserId=userId;myshiftLocalWorkspaceSave(userId,myshiftCloudSnapshot());
+ myshiftLocalWorkspaceActiveUserId=userId;
+ // Az aktiválás során betöltött közös helyi adatok mindig a személyes
+ // munkaterülethez tartoznak, akkor is, ha a visszaállítandó nézet céges.
+ myshiftLocalWorkspaceSave(userId,myshiftCloudSnapshot(),"personal","");
  if(previousOwner===userId||localStorage.getItem(MYSHIFT_LOCAL_LEGACY_IDB_OWNER_KEY)===userId){
   localStorage.setItem(MYSHIFT_LOCAL_LEGACY_IDB_OWNER_KEY,userId);
   try{await myshiftMigrateLegacyIndexedDb(userId);}catch(error){console.warn("MYSHIFT régi helyi fájlok migrációja később újrapróbálható:",error);}
@@ -7592,15 +7598,15 @@ async function myshiftLocalWorkspaceActivate(userId){
 }
 function myshiftLocalWorkspacePersistActive(){
  const owner=myshiftCloudUser?.id||localStorage.getItem(myshiftCloudOwnerKey)||"";
- if(owner){
-  const workspace=myshiftCurrentWorkspace();
-  const organizationId=workspace==="company"?myshiftCompanyOrganizationId:"";
-  try{myshiftLocalWorkspaceSave(owner,myshiftCloudSnapshot(),workspace,organizationId);}catch(error){console.warn("MYSHIFT helyi fiókmentés nem sikerült:",error);}
+ // A céges munkaidő és projektek szerveroldali, szervezethez kötött
+ // táblákban élnek. A globális helyi works/drives/projects tömb személyes.
+ if(owner&&myshiftCurrentWorkspace()==="personal"){
+  try{myshiftLocalWorkspaceSave(owner,myshiftCloudSnapshot(),"personal","");}catch(error){console.warn("MYSHIFT személyes helyi fiókmentés nem sikerült:",error);}
  }
 }
 async function myshiftLocalWorkspaceUnloadToGuest(){
  const owner=myshiftCloudUser?.id||localStorage.getItem(myshiftCloudOwnerKey)||"";
- if(owner){try{myshiftLocalWorkspaceSave(owner,myshiftCloudSnapshot());}catch(error){console.warn("MYSHIFT fiókadatok mentése kijelentkezéskor nem sikerült:",error);return;}}
+ if(owner&&myshiftCurrentWorkspace()==="personal"){try{myshiftLocalWorkspaceSave(owner,myshiftCloudSnapshot(),"personal","");}catch(error){console.warn("MYSHIFT fiókadatok mentése kijelentkezéskor nem sikerült:",error);return;}}
  else if(myshiftCloudHasLocalData()&&!localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY)){try{localStorage.setItem(MYSHIFT_LOCAL_LEGACY_KEY,JSON.stringify(myshiftCloudSnapshot()));localStorage.setItem(MYSHIFT_LOCAL_LEGACY_PENDING_KEY,"1");}catch(error){console.warn("MYSHIFT régi adatok karanténba helyezése nem sikerült:",error);return;}}
  myshiftLocalWorkspaceActiveUserId="";
  ["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));
@@ -8501,7 +8507,8 @@ async function myshiftCompanySelectOrganization(organizationId){
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
  if(!await myshiftCompanyVerifyActiveAccess())return;
- myshiftLocalWorkspacePersistActive();
+ // A céges bejegyzések és mellékletek szervezethez kötött szerveroldali
+ // adatok; a személyes helyi pillanatképet itt nem írjuk át.
  try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
