@@ -71,6 +71,7 @@
       const $ = id => document.getElementById(id);
       let activeUserId = "";
       let checkGeneration = 0;
+      let adminDataGeneration = 0;
       const numberFormat = new Intl.NumberFormat("hu-HU");
       const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       function setPane(name) {
@@ -80,24 +81,28 @@
         if (name === "users") loadUsers();
       }
       async function loadDashboard() {
+        const generation = adminDataGeneration, userId = activeUserId;
         const node = $("central-dashboard-status");
         $("central-refresh").disabled = true;
         if (node) node.textContent = "Statisztikák lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_dashboard_stats");
+          if (generation !== adminDataGeneration || !userId || userId !== activeUserId) return;
           if (error) throw error;
           const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
           fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
           if (node) node.textContent = "A statisztikák sikeresen frissültek.";
         } catch (error) {
-          if (node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
-        } finally { $("central-refresh").disabled = false; }
+          if (generation === adminDataGeneration && userId === activeUserId && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally { if (generation === adminDataGeneration && userId === activeUserId) $("central-refresh").disabled = false; }
       }
       async function loadCompanies() {
+        const generation = adminDataGeneration, userId = activeUserId;
         const list = $("central-company-list"), statusNode = $("central-company-status");
         if (statusNode) statusNode.textContent = "Vállalkozások lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_organizations_overview");
+          if (generation !== adminDataGeneration || !userId || userId !== activeUserId) return;
           if (error) throw error;
           if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
           const organizations = data.organizations;
@@ -113,7 +118,7 @@
             </article>`).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
           if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
         } catch (error) {
-          if (statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+          if (generation === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
         }
       }
       let userListGeneration = 0;
@@ -134,12 +139,13 @@
       }[String(value||"").toLowerCase()] || {label:"Meghívás állapota ismeretlen",kind:"neutral"});
       async function loadUsers() {
         const generation = ++userListGeneration;
+        const sessionGeneration = adminDataGeneration, userId = activeUserId;
         const list = $("central-user-list"), statusNode = $("central-user-status");
         $("central-user-refresh").disabled = true;
         if (statusNode) statusNode.textContent = "Felhasználói adatok lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
-          if (generation !== userListGeneration || !activeUserId) return;
+          if (generation !== userListGeneration || sessionGeneration !== adminDataGeneration || !userId || userId !== activeUserId) return;
           if (error) throw error;
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
           const users = data.users;
@@ -164,9 +170,9 @@
           }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
           if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
         } catch (error) {
-          if (generation === userListGeneration && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
+          if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
         } finally {
-          if (generation === userListGeneration) $("central-user-refresh").disabled = false;
+          if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-user-refresh").disabled = false;
         }
       }
       async function changeUserAccount(button) {
@@ -198,7 +204,13 @@
       }
       function showSignedOut(message) {
         checkGeneration++;
+        adminDataGeneration++;
         userListGeneration++;
+        $("central-company-list").innerHTML = '<p class="central-muted">A lista betöltésre vár.</p>';
+        $("central-user-list").innerHTML = '<p class="central-muted">A felhasználói lista betöltésre vár.</p>';
+        $("central-company-count").textContent = "–";
+        $("central-user-count").textContent = "–";
+        ["central-stat-users","central-stat-orgs","central-stat-members","central-stat-invites","central-stat-admins","central-stat-audit"].forEach(id => $(id).textContent = "–");
         activeUserId = "";
         $("central-admin-panel").hidden = true;
         $("central-auth-panel").hidden = false;
@@ -212,6 +224,8 @@
           return;
         }
         if (activeUserId === user.id) return;
+        adminDataGeneration++;
+        userListGeneration++;
         activeUserId = user.id;
         const generation = ++checkGeneration;
         $("central-admin-panel").hidden = true;
