@@ -7934,7 +7934,7 @@ async function myshiftMigrateLegacyIndexedDb(userId){
  }
  localStorage.setItem(marker,"1");
 }
-function myshiftCloudClaimLegacy(){
+async function myshiftCloudClaimLegacy(){
  if(!myshiftCloudUser){myshiftCloudStatus("A helyi adatok hozzárendeléséhez jelentkezz be.",true);return;}
  try{const raw=localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY);if(!raw)throw new Error("A korábban elkülönített régi adatcsomag nem található.");
   myshiftLocalWorkspaceWriteActive(JSON.parse(raw));await myshiftMigrateLegacyIndexedDb(myshiftCloudUser.id);localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot());
