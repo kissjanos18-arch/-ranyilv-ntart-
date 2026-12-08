@@ -1,0 +1,323 @@
+# MYSHIFT CÉGES – DOM- és állapotfüggőségi leltár
+
+Állapotfelvétel: 2026-12-08  
+Vizsgált ág: `architecture/three-app-separation-plan`  
+Forrás: `apps/sajat/index.html` fő inline JavaScript-blokkja
+
+## Mérési eredmények
+
+- Céges névtérhez tartozó függvénydeklarációk: **175** (a név szerinti keresés önmagában nem jelenti azt, hogy mind önállóan áthelyezhető).
+- Céges állapotváltozók a leválasztandó blokkban: **43**.
+- A céges JavaScriptből közvetlenül hivatkozott, egyedi DOM-azonosítók: **245**.
+- A céges funkcióblokk önállóan vizsgált mérete: **271,793 karakter**.
+
+A jelenlegi `apps/ceges/index.html` még nem tartalmazza ezeket a DOM-elemeket. Ezért a céges JavaScript bekötése előtt a céges felület HTML-vázát is át kell emelni a régi, teljes alkalmazásból, és össze kell vetni a függvények által elvárt azonosítókkal.
+
+## Leválasztandó céges állapot
+
+- `myshiftCompanyOrganizations`
+- `myshiftCompanyMemberships`
+- `myshiftCompanyOrganizationId`
+- `myshiftCompanyMemberNames`
+- `myshiftCompanyAccessCheckRunning`
+- `myshiftCompanyAccessRevoked`
+- `myshiftCompanyAccessPollTimer`
+- `myshiftCompanyAuditAccess`
+- `myshiftCompanyProjectManagerAccess`
+- `myshiftCompanyAcceptInFlight`
+- `myshiftCompanyCalendarMonth`
+- `myshiftCompanyCalendarEntries`
+- `myshiftCompanyCalendarSelectedDate`
+- `myshiftCompanyCalendarMembers`
+- `myshiftCompanyCalendarMembersOrganizationId`
+- `myshiftCompanyCalendarSelectedUserId`
+- `myshiftCompanyProjects`
+- `myshiftCompanyProjectAssignments`
+- `myshiftCompanyProjectMembers`
+- `myshiftCompanyProjectMap`
+- `myshiftCompanyProjectMapMarkers`
+- `myshiftCompanyTimelineMembers`
+- `myshiftCompanyDrivesMonth`
+- `myshiftCompanyDrivesSelectedDate`
+- `myshiftCompanyDrives`
+- `myshiftCompanyGpsMap`
+- `myshiftCompanyVehicles`
+- `myshiftCompanyPendingInspectionAlerts`
+- `myshiftCompanyEmployeeSelectedUserId`
+- `myshiftCompanyScheduleAbsences`
+- `myshiftCompanyScheduleAssignments`
+- `myshiftCompanyScheduleMemberNames`
+- `myshiftCompanyScheduleCalendarMonth`
+- `myshiftCompanyJobFileProjectId`
+- `myshiftCompanyJobFileFolderId`
+- `myshiftCompanyJobFileFolders`
+- `myshiftCompanyJobFileFiles`
+- `myshiftCompanyJobFileOrganizationId`
+- `myshiftCompanyProjectMapPeriod`
+- `myshiftCompanyProjectMapWorkEntries`
+- `myshiftCompanyProjectDetailId`
+- `myshiftCompanyLocationMap`
+- `myshiftCompanyVaultFiles`
+
+## Közvetlenül hivatkozott DOM-azonosítók
+
+- `company-workspace`
+- `companyApprovalPanel`
+- `companyAuditList`
+- `companyAuditPanel`
+- `companyCalendarDayEntries`
+- `companyCalendarGrid`
+- `companyCalendarMemberSelect`
+- `companyCalendarMetrics`
+- `companyCalendarMonth`
+- `companyCalendarPanel`
+- `companyCalendarScope`
+- `companyDailyReportContent`
+- `companyDailyReportDate`
+- `companyDailyReportMemberSelect`
+- `companyDailyReportPanel`
+- `companyDailyReportSummary`
+- `companyDriveArrival`
+- `companyDriveCalendarGrid`
+- `companyDriveDate`
+- `companyDriveDeparture`
+- `companyDriveGpsElapsed`
+- `companyDriveGpsIndicator`
+- `companyDriveGpsKm`
+- `companyDriveGpsMap`
+- `companyDriveGpsPoints`
+- `companyDriveGpsProject`
+- `companyDriveGpsSaveStatus`
+- `companyDriveGpsStart`
+- `companyDriveGpsStatus`
+- `companyDriveGpsStop`
+- `companyDriveGpsVehicle`
+- `companyDriveGpsVehicleManual`
+- `companyDriveHours`
+- `companyDriveKm`
+- `companyDriveKmInput`
+- `companyDriveMonthTitle`
+- `companyDriveNote`
+- `companyDriveProject`
+- `companyDriveSaveButton`
+- `companyDriveSelectedDate`
+- `companyDriveStatus`
+- `companyDriveTrips`
+- `companyDriveVehicle`
+- `companyDriveVehicleManual`
+- `companyDrivingList`
+- `companyDrivingPanel`
+- `companyEditRequestsList`
+- `companyEditRequestsPanel`
+- `companyEmployeeMemberSelect`
+- `companyEmployeeMonth`
+- `companyEmployeeProfileContent`
+- `companyEmployeeProfilePanel`
+- `companyGaragePanel`
+- `companyHomeGarageCard`
+- `companyHomeInspectionCard`
+- `companyHomePanel`
+- `companyHomeWorkGroupsCard`
+- `companyInspectionExpiredCount`
+- `companyInspectionExpiriesPanel`
+- `companyInspectionExpiryList`
+- `companyInspectionTrackedCount`
+- `companyInspectionUpcomingCount`
+- `companyInviteButton`
+- `companyInviteEmail`
+- `companyInviteRole`
+- `companyInviteStatus`
+- `companyJobFileAddFolder`
+- `companyJobFileCount`
+- `companyJobFileFolderFilter`
+- `companyJobFileFolderList`
+- `companyJobFileList`
+- `companyJobFileNote`
+- `companyJobFileNotes`
+- `companyJobFilePanel`
+- `companyJobFilePreviewContent`
+- `companyJobFilePreviewModal`
+- `companyJobFilePreviewTitle`
+- `companyJobFileProject`
+- `companyJobFileScope`
+- `companyJobFileSearch`
+- `companyJobFileStatus`
+- `companyJobFileUpload`
+- `companyMembersList`
+- `companyMembersPanel`
+- `companyMembersStatus`
+- `companyMonthlyReportContent`
+- `companyMonthlyReportMemberSelect`
+- `companyMonthlyReportMonth`
+- `companyMonthlyReportPanel`
+- `companyMonthlyReportSummary`
+- `companyMyPayrollContent`
+- `companyMyPayrollMonth`
+- `companyMyPayrollPanel`
+- `companyNotificationBadge`
+- `companyNotificationList`
+- `companyNotificationMarkAll`
+- `companyNotificationSummary`
+- `companyNotificationsPanel`
+- `companyPayrollAccess`
+- `companyPayrollContent`
+- `companyProjectCount`
+- `companyProjectCreateButton`
+- `companyProjectCreateForm`
+- `companyProjectCreatePanel`
+- `companyProjectCreateStatus`
+- `companyProjectDetailBody`
+- `companyProjectDetailModal`
+- `companyProjectDetailSubtitle`
+- `companyProjectDetailTitle`
+- `companyProjectLocationCoordinates`
+- `companyProjectLocationModal`
+- `companyProjectLocationSearch`
+- `companyProjectLocationStatus`
+- `companyProjectLocationTitle`
+- `companyProjectMap`
+- `companyProjectMapCount`
+- `companyProjectMapList`
+- `companyProjectMapMonth`
+- `companyProjectMapPanel`
+- `companyProjectMapSearch`
+- `companyProjectMapSearchStatus`
+- `companyProjectMapStatus`
+- `companyProjectMapYear`
+- `companyProjectNewAddress`
+- `companyProjectNewBonus`
+- `companyProjectNewDescription`
+- `companyProjectNewHours`
+- `companyProjectNewLatitude`
+- `companyProjectNewLongitude`
+- `companyProjectNewName`
+- `companyProjectsList`
+- `companyProjectsPanel`
+- `companyProjectsScope`
+- `companyProjectsSearch`
+- `companyProjectsStatus`
+- `companyReviewedArchivePanel`
+- `companyRouteDescription`
+- `companyRoutePlaceholder`
+- `companyRouteTitle`
+- `companyScheduleAbsenceCount`
+- `companyScheduleAbsenceList`
+- `companyScheduleAbsenceWarning`
+- `companyScheduleBreak`
+- `companyScheduleCalendarGrid`
+- `companyScheduleCalendarMonth`
+- `companyScheduleCount`
+- `companyScheduleDate`
+- `companyScheduleEnd`
+- `companyScheduleForm`
+- `companyScheduleFormTitle`
+- `companyScheduleFrom`
+- `companyScheduleId`
+- `companyScheduleList`
+- `companyScheduleMember`
+- `companyScheduleNote`
+- `companySchedulePanel`
+- `companyScheduleSaveButton`
+- `companyScheduleStart`
+- `companyScheduleStatus`
+- `companyScheduleTo`
+- `companySettingsAccess`
+- `companySettingsOrganizationName`
+- `companySettingsOverviewPanel`
+- `companySettingsRole`
+- `companyStatisticsCategories`
+- `companyStatisticsMonths`
+- `companyStatisticsPanel`
+- `companyStatisticsProjects`
+- `companyStatisticsSummary`
+- `companyStatisticsYear`
+- `companyTimelineContent`
+- `companyTimelineDate`
+- `companyTimelineDateTitle`
+- `companyTimelineMemberSelect`
+- `companyTimelinePanel`
+- `companyTimelineScope`
+- `companyTimelineSummary`
+- `companyVaultCount`
+- `companyVaultList`
+- `companyVaultPanel`
+- `companyVaultSearch`
+- `companyVaultStatus`
+- `companyVehicleForm`
+- `companyVehicleFormTitle`
+- `companyVehicleId`
+- `companyVehicleInspectionExpiryDate`
+- `companyVehicleIsActive`
+- `companyVehicleList`
+- `companyVehicleMake`
+- `companyVehicleModel`
+- `companyVehicleName`
+- `companyVehicleNextServiceKm`
+- `companyVehicleNote`
+- `companyVehicleOdometer`
+- `companyVehiclePlate`
+- `companyVehicleServiceDue`
+- `companyVehicleStatus`
+- `companyVehicleTotal`
+- `companyWorkApprovalRequired`
+- `companyWorkApprovalStatus`
+- `companyWorkBreak`
+- `companyWorkBreakWrap`
+- `companyWorkCategory`
+- `companyWorkDate`
+- `companyWorkEnd`
+- `companyWorkEndWrap`
+- `companyWorkEntriesList`
+- `companyWorkEntriesPanel`
+- `companyWorkGroupCreateButton`
+- `companyWorkGroupName`
+- `companyWorkGroupStatus`
+- `companyWorkGroupsList`
+- `companyWorkGroupsPanel`
+- `companyWorkLeave`
+- `companyWorkLeaveRequestHint`
+- `companyWorkLeaveWrap`
+- `companyWorkLocation`
+- `companyWorkNote`
+- `companyWorkProject`
+- `companyWorkProjectWrap`
+- `companyWorkSaveButton`
+- `companyWorkSaveStatus`
+- `companyWorkStart`
+- `companyWorkStartWrap`
+- `companyWorkspaceChoice`
+- `companyWorkspaceCreateBox`
+- `companyWorkspaceCreateButton`
+- `companyWorkspaceEmpty`
+- `companyWorkspaceName`
+- `companyWorkspaceNameInput`
+- `companyWorkspacePageTitle`
+- `companyWorkspaceRole`
+- `companyYearlyReportContent`
+- `companyYearlyReportMemberSelect`
+- `companyYearlyReportMonths`
+- `companyYearlyReportPanel`
+- `companyYearlyReportSummary`
+- `companyYearlyReportYear`
+- `myshiftCompanyInspectionModal`
+- `myshiftHeaderNotificationButton`
+- `personalWorkspaceChoice`
+- `personalWorkspaceStatus`
+- `workspaceCompanyMessage`
+- `workspaceSwitchLabel`
+- `workspaceSwitcherDialog`
+
+## Következő biztonságos műveleti sorrend
+
+1. A céges HTML-panelek és dinamikus konténerek visszakeresése az eredeti, teljes alkalmazásverzióból.
+2. A fenti DOM-azonosítók lefedettségének ellenőrzése a készülő `apps/ceges/index.html` és részfájljai között.
+3. A közös runtime pontos API-jának rögzítése: Supabase kliens, hitelesített user/session, `$` DOM-segéd, lapozott adatlekérő és az esetleg szükséges térképkönyvtár.
+4. A céges állapot és függvények külön `company.js` fájlba helyezése úgy, hogy az inline eseménykezelők globális belépési pontjai megmaradjanak.
+5. Csak az önálló céges HTML és runtime bekötése után szabad a céges JavaScriptet eltávolítani a SAJÁT PWA-ból.
+
+## Biztonsági korlátok
+
+- A céges szerveroldali tagság-, szerepkör- és RLS-ellenőrzés változatlanul kötelező.
+- A platform-főadmin jogosultság nem helyettesítheti a céges tagságot vagy szerepkört.
+- A személyes tárolók, személyes szinkron, GARAGE és személyes projektek nem kerülhetnek a céges csomagba.
+- A teljes regressziós teszt a három PWA funkcióinak elkészülte után történik; ez a leltár nem minősül futásidejű tesztnek.
