@@ -6942,7 +6942,7 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
    // által választott munkaterületet minden újranyitáskor.
    if(inviteToken)await myshiftSelectWorkspace("company",{restore:true});
    else{
-    const {error:metadataError}=await myshiftSupabase.auth.updateUser({data:{myshift_company_invitation_id:null}});
+    const {error:metadataError}=await window.MYSHIFT_RUNTIME.updateUser({data:{myshift_company_invitation_id:null}});
     if(metadataError)console.warn("MYSHIFT: az elfogadott meghívás metaadatának törlése nem sikerült:",metadataError);
    }
    return;
@@ -6950,7 +6950,7 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
   // Friss meghívás elfogadásakor egyszer váltunk át a céges felületre,
   // majd eltávolítjuk az egyszer használatos meghívásazonosítót.
   if(!inviteToken){
-   const {error:metadataError}=await myshiftSupabase.auth.updateUser({data:{myshift_company_invitation_id:null}});
+   const {error:metadataError}=await window.MYSHIFT_RUNTIME.updateUser({data:{myshift_company_invitation_id:null}});
    if(metadataError)console.warn("MYSHIFT: a meghívás metaadatának törlése nem sikerült:",metadataError);
   }
   alert("A céges meghívást elfogadtad. A munkaterület most betöltődik.");
