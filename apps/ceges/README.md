@@ -19,6 +19,8 @@
 
 A jelenlegi `index.html` szándékosan csak fejlesztési keret. Nem kér be bejelentkezési adatot és nem végez céges adatbázis-műveletet, ezért nem tekinthető kiadásra kész alkalmazásnak.
 
-A JavaScript leválasztás függőségi térképe: `docs/MYSHIFT_CEGES_JS_LEVALASZTASI_TERV.md`.
+A JavaScript függőségi térképei:
+- `docs/MYSHIFT_CEGES_JS_LEVALASZTASI_TERV.md` – közös runtime és modulhatárok.
+- `docs/MYSHIFT_CEGES_DOM_FUGGOSEGI_LELTAR.md` – a céges JavaScript által igényelt állapot és DOM-azonosítók.
 
 A szerveroldali tagság-, szerepkör- és RLS-ellenőrzéseket meg kell őrizni. A SAJÁT PWA személyes adatkezelése és a közös Supabase/Auth infrastruktúra nem sérülhet.
