@@ -1,0 +1,17 @@
+const CACHE_PREFIX = "myshift-kozponti-pwa-";
+const CACHE_VERSION = "v1";
+const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
+const APP_SHELL = ["./","./index.html","./manifest.webmanifest","./central.css","./myshift-icon.svg","./myshift-logo.svg","./myshift-loading.svg"];
+self.addEventListener("install", event => event.waitUntil(caches.open(APP_CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())));
+self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== APP_CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", event => {
+ const request=event.request;
+ if(request.method!=="GET")return;
+ const url=new URL(request.url);
+ if(url.hostname.endsWith(".supabase.co"))return;
+ if(request.mode==="navigate"){
+  event.respondWith(fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put("./index.html",response.clone()));return response;}).catch(()=>caches.match("./index.html").then(cached=>cached||caches.match("./"))));
+  return;
+ }
+ if(url.origin===self.location.origin)event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put(request,response.clone()));return response;})));
+});
