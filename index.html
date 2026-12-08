@@ -7537,12 +7537,21 @@ const MYSHIFT_LOCAL_BASELINE_PREFIX="myshift_cloud_baseline_v2:";
 const MYSHIFT_LOCAL_WORKSPACE_PREF_PREFIX="myshift_last_workspace_v2:";
 const MYSHIFT_LOCAL_LEGACY_IDB_OWNER_KEY="myshift_legacy_idb_owner_v1";
 let myshiftLocalWorkspaceActiveUserId="";
-function myshiftLocalWorkspaceStorageKey(userId){return MYSHIFT_LOCAL_WORKSPACE_PREFIX+String(userId||"");}
-function myshiftLocalWorkspaceSave(userId,snapshot=myshiftCloudSnapshot()){
+function myshiftLocalWorkspaceStorageKey(userId,workspace="personal",organizationId=""){
+ const scope=workspace==="company"?"company":workspace==="platform"?"platform":"personal";
+ const organization=scope==="company"?String(organizationId||"company-unselected"):"-";
+ return MYSHIFT_LOCAL_WORKSPACE_PREFIX+String(userId||"")+":"+scope+":"+organization;
+}
+function myshiftLocalWorkspaceSave(userId,snapshot=myshiftCloudSnapshot(),workspace=myshiftCurrentWorkspace(),organizationId=myshiftCompanyOrganizationId){
  if(!userId)return;
- localStorage.setItem(myshiftLocalWorkspaceStorageKey(userId),JSON.stringify(snapshot));
- const baseline=localStorage.getItem(myshiftCloudBaselineKey);
- if(baseline)localStorage.setItem(MYSHIFT_LOCAL_BASELINE_PREFIX+userId,baseline);
+ const key=myshiftLocalWorkspaceStorageKey(userId,workspace,organizationId);
+ localStorage.setItem(key,JSON.stringify(snapshot));
+ // A régi, csak felhasználóhoz kötött v2 kulcsot kizárólag személyes
+ // munkaterületként őrizzük meg kompatibilitási tartaléknak.
+ if(workspace==="personal"){
+  const baseline=localStorage.getItem(myshiftCloudBaselineKey);
+  if(baseline)localStorage.setItem(MYSHIFT_LOCAL_BASELINE_PREFIX+userId,baseline);
+ }
 }
 function myshiftLocalWorkspaceWriteActive(snapshot){
  if(!snapshot||snapshot.app!=="MYSHIFT"||!Array.isArray(snapshot.works)||!Array.isArray(snapshot.drives)||!Array.isArray(snapshot.projects)||!snapshot.settings||typeof snapshot.settings!=="object")throw new Error("A helyi munkaterület adatcsomagja nem érvényes.");
@@ -7559,7 +7568,10 @@ async function myshiftLocalWorkspaceActivate(userId){
  if(previousOwner&&previousOwner!==userId&&hadLocalData)myshiftLocalWorkspaceSave(previousOwner,currentSnapshot);
  if(!previousOwner&&hadLocalData&&!localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY)){localStorage.setItem(MYSHIFT_LOCAL_LEGACY_KEY,JSON.stringify(currentSnapshot));localStorage.setItem(MYSHIFT_LOCAL_LEGACY_PENDING_KEY,"1");}
  let target=null;
- try{const raw=localStorage.getItem(myshiftLocalWorkspaceStorageKey(userId));if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.app==="MYSHIFT"&&Array.isArray(parsed.works)&&Array.isArray(parsed.drives)&&Array.isArray(parsed.projects)&&parsed.settings&&typeof parsed.settings==="object")target=parsed;}}
+ try{const scopedRaw=localStorage.getItem(myshiftLocalWorkspaceStorageKey(userId,"personal",""));
+  const legacyRaw=localStorage.getItem(MYSHIFT_LOCAL_WORKSPACE_PREFIX+String(userId));
+  const raw=scopedRaw||legacyRaw;
+  if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.app==="MYSHIFT"&&Array.isArray(parsed.works)&&Array.isArray(parsed.drives)&&Array.isArray(parsed.projects)&&parsed.settings&&typeof parsed.settings==="object")target=parsed;}}
  catch(error){console.warn("MYSHIFT fiókhoz rendelt helyi adatok nem olvashatók:",error);}
  if(previousOwner===userId&&hadLocalData)target=currentSnapshot;
  myshiftLocalWorkspaceWriteActive(target||myshiftLocalWorkspaceEmptySnapshot());localStorage.setItem(myshiftCloudOwnerKey,userId);myshiftCloudBaseline=null;
@@ -7580,7 +7592,11 @@ async function myshiftLocalWorkspaceActivate(userId){
 }
 function myshiftLocalWorkspacePersistActive(){
  const owner=myshiftCloudUser?.id||localStorage.getItem(myshiftCloudOwnerKey)||"";
- if(owner){try{myshiftLocalWorkspaceSave(owner,myshiftCloudSnapshot());}catch(error){console.warn("MYSHIFT helyi fiókmentés nem sikerült:",error);}}
+ if(owner){
+  const workspace=myshiftCurrentWorkspace();
+  const organizationId=workspace==="company"?myshiftCompanyOrganizationId:"";
+  try{myshiftLocalWorkspaceSave(owner,myshiftCloudSnapshot(),workspace,organizationId);}catch(error){console.warn("MYSHIFT helyi fiókmentés nem sikerült:",error);}
+ }
 }
 async function myshiftLocalWorkspaceUnloadToGuest(){
  const owner=myshiftCloudUser?.id||localStorage.getItem(myshiftCloudOwnerKey)||"";
@@ -8485,6 +8501,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
  if(!await myshiftCompanyVerifyActiveAccess())return;
+ myshiftLocalWorkspacePersistActive();
  try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
