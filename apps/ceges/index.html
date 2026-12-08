@@ -115,7 +115,7 @@
     async function myshiftCompanySignUp(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}
-      try{myshiftCloudStatus("Fiók létrehozása…");const {data,error}=await window.MYSHIFT_RUNTIME.getClient().auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session){await window.MYSHIFT_RUNTIME.initialize();}else myshiftCloudStatus("Fiók létrejött. Erősítsd meg az e-mail-címedet, majd jelentkezz be.");}
+      try{myshiftCloudStatus("Fiók létrehozása…");const {data,error}=await window.MYSHIFT_RUNTIME.signUp(email,password,{emailRedirectTo:location.origin+location.pathname});if(error)throw error;if(data.session){await window.MYSHIFT_RUNTIME.initialize();}else myshiftCloudStatus("Fiók létrejött. Erősítsd meg az e-mail-címedet, majd jelentkezz be.");}
       catch(error){myshiftCloudStatus(error?.message||"A fiók létrehozása nem sikerült.",true);}
     }
     async function myshiftCompanySignOut(){
