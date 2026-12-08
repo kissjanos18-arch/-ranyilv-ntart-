@@ -77,7 +77,7 @@
         $("central-refresh").disabled = true;
         if (node) node.textContent = "Statisztikák lekérése…";
         try {
-          const {data,error} = await window.MYSHIFT_RUNTIME.client().rpc("myshift_platform_dashboard_stats");
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_dashboard_stats");
           if (error) throw error;
           const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
           fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
@@ -90,7 +90,7 @@
         const list = $("central-company-list"), statusNode = $("central-company-status");
         if (statusNode) statusNode.textContent = "Vállalkozások lekérése…";
         try {
-          const {data,error} = await window.MYSHIFT_RUNTIME.client().rpc("myshift_platform_organizations_overview");
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_organizations_overview");
           if (error) throw error;
           if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
           const organizations = data.organizations;
