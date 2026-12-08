@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MYSHIFT KÖZPONTI">
+  <title>MYSHIFT KÖZPONTI</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./central.css">
+</head>
+<body>
+  <header class="central-header">
+    <span class="central-kicker">PLATFORM CONTROL</span>
+    <h1>MYSHIFT KÖZPONTI</h1>
+    <p>Platformszintű felügyelet és rendszeradminisztráció</p>
+  </header>
+  <main class="central-main">
+    <section class="central-card" id="central-auth-panel">
+      <h1>Főadminisztrátori bejelentkezés</h1>
+      <p>A központi felület kizárólag külön ellenőrzött MYSHIFT platform-főadmin jogosultsággal érhető el. A céges szerepkör önmagában nem biztosít hozzáférést.</p>
+      <form id="central-login-form">
+        <label for="central-email">E-mail-cím</label>
+        <input id="central-email" type="email" autocomplete="username" required>
+        <label for="central-password">Jelszó</label>
+        <input id="central-password" type="password" autocomplete="current-password" required>
+        <button class="central-primary" id="central-login-button" type="submit">Belépés</button>
+      </form>
+      <p class="central-status" id="central-status" role="status" aria-live="polite">Biztonságos kapcsolat előkészítése…</p>
+    </section>
+    <section class="central-card" id="central-admin-panel" hidden>
+      <h1>Központi hozzáférés ellenőrizve</h1>
+      <p id="central-user-email"></p>
+      <p>A platform-főadmin jogosultság szerveroldali ellenőrzése sikeres. A központi adminisztrációs funkciók külön átemelése még folyamatban van.</p>
+      <span class="central-status">Platform-főadmin jogosultság aktív</span>
+      <button class="central-secondary" id="central-signout-button" type="button">Kijelentkezés</button>
+    </section>
+    <p class="central-footer">MYSHIFT KÖZPONTI · Elkülönített platform-admin munkaterület</p>
+  </main>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="../shared/runtime.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      window.MYSHIFT_APP_KIND = "central";
+      const $ = id => document.getElementById(id);
+      let activeUserId = "";
+      let checkGeneration = 0;
+      function status(message, error = false) {
+        const node = $("central-status");
+        node.textContent = message;
+        node.style.color = error ? "#ff8b99" : "";
+      }
+      function showSignedOut(message) {
+        checkGeneration++;
+        activeUserId = "";
+        $("central-admin-panel").hidden = true;
+        $("central-auth-panel").hidden = false;
+        $("central-login-button").disabled = false;
+        if (message) status(message);
+      }
+      async function applySession(state) {
+        const user = state.user;
+        if (!user) {
+          showSignedOut("Nincs bejelentkezve.");
+          return;
+        }
+        if (activeUserId === user.id) return;
+        activeUserId = user.id;
+        const generation = ++checkGeneration;
+        $("central-admin-panel").hidden = true;
+        $("central-auth-panel").hidden = false;
+        $("central-login-button").disabled = true;
+        status("Platform-főadmin jogosultság ellenőrzése…");
+        try {
+          const { data, error } = await state.client.rpc("myshift_is_platform_admin");
+          if (generation !== checkGeneration || activeUserId !== user.id) return;
+          if (error) throw error;
+          if (data !== true) {
+            await window.MYSHIFT_RUNTIME.signOut();
+            showSignedOut("Ehhez a fiókhoz nincs központi platform-főadmin jogosultság.");
+            return;
+          }
+          $("central-user-email").textContent = user.email || "Bejelentkezett főadmin";
+          $("central-auth-panel").hidden = true;
+          $("central-admin-panel").hidden = false;
+        } catch (error) {
+          if (generation !== checkGeneration || activeUserId !== user.id) return;
+          showSignedOut("A jogosultság nem ellenőrizhető. A központi felület zárolva maradt.");
+          console.error("MYSHIFT központi jogosultságellenőrzés:", error);
+        }
+      }
+      $("central-login-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const email = $("central-email").value.trim();
+        const password = $("central-password").value;
+        if (!email || !password) return;
+        $("central-login-button").disabled = true;
+        status("Bejelentkezés…");
+        try {
+          await window.MYSHIFT_RUNTIME.signIn(email, password);
+        } catch (error) {
+          $("central-login-button").disabled = false;
+          status(error?.message || "A bejelentkezés nem sikerült.", true);
+        }
+      });
+      $("central-signout-button").addEventListener("click", async () => {
+        $("central-signout-button").disabled = true;
+        try {
+          await window.MYSHIFT_RUNTIME.signOut();
+          showSignedOut("Sikeres kijelentkezés.");
+        } catch (error) {
+          status(error?.message || "A kijelentkezés nem sikerült.", true);
+        } finally {
+          $("central-signout-button").disabled = false;
+        }
+      });
+      window.MYSHIFT_RUNTIME.subscribe(applySession);
+      window.MYSHIFT_RUNTIME.initialize().catch(error => {
+        showSignedOut("A biztonságos kapcsolat nem érhető el.");
+        console.error("MYSHIFT központi indítás:", error);
+      });
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js", {scope:"./"})
+        .catch(error => console.warn("MYSHIFT KÖZPONTI Service Worker:", error)));
+    }
+  </script>
+</body>
+</html>
