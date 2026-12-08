@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "myshift-sajat-pwa-";
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "./cloud-sync-engine.js"];
 self.addEventListener("install", event => {
