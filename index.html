@@ -8146,9 +8146,14 @@ function myshiftAutoBackupSchedule(){
 }
 async function myshiftAutoBackupSave(backup,databaseName=myshiftAutoBackupDbName()){
  let db;
+ const backupUserId=myshiftCloudUser?.id||"guest";
+ const backupWorkspace=myshiftCurrentWorkspace();
+ const backupIsCurrent=()=>myshiftCurrentWorkspace()==="personal"&&backupWorkspace==="personal"&&(myshiftCloudUser?.id||"guest")===backupUserId&&databaseName===myshiftAutoBackupDbName();
  try{
+  if(backupWorkspace!=="personal"||!backupIsCurrent())return;
   if(!backup)backup=myshiftAutoBackupCapture();
   db=await myshiftAutoBackupOpen(databaseName);
+  if(!backupIsCurrent())return;
   const tx=db.transaction("snapshots","readwrite");
   const store=tx.objectStore("snapshots");
   const done=new Promise((resolve,reject)=>{
