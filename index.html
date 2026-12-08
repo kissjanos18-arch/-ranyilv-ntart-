@@ -12670,20 +12670,27 @@ function renderJobFile(){
  void renderJobFileAttachments(jobFileSelectedProject);
 }
 function addJobFileNote(){
- const project=projects.find(p=>p.name===jobFileSelectedProject),input=$("jobFileNoteText"),textValue=(input?.value||"").trim();
- if(!project||!textValue)return;
+ const workspace=myshiftCurrentWorkspace(),projectName=jobFileSelectedProject;
+ if(workspace!=="personal")return;
+ const project=projects.find(p=>p.name===projectName),input=$("jobFileNoteText"),textValue=(input?.value||"").trim();
+ if(!project||!textValue||myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  if(!Array.isArray(project.jobFileNotes))project.jobFileNotes=[];
  project.jobFileNotes.push({id:myshiftJobFileId(),text:textValue,createdAt:new Date().toISOString()});
  persist();
+ if(myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  if(input)input.value="";
  renderJobFile();
 }
 function removeJobFileNote(noteId){
- const project=projects.find(p=>p.name===jobFileSelectedProject);
- if(!project||!Array.isArray(project.jobFileNotes))return;
+ const workspace=myshiftCurrentWorkspace(),projectName=jobFileSelectedProject;
+ if(workspace!=="personal")return;
+ const project=projects.find(p=>p.name===projectName);
+ if(!project||!Array.isArray(project.jobFileNotes)||myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  if(!confirm("Biztosan törlöd ezt a projektjegyzetet?"))return;
+ if(myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  project.jobFileNotes=project.jobFileNotes.filter(note=>note.id!==noteId);
  persist();
+ if(myshiftCurrentWorkspace()!==workspace||jobFileSelectedProject!==projectName)return;
  renderJobFile();
 }
 function myshiftJobFileFolderIcon(name){
