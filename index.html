@@ -12809,6 +12809,7 @@ async function jobFileAddAttachments(input){
   const targetFolder=jobFileSelectedFolder!=="__all__"&&folders.includes(jobFileSelectedFolder)?jobFileSelectedFolder:"Egyéb dokumentumok";
   for(const file of accepted)store.add({id:myshiftJobFileId(),projectName,name:file.name,type:file.type||"application/octet-stream",size:file.size,folder:targetFolder,createdAt:new Date().toISOString(),blob:file});
   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájlok mentése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájlmentés megszakadt."));});
+  if(myshiftJobFileDbName()!==storageScope||$("jobFileProject")?.value!==projectName)return;
   if(tooLarge.length)alert("Néhány fájl kimaradt, mert meghaladta a 25 MB-os fájlonkénti korlátot.");
  }catch(error){console.error("MYSHIFT JOB FILE upload:",error);alert("A fájlok helyi mentése nem sikerült. Ellenőrizd az eszköz szabad tárhelyét.");}
  finally{if(db)db.close();if(input)input.value="";}
