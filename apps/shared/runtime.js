@@ -63,10 +63,13 @@
   if(state.sessionRevision===revisionAtStart)publish(data?.session||null,"SIGNED_IN");
   return data;
  }
- async function signOut(){
+ async function signUp(email,password,options){return getClient().auth.signUp({email,password,options:options||{}});}
+ async function resetPasswordForEmail(email,options){return getClient().auth.resetPasswordForEmail(email,options||{});}
+ async function updateUser(attributes){return getClient().auth.updateUser(attributes||{});}
+ async function signOut(options){
   const client=getClient();
   const revisionAtStart=state.sessionRevision;
-  const {error}=await client.auth.signOut();
+  const {error}=await client.auth.signOut(options||{});
   if(error)throw error;
   if(state.sessionRevision===revisionAtStart)publish(null,"SIGNED_OUT");
  }
@@ -80,7 +83,7 @@
   return ()=>listeners.delete(listener);
  }
  window.MYSHIFT_RUNTIME=Object.freeze({
-  getClient,initialize,signIn,signOut,subscribe,
+  getClient,initialize,signIn,signUp,resetPasswordForEmail,updateUser,signOut,subscribe,
   get user(){return state.user;},
   get session(){return state.session;},
   get ready(){return state.ready;},
