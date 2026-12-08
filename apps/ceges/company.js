@@ -7,7 +7,7 @@
  * - apps/shared/runtime.js: authenticated Supabase session and client
  * - apps/shared/dom.js: $ and myshiftFetchAllRows
  * - apps/ceges/index.html: myshiftSupabase, myshiftCloudUser, myshiftIsPlatformAdmin,
- *   myshiftCloudStatus, syncMobileActiveGroup and the standalone shell navigation
+ *   myshiftCloudStatus and the standalone shell navigation
  * - Leaflet L for the company project map and GPS drive map
  *
  * Keep as a classic script while the extracted workspace uses inline HTML handlers.
@@ -2721,7 +2721,6 @@ function myshiftCompanyShowPage(page){
   button.classList.toggle("active",active);
   button.setAttribute("aria-current",active?"page":"false");
  });
- syncMobileActiveGroup(page);
  window.scrollTo({top:0,left:0,behavior:"auto"});
  const mainContent=document.querySelector("main");
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
