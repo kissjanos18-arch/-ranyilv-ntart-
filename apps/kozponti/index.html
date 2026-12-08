@@ -335,6 +335,9 @@
         checkGeneration++;
         adminDataGeneration++;
         userListGeneration++;
+        invitationListGeneration++;
+        $("central-invitation-list").innerHTML = '<p class="central-muted">A meghívások betöltésre várnak.</p>';
+        $("central-invitation-count").textContent = "–";
         $("central-company-list").innerHTML = '<p class="central-muted">A lista betöltésre vár.</p>';
         $("central-user-list").innerHTML = '<p class="central-muted">A felhasználói lista betöltésre vár.</p>';
         $("central-company-count").textContent = "–";
