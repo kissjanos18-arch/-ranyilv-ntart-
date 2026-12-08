@@ -1725,21 +1725,15 @@ async function myshiftCompanyCheckInspectionAlerts(){
 }
 async function myshiftCompanyRefreshNotificationBadge(){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
- const el=$("companyNotificationBadge"),button=$("myshiftHeaderNotificationButton"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;
- if(!el||!org||!user||!myshiftSupabase)return;
+ const el=$("companyNotificationBadge"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;
+ if(!org||!user||!myshiftSupabase)return;
  const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);
- if(error){el.classList.add("hidden");return;}
- const next=Number(count)||0,previous=window.myshiftCompanyUnreadNotificationCount;
- el.textContent=next>99?"99+":String(next);
- el.classList.toggle("hidden",!(next>0));
- button?.classList.toggle("has-unread",next>0);
- button?.setAttribute("aria-label",next?("Értesítések, "+next+" olvasatlan"):"Értesítések");
- if(previous!==null&&previous!==undefined&&next>previous&&button){
-  button.classList.remove("is-arriving");
-  void button.offsetWidth;
-  button.classList.add("is-arriving");
+ if(error){if(el)el.classList.add("hidden");return;}
+ const next=Number(count)||0;
+ if(el){
+  el.textContent=next?next+" olvasatlan értesítés":"";
+  el.classList.toggle("hidden",!(next>0));
  }
- window.myshiftCompanyUnreadNotificationCount=next;
  if(!window.myshiftCompanyNotificationPoll){
   window.myshiftCompanyNotificationPoll=window.setInterval(()=>{
    if(myshiftCurrentWorkspace()==="company"&&myshiftCompanyOrganizationId&&myshiftCloudUser?.id)void myshiftCompanyRefreshNotificationBadge();
