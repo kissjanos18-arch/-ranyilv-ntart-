@@ -28,7 +28,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
  try{
   if(!myshiftSupabase||!myshiftCloudUser){
    $("companyAuthPanel")?.classList.remove("hidden");
-   $("companyOrganizationSetup")?.classList.add("hidden");
+   const setup=$("companyOrganizationSetup");if(setup)setup.hidden=true;
    $("company-workspace")?.classList.add("hidden");
    return;
   }
@@ -48,9 +48,20 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    $("company-workspace")?.classList.add("hidden");
    const empty=$("companyOrganizationMessage");
    if(empty)empty.textContent="Ehhez a fiókhoz még nincs aktív céges tagság. Hozz létre céges munkaterületet, vagy kérd meg a cégvezetőt, hogy küldjön meghívót.";
+   const setup=$("companyOrganizationSetup");if(setup)setup.hidden=false;
+   const app=$("companyAppShell");if(app)app.hidden=false;
    myshiftCloudStatus("Bejelentkezve. Aktív céges tagság még nincs.");
    return;
   }
+  const {data:platformAdminResult,error:platformAdminError}=await myshiftSupabase.rpc("myshift_is_platform_admin");
+  if(platformAdminError){
+   if(String(platformAdminError.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(platformAdminError.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED")){
+    await window.MYSHIFT_RUNTIME.signOut();
+    throw new Error("A fiók hozzáférése felfüggesztés miatt nem engedélyezett.");
+   }
+   throw platformAdminError;
+  }
+  myshiftIsPlatformAdmin=platformAdminResult===true;
   const {data:organizations,error:organizationError}=await myshiftSupabase
    .from("organizations")
    .select("id,name,work_approval_required")
@@ -74,7 +85,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    select.innerHTML=myshiftCompanyOrganizations.map(org=>'<option value="'+myshiftCompanyEscape(org.id)+'">'+myshiftCompanyEscape(org.name||"Céges munkaterület")+'</option>').join("");
    select.value=selected;
   }
-  $("companyOrganizationSetup")?.classList.add("hidden");
+  const setup=$("companyOrganizationSetup");if(setup)setup.hidden=true;
   $("company-workspace")?.classList.remove("hidden");
   await myshiftCompanySelectOrganization(selected);
   if(myshiftCompanyOrganizationId===selected){
@@ -85,7 +96,8 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   console.error("MYSHIFT CÉGES indulás:",error);
   myshiftCloudStatus("A céges munkaterület betöltése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);
   const empty=$("companyOrganizationMessage");
-  if(empty){empty.textContent="A céges adatok betöltése nem sikerült. Frissítsd az oldalt, vagy jelentkezz ki és be újra.";$("companyOrganizationSetup")?.classList.remove("hidden");}
+  const setup=$("companyOrganizationSetup");if(setup)setup.hidden=false;
+  if(empty)empty.textContent="A céges adatok betöltése nem sikerült. Frissítsd az oldalt, vagy jelentkezz ki és be újra.";
  }finally{
   myshiftCompanyBootstrapRunning=false;
  }
