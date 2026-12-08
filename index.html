@@ -7897,7 +7897,7 @@ async function myshiftCloudSyncNow(){
   const merged=myshiftCloudMergeWithBaseline(remote);
   const adoptionBlocker=merged.reason==="missing-baseline"?myshiftCloudRemoteAdoptionBlocker(remote):"";
   if(merged.reason==="missing-baseline"&&!adoptionBlocker){
-   myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
+   myshiftCloudApply(remote,syncUserId,"personal");myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
    myshiftCloudPending=null;myshiftCloudBaseline=localStorage.getItem(myshiftCloudBaselineKey)||myshiftCloudBaseline;
    $("cloudConflict")?.classList.add("hidden");
    myshiftCloudStatus("A helyi régi adatok mind megtalálhatók a felhőben. A frissebb adatok biztonságosan betöltve; közös alapállapot létrehozva.");
