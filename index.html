@@ -7888,7 +7888,7 @@ async function myshiftCloudSyncNow(){
   if(!owner&&!hasLocal)localStorage.setItem(myshiftCloudOwnerKey,syncUserId);
   const {data:row,error}=await myshiftSupabase.from("myshift_user_data").select("data,updated_at").eq("user_id",syncUserId).maybeSingle();
   if(error)throw error;
-  if(syncGeneration!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==syncUserId||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(myshiftCloudUser?.id===syncUserId&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
+  if(!syncIsCurrent()||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(syncIsCurrent()&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
   const remote=row?.data;
   if(!remote){myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;await myshiftCloudUpload(true,{generation:syncGeneration,userId:syncUserId});myshiftCloudStartPolling();return;}
   const localContent=myshiftCloudContent(),remoteContent=JSON.stringify(myshiftCloudCanonical((({updatedAt,...rest})=>rest)(remote)));
@@ -7912,7 +7912,7 @@ async function myshiftCloudSyncNow(){
   }
   myshiftCloudPending=remote;$("cloudConflict")?.classList.remove("hidden");
   myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az eltérés oka: "+(adoptionBlocker||"ismeretlen")+". Egyik adatot sem írtuk felül.",true);
- }catch(error){myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
+ }catch(error){if(syncIsCurrent())myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudCheckRemote(){
  if(document.visibilityState==="hidden"||myshiftCurrentWorkspace()!=="personal"||!myshiftCloudUser)return;
