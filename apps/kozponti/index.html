@@ -116,6 +116,7 @@
                 <span>Meghívás <strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
               </div>
             </article>`).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
+          filterCentralCards("central-company-search","central-company-list",".central-company");
           if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
         } catch (error) {
           if (generation === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
@@ -168,6 +169,7 @@
               : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
             return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
           }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
+          filterCentralCards("central-user-search","central-user-list",".central-user-card");
           if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
         } catch (error) {
           if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
