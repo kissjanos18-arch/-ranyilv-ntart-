@@ -7948,28 +7948,42 @@ async function myshiftReadLegacyIndexedDb(name,storeName){
 }
 async function myshiftMigrateLegacyIndexedDb(userId){
  const marker="myshift_legacy_idb_imported_v1:"+userId;
- if(localStorage.getItem(marker)==="1")return;
+ if(!userId||myshiftCloudUser?.id!==userId)throw new Error("A régi adatok migrációja csak a bejelentkezett tulajdonos fiókjában indítható.");
+ if(localStorage.getItem(marker)==="1")return {backups:0,files:0,alreadyImported:true};
  const [backups,files]=await Promise.all([
   myshiftReadLegacyIndexedDb("myshift_auto_backups_v1","snapshots"),
   myshiftReadLegacyIndexedDb("myshift_job_file_v1","files")
  ]);
+ if(myshiftCloudUser?.id!==userId)throw new Error("A fiók migráció közben megváltozott. A régi adatbázisok érintetlenek maradtak; jelentkezz vissza és próbáld újra.");
+ // Pontosan ugyanazokat a célneveket használjuk, mint a normál személyes
+ // mentési és JOB FILE műveletek; a forrás adatbázisokat nem töröljük.
  if(backups.length){
-  const db=await myshiftAutoBackupOpen("myshift_auto_backups_v2_"+userId+"_personal");
+  const db=await myshiftAutoBackupOpen("myshift_auto_backups_v2_"+userId+"_personal_-");
   try{
+   if(myshiftCloudUser?.id!==userId)throw new Error("A fiók megváltozott a mentések átvétele közben.");
    const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots");
-   for(const item of backups)store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
+   for(const item of backups){
+    if(!item||item.id===undefined||!item.data)throw new Error("Egy régi automatikus mentés formátuma hibás; a migráció nem fejeződött be.");
+    store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
+   }
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A régi automatikus mentések átvétele nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A régi automatikus mentések átvétele megszakadt."));});
   }finally{db.close();}
  }
  if(files.length){
   const db=await myshiftJobFileOpen("myshift_job_file_v2_"+userId+"_personal_personal");
   try{
+   if(myshiftCloudUser?.id!==userId)throw new Error("A fiók megváltozott a JOB FILE mellékletek átvétele közben.");
    const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
-   for(const item of files)store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
+   for(const item of files){
+    if(!item||item.id===undefined||!item.projectName||!item.blob)throw new Error("Egy régi JOB FILE melléklet hiányos; a migráció nem fejeződött be.");
+    store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
+   }
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A régi JOB FILE mellékletek átvétele nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A régi JOB FILE mellékletek átvétele megszakadt."));});
   }finally{db.close();}
  }
+ if(myshiftCloudUser?.id!==userId)throw new Error("A fiók a migráció végén megváltozott. A forrásadatok megmaradtak; ellenőrzés után újrapróbálható.");
  localStorage.setItem(marker,"1");
+ return {backups:backups.length,files:files.length,alreadyImported:false};
 }
 async function myshiftCloudClaimLegacy(){
  if(!myshiftCloudUser){myshiftCloudStatus("A helyi adatok hozzárendeléséhez jelentkezz be.",true);return;}
