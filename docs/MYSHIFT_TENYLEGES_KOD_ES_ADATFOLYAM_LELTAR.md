@@ -175,6 +175,32 @@ A következő megvalósítási lépés előtt külön migrációs terv szükség
 
 Ha valódi, böngészőszintű elkülönítés a cél, a külön origin/domain a legerősebb határ. Az azonos originen belüli prefixelt kulcsok elsősorban névütközést csökkentenek; nem helyettesítik az origin- vagy szerveroldali jogosultsági védelmet.
 
+## 4/B. IndexedDB-mentések és JOB FILE mellékletek – migrációs különbség (30.1.13)
+
+A SAJÁT PWA két külön IndexedDB-adatbázist használ, eltérő adattartalommal:
+
+| Adatbázis | Object store | Tartalom |
+|---|---|---|
+| `myshift_auto_backups_v1` | `snapshots` | Legfeljebb 10 automatikus, JSON-alapú személyes pillanatkép |
+| `myshift_job_file_v1` | `files` | Projektmellékletek metaadatai és tényleges `Blob` fájltartalma |
+
+### Fontos mentési korlát
+
+A `buildBackupSnapshot()` jelenlegi mezői: `works`, `drives`, `projects`, `settings`, `garageVehicles`. A JOB FILE IndexedDB-ben tárolt mellékletei nem szerepelnek ebben a JSON-mentésben. Az automatikus mentések ugyanezt a pillanatképet használják, ezért azok sem tartalmazzák a feltöltött fájlok Blob-tartalmát.
+
+**Következmény:** a SAJÁT PWA tárhelyének későbbi áthelyezésekor a normál JSON-mentés önmagában nem elegendő a teljes személyes adatkör megőrzésére. A JOB FILE adatbázist külön, Blob-kompatibilis exporttal és visszaellenőrzéssel kell migrálni.
+
+### Biztonságos migrációs sorrend
+
+1. A régi IndexedDB-adatbázisokat csak olvasni szabad a felmérési szakaszban.
+2. A `snapshots` és `files` rekordokat külön exportfolyamatban kell rögzíteni.
+3. A fájloknál meg kell őrizni az `id`, `projectName`, `name`, `type`, `size`, `folder`, `createdAt` és `blob` mezőket.
+4. Az új adatbázisba másolás után ellenőrizni kell a rekordok számát, a fájlméreteket és a Blob-tartalmak olvashatóságát.
+5. A régi adatbázisokat nem szabad automatikusan törölni; visszaállítási forrásként meg kell tartani őket.
+6. A migráció csak külön jóváhagyás után kapcsolhatja át az alkalmazást az új adatbázis-nevekre.
+
+**Ebben a lépésben nem történt IndexedDB-módosítás vagy fájlmozgatás.** Ez a dokumentáció pontosítja, hogy a személyes mentési folyamat mely adatokra terjed ki, és melyekre nem.
+
 ## 5. Kódbeli funkciócsoportok
 
 - Céges függvények `myshiftCompany...` névtérrel: 175 függvényazonosító található.
