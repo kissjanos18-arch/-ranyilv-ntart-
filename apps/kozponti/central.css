@@ -96,3 +96,6 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 .central-invitation-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);color:var(--muted);font-size:10px}
 .central-invitation-meta strong{display:block;margin-top:4px;color:var(--text);font-size:11px}
 @media(max-width:640px){.central-invitation-head{flex-direction:column}.central-invitation-meta{display:grid;gap:10px}}
+
+.central-logo{display:block;width:min(250px,60vw);height:auto;margin-bottom:8px}
+.central-header .central-kicker{margin-top:4px}
