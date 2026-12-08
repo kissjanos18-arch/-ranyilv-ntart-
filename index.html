@@ -12654,14 +12654,15 @@ function addJobFileFolder(){
  renderJobFile();
 }
 async function deleteJobFileFolder(index){
- const projectName=jobFileSelectedProject;
+ const storageScope=myshiftJobFileDbName(),projectName=jobFileSelectedProject;
  const project=projects.find(p=>p.name===projectName);
  if(!project||!Array.isArray(project.jobFileFolders))return;
  const name=project.jobFileFolders[index];
  if(typeof name!=="string"||!name)return;
  let db;
  try{
-  db=await myshiftJobFileOpen();
+  db=await myshiftJobFileOpen(storageScope);
+  if(myshiftJobFileDbName()!==storageScope||jobFileSelectedProject!==projectName)return;
   const readTx=db.transaction("files","readonly");
   const request=readTx.objectStore("files").getAll();
   const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error("A mappa fájljai nem olvashatók."));});
@@ -12670,7 +12671,7 @@ async function deleteJobFileFolder(index){
    ?"A mappában "+matching.length+" fájl található. A mappa törlésekor ezek ezen az eszközön az „Egyéb dokumentumok” mappába kerülnek. A fájlok nem törlődnek. Folytatod?"
    :"Biztosan törlöd a(z) „"+name+"” saját mappát?";
   if(!confirm(message))return;
-  if(jobFileSelectedProject!==projectName||!Array.isArray(project.jobFileFolders)||!project.jobFileFolders.includes(name)){
+  if(myshiftJobFileDbName()!==storageScope||jobFileSelectedProject!==projectName||!Array.isArray(project.jobFileFolders)||!project.jobFileFolders.includes(name)){
    alert("A projekt vagy a mappalista időközben megváltozott. Nem töröltünk semmit.");
    return;
   }
@@ -12693,9 +12694,11 @@ async function deleteJobFileFolder(index){
 }
 async function renderJobFileAttachments(projectName){
  const host=$("jobFileFiles");if(!host)return;
+ const storageScope=myshiftJobFileDbName();
  let db;
  try{
-  db=await myshiftJobFileOpen();
+  db=await myshiftJobFileOpen(storageScope);
+  if(myshiftJobFileDbName()!==storageScope||$("jobFileProject")?.value!==projectName)return;
   const tx=db.transaction("files","readonly"),request=tx.objectStore("files").getAll();
   const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error("A fájllista nem olvasható."));});
   db.close();db=null;
@@ -12718,13 +12721,14 @@ function myshiftJobFileSize(bytes){
  return n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1024/1024).toFixed(1)+" MB";
 }
 async function jobFileAddAttachments(input){
- const projectName=$("jobFileProject")?.value,files=Array.from(input?.files||[]);
+ const storageScope=myshiftJobFileDbName(),projectName=$("jobFileProject")?.value,files=Array.from(input?.files||[]);
  if(!projectName||!files.length){if(input)input.value="";return;}
  const tooLarge=files.filter(file=>file.size>25*1024*1024);
  const accepted=files.filter(file=>file.size<=25*1024*1024);
  let db;
  try{
-  db=await myshiftJobFileOpen();
+  db=await myshiftJobFileOpen(storageScope);
+  if(myshiftJobFileDbName()!==storageScope||$("jobFileProject")?.value!==projectName)throw new Error("A munkaterület időközben megváltozott. A fájlt nem mentettük el.");
   const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
   const project=projects.find(item=>item.name===projectName),folders=project?myshiftJobFileFolders(project):[];
   const targetFolder=jobFileSelectedFolder!=="__all__"&&folders.includes(jobFileSelectedFolder)?jobFileSelectedFolder:"Egyéb dokumentumok";
@@ -12736,9 +12740,11 @@ async function jobFileAddAttachments(input){
  await renderJobFileAttachments(projectName);
 }
 async function downloadJobFileAttachment(id){
+ const storageScope=myshiftJobFileDbName();
  let db;
  try{
-  db=await myshiftJobFileOpen();
+  db=await myshiftJobFileOpen(storageScope);
+  if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem nyitottuk meg.");
   const request=db.transaction("files","readonly").objectStore("files").get(id);
   const item=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
   if(!item||!item.blob){alert("A fájl nem található ezen az eszközön.");return;}
@@ -12751,9 +12757,11 @@ async function downloadJobFileAttachment(id){
 
 let jobFilePreviewUrl=null,jobFilePreviewEscapeHandler=null,jobFilePreviewLastFocus=null;
 async function openJobFilePreview(id){
+ const storageScope=myshiftJobFileDbName();
  let db;
  try{
-  db=await myshiftJobFileOpen();
+  db=await myshiftJobFileOpen(storageScope);
+  if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem nyitottuk meg.");
   const request=db.transaction("files","readonly").objectStore("files").get(id);
   const item=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("A fájl nem olvasható."));});
   if(!item||!item.blob)throw new Error("A fájl nem található ezen az eszközön.");
@@ -12790,9 +12798,11 @@ function closeJobFilePreview(){
 }
 async function deleteJobFileAttachment(id){
  if(!confirm("Biztosan törlöd ezt a helyi fájlt?"))return;
+ const storageScope=myshiftJobFileDbName();
  let db;
  try{
-  db=await myshiftJobFileOpen();
+  db=await myshiftJobFileOpen(storageScope);
+  if(myshiftJobFileDbName()!==storageScope)throw new Error("A munkaterület időközben megváltozott. A fájlt nem töröltük.");
   const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);
   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
  }catch(error){console.error("MYSHIFT JOB FILE delete:",error);alert("A fájl törlése nem sikerült.");}
