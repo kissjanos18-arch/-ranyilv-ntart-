@@ -7972,7 +7972,7 @@ async function myshiftReadLegacyIndexedDb(name,storeName){
   request.onblocked=()=>reject(new Error("A régi helyi adatbázist egy másik megnyitott MYSHIFT-lap zárolja. Zárd be a többi lapot, majd próbáld újra."));
  });
 }
-async function myshiftMigrateLegacyIndexedDb(userId){
+async async function myshiftMigrateLegacyIndexedDb(userId){
  const marker="myshift_legacy_idb_imported_v1:"+userId;
  if(!userId||myshiftCloudUser?.id!==userId)throw new Error("A régi adatok migrációja csak a bejelentkezett tulajdonos fiókjában indítható.");
  if(localStorage.getItem(marker)==="1")return {backups:0,files:0,alreadyImported:true};
