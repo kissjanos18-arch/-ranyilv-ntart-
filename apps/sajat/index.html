@@ -6466,18 +6466,6 @@ function minutesTime(value){
 }
 const MYSHIFT_WORKSPACE_KEY="myshift_sajat_last_workspace_v1";
 function myshiftCurrentWorkspace(){return "personal";}
-function myshiftUpdateWorkspaceHeaderIcon(workspace=myshiftCurrentWorkspace()){
- const icon=$("workspaceSwitchIcon");if(!icon)return;
- const icons={
-  personal:{className:"workspace-icon-personal",svg:'<svg viewBox="0 0 48 48"><circle class="icon-orbit" cx="24" cy="24" r="20"/><circle class="icon-person" cx="24" cy="17" r="6.2"/><path class="icon-person" d="M12.5 36c1.8-7 6-10.5 11.5-10.5S33.7 29 35.5 36"/></svg>'},
-  company:{className:"workspace-icon-company",svg:'<svg viewBox="0 0 48 48"><path class="icon-building" d="M7 40V15l13-7v32M20 40V5l15 7v28M35 40V20l6 4v16M12 19h3m-3 7h3m-3 7h3m9-19h3m-3 7h3m-3 7h3m-3 7h3m8-11h2m-2 7h2"/><circle class="icon-gear" cx="36" cy="34" r="6"/><path class="icon-gear" d="M36 25v3m0 12v3m-9-9h3m12 0h3m-15-6 2 2m8 8 2 2m0-12-2 2m-8 8 2 2"/></svg>'},
-  platform:{className:"workspace-icon-platform",svg:'<svg viewBox="0 0 48 48"><circle class="icon-platform-orbit" cx="24" cy="24" r="19"/><path class="icon-compass" d="M24 5 28 19 43 24 28 29 24 43 20 29 5 24 20 19Z"/><path class="icon-compass-core" d="m24 16 3 8-3 8-3-8Z"/></svg>'}
- };
- const selected=icons[workspace]||icons.personal;
- icon.className="workspace-switch-icon "+selected.className;
- icon.innerHTML=selected.svg;
-}
-
 let myshiftCompanyOrganizations=[];
 let myshiftCompanyMemberships=[];
 let myshiftCompanyOrganizationId="";
@@ -6508,7 +6496,7 @@ if(window.MYSHIFT_APP_KIND==="sajat")return true;
   myshiftCompanyAccessRevoked=true;
   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
   document.body.classList.remove("myshift-company-active","myshift-platform-active");
-  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
+  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";
   $("personalWorkspaceChoice")?.classList.add("is-current");
   $("companyWorkspaceChoice")?.classList.remove("is-current");
   if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";
