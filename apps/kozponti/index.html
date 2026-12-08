@@ -202,11 +202,31 @@
         if (!input || !list) return;
         const query = input.value.trim().toLocaleLowerCase("hu-HU");
         const statusFilter = inputId === "central-user-search" ? $("central-user-status-filter")?.value || "" : "";
-        list.querySelectorAll(cardSelector).forEach(card => {
+        const cards = [...list.querySelectorAll(cardSelector)];
+        let visibleCount = 0;
+        cards.forEach(card => {
           const matchesText = query === "" || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
           const matchesStatus = !statusFilter || card.dataset.accountStatus === statusFilter;
           card.hidden = !(matchesText && matchesStatus);
+          if (!card.hidden) visibleCount++;
         });
+        const countNode = $(inputId === "central-user-search" ? "central-user-count" : "central-company-count");
+        if (countNode) {
+          const total = cards.length;
+          const noun = inputId === "central-user-search" ? "felhasználó" : "vállalkozás";
+          countNode.textContent = visibleCount === total
+            ? numberFormat.format(total) + " " + noun
+            : numberFormat.format(visibleCount) + " / " + numberFormat.format(total) + " " + noun;
+        }
+        let empty = list.querySelector(".central-filter-empty");
+        if (visibleCount === 0 && cards.length > 0) {
+          if (!empty) {
+            empty = document.createElement("p");
+            empty.className = "central-muted central-filter-empty";
+            empty.textContent = "Nincs a keresési feltételeknek megfelelő találat.";
+            list.appendChild(empty);
+          }
+        } else if (empty) empty.remove();
       }
       function status(message, error = false) {
         const node = $("central-status");
