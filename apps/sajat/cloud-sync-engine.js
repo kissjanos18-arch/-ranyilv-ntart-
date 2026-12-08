@@ -56,5 +56,9 @@ function normalizeProjects(projects){return projects.map(project=>typeof project
 async function readRemote(client,userId){return client.from("myshift_user_data").select("data,updated_at").eq("user_id",userId).maybeSingle();}
 async function readRemoteVersion(client,userId){return client.from("myshift_user_data").select("updated_at").eq("user_id",userId).maybeSingle();}
 async function writeRemote(client,userId,snapshot,expectedUpdatedAt,updatedAt){if(expectedUpdatedAt)return client.from("myshift_user_data").update({data:snapshot,updated_at:updatedAt}).eq("user_id",userId).eq("updated_at",expectedUpdatedAt).select("updated_at").maybeSingle();return client.from("myshift_user_data").insert({user_id:userId,data:snapshot,updated_at:updatedAt}).select("updated_at").maybeSingle();}
-global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects,readRemote,readRemoteVersion,writeRemote});
+function retryDelays(){return [2000,5000,10000];}
+function isRetryableError(error){const status=Number(error?.status||error?.context?.status||0),message=String(error?.message||"");return [408,425,429].includes(status)||status>=500||(status===0&&/failed to fetch|fetch failed|networkerror|network request failed|load failed|timeout|temporar/i.test(message));}
+function startPolling(callback,currentTimer,interval){if(currentTimer)clearInterval(currentTimer);return setInterval(callback,interval||20000);}
+function stopPolling(timer){if(timer)clearInterval(timer);return null;}
+global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects,readRemote,readRemoteVersion,writeRemote,retryDelays,isRetryableError,startPolling,stopPolling});
 })(window);
