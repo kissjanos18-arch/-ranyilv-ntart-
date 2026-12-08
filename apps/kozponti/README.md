@@ -22,3 +22,13 @@ Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI
 - A meghívásokat a kapcsolódó felhasználó és lejárati dátum mellett mutatja.
 - Ez jelenleg csak áttekintő felület; meghívás-visszavonási vagy újraküldési műveletet nem tesz elérhetővé.
 - A lekérés a meglévő admin session- és generációellenőrzéshez kötött; kijelentkezéskor a lista ürül és a függő lekérés érvénytelenedik.
+
+## Központi PWA önálló telepítési és gyorsítótár-rétege
+
+- A központi alkalmazás saját `service-worker.js` fájlt és `myshift-kozponti-pwa-` cache-prefixet használ.
+- A Service Worker az alkalmazás saját shelljét, a közös Supabase runtime-ot és a CDN-függőségeket kezeli; a Supabase API-forgalmat nem gyorsítótárazza.
+- A cache-frissítés kizárólag a központi prefix korábbi verzióit törli, a SAJÁT és CÉGES PWA cache-eihez nem nyúl.
+- A shell precache-listája csak a ténylegesen létező központi fájlokat tartalmazza.
+- A központi fejléc saját MYSHIFT logót és ikont használ.
+- A PWA manifest saját start URL-lel és scope-pal rendelkezik.
+- Ez a telepítési/gyorsítótár-réteg nem bizonyítja önmagában a teljes alkalmazáskód vagy az adatbázis teljes izolációját; a böngészős offline és telepítési teszt még hátravan.
