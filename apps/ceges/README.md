@@ -12,12 +12,24 @@
 - `service-worker.js`: külön `myshift-ceges-pwa-` cache-prefix.
 - `myshift-icon.svg`, `myshift-logo.svg`, `myshift-loading.svg`: önállóan kiszolgált arculati eszközök.
 
-## Még nincs bekötve
+## Már bekötött alapfolyamatok
 
-- A céges hitelesítés és szervezeti tagság betöltése.
-- A céges JavaScript-modul betöltése és a közös Auth/Supabase runtime kapcsolata.
-- A céges panelek és navigáció teljes HTML-struktúrája.
-- A szerveroldali szerepkör-ellenőrzésekhez kötött képernyő- és műveletengedélyezés.
+- `index.html` betölti a `company-workspace.html` céges HTML-részét, majd klasszikus scriptként a `company.js` modult.
+- A közös `apps/shared/runtime.js` kezeli a Supabase sessiont; a `apps/shared/dom.js` biztosítja a közös DOM- és lapozott lekérdezési segédet.
+- Céges e-mail/jelszó belépés, fióklétrehozás és kijelentkezés külön felületen.
+- Belépés után az aktív `organization_members` tagságok és a hozzájuk látható `organizations` rekordok betöltődnek; több szervezet esetén választó jelenik meg.
+- A platform-admin állapot a `myshift_is_platform_admin` RPC-vel külön ellenőrződik.
+- A céges meghívó elfogadása a `manage-company-invitation` Edge Functionön keresztül történik; az URL-token csak sikeres elfogadás után kerül eltávolításra.
+- A céges tagságot minden szervezetválasztásnál újra ellenőrzi a rendszer, és hiba esetén zártan megtagadja a céges adatnézetet.
+- A céges fő navigáció már a különálló HTML-belépési ponton található.
+
+## Még hátralévő munka
+
+- A három PWA közös session-életciklusának és kijelentkezési elvárásainak végleges összehangolása.
+- A céges összes oldal, modal, térkép és inline eseménykezelő teljes lefedettségének ellenőrzése.
+- A céges CSS teljes átnézése, hogy csak a céges shellre és a céges munkaterületre hasson.
+- A platform-admin külön KÖZPONTI PWA-ba történő leválasztása.
+- A céges forráskód eltávolítása a SAJÁT PWA-ból csak a külön céges alkalmazás futásidejű ellenőrzése után.
 
 A jelenlegi `index.html` szándékosan csak fejlesztési keret. Nem kér be bejelentkezési adatot és nem végez céges adatbázis-műveletet, ezért nem tekinthető kiadásra kész alkalmazásnak.
 
