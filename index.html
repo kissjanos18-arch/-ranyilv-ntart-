@@ -8033,8 +8033,11 @@ async function myshiftCloudClaimLegacy(){
  try{if(!claimIsCurrent())throw new Error("A régi helyi adatok csak az aktív Saját MYSHIFT munkaterületen rendelhetők fiókhoz.");
   const raw=localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY);if(!raw)throw new Error("A korábban elkülönített régi adatcsomag nem található.");
   const legacySnapshot=JSON.parse(raw);if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a hozzárendelés megszakadt.");
-  myshiftLocalWorkspaceWriteActive(legacySnapshot);
   await myshiftMigrateLegacyIndexedDb(claimUserId);
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
+  // Csak a helyi IndexedDB-adatok sikeres átvétele után állítjuk vissza az aktív állapotot.
+  // Így egy megszakadt migráció nem írja felül idő előtt az aktuális munkaterületet.
+  myshiftLocalWorkspaceWriteActive(legacySnapshot);
   if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
   myshiftLocalWorkspaceSave(claimUserId,myshiftCloudSnapshot());
   if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
