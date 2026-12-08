@@ -10,3 +10,12 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 .central-card p{color:var(--muted);font-size:13px;line-height:1.7}
 .central-status{display:inline-flex;align-items:center;margin-top:12px;padding:8px 11px;border:1px solid rgba(255,190,90,.2);border-radius:99px;background:rgba(255,190,90,.07);color:#ffd18b;font-size:11px;font-weight:750}
 .central-footer{margin-top:18px;color:#727b8d;font-size:10px;text-align:center}
+
+.central-card label{display:block;margin:14px 0 6px;color:#c7cbd5;font-size:12px;font-weight:700}
+.central-card input{display:block;width:100%;min-height:44px;padding:12px 13px;border:1px solid var(--border);border-radius:11px;background:#0d111a;color:var(--text);font:inherit}
+.central-card input:focus{outline:2px solid rgba(255,48,79,.35);border-color:var(--red)}
+.central-primary,.central-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:16px;padding:11px 16px;border-radius:11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.central-primary{width:100%;border:0;background:linear-gradient(135deg,#bd1f3b,#ff304f);color:#fff}
+.central-secondary{border:1px solid var(--border);background:#ffffff0b;color:var(--text)}
+.central-primary:disabled,.central-secondary:disabled{opacity:.55;cursor:wait}
+.central-card [hidden]{display:none!important}
