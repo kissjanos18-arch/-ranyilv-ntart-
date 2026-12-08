@@ -8028,8 +8028,18 @@ async function myshiftMigrateLegacyIndexedDb(userId){
 }
 async function myshiftCloudClaimLegacy(){
  if(!myshiftCloudUser){myshiftCloudStatus("A helyi adatok hozzárendeléséhez jelentkezz be.",true);return;}
- try{const raw=localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY);if(!raw)throw new Error("A korábban elkülönített régi adatcsomag nem található.");
-  myshiftLocalWorkspaceWriteActive(JSON.parse(raw));await myshiftMigrateLegacyIndexedDb(myshiftCloudUser.id);localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);myshiftLocalWorkspaceSave(myshiftCloudUser.id,myshiftCloudSnapshot());
+ const claimUserId=myshiftCloudUser.id,claimGeneration=myshiftCloudRetryGeneration,claimWorkspace=myshiftCurrentWorkspace();
+ const claimIsCurrent=()=>myshiftCloudUser?.id===claimUserId&&myshiftCloudRetryGeneration===claimGeneration&&claimWorkspace==="personal"&&myshiftCurrentWorkspace()==="personal";
+ try{if(!claimIsCurrent())throw new Error("A régi helyi adatok csak az aktív Saját MYSHIFT munkaterületen rendelhetők fiókhoz.");
+  const raw=localStorage.getItem(MYSHIFT_LOCAL_LEGACY_KEY);if(!raw)throw new Error("A korábban elkülönített régi adatcsomag nem található.");
+  const legacySnapshot=JSON.parse(raw);if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a hozzárendelés megszakadt.");
+  myshiftLocalWorkspaceWriteActive(legacySnapshot);
+  await myshiftMigrateLegacyIndexedDb(claimUserId);
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
+  myshiftLocalWorkspaceSave(claimUserId,myshiftCloudSnapshot());
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
+  localStorage.setItem(myshiftCloudOwnerKey,claimUserId);
+  if(!claimIsCurrent())throw new Error("A fiók vagy a munkaterület közben megváltozott; a régi adatcsomag megmaradt.");
   localStorage.removeItem(MYSHIFT_LOCAL_LEGACY_KEY);localStorage.removeItem(MYSHIFT_LOCAL_LEGACY_PENDING_KEY);$("cloudOwnershipPrompt")?.classList.add("hidden");
   myshiftCloudStatus("A régi helyi adatok ehhez a fiókhoz rendelve. Felhőadatok ellenőrzése…");myshiftCloudSyncNow();
  }catch(error){myshiftCloudStatus("A régi helyi adatok hozzárendelése nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}
