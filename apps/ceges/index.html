@@ -31,32 +31,113 @@
     @media(max-width:560px){.company-app-header{align-items:flex-start;flex-direction:column;gap:10px}.company-app-logo{width:180px}}
   </style>
 </head>
-<body>
-  <header class="company-app-header">
-    <img class="company-app-logo" src="./myshift-logo.svg" alt="MYSHIFT">
-    <div class="company-app-header-copy">
-      <span class="company-app-kicker">VÁLLALATI MUNKATERÜLET</span>
-      <h1>MYSHIFT CÉGES</h1>
-      <p>Dolgozók · Munkaidő · Munkacsoportok · Projektek</p>
-    </div>
+<body class="myshift-company-active">
+  <header class="company-shell-header">
+    <div class="company-shell-brand"><img src="./myshift-logo.svg" alt="MYSHIFT"><div><span>VÁLLALATI MUNKATERÜLET</span><strong>MYSHIFT CÉGES</strong></div></div>
+    <div class="company-shell-account"><span id="companySignedInEmail">Nincs bejelentkezve</span><button type="button" class="company-shell-logout" id="companySignOutButton" onclick="myshiftCompanySignOut()" hidden>Kilépés</button></div>
   </header>
-  <main class="company-app-main">
-    <section class="company-app-card" aria-labelledby="company-app-status-title">
-      <h2 id="company-app-status-title">A céges alkalmazás leválasztása folyamatban van</h2>
-      <p>Ez már a MYSHIFT CÉGES önálló PWA-belépési pontja. A megjelenési réteg, az alkalmazásmanifest, a saját Service Worker és a márkaeszközök külön fájlokban találhatók.</p>
-      <p>A céges bejelentkezés és az adatkezelő JavaScript-modulok bekötése még hátravan. Addig ez a belépési oldal nem kér bejelentkezési adatot, és nem indít céges adatbázis-műveletet.</p>
-      <span class="company-app-status">Fejlesztési váz · még nem kiadásra kész</span>
+  <main class="company-shell-main">
+    <section id="companyAuthPanel" class="company-shell-card" aria-labelledby="companyAuthTitle">
+      <span class="company-shell-kicker">SECURE WORKSPACE ACCESS</span><h1 id="companyAuthTitle">Bejelentkezés a céges MYSHIFT-be</h1>
+      <p>Használd a MYSHIFT-fiókodat. A céges munkaterület csak aktív szervezeti tagság esetén nyílik meg.</p>
+      <label for="companyLoginEmail">E-mail-cím</label><input id="companyLoginEmail" type="email" autocomplete="username" placeholder="nev@email.hu">
+      <label for="companyLoginPassword">Jelszó</label><input id="companyLoginPassword" type="password" autocomplete="current-password" placeholder="Jelszó">
+      <div class="company-shell-actions"><button type="button" class="company-shell-primary" onclick="myshiftCompanySignIn()">Belépés</button><button type="button" class="company-shell-secondary" onclick="myshiftCompanySignUp()">Fiók létrehozása</button></div>
+      <p id="companyCloudStatus" class="company-shell-status" role="status" aria-live="polite">A biztonságos kapcsolat előkészítése…</p>
     </section>
-    <p class="company-app-footer">MYSHIFT CÉGES · külön alkalmazáskeret</p>
+    <section id="companyOrganizationSetup" class="company-shell-card" hidden>
+      <span class="company-shell-kicker">ORGANIZATION ACCESS</span><h2>Nincs aktív céges tagság</h2>
+      <p>Ehhez a fiókhoz még nem tartozik elérhető céges munkaterület. Hozz létre egyet, vagy kérd meg a cégvezetőt, hogy hívjon meg.</p>
+      <label for="companyWorkspaceNameInput">Vállalkozás neve</label><input id="companyWorkspaceNameInput" maxlength="120" placeholder="Cégnév">
+      <button type="button" class="company-shell-primary" id="companyWorkspaceCreateButton" onclick="myshiftCreateCompanyWorkspace()">Céges munkaterület létrehozása</button>
+      <p id="companyOrganizationMessage" class="company-shell-status" role="status" aria-live="polite"></p>
+    </section>
+    <div id="companyAppShell" hidden>
+      <div class="company-shell-toolbar"><label for="companyOrganizationSelect">Aktív céges munkaterület</label><select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select></div>
+      <nav class="company-shell-nav" aria-label="Céges navigáció">
+        <button type="button" data-page="home" onclick="showPage('home')">Kezdőlap</button>
+        <button type="button" data-page="calendar" onclick="showPage('calendar')">Naptár</button>
+        <button type="button" data-page="schedule" onclick="showPage('schedule')">Műszakok</button>
+        <button type="button" data-page="employees" onclick="showPage('employees')">Munkatársak</button>
+        <button type="button" data-page="daily-report" onclick="showPage('daily-report')">Napi jelentés</button>
+        <button type="button" data-page="monthly" onclick="showPage('monthly')">Havi kimutatás</button>
+        <button type="button" data-page="my-payroll" onclick="showPage('my-payroll')">Saját bérem</button>
+        <button type="button" data-page="projects" onclick="showPage('projects')">Projektek</button>
+        <button type="button" data-page="driving" onclick="showPage('driving')">Vezetés</button>
+        <button type="button" data-page="notifications" onclick="showPage('notifications')">Értesítések</button>
+        <button type="button" data-page="settings" onclick="showPage('settings')">Beállítások</button>
+      </nav>
+      <div id="companyWorkspaceMount"><p class="company-shell-status">Céges felület betöltése…</p></div>
+    </div>
+    <p class="company-shell-footer">MYSHIFT CÉGES · A céges adatok és jogosultságok elkülönített munkaterületen működnek.</p>
   </main>
+  <style>
+    :root{color-scheme:dark;--bg:#090b12;--surface:#171d28;--surface2:#111722;--border:rgba(255,255,255,.09);--red:#ff304f;--red-glow:rgba(255,48,79,.25);--text:#f4f5fa;--muted:#9da3b5}
+    *{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 15% 0%,rgba(150,15,45,.2),transparent 38%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .company-shell-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px clamp(16px,4vw,36px);border-bottom:1px solid var(--border);background:linear-gradient(125deg,#170b16,#251321 60%,#391326)}
+    .company-shell-brand{display:flex;align-items:center;gap:15px;min-width:0}.company-shell-brand img{width:160px;max-width:38vw;height:auto}.company-shell-brand div{display:grid;gap:4px}.company-shell-brand span,.company-shell-kicker{color:#ff8295;font-size:10px;font-weight:850;letter-spacing:1.8px}.company-shell-brand strong{font-size:15px}.company-shell-account{display:flex;align-items:center;gap:12px;color:#c5c8d2;font-size:12px}.company-shell-logout{padding:9px 13px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff09;color:#fff}
+    .company-shell-main{width:min(1440px,100%);margin:0 auto;padding:clamp(14px,3vw,30px)}.company-shell-card{max-width:600px;margin:6vh auto;padding:clamp(20px,4vw,34px);border:1px solid var(--border);border-radius:20px;background:linear-gradient(145deg,rgba(31,35,49,.96),rgba(17,20,30,.96));box-shadow:0 12px 35px #0006}
+    .company-shell-card h1,.company-shell-card h2{margin:8px 0;font-size:clamp(21px,3vw,28px)}.company-shell-card p{color:var(--muted);font-size:13px;line-height:1.65}.company-shell-card label,.company-shell-toolbar label{display:block;margin:14px 0 6px;color:#b8bfcc;font-size:12px;font-weight:700}.company-shell-card input,.company-shell-toolbar select{width:100%;padding:12px 13px;border:1px solid #ffffff20;border-radius:11px;background:#0d121c;color:#fff;font-size:15px}
+    .company-shell-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.company-shell-primary,.company-shell-secondary{padding:12px 15px;border-radius:11px;font-weight:800}.company-shell-primary{border:0;background:linear-gradient(135deg,#c51f3b,#ff304f);color:#fff}.company-shell-secondary{border:1px solid #ffffff1a;background:#ffffff0b;color:#e8eaf0}.company-shell-status{min-height:22px;margin:14px 0 0;color:#aab2c0;font-size:12px;line-height:1.5}.company-shell-toolbar{display:grid;grid-template-columns:minmax(0,320px);gap:6px;margin:0 0 14px}.company-shell-toolbar label{margin:0}.company-shell-nav{display:flex;gap:7px;overflow-x:auto;padding:8px 0 14px;margin-bottom:12px;scrollbar-width:thin}.company-shell-nav button{flex:0 0 auto;padding:10px 13px;border:1px solid #ffffff12;border-radius:11px;background:#171d28;color:#cbd0da;font-size:12px;font-weight:750;white-space:nowrap}.company-shell-nav button.active{border-color:#ff304f88;background:linear-gradient(135deg,#4b1524,#24151f);color:#fff;box-shadow:0 4px 14px #ff304f18}.company-shell-footer{margin:28px 0 8px;color:#697284;font-size:10px;text-align:center}
+    #company-workspace{display:block}#company-workspace.hidden{display:none!important}#company-workspace .company-route-panel,#company-workspace .panel{min-width:0}
+    [hidden]{display:none!important}
+    @media(max-width:600px){.company-shell-header{align-items:flex-start;flex-direction:column}.company-shell-brand img{width:135px}.company-shell-account{width:100%;justify-content:space-between}.company-shell-actions{grid-template-columns:1fr}.company-shell-main{padding:12px}.company-shell-card{margin:3vh auto;padding:19px}}
+  </style>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../shared/runtime.js"></script>
+  <script src="../shared/dom.js"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js", {scope:"./"}).catch(error => {
-          console.warn("MYSHIFT CÉGES Service Worker regisztráció nem sikerült:", error);
-        });
-      });
+    window.MYSHIFT_APP_KIND="company";
+    let myshiftSupabase=null,myshiftCloudUser=null,myshiftIsPlatformAdmin=false;
+    const myshiftCurrentWorkspace=()=> "company";
+    function myshiftCloudStatus(message,isError=false){const el=document.getElementById("companyCloudStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b99":"";}}
+    function syncMobileActiveGroup(){ }
+    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);}
+    function myshiftCloseWorkspaceSwitcher(){}
+    async function myshiftCompanySignIn(){
+      const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
+      if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}
+      try{myshiftCloudStatus("Bejelentkezés…");await window.MYSHIFT_RUNTIME.signIn(email,password);}
+      catch(error){myshiftCloudStatus(error?.message||"A bejelentkezés nem sikerült.",true);}
     }
+    async function myshiftCompanySignUp(){
+      const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
+      if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}
+      try{myshiftCloudStatus("Fiók létrehozása…");const {data,error}=await window.MYSHIFT_RUNTIME.getClient().auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session){await window.MYSHIFT_RUNTIME.initialize();}else myshiftCloudStatus("Fiók létrejött. Erősítsd meg az e-mail-címedet, majd jelentkezz be.");}
+      catch(error){myshiftCloudStatus(error?.message||"A fiók létrehozása nem sikerült.",true);}
+    }
+    async function myshiftCompanySignOut(){
+      try{await window.MYSHIFT_RUNTIME.signOut();document.getElementById("companyAppShell").hidden=true;document.getElementById("companyOrganizationSetup").hidden=true;document.getElementById("companyAuthPanel").classList.remove("hidden");document.getElementById("companySignOutButton").hidden=true;document.getElementById("companySignedInEmail").textContent="Nincs bejelentkezve";myshiftCompanyAccessRevoked=false;myshiftCompanyOrganizationId="";myshiftCloudStatus("Kiléptél. A helyi személyes adatokhoz nem nyúltunk.");}
+      catch(error){myshiftCloudStatus(error?.message||"A kijelentkezés nem sikerült.",true);}
+    }
+    function myshiftCompanyApplySession(state){
+      myshiftSupabase=state.client;myshiftCloudUser=state.user;
+      const auth=document.getElementById("companyAuthPanel"),app=document.getElementById("companyAppShell"),setup=document.getElementById("companyOrganizationSetup"),out=document.getElementById("companySignOutButton"),email=document.getElementById("companySignedInEmail");
+      if(!state.user){auth?.classList.remove("hidden");if(app)app.hidden=true;if(setup)setup.hidden=true;if(out)out.hidden=true;if(email)email.textContent="Nincs bejelentkezve";return;}
+      if(auth)auth.classList.add("hidden");if(out)out.hidden=false;if(email)email.textContent=state.user.email||"Bejelentkezve";
+      if(app)app.hidden=false;
+      if(typeof myshiftCompanyBootstrap==="function")void myshiftCompanyBootstrap();
+    }
+    async function myshiftCompanyStart(){
+      try{
+        const mount=document.getElementById("companyWorkspaceMount"),response=await fetch("./company-workspace.html",{cache:"no-cache"});
+        if(!response.ok)throw new Error("A céges felület nem tölthető be ("+response.status+").");
+        let fragment=await response.text();
+        fragment=fragment.replace(/<select id="companyOrganizationSelect"[^>]*><\/select>/,'');
+        mount.innerHTML=fragment;
+        const script=document.createElement("script");script.src="./company.js";script.async=false;
+        script.onload=async()=>{
+          window.MYSHIFT_RUNTIME.subscribe(myshiftCompanyApplySession);
+          const state=await window.MYSHIFT_RUNTIME.initialize();
+          myshiftCompanyApplySession(state);
+        };
+        script.onerror=()=>myshiftCloudStatus("A céges funkciómodul betöltése nem sikerült.",true);
+        document.body.appendChild(script);
+      }catch(error){myshiftCloudStatus(error?.message||"A céges alkalmazás indítása nem sikerült.",true);}
+    }
+    window.addEventListener("DOMContentLoaded",myshiftCompanyStart);
+    if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).catch(error=>console.warn("MYSHIFT CÉGES Service Worker:",error)));}
   </script>
 </body>
 </html>
