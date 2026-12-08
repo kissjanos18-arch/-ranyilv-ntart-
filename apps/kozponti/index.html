@@ -29,12 +29,30 @@
       </form>
       <p class="central-status" id="central-status" role="status" aria-live="polite">Biztonságos kapcsolat előkészítése…</p>
     </section>
-    <section class="central-card" id="central-admin-panel" hidden>
-      <h1>Központi hozzáférés ellenőrizve</h1>
-      <p id="central-user-email"></p>
-      <p>A platform-főadmin jogosultság szerveroldali ellenőrzése sikeres. A központi adminisztrációs funkciók külön átemelése még folyamatban van.</p>
-      <span class="central-status">Platform-főadmin jogosultság aktív</span>
-      <button class="central-secondary" id="central-signout-button" type="button">Kijelentkezés</button>
+    <section class="central-card central-admin-shell" id="central-admin-panel" hidden>
+      <div class="central-admin-heading"><div><span class="central-kicker">HOZZÁFÉRÉS ELLENŐRIZVE</span><h1>Központi vezérlőpult</h1><p id="central-user-email"></p></div><button class="central-secondary" id="central-signout-button" type="button">Kijelentkezés</button></div>
+      <nav class="central-tabs" aria-label="Központi menü">
+        <button type="button" class="central-tab is-active" data-central-tab="overview">Áttekintés</button>
+        <button type="button" class="central-tab" data-central-tab="companies">Vállalkozások</button>
+      </nav>
+      <section class="central-pane" data-central-pane="overview">
+        <div class="central-pane-heading"><div><h2>Rendszerstatisztika</h2><p>A platform összesített, szerveroldali adatai</p></div><button class="central-secondary" id="central-refresh" type="button">Frissítés</button></div>
+        <div class="central-stat-grid">
+          <article class="central-stat"><span>REGISZTRÁLT FELHASZNÁLÓ</span><strong id="central-stat-users">–</strong></article>
+          <article class="central-stat"><span>VÁLLALKOZÁS</span><strong id="central-stat-orgs">–</strong></article>
+          <article class="central-stat"><span>AKTÍV TAGSÁG</span><strong id="central-stat-members">–</strong></article>
+          <article class="central-stat"><span>FÜGGŐ MEGHÍVÁS</span><strong id="central-stat-invites">–</strong></article>
+          <article class="central-stat"><span>PLATFORM FŐADMIN</span><strong id="central-stat-admins">–</strong></article>
+          <article class="central-stat"><span>PLATFORM NAPLÓ</span><strong id="central-stat-audit">–</strong></article>
+        </div>
+        <p class="central-status" id="central-dashboard-status" role="status" aria-live="polite">Statisztika betöltésre vár.</p>
+      </section>
+      <section class="central-pane" data-central-pane="companies" hidden>
+        <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><span class="central-count" id="central-company-count">–</span></div>
+        <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
+        <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
+      </section>
+      <p class="central-status central-global-status" id="central-global-status" role="status" aria-live="polite"></p>
     </section>
     <p class="central-footer">MYSHIFT KÖZPONTI · Elkülönített platform-admin munkaterület</p>
   </main>
@@ -47,6 +65,50 @@
       const $ = id => document.getElementById(id);
       let activeUserId = "";
       let checkGeneration = 0;
+      const numberFormat = new Intl.NumberFormat("hu-HU");
+      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      function setPane(name) {
+        document.querySelectorAll("[data-central-tab]").forEach(button => button.classList.toggle("is-active", button.dataset.centralTab === name));
+        document.querySelectorAll("[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
+        if (name === "companies") loadCompanies();
+      }
+      async function loadDashboard() {
+        const node = $("central-dashboard-status");
+        $("central-refresh").disabled = true;
+        if (node) node.textContent = "Statisztikák lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.client().rpc("myshift_platform_dashboard_stats");
+          if (error) throw error;
+          const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
+          fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
+          if (node) node.textContent = "A statisztikák sikeresen frissültek.";
+        } catch (error) {
+          if (node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally { $("central-refresh").disabled = false; }
+      }
+      async function loadCompanies() {
+        const list = $("central-company-list"), statusNode = $("central-company-status");
+        if (statusNode) statusNode.textContent = "Vállalkozások lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.client().rpc("myshift_platform_organizations_overview");
+          if (error) throw error;
+          if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
+          const organizations = data.organizations;
+          $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
+          list.innerHTML = organizations.length ? organizations.map(org => `
+            <article class="central-company">
+              <div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>${escapeHtml(org.id || "")}</span></div>
+              <div class="central-company-metrics">
+                <span>Összes tagság <strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
+                <span>Aktív <strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
+                <span>Meghívás <strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
+              </div>
+            </article>`).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
+          if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
+        } catch (error) {
+          if (statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        }
+      }
       function status(message, error = false) {
         const node = $("central-status");
         node.textContent = message;
@@ -85,12 +147,16 @@
           $("central-user-email").textContent = user.email || "Bejelentkezett főadmin";
           $("central-auth-panel").hidden = true;
           $("central-admin-panel").hidden = false;
+          setPane("overview");
+          loadDashboard();
         } catch (error) {
           if (generation !== checkGeneration || activeUserId !== user.id) return;
           showSignedOut("A jogosultság nem ellenőrizhető. A központi felület zárolva maradt.");
           console.error("MYSHIFT központi jogosultságellenőrzés:", error);
         }
       }
+      document.querySelectorAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
+      $("central-refresh").addEventListener("click", loadDashboard);
       $("central-login-form").addEventListener("submit", async event => {
         event.preventDefault();
         const email = $("central-email").value.trim();
