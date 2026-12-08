@@ -378,16 +378,18 @@ async function myshiftCompanySendInvite(){
  finally{if(button)button.disabled=false;}
 }
 let myshiftCompanyAcceptInFlight=false;
+function myshiftCompanyClearInviteToken(){
+ const params=new URLSearchParams(location.search);
+ if(!params.has("company_invite"))return;
+ params.delete("company_invite");
+ const cleanUrl=location.pathname+(params.toString()?"?"+params.toString():"")+location.hash;
+ history.replaceState({},document.title,cleanUrl);
+}
 async function myshiftCompanyAcceptPendingInvite(){
 if(window.MYSHIFT_APP_KIND==="sajat")return;
 
  if(myshiftCompanyAcceptInFlight)return;
  const params=new URLSearchParams(location.search),inviteToken=params.get("company_invite");
- if(inviteToken){
-  params.delete("company_invite");
-  const cleanUrl=location.pathname+(params.toString()?"?"+params.toString():"")+location.hash;
-  history.replaceState({},document.title,cleanUrl);
- }
  if(!myshiftSupabase||!myshiftCloudUser)return;
  const invitationId=myshiftCloudUser.user_metadata?.myshift_company_invitation_id||"";
  if(!inviteToken&&!invitationId)return;
@@ -398,6 +400,7 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
   const {data,error}=await myshiftSupabase.functions.invoke("manage-company-invitation",{body});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
+  myshiftCompanyClearInviteToken();
   if(data?.already_accepted){
    // A korábban elfogadott meghívás ne írja felül a felhasználó
    // által választott munkaterületet minden újranyitáskor.
