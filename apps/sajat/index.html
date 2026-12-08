@@ -4437,6 +4437,7 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/runtime.js"></script>
+<script src="cloud-sync-engine.js"></script>
 
 <style>
 .connection-status-group{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px}.connection-status{display:inline-flex;align-items:center;justify-content:center;gap:0;width:36px;height:36px;flex:0 0 36px;margin:0;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(0,0,0,.2);color:#e8f7ed;transition:background .2s,border-color .2s,color .2s}.connection-status-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.connection-status-icon{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -6072,7 +6073,7 @@ function myshiftCloudEnsureDriveIds(list){
  return Array.isArray(list)?list:[];
 }
 
-function myshiftCloudCanonical(value){if(Array.isArray(value))return value.map(myshiftCloudCanonical);if(value&&typeof value==="object")return Object.keys(value).sort().reduce((out,key)=>(out[key]=myshiftCloudCanonical(value[key]),out),{});return value;}
+const myshiftCloudCanonical=window.MYSHIFT_SYNC_ENGINE.canonical;
 const myshiftCloudBaselineKey="myshift_cloud_baseline_v1";
 function myshiftCloudSetBaseline(data){
  const clean={...data,drives:JSON.parse(JSON.stringify(data.drives||[]))};delete clean.updatedAt;
@@ -6084,107 +6085,11 @@ function myshiftCloudLoadBaseline(){
  try{const saved=localStorage.getItem(myshiftCloudBaselineKey);if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.app==="MYSHIFT")myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(parsed));}}catch(error){console.warn("A korábbi szinkron alapállapot nem olvasható:",error);}
  return myshiftCloudBaseline;
 }
-function myshiftCloudEqual(a,b){return JSON.stringify(myshiftCloudCanonical(a))===JSON.stringify(myshiftCloudCanonical(b));}
-function myshiftCloudMerge3(base,local,remote){
- const MISSING=Symbol("missing");
- let conflicts=[];
- const isObject=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
- const merge=(b,l,r,path)=>{
-  if(myshiftCloudEqual(l,b))return r;
-  if(myshiftCloudEqual(r,b))return l;
-  if(myshiftCloudEqual(l,r))return l;
-  if(isObject(b)&&isObject(l)&&isObject(r)){
-   const out={},keys=new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)]);
-   for(const key of keys){
-    const bv=Object.prototype.hasOwnProperty.call(b,key)?b[key]:MISSING;
-    const lv=Object.prototype.hasOwnProperty.call(l,key)?l[key]:MISSING;
-    const rv=Object.prototype.hasOwnProperty.call(r,key)?r[key]:MISSING;
-    const value=merge(bv,lv,rv,path+"."+key);
-    if(value!==MISSING)out[key]=value;
-   }
-   return out;
-  }
-  if(Array.isArray(b)&&Array.isArray(l)&&Array.isArray(r)){
-   // Old trips without explicit IDs cannot be paired safely after a field edit.
-   // Duplicate IDs are also ambiguous. Preserve local data and require reconciliation.
-   if(path==="adatok.drives"){
-    const all=[b,l,r],ambiguous=all.some(arr=>{
-     const seen=new Set();
-     for(const item of arr){
-      if(!item||typeof item!=="object"||!item.id)return true;
-      const id=String(item.id);
-      if(seen.has(id))return true;
-      seen.add(id);
-     }
-     return false;
-    });
-    if(ambiguous){conflicts.push(path+".legacy-or-duplicate-id");return l;}
-   }
-   const keyOf=(item,index)=>{
-    if(item&&typeof item==="object"){
-     if(item.id)return "id:"+item.id;
-     if(item.departure||item.arrival)return "drive:"+item.date+":"+item.departure+":"+item.arrival+":"+item.vehicleId;
-     if(item.date)return "date:"+item.date;
-     if(item.name)return "name:"+item.name;
-    }
-    return "value:"+JSON.stringify(myshiftCloudCanonical(item))+"#"+index;
-   };
-   const toMap=arr=>{const map=new Map(),counts=new Map();arr.forEach((item,index)=>{const baseKey=keyOf(item,index),occurrence=counts.get(baseKey)||0;counts.set(baseKey,occurrence+1);map.set(baseKey+"#"+occurrence,item);});return map;};
-   const bm=toMap(b),lm=toMap(l),rm=toMap(r),keys=new Set([...bm.keys(),...lm.keys(),...rm.keys()]),out=[];
-   for(const key of keys){
-    const value=merge(bm.has(key)?bm.get(key):MISSING,lm.has(key)?lm.get(key):MISSING,rm.has(key)?rm.get(key):MISSING,path+"["+key+"]");
-    if(value!==MISSING)out.push(value);
-   }
-   return out;
-  }
-  if(b===MISSING){
-   if(l===MISSING)return r;
-   if(r===MISSING||myshiftCloudEqual(l,r))return l;
-  }else{
-   if(l===MISSING&&myshiftCloudEqual(r,b))return MISSING;
-   if(r===MISSING&&myshiftCloudEqual(l,b))return MISSING;
-   if(l===MISSING&&r===MISSING)return MISSING;
-  }
-  conflicts.push(path);
-  return l;
- };
- const value=merge(base,local,remote,"adatok");
- return {value,conflicts};
-}
-
-function myshiftCloudArrayContainsAll(localList,remoteList){
- if(!Array.isArray(localList)||!Array.isArray(remoteList))return false;
- const remaining=remoteList.map(item=>JSON.stringify(myshiftCloudCanonical(item)));
- for(const item of localList){
-  const key=JSON.stringify(myshiftCloudCanonical(item)),index=remaining.indexOf(key);
-  if(index<0)return false;
-  remaining.splice(index,1);
- }
- return true;
-}
-function myshiftCloudWorkMismatch(localList,remoteList){
- if(!Array.isArray(localList)||!Array.isArray(remoteList))return "Munkaidő-bejegyzések: érvénytelen adatszerkezet";
- const missing=localList.map((item,index)=>({item,index})).filter(entry=>!remoteList.some(remoteItem=>myshiftCloudEqual(entry.item,remoteItem)));
- if(!missing.length)return "";
- const {item,index}=missing[0],date=typeof item?.date==="string"?item.date:"ismeretlen dátum";
- const sameDate=remoteList.map((entry,remoteIndex)=>({entry,remoteIndex})).filter(candidate=>candidate.entry&&candidate.entry.date===item?.date);
- const show=value=>value===undefined?"<hiányzik>":JSON.stringify(value);
- const localValues="helyi ["+index+"]: category="+show(item?.category)+", start="+show(item?.start)+", end="+show(item?.end);
- if(!sameDate.length)return "Munkaidő-bejegyzések: a helyi "+date+" dátumú bejegyzés nem található a felhőben. "+localValues+" (helyi összesen: "+localList.length+", felhő összesen: "+remoteList.length+")";
- const remoteValues=sameDate.slice(0,3).map(candidate=>"felhő ["+candidate.remoteIndex+"]: category="+show(candidate.entry?.category)+", start="+show(candidate.entry?.start)+", end="+show(candidate.entry?.end)).join(" | ");
- const fields=[...new Set(sameDate.flatMap(candidate=>[...Object.keys(item||{}),...Object.keys(candidate.entry||{})]))].filter(key=>sameDate.some(candidate=>!myshiftCloudEqual(item?.[key],candidate.entry?.[key])));
- return "Munkaidő-bejegyzések: "+date+" dátum eltérő mezői: "+(fields.slice(0,5).join(", ")||"eltérő adatformátum")+". "+localValues+"; "+remoteValues+(sameDate.length>3?" | további azonos dátumú felhőbejegyzések: "+(sameDate.length-3):"")+" (helyi összesen: "+localList.length+", felhő összesen: "+remoteList.length+")";
-}
-function myshiftCloudArrayDiff(localList,remoteList){
- if(!Array.isArray(localList)||!Array.isArray(remoteList))return {localOnly:[],remoteOnly:[]};
- const localKeys=localList.map(item=>JSON.stringify(myshiftCloudCanonical(item)));
- const remoteKeys=remoteList.map(item=>JSON.stringify(myshiftCloudCanonical(item)));
- const remainingRemote=remoteKeys.slice(),localOnly=[];
- localKeys.forEach((key,index)=>{const found=remainingRemote.indexOf(key);if(found>=0)remainingRemote.splice(found,1);else localOnly.push(localList[index]);});
- const remainingLocal=localKeys.slice(),remoteOnly=[];
- remoteKeys.forEach((key,index)=>{const found=remainingLocal.indexOf(key);if(found>=0)remainingLocal.splice(found,1);else remoteOnly.push(remoteList[index]);});
- return {localOnly,remoteOnly};
-}
+const myshiftCloudEqual=window.MYSHIFT_SYNC_ENGINE.equal;
+const myshiftCloudMerge3=window.MYSHIFT_SYNC_ENGINE.merge3;
+const myshiftCloudArrayContainsAll=window.MYSHIFT_SYNC_ENGINE.arrayContainsAll;
+const myshiftCloudWorkMismatch=window.MYSHIFT_SYNC_ENGINE.workMismatch;
+const myshiftCloudArrayDiff=window.MYSHIFT_SYNC_ENGINE.arrayDiff;
 function myshiftCloudRemoteAdoptionBlocker(remote){
  try{
   if(!remote||remote.app!=="MYSHIFT"||!Array.isArray(remote.works)||!Array.isArray(remote.drives)||!Array.isArray(remote.projects)||!remote.settings||typeof remote.settings!=="object"||Array.isArray(remote.settings))return "A felhőadatok szerkezete nem megfelelő.";
