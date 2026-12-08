@@ -6,6 +6,7 @@
 
 - `index.html`: külön céges belépési oldal.
 - `company.css`: a céges megjelenési réteg, beleértve a leválasztott céges naptárstílust.
+- `company-workspace.html`: az eredeti céges munkaterület HTML-részének különálló, még nem aktivált kivonata; a céges runtime bekötése előtt a régi inline eseménykezelőket és DOM-függőségeket ellenőrizni kell.
 - `manifest.webmanifest`: saját alkalmazásnév, ikon, scope és start URL.
 - `service-worker.js`: külön `myshift-ceges-pwa-` cache-prefix.
 - `myshift-icon.svg`, `myshift-logo.svg`, `myshift-loading.svg`: önállóan kiszolgált arculati eszközök.
