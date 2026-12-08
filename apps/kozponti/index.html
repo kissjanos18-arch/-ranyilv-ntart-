@@ -357,7 +357,10 @@
           showSignedOut("Nincs bejelentkezve.");
           return;
         }
-        if (activeUserId === user.id) return;
+        const refreshEvents = new Set(["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"]);
+        if (activeUserId === user.id && !refreshEvents.has(state.event)) return;
+        // Hitelesitesi esemenyeknel ujra ellenorizzuk a platformjogosultsagot.
+        // A korabbi ellenorzes es a regi adatlekeresek eredmenye ervenytelenedik.
         adminDataGeneration++;
         userListGeneration++;
         activeUserId = user.id;
