@@ -10,7 +10,7 @@ self.addEventListener("fetch", event => {
  const url=new URL(request.url);
  if(url.hostname.endsWith(".supabase.co"))return;
  if(request.mode==="navigate"){
-  event.respondWith(fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put("./index.html",response.clone()));return response;}).catch(()=>caches.match("./index.html").then(cached=>cached||caches.match("./"))));
+  event.respondWith(fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put("./index.html",response.clone()));return response;}).catch(()=>caches.open(APP_CACHE).then(cache=>cache.match(new URL("./index.html",self.registration.scope).href).then(cached=>cached||cache.match(new URL("./",self.registration.scope).href)))));
   return;
  }
  if(url.origin===self.location.origin)event.respondWith(caches.open(APP_CACHE).then(cache => cache.match(request)).then(cached=>cached||fetch(request).then(response=>{if(response&&response.ok)caches.open(APP_CACHE).then(cache=>cache.put(request,response.clone()));return response;})));
