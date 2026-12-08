@@ -135,6 +135,46 @@ Ez a leltár a jelenlegi kód olvasásán alapul; nem állítja, hogy a leválas
 
 **Kritikus:** a személyes adatok a `works`, `drives`, `projects`, `settings` és `myshift_garage_vehicles_v1` kulcsokon is élnek. Az alkalmazások külön originre költöztetésekor ezek automatikusan nem lesznek közösek. A leválasztás nem törölheti és nem írhatja át őket; külön migráció/kompatibilitási stratégia kell.
 
+## 4/A. Frissített, fájlszintű helyi tárhelyaudit (30.1.12)
+
+Az aktuális szétválasztási ágon ellenőrzött fájlok: `apps/sajat/index.html`, `apps/sajat/cloud-sync-engine.js`, `apps/ceges/company.js`, `apps/ceges/company-workspace.html` és `apps/kozponti/index.html`.
+
+### SAJÁT – ténylegesen használt tárolók
+
+- Fő személyes adatok: `works`, `drives`, `settings`, `projects`.
+- Személyes járművek: `myshift_garage_vehicles_v1`.
+- Korábbi kompatibilitási kulcsok: `mp_works`, `mp_settings`.
+- Szinkron-állapot: `myshiftCloudOwnerKey`, `myshiftCloudBaselineKey` (változóban tárolt kulcsnevek).
+- Személyes archívum: `myshift_local_archive_v1:` előtagú kulcsok.
+- Egyéb személyes állapot: vezetési GPS-menet, mérföldkő-jelölések és emlékeztető-dátum.
+- IndexedDB adatbázisok: `myshift_auto_backups_v1` (automatikus mentések) és `myshift_job_file_v1` (JOB FILE).
+
+### CÉGES – ténylegesen használt helyi adat
+
+- A vizsgált céges JavaScriptben a helyben tárolt adat a kiválasztott szervezet azonosítója: `myshift_company_org_<felhasználóazonosító>`.
+- A céges üzleti adatok a Supabase-ből töltődnek be; a vizsgált céges modul nem olvassa a SAJÁT `works`, `drives`, `settings` vagy `projects` kulcsait.
+- A céges modul nem nyit IndexedDB-adatbázist a vizsgált forrásban.
+
+### KÖZPONTI – ténylegesen használt helyi adat
+
+- A vizsgált `apps/kozponti/index.html` fájlban nem találtam közvetlen localStorage-, sessionStorage- vagy IndexedDB-adatkezelést.
+
+### Elkülönítési következtetés és kötelező migrációs szabály
+
+A három alkalmazás külön útvonalai ugyanazon webes originen belül továbbra is közös localStorage- és IndexedDB-térhez férnek hozzá. A mostani céges kulcs felhasználóazonosítóval képzett névteret használ, a SAJÁT kulcsai viszont nagyrészt régi, általános nevek. Ez jelenleg nem bizonyít adatolvasási átfedést a céges modulban, de nem is jelent böngészőszintű biztonsági határt.
+
+**Most nem történt kulcsátnevezés, adatmozgatás vagy IndexedDB-átnevezés.** A régi SAJÁT kulcsok átnevezése azonnali adatvesztési kockázatot jelentene, ha bármelyik betöltési, mentési, visszaállítási vagy felhőszinkron-útvonal kimaradna.
+
+A következő megvalósítási lépés előtt külön migrációs terv szükséges, amely:
+1. először olvassa és ellenőrzi a régi adatokat;
+2. ellenőrzött másolatot készít a localStorage- és IndexedDB-adatokról;
+3. az új névtérbe másol, nem mozgat és nem töröl;
+4. ellenőrzi a darabszámot és a tartalmi egyezést;
+5. csak sikeres ellenőrzés és külön jóváhagyás után vált olvasási/írási útvonalat;
+6. a régi adatokat visszaállítási tartalékként megőrzi.
+
+Ha valódi, böngészőszintű elkülönítés a cél, a külön origin/domain a legerősebb határ. Az azonos originen belüli prefixelt kulcsok elsősorban névütközést csökkentenek; nem helyettesítik az origin- vagy szerveroldali jogosultsági védelmet.
+
 ## 5. Kódbeli funkciócsoportok
 
 - Céges függvények `myshiftCompany...` névtérrel: 175 függvényazonosító található.
