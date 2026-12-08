@@ -53,5 +53,8 @@ function createSnapshot(data){return {app:"MYSHIFT",version:1,updatedAt:new Date
 function hasLocalData(data){return data.works.length>0||data.drives.length>0||data.projects.length>0||data.garageVehicles.length>0||data.storedKeys.length>0;}
 function validateSnapshot(data){if(!data||typeof data!=="object"||Array.isArray(data)||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles)))return {ok:false,error:"A felhőben tárolt adatok formátuma nem érvényes."};return {ok:true,error:null};}
 function normalizeProjects(projects){return projects.map(project=>typeof project==="string"?{name:project,hours:8}:project);}
-global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects});
+async function readRemote(client,userId){return client.from("myshift_user_data").select("data,updated_at").eq("user_id",userId).maybeSingle();}
+async function readRemoteVersion(client,userId){return client.from("myshift_user_data").select("updated_at").eq("user_id",userId).maybeSingle();}
+async function writeRemote(client,userId,snapshot,expectedUpdatedAt,updatedAt){if(expectedUpdatedAt)return client.from("myshift_user_data").update({data:snapshot,updated_at:updatedAt}).eq("user_id",userId).eq("updated_at",expectedUpdatedAt).select("updated_at").maybeSingle();return client.from("myshift_user_data").insert({user_id:userId,data:snapshot,updated_at:updatedAt}).select("updated_at").maybeSingle();}
+global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects,readRemote,readRemoteVersion,writeRemote});
 })(window);
