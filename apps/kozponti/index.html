@@ -54,7 +54,7 @@
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
       </section>
       <section class="central-pane" data-central-pane="users" hidden>
-        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-list-tools"><input id="central-user-search" class="central-search" type="search" placeholder="Keresés név, e-mail vagy MYSHIFT-azonosító alapján" aria-label="Felhasználók keresése"><select id="central-user-status-filter" class="central-filter" aria-label="Fiókállapot szűrése"><option value="">Minden fiókállapot</option><option value="active">Aktív</option><option value="suspended">Felfüggesztett</option><option value="pending_email">E-mail-megerősítésre vár</option><option value="invited">Meghívott</option><option value="deleted">Törölt</option><option value="anonymous">Anonim</option></select><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
+        <div class="central-pane-heading"><div><h2>Platform-felhasználók</h2><p>Fiókok, céges tagságok és meghívások áttekintése</p></div><div class="central-list-tools"><input id="central-user-search" class="central-search" type="search" placeholder="Keresés név, e-mail vagy MYSHIFT-azonosító alapján" aria-label="Felhasználók keresése"><select id="central-user-status-filter" class="central-filter" aria-label="Fiókállapot szűrése"><option value="">Minden fiókállapot</option><option value="active">Aktív</option><option value="suspended">Felfüggesztett</option><option value="pending_email">E-mail-megerősítésre vár</option><option value="invited">Meghívott</option><option value="deleted">Törölt</option><option value="anonymous">Anonim</option></select><select id="central-user-role-filter" class="central-filter" aria-label="Céges szerepkör szűrése"><option value="">Minden céges szerepkör</option></select><span class="central-count" id="central-user-count">–</span><button class="central-secondary" id="central-user-refresh" type="button">Frissítés</button></div></div>
         <div class="central-user-list" id="central-user-list"><p class="central-muted">A felhasználói lista betöltésre vár.</p></div>
         <p class="central-status" id="central-user-status" role="status" aria-live="polite"></p>
       </section>
@@ -154,6 +154,7 @@
           list.innerHTML = users.length ? users.map(user => {
             const account = accountMeta[user.account_status_key] || {label:user.account_status||"Ismeretlen állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."};
             const memberships = Array.isArray(user.memberships) ? user.memberships : [];
+            const roleValues = [...new Set(memberships.map(m => String(m.role || "").trim()).filter(Boolean))];
             const invitations = Array.isArray(user.invitations) ? user.invitations : [];
             const membershipHtml = memberships.length ? memberships.map(m => {
               const isActive = String(m.status||"").toLowerCase() === "aktív";
@@ -167,8 +168,9 @@
             const action = canManage
               ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+(user.account_status_key==="suspended"?"restore":"suspend")+'">'+(user.account_status_key==="suspended"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
               : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
-            return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
+            return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'" data-membership-roles="'+escapeHtml(JSON.stringify(roleValues))+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
           }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
+          updateRoleFilter(users);
           filterCentralCards("central-user-search","central-user-list",".central-user-card");
           if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
         } catch (error) {
@@ -199,24 +201,39 @@
           button.disabled = false;
         }
       }
+      function updateRoleFilter(users) {
+        const select = $("central-user-role-filter");
+        if (!select) return;
+        const previous = select.value;
+        const roles = [...new Set((Array.isArray(users) ? users : [])
+          .flatMap(user => Array.isArray(user.memberships) ? user.memberships.map(m => String(m.role || "").trim()) : [])
+          .filter(Boolean))].sort((a,b) => a.localeCompare(b,"hu"));
+        select.innerHTML = '<option value="">Minden céges szerepkör</option>' +
+          roles.map(role => '<option value="'+escapeHtml(role)+'">'+escapeHtml(role)+'</option>').join("");
+        select.value = roles.includes(previous) ? previous : "";
+      }
       function filterCentralCards(inputId, listId, cardSelector) {
         const input = $(inputId), list = $(listId);
         if (!input || !list) return;
         const query = input.value.trim().toLocaleLowerCase("hu-HU");
         const statusFilter = inputId === "central-user-search" ? $("central-user-status-filter")?.value || "" : "";
+        const roleFilter = inputId === "central-user-search" ? $("central-user-role-filter")?.value || "" : "";
         const companyFilter = inputId === "central-company-search" ? $("central-company-filter")?.value || "" : "";
         const cards = [...list.querySelectorAll(cardSelector)];
         let visibleCount = 0;
         cards.forEach(card => {
           const matchesText = query === "" || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
           const matchesStatus = !statusFilter || card.dataset.accountStatus === statusFilter;
+          let cardRoles = [];
+          try { cardRoles = JSON.parse(card.dataset.membershipRoles || "[]"); } catch (_) {}
+          const matchesRole = !roleFilter || cardRoles.includes(roleFilter);
           const activeMembers = Number(card.dataset.activeMemberships || 0);
           const pendingInvites = Number(card.dataset.pendingInvitations || 0);
           const matchesCompany = !companyFilter ||
             (companyFilter === "active" && activeMembers > 0) ||
             (companyFilter === "inactive" && activeMembers === 0) ||
             (companyFilter === "invites" && pendingInvites > 0);
-          card.hidden = !(matchesText && matchesStatus && matchesCompany);
+          card.hidden = !(matchesText && matchesStatus && matchesRole && matchesCompany);
           if (!card.hidden) visibleCount++;
         });
         const countNode = $(inputId === "central-user-search" ? "central-user-count" : "central-company-count");
@@ -299,6 +316,7 @@
       $("central-company-filter").addEventListener("change", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
       $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-status-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
+      $("central-user-role-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-list").addEventListener("click", event => {
         const button = event.target.closest(".central-account-action");
         if (button) changeUserAccount(button);
