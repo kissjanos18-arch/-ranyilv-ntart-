@@ -10,7 +10,7 @@
   supabaseUrl:"https://xhyhubjhpcnhnolbeguj.supabase.co",
   supabasePublishableKey:"sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ"
  });
- const state={client:null,session:null,user:null,ready:false,initializing:null};
+ const state={client:null,session:null,user:null,ready:false,initializing:null,sessionRevision:0};
  const listeners=new Set();
  const emit=()=>{for(const listener of listeners){try{listener({client:state.client,session:state.session,user:state.user,ready:state.ready});}catch(error){console.error("MYSHIFT runtime listener:",error);}}};
  function getClient(){
@@ -20,6 +20,7 @@
   // azonos origin alatt, ezért az alkalmazások ugyanazt a sessiont látják.
   state.client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);
   state.client.auth.onAuthStateChange((_event,session)=>{
+   state.sessionRevision++;
    state.session=session||null;state.user=session?.user||null;state.ready=true;emit();
   });
   return state.client;
@@ -29,9 +30,13 @@
   if(state.initializing)return state.initializing;
   state.initializing=(async()=>{
    const client=getClient();
+   const revisionAtStart=state.sessionRevision;
    const {data,error}=await client.auth.getSession();
    if(error)throw error;
-   state.session=data?.session||null;state.user=state.session?.user||null;state.ready=true;emit();
+   // Ne írja felül a frissebb auth-eseményt egy korábban indult session-lekérés.
+   if(state.sessionRevision===revisionAtStart){
+    state.session=data?.session||null;state.user=state.session?.user||null;state.ready=true;emit();
+   }
    return {client:state.client,session:state.session,user:state.user};
   })();
   try{return await state.initializing;}finally{state.initializing=null;}
