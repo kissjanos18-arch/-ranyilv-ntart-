@@ -6275,53 +6275,11 @@ async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),pa
 async function myshiftCloudSignOut(){myshiftCloudCancelPending();await window.MYSHIFT_RUNTIME.signOut();myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
 async function myshiftCloudDeleteAccount(){if(!myshiftSupabase||!myshiftCloudUser){myshiftCloudStatus("A fiók törléséhez előbb jelentkezz be.",true);return;}const email=myshiftCloudUser.email||"a fiók";if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható vissza."))return;const confirmation=prompt("A végleges törlés megerősítéséhez írd be pontosan: TÖRLÉS");if(confirmation!=="TÖRLÉS"){myshiftCloudStatus("A törlés megszakítva. A fiókod és az adataid változatlanok.",true);return;}const deleteLocal=$("deleteLocalData")?.checked===true;const button=$("deleteAccountButton");if(button)button.disabled=true;myshiftCloudCancelPending();myshiftCloudStatus("Fiók és felhőadatok törlése…");try{const {error}=await myshiftSupabase.functions.invoke("delete-myshift-account",{body:{}});if(error)throw error;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;try{await window.MYSHIFT_RUNTIME.signOut({scope:"local"});}catch(_){}if(deleteLocal){if(typeof stopDriveTracking==="function")stopDriveTracking(true);["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));}myshiftCloudSetSignedIn(null);myshiftCloudUser=null;myshiftCloudStatus(deleteLocal?"A fiók és a felhőadatok törölve. Ezen az eszközön a helyi adatok is törlődtek.":"A fiók és a felhőadatok törölve. Az eszköz helyi adatai megmaradtak.");if(deleteLocal){setTimeout(()=>location.reload(),900);}}catch(error){if(button)button.disabled=false;myshiftCloudStatus("A fiók törlése nem sikerült: "+(error.message||"Ismeretlen hiba")+". A fiók törlését a szerver nem erősítette meg.",true);}}
 let myshiftPasswordRecovery=false;
-let myshiftGlobalAccessCheckRunning=false;
-let myshiftGlobalAccessPollTimer=null;
-async function myshiftForceSuspendedSignOut(){
- if(myshiftGlobalAccessCheckRunning=== "locked")return;
- myshiftGlobalAccessCheckRunning="locked";
- try{await myshiftSupabase?.auth?.signOut({scope:"local"});}catch(error){}
- try{
-  const ownedKeys=["works","drives","settings","projects","mp_works","mp_settings","mp_last_reminder_date","mp_timer"];
-  for(const key of ownedKeys)localStorage.removeItem(key);
-  for(const key of Object.keys(localStorage))if(key.startsWith("myshift_")||key.startsWith("myshift-")||(key.startsWith("sb-")&&key.endsWith("-auth-token")))localStorage.removeItem(key);
-  sessionStorage.clear();
-  await new Promise(resolve=>{
-   try{
-    const request=indexedDB.deleteDatabase("myshift_auto_backups_v1");
-    request.onsuccess=request.onerror=request.onblocked=()=>resolve();
-   }catch(error){resolve();}
-  });
- }catch(error){}
- myshiftCloudSetSignedIn(null);
- myshiftCloudUser=null;
- myshiftIsPlatformAdmin=false;
- document.body.classList.remove("myshift-company-active","myshift-platform-active");
- const message=$("cloudSyncStatus");
- if(message)message.textContent="A MYSHIFT-fiók felfüggesztett. A hozzáférés ezen az eszközön megszűnt.";
- alert("A MYSHIFT-fiók felfüggesztésre került. A hozzáférés megszűnt.");
- location.reload();
-}
-async function myshiftVerifyGlobalAccountAccess(){
- if(!myshiftSupabase||!myshiftCloudUser||myshiftPasswordRecovery||myshiftGlobalAccessCheckRunning)return;
- myshiftGlobalAccessCheckRunning=true;
- try{
-  const {error}=await myshiftSupabase.rpc("myshift_is_platform_admin");
-  const isSuspendedError=error&&(String(error.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(error.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED"));
-  if(isSuspendedError)await myshiftForceSuspendedSignOut();
- }catch(error){
-  if(String(error?.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(error?.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED"))await myshiftForceSuspendedSignOut();
- }finally{
-  if(myshiftGlobalAccessCheckRunning!== "locked")myshiftGlobalAccessCheckRunning=false;
- }
-}
+async function initializeMyshiftCloud(){if(!window.MYSHIFT_RUNTIME){myshiftCloudStatus("A közös hitelesítési modul nem töltődött be.",true);return;}myshiftSupabase=window.MYSHIFT_RUNTIME.getClient();window.MYSHIFT_RUNTIME.subscribe(({event,session})=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(event==="SIGNED_IN"&&session?.user){setTimeout(async()=>{await myshiftRestoreWorkspace();},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.stopPolling(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}let initialState;try{initialState=await window.MYSHIFT_RUNTIME.initialize();}catch(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+(error?.message||"Ismeretlen hiba"),true);return;}const session=initialState?.session||null;if(session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(session.user);myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
+window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
 
-async function initializeMyshiftCloud(){if(!window.MYSHIFT_RUNTIME){myshiftCloudStatus("A közös hitelesítési modul nem töltődött be.",true);return;}myshiftSupabase=window.MYSHIFT_RUNTIME.getClient();window.MYSHIFT_RUNTIME.subscribe(({event,session})=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(event==="SIGNED_IN"&&session?.user){setTimeout(async()=>{await myshiftRestoreWorkspace();},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.stopPolling(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}let initialState;try{initialState=await window.MYSHIFT_RUNTIME.initialize();}catch(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+(error?.message||"Ismeretlen hiba"),true);return;}const session=initialState?.session||null;if(session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(session.user);await myshiftVerifyGlobalAccountAccess();if(!myshiftCloudUser)return;myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
-window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){void myshiftVerifyGlobalAccountAccess();void myshiftCloudCheckRemote();}});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery)void myshiftVerifyGlobalAccountAccess();});
 
-if(!myshiftGlobalAccessPollTimer)myshiftGlobalAccessPollTimer=setInterval(()=>void myshiftVerifyGlobalAccountAccess(),8000);
-void myshiftVerifyGlobalAccountAccess();}
+}
 
 const today=()=>{
  let d=new Date();
