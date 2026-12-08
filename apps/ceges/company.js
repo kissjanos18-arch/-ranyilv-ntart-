@@ -22,9 +22,26 @@ let myshiftCompanyAccessCheckRunning=false;
 let myshiftCompanyAccessRevoked=false;
 let myshiftCompanyAccessPollTimer=null;
 let myshiftCompanyBootstrapRunning=false;
+let myshiftCompanySessionGeneration=0;
+function myshiftCompanyResetSessionState(){
+ myshiftCompanySessionGeneration++;
+ myshiftCompanyBootstrapRunning=false;
+ myshiftCompanyAccessRevoked=false;
+ myshiftCompanyAccessCheckRunning=false;
+ myshiftCompanyOrganizations=[];
+ myshiftCompanyMemberships=[];
+ myshiftCompanyOrganizationId="";
+ myshiftCompanyMemberNames={};
+ myshiftIsPlatformAdmin=false;
+ if(myshiftCompanyAccessPollTimer){clearInterval(myshiftCompanyAccessPollTimer);myshiftCompanyAccessPollTimer=null;}
+ if(window.myshiftCompanyNotificationPoll){clearInterval(window.myshiftCompanyNotificationPoll);window.myshiftCompanyNotificationPoll=null;}
+ window.myshiftCompanyUnreadNotificationCount=null;
+}
 async function myshiftCompanyBootstrap(preferredOrganizationId=""){
  if(myshiftCompanyBootstrapRunning)return;
  myshiftCompanyBootstrapRunning=true;
+ const sessionGeneration=++myshiftCompanySessionGeneration;
+ const bootstrapUserId=myshiftCloudUser?.id||"";
  myshiftCompanyAccessRevoked=false;
  try{
   if(!myshiftSupabase||!myshiftCloudUser){
@@ -36,10 +53,12 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   $("companyAuthPanel")?.classList.add("hidden");
   myshiftCloudStatus("Céges tagságok betöltése…");
   await myshiftCompanyAcceptPendingInvite();
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
   const {data:memberships,error:membershipError}=await myshiftSupabase
    .from("organization_members")
    .select("organization_id,user_id,role,status,permissions,work_group_id")
    .eq("user_id",myshiftCloudUser.id);
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
   if(membershipError)throw membershipError;
   myshiftCompanyMemberships=(memberships||[]).filter(item=>item.status==="active");
   const organizationIds=[...new Set(myshiftCompanyMemberships.map(item=>item.organization_id).filter(Boolean))];
@@ -55,6 +74,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    return;
   }
   const {data:platformAdminResult,error:platformAdminError}=await myshiftSupabase.rpc("myshift_is_platform_admin");
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
   if(platformAdminError){
    if(String(platformAdminError.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(platformAdminError.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED")){
     await window.MYSHIFT_RUNTIME.signOut();
@@ -67,6 +87,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    .from("organizations")
    .select("id,name,work_approval_required")
    .in("id",organizationIds);
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
   if(organizationError)throw organizationError;
   const visible=new Map((organizations||[]).map(item=>[item.id,item]));
   myshiftCompanyOrganizations=myshiftCompanyMemberships
@@ -89,18 +110,20 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   const setup=$("companyOrganizationSetup");if(setup)setup.hidden=true;
   $("company-workspace")?.classList.remove("hidden");
   await myshiftCompanySelectOrganization(selected);
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
   if(myshiftCompanyOrganizationId===selected){
    myshiftCompanyShowPage("home");
    myshiftCloudStatus("Céges munkaterület betöltve.");
   }
  }catch(error){
+  if(sessionGeneration!==myshiftCompanySessionGeneration)return;
   console.error("MYSHIFT CÉGES indulás:",error);
   myshiftCloudStatus("A céges munkaterület betöltése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);
   const empty=$("companyOrganizationMessage");
   const setup=$("companyOrganizationSetup");if(setup)setup.hidden=false;
   if(empty)empty.textContent="A céges adatok betöltése nem sikerült. Frissítsd az oldalt, vagy jelentkezz ki és be újra.";
  }finally{
-  myshiftCompanyBootstrapRunning=false;
+  if(sessionGeneration===myshiftCompanySessionGeneration)myshiftCompanyBootstrapRunning=false;
  }
 }
 
