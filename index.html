@@ -7778,7 +7778,7 @@ async function myshiftCloudRequestPasswordReset(){const email=$("cloudEmail")?.v
 function myshiftCloudShowPasswordRecovery(){const signedOut=$("cloudAuthSignedOut"),signedIn=$("cloudAuthSignedIn"),recovery=$("cloudPasswordRecovery");if(signedOut)signedOut.classList.add("hidden");if(signedIn)signedIn.classList.add("hidden");if(recovery)recovery.classList.remove("hidden");myshiftCloudStatus("Adj meg egy új jelszót.");}
 async function myshiftCloudUpdatePassword(){const password=$("cloudNewPassword")?.value||"",confirmPassword=$("cloudConfirmPassword")?.value||"";if(password.length<8){myshiftCloudStatus("Az új jelszó legalább 8 karakter legyen.",true);return;}if(password!==confirmPassword){myshiftCloudStatus("A két jelszó nem egyezik.",true);return;}const {error}=await myshiftSupabase.auth.updateUser({password});if(error){myshiftCloudStatus("Nem sikerült megváltoztatni a jelszót: "+error.message,true);return;}myshiftPasswordRecovery=false;$("cloudPasswordRecovery")?.classList.add("hidden");history.replaceState(null,"",location.pathname);myshiftCloudStatus("A jelszavad sikeresen megváltozott. Most már bejelentkezhetsz az új jelszóval.");try{await myshiftSupabase.auth.signOut({scope:"local"});}catch(signOutError){console.warn("A helyi munkamenet lezárása nem sikerült:",signOutError);}}
 async function myshiftCloudSignIn(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}myshiftCloudStatus("Bejelentkezés…");const {data,error}=await myshiftSupabase.auth.signInWithPassword({email,password});if(error){myshiftCloudStatus(error.message,true);return;}myshiftCloudSetSignedIn(data.user);try{await myshiftCompletePersonalSignupFromRedirect();}catch(activationError){myshiftCloudStatus("A Saját MYSHIFT aktiválása nem sikerült: "+(activationError.message||"Ismeretlen hiba"),true);return;}myshiftCloudStatus("Sikeres belépés. Adatok ellenőrzése…");await myshiftCloudSyncNow();}
-async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}myshiftCloudStatus("Fiók létrehozása…");try{localStorage.setItem("myshift_pending_personal_signup_email_v1",email.toLowerCase());}catch(storageError){}const emailRedirectTo=location.origin+location.pathname+"?personal_signup=1";const {data,error}=await myshiftSupabase.auth.signUp({email,password,options:{emailRedirectTo}});if(error){try{localStorage.removeItem("myshift_pending_personal_signup_email_v1");}catch(storageError){}myshiftCloudStatus(error.message,true);return;}if(data.session){myshiftCloudSetSignedIn(data.user);try{await myshiftEnablePersonalWorkspaceAccess();localStorage.removeItem("myshift_pending_personal_signup_email_v1");}catch(activationError){myshiftCloudStatus("A fiók létrejött, de a Saját MYSHIFT aktiválása nem sikerült: "+(activationError.message||"Ismeretlen hiba"),true);return;}myshiftCloudStatus("Fiók létrehozva. Adatok ellenőrzése…");await myshiftCloudSyncNow();}else myshiftCloudStatus("Fiók létrehozva. Nyisd meg a megerősítő e-mailt, majd jelentkezz be.");}
+async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}myshiftCloudStatus("Fiók létrehozása…");const emailRedirectTo=location.origin+location.pathname+"?personal_signup=1";const {data,error}=await myshiftSupabase.auth.signUp({email,password,options:{emailRedirectTo}});if(error){myshiftCloudStatus(error.message,true);return;}if(data.session){myshiftCloudSetSignedIn(data.user);try{await myshiftEnablePersonalWorkspaceAccess();}catch(activationError){myshiftCloudStatus("A fiók létrejött, de a Saját MYSHIFT aktiválása nem sikerült: "+(activationError.message||"Ismeretlen hiba"),true);return;}myshiftCloudStatus("Fiók létrehozva. Adatok ellenőrzése…");await myshiftCloudSyncNow();}else myshiftCloudStatus("Fiók létrehozva. Nyisd meg a megerősítő e-mailt, majd jelentkezz be.");}
 async function myshiftCloudSignOut(){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;await myshiftSupabase.auth.signOut();myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);clearTimeout(myshiftCloudTimer);myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
 async function myshiftCloudDeleteAccount(){if(!myshiftSupabase||!myshiftCloudUser){myshiftCloudStatus("A fiók törléséhez előbb jelentkezz be.",true);return;}const email=myshiftCloudUser.email||"a fiók";if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható vissza."))return;const confirmation=prompt("A végleges törlés megerősítéséhez írd be pontosan: TÖRLÉS");if(confirmation!=="TÖRLÉS"){myshiftCloudStatus("A törlés megszakítva. A fiókod és az adataid változatlanok.",true);return;}const deleteLocal=$("deleteLocalData")?.checked===true;const button=$("deleteAccountButton");if(button)button.disabled=true;++myshiftCloudRetryGeneration;myshiftCloudStatus("Fiók és felhőadatok törlése…");try{if(myshiftCloudTimer)clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);const {error}=await myshiftSupabase.functions.invoke("delete-myshift-account",{body:{}});if(error)throw error;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;try{await myshiftSupabase.auth.signOut({scope:"local"});}catch(_){}if(deleteLocal){if(typeof stopDriveTracking==="function")stopDriveTracking(true);["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));}myshiftCloudSetSignedIn(null);myshiftCloudUser=null;myshiftCloudStatus(deleteLocal?"A fiók és a felhőadatok törölve. Ezen az eszközön a helyi adatok is törlődtek.":"A fiók és a felhőadatok törölve. Az eszköz helyi adatai megmaradtak.");if(deleteLocal){setTimeout(()=>location.reload(),900);}}catch(error){if(button)button.disabled=false;myshiftCloudStatus("A fiók törlése nem sikerült: "+(error.message||"Ismeretlen hiba")+". A fiók törlését a szerver nem erősítette meg.",true);}}
 let myshiftPasswordRecovery=false;
@@ -8014,6 +8014,7 @@ function minutesTime(value){
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 }
 const MYSHIFT_WORKSPACE_KEY="myshift_last_workspace_v1";
+function myshiftWorkspaceStorageKey(){return MYSHIFT_WORKSPACE_KEY+":"+(myshiftCloudUser?.id||"anonymous");}
 let myshiftPersonalWorkspaceAccessUserId="";
 let myshiftPersonalWorkspaceAccess=null;
 async function myshiftHasPersonalWorkspaceAccess(refresh=false){
@@ -8042,20 +8043,13 @@ async function myshiftEnablePersonalWorkspaceAccess(){
 async function myshiftCompletePersonalSignupFromRedirect(){
  if(!myshiftCloudUser||!myshiftSupabase)return false;
  const params=new URLSearchParams(location.search);
- const redirectIntent=params.get("personal_signup")==="1";
- let pendingEmail="";
- try{pendingEmail=localStorage.getItem("myshift_pending_personal_signup_email_v1")||"";}catch(error){}
- const localIntent=!!pendingEmail&&pendingEmail.toLowerCase()===String(myshiftCloudUser.email||"").toLowerCase();
- if(!redirectIntent&&!localIntent)return false;
- if(redirectIntent){
-  params.delete("personal_signup");
-  history.replaceState({},document.title,location.pathname+(params.toString()?"?"+params.toString():"")+location.hash);
- }
+ if(params.get("personal_signup")!=="1")return false;
+ params.delete("personal_signup");
+ history.replaceState({},document.title,location.pathname+(params.toString()?"?"+params.toString():"")+location.hash);
  await myshiftEnablePersonalWorkspaceAccess();
- if(localIntent)try{localStorage.removeItem("myshift_pending_personal_signup_email_v1");}catch(error){}
  return true;
 }
-function myshiftCurrentWorkspace(){if(document.body.classList.contains("myshift-company-active"))return "company";if(document.body.classList.contains("myshift-platform-active"))return "platform";try{const value=localStorage.getItem(MYSHIFT_WORKSPACE_KEY);return value==="company"||value==="platform"?value:"personal";}catch(error){return "personal";}}
+function myshiftCurrentWorkspace(){if(document.body.classList.contains("myshift-company-active"))return "company";if(document.body.classList.contains("myshift-platform-active"))return "platform";try{const value=localStorage.getItem(myshiftWorkspaceStorageKey());return value==="company"||value==="platform"?value:"personal";}catch(error){return "personal";}}
 function myshiftUpdateWorkspaceHeaderIcon(workspace=myshiftCurrentWorkspace()){
  const icon=$("workspaceSwitchIcon");if(!icon)return;
  const icons={
@@ -8096,7 +8090,7 @@ async function myshiftCompanyVerifyActiveAccess(){
   if(myshiftCloudUser?.id!==userId||myshiftCompanyOrganizationId!==organizationId)return true;
   if(membership?.status==="active")return true;
   myshiftCompanyAccessRevoked=true;
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+  try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(error){}
   document.body.classList.remove("myshift-company-active","myshift-platform-active");
   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
   $("personalWorkspaceChoice")?.classList.add("is-current");
@@ -8114,7 +8108,7 @@ async function myshiftCompanyVerifyActiveAccess(){
  }catch(error){
   console.warn("MYSHIFT céges hozzáférés ellenőrzése sikertelen:",error);
   myshiftCompanyAccessRevoked=true;
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(storageError){}
+  try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(storageError){}
   document.body.classList.remove("myshift-company-active","myshift-platform-active");
   myshiftCompanyOrganizationId="";
   showPage("home");
@@ -8156,11 +8150,11 @@ async function myshiftCreateCompanyWorkspace(){
 async function myshiftSelectWorkspace(workspace,options={}){
  if(workspace==="platform"){
   if(!myshiftIsPlatformAdmin||!myshiftCloudUser){
-   if(options.restore){try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}document.body.classList.remove("myshift-company-active","myshift-platform-active");const fallbackLabel=$("workspaceSwitchLabel");if(fallbackLabel)fallbackLabel.textContent="SAJÁT MYSHIFT";showPage("home");}
+   if(options.restore){try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(error){}document.body.classList.remove("myshift-company-active","myshift-platform-active");const fallbackLabel=$("workspaceSwitchLabel");if(fallbackLabel)fallbackLabel.textContent="SAJÁT MYSHIFT";showPage("home");}
    if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A központi munkaterület kizárólag a MYSHIFT főadminisztrátor számára érhető el.";
    return;
   }
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"platform");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
+  try{localStorage.setItem(myshiftWorkspaceStorageKey(),"platform");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
   document.body.classList.remove("myshift-company-active");
   document.body.classList.add("myshift-platform-active");
   const label=$("workspaceSwitchLabel");if(label)label.textContent="KÖZPONTI MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("platform");
@@ -8184,7 +8178,7 @@ async function myshiftSelectWorkspace(workspace,options={}){
     return;
    }
   }
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
+  try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
   document.body.classList.remove("myshift-company-active");
   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
   $("personalWorkspaceChoice")?.classList.add("is-current");
@@ -8215,11 +8209,11 @@ async function myshiftSelectWorkspace(workspace,options={}){
   myshiftCompanyOrganizations=[];
   $("companyWorkspaceCreateBox")?.classList.remove("hidden");
   if(options.restore&&myshiftPersonalWorkspaceAccess!==false){
-   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+   try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(error){}
    document.body.classList.remove("myshift-company-active","myshift-platform-active");
    const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
   }else if(options.restore){
-   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"company");}catch(error){}
+   try{localStorage.setItem(myshiftWorkspaceStorageKey(),"company");}catch(error){}
    document.body.classList.remove("myshift-platform-active");
    document.body.classList.add("myshift-company-active");
    const label=$("workspaceSwitchLabel");if(label)label.textContent="CÉGES MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("company");
@@ -8241,17 +8235,24 @@ async function myshiftSelectWorkspace(workspace,options={}){
  myshiftCompanyMemberships=myshiftCompanyMemberships.filter(item=>validIds.has(item.organization_id));
  const availableIds=[...validIds];
  if(!availableIds.length){
-  if(options.restore){
-   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
-   document.body.classList.remove("myshift-company-active");
+  if(options.restore&&myshiftPersonalWorkspaceAccess!==false){
+   try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(error){}
+   document.body.classList.remove("myshift-company-active","myshift-platform-active");
    const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
+   showPage("home");
+  }else if(options.restore){
+   try{localStorage.setItem(myshiftWorkspaceStorageKey(),"company");}catch(error){}
+   document.body.classList.remove("myshift-platform-active");
+   document.body.classList.add("myshift-company-active");
+   const label=$("workspaceSwitchLabel");if(label)label.textContent="CÉGES MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("company");
+   showPage("company-workspace");
   }
-  if(message)message.textContent="Nem sikerült elérni az aktív céges munkaterületeket. A személyes MYSHIFT maradt aktív.";
+  if(message)message.textContent="Nem sikerült elérni az aktív céges munkaterületeket. A céges hozzáférést nem sikerült betölteni.";
   return;
  }
  document.body.classList.remove("myshift-platform-active");
  document.body.classList.add("myshift-company-active");
- try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"company");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
+ try{localStorage.setItem(myshiftWorkspaceStorageKey(),"company");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
  const label=$("workspaceSwitchLabel");if(label)label.textContent="CÉGES MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("company");
  $("companyWorkspaceChoice")?.classList.add("is-current");
  $("personalWorkspaceChoice")?.classList.remove("is-current");
@@ -8282,7 +8283,7 @@ async function myshiftRestoreWorkspace(){
   }catch(error){
    document.body.classList.remove("myshift-platform-active");
    document.body.classList.add("myshift-company-active");
-   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"company");}catch(storageError){}
+   try{localStorage.setItem(myshiftWorkspaceStorageKey(),"company");}catch(storageError){}
    const label=$("workspaceSwitchLabel");if(label)label.textContent="CÉGES MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("company");
    if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A Saját MYSHIFT hozzáférését nem sikerült ellenőrizni. A személyes munkaterület biztonsági okból nem nyílt meg.";
    showPage("company-workspace");
@@ -8291,7 +8292,7 @@ async function myshiftRestoreWorkspace(){
  }
  if(workspace==="platform"){
   if(myshiftCloudUser&&myshiftIsPlatformAdmin){await myshiftSelectWorkspace("platform",{restore:true});return;}
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+  try{localStorage.setItem(myshiftWorkspaceStorageKey(),"personal");}catch(error){}
   document.body.classList.remove("myshift-company-active","myshift-platform-active");
   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
   showPage("home");
