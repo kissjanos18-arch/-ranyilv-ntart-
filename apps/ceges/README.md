@@ -1,40 +1,56 @@
 # MYSHIFT CÉGES
 
-Önálló céges PWA célkönyvtár.
+A különálló céges PWA fejlesztési állapota és architektúrája.
 
-## Elkészült alkalmazáskeret
+## Alkalmazásfájlok
 
-- `index.html`: külön céges belépési oldal.
-- `company.css`: a céges megjelenési réteg, beleértve a leválasztott céges naptárstílust.
-- `company-workspace.html`: az eredeti céges munkaterület HTML-részének különálló, még nem aktivált kivonata; a céges runtime bekötése előtt a régi inline eseménykezelőket és DOM-függőségeket ellenőrizni kell.
-- `company.js`: 174 céges függvény és a hozzájuk tartozó állapot különálló, klasszikus JavaScript-fájlba emelt kivonata. Még nincs betöltve, és az eredeti SAJÁT forrásból sem távolítottuk el.
+- `index.html`: önálló belépési oldal, céges fejléc, szervezetválasztó, fő navigáció, közös Auth runtime indítása és a céges munkaterület betöltése.
+- `company.css`: a céges megjelenési réteg, beleértve a leválasztott céges naptár- és munkaterületstílusokat.
+- `company-workspace.html`: a céges munkaterület HTML-je. Az `index.html` a `#companyWorkspaceMount` elembe tölti be, mielőtt a JavaScript-modul elindul.
+- `company.js`: a céges állapot és funkciók különálló, klasszikus JavaScript-modulja. A jelenlegi kivonat 174 céges függvényből és további segédfüggvényekből áll; a forráskomment a tényleges futásidejű függőségeket rögzíti.
 - `manifest.webmanifest`: saját alkalmazásnév, ikon, scope és start URL.
 - `service-worker.js`: külön `myshift-ceges-pwa-` cache-prefix.
-- `myshift-icon.svg`, `myshift-logo.svg`, `myshift-loading.svg`: önállóan kiszolgált arculati eszközök.
+- `myshift-icon.svg`, `myshift-logo.svg`, `myshift-loading.svg`: önálló arculati eszközök.
 
-## Már bekötött alapfolyamatok
+## Bekötött működési alapok
 
-- `index.html` betölti a `company-workspace.html` céges HTML-részét, majd klasszikus scriptként a `company.js` modult.
-- A közös `apps/shared/runtime.js` kezeli a Supabase sessiont; a `apps/shared/dom.js` biztosítja a közös DOM- és lapozott lekérdezési segédet.
-- Céges e-mail/jelszó belépés, fióklétrehozás és kijelentkezés külön felületen.
-- Belépés után az aktív `organization_members` tagságok és a hozzájuk látható `organizations` rekordok betöltődnek; több szervezet esetén választó jelenik meg.
-- A platform-admin állapot a `myshift_is_platform_admin` RPC-vel külön ellenőrződik.
-- A céges meghívó elfogadása a `manage-company-invitation` Edge Functionön keresztül történik; az URL-token csak sikeres elfogadás után kerül eltávolításra.
-- A céges tagságot minden szervezetválasztásnál újra ellenőrzi a rendszer, és hiba esetén zártan megtagadja a céges adatnézetet.
-- A céges fő navigáció már a különálló HTML-belépési ponton található.
+1. A céges belépési pont betölti a közös `apps/shared/runtime.js` és `apps/shared/dom.js` segédeket.
+2. A `company-workspace.html` HTML-rész a céges JavaScript előtt kerül a DOM-ba, ezért az inline eseménykezelők elérik a céges függvényeket.
+3. A céges hitelesítés külön felületen történik: bejelentkezés, fióklétrehozás és kijelentkezés.
+4. Belépés után a rendszer lekéri az aktív `organization_members` tagságokat és a hozzájuk tartozó, RLS által látható `organizations` rekordokat.
+5. Több céges tagság esetén a felső szervezetválasztó használható. A régi munkaterület HTML-részben található második szervezetválasztó a betöltéskor eltávolításra kerül, így egyetlen aktív vezérlő marad.
+6. A platform-admin állapotot a `myshift_is_platform_admin` RPC ellenőrzi; a céges tagságot szervezetváltáskor ismét ellenőrzi a rendszer.
+7. A céges meghívó elfogadása a `manage-company-invitation` Edge Functionön keresztül történik. A meghívó URL-tokenje csak a sikeres elfogadást követően törlődik az URL-ből.
+8. A hozzáférés-ellenőrzés hibája vagy visszavont tagság esetén a céges adatnézet biztonsági okból lezárul.
+9. A céges navigáció a különálló shell saját `.company-shell-nav` elemeit használja; a jogosultságfüggő jármű- és műszaki menüpontok is ehhez a navigációhoz kapcsolódnak.
 
-## Még hátralévő munka
+## Közös runtime szerződés
 
-- A három PWA közös session-életciklusának és kijelentkezési elvárásainak végleges összehangolása.
-- A céges összes oldal, modal, térkép és inline eseménykezelő teljes lefedettségének ellenőrzése.
-- A céges CSS teljes átnézése, hogy csak a céges shellre és a céges munkaterületre hasson.
-- A platform-admin külön KÖZPONTI PWA-ba történő leválasztása.
-- A céges forráskód eltávolítása a SAJÁT PWA-ból csak a külön céges alkalmazás futásidejű ellenőrzése után.
+- `apps/shared/runtime.js`: Supabase kliens, hitelesített session, feliratkozás, bejelentkezés és kijelentkezés.
+- `apps/shared/dom.js`: `$` DOM-azonosító szerinti lekérdezés és `myshiftFetchAllRows` lapozott adatlekérdezés.
+- A céges PWA saját belépési pontja biztosítja a `myshiftSupabase`, `myshiftCloudUser`, `myshiftIsPlatformAdmin`, `myshiftCloudStatus` és navigációs segédfüggvényeket.
+- A közös runtime nem tartalmaz személyes munkaidő-szinkront, helyi személyes mentést, céges tagságkezelést vagy platform-admin jogosultságot.
 
-A jelenlegi `index.html` szándékosan csak fejlesztési keret. Nem kér be bejelentkezési adatot és nem végez céges adatbázis-műveletet, ezért nem tekinthető kiadásra kész alkalmazásnak.
+## Forráskód- és adatbiztonsági határ
 
-A JavaScript függőségi térképei:
-- `docs/MYSHIFT_CEGES_JS_LEVALASZTASI_TERV.md` – közös runtime és modulhatárok.
-- `docs/MYSHIFT_CEGES_DOM_FUGGOSEGI_LELTAR.md` – a céges JavaScript által igényelt állapot és DOM-azonosítók.
+A céges forráskód eredeti példánya a SAJÁT PWA-ban egyelőre megmarad. A leválasztott céges alkalmazás böngészős futásidejű ellenőrzése és a három PWA végső regressziós tesztje előtt nem törlünk belőle céges kódot. A személyes tárolókulcsok, IndexedDB-adatok és személyes szinkron nem kerülhetnek át a céges alkalmazásba.
 
-A szerveroldali tagság-, szerepkör- és RLS-ellenőrzéseket meg kell őrizni. A SAJÁT PWA személyes adatkezelése és a közös Supabase/Auth infrastruktúra nem sérülhet.
+A kliensoldali szerepkör-ellenőrzés nem helyettesíti a Supabase RLS- és RPC-védelmet. Céges rekordot és műveletet továbbra is a szerveroldali jogosultsági szabályoknak kell korlátozniuk.
+
+## Következő fejlesztési feladatok
+
+- A céges oldalak, modalok, térképek és dinamikusan létrehozott DOM-elemek teljes lefedettségének ellenőrzése.
+- A közös Auth session életciklusának és az alkalmazások közötti kijelentkezési elvárások véglegesítése.
+- A céges CSS teljes átnézése, különösen a régi navigációból örökölt szabályok és a mobilnézet szempontjából.
+- A KÖZPONTI PWA önálló belépési pontjának és platform-admin moduljának elkészítése.
+- A céges forráskód eltávolítása a SAJÁT PWA-ból csak a külön céges alkalmazás ellenőrzése után.
+
+## Ellenőrzési állapot
+
+A források szintaktikai ellenőrzése a különálló céges belépési pont, a céges JavaScript és a közös runtime fájlokra lefutott. A HTML-ben található inline eseménykezelők mindegyikéhez van deklarált függvény, és a régi `nav.glass-nav` JavaScript-szelektorok helyett a céges shell navigációja van bekötve.
+
+Ez a forrásszintű ellenőrzés nem böngészős futásidejű vagy adatbázis-regressziós teszt. A teljes tesztkör a három PWA elkészülte után következik.
+
+A céges függőségi dokumentumok:
+- `docs/MYSHIFT_CEGES_JS_LEVALASZTASI_TERV.md`
+- `docs/MYSHIFT_CEGES_DOM_FUGGOSEGI_LELTAR.md`
