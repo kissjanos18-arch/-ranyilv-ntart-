@@ -7977,40 +7977,52 @@ async function myshiftReadLegacyIndexedDb(name,storeName){
 }
 async function myshiftMigrateLegacyIndexedDb(userId){
  const marker="myshift_legacy_idb_imported_v1:"+userId;
- if(!userId||myshiftCloudUser?.id!==userId)throw new Error("A régi adatok migrációja csak a bejelentkezett tulajdonos fiókjában indítható.");
+ const migrationWorkspace=myshiftCurrentWorkspace();
+ const migrationGeneration=myshiftCloudRetryGeneration;
+ const migrationIsCurrent=()=>!!userId&&myshiftCloudUser?.id===userId&&migrationWorkspace==="personal"&&myshiftCurrentWorkspace()==="personal"&&myshiftCloudRetryGeneration===migrationGeneration;
+ const assertMigrationCurrent=()=>{if(!migrationIsCurrent())throw new Error("A fiók vagy a munkaterület migráció közben megváltozott. A régi adatbázisok érintetlenek maradtak; jelentkezz vissza a Saját MYSHIFT munkaterületre és próbáld újra.");};
+ assertMigrationCurrent();
  if(localStorage.getItem(marker)==="1")return {backups:0,files:0,alreadyImported:true};
  const [backups,files]=await Promise.all([
   myshiftReadLegacyIndexedDb("myshift_auto_backups_v1","snapshots"),
   myshiftReadLegacyIndexedDb("myshift_job_file_v1","files")
  ]);
- if(myshiftCloudUser?.id!==userId)throw new Error("A fiók migráció közben megváltozott. A régi adatbázisok érintetlenek maradtak; jelentkezz vissza és próbáld újra.");
- // Pontosan ugyanazokat a célneveket használjuk, mint a normál személyes
- // mentési és JOB FILE műveletek; a forrás adatbázisokat nem töröljük.
+ assertMigrationCurrent();
+ // Determinisztikus célazonosítókat használunk: ha a folyamat félbeszakad,
+ // az újrapróbálás ugyanazokat a rekordokat írja felül, nem duplikálja őket.
+ const backupDbName="myshift_auto_backups_v2_"+userId+"_personal_-";
+ const jobFileDbName="myshift_job_file_v2_"+userId+"_personal_personal";
  if(backups.length){
-  const db=await myshiftAutoBackupOpen("myshift_auto_backups_v2_"+userId+"_personal_-");
+  assertMigrationCurrent();
+  const db=await myshiftAutoBackupOpen(backupDbName);
   try{
-   if(myshiftCloudUser?.id!==userId)throw new Error("A fiók megváltozott a mentések átvétele közben.");
+   assertMigrationCurrent();
    const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots");
    for(const item of backups){
+    assertMigrationCurrent();
     if(!item||item.id===undefined||!item.data)throw new Error("Egy régi automatikus mentés formátuma hibás; a migráció nem fejeződött be.");
     store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
    }
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A régi automatikus mentések átvétele nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A régi automatikus mentések átvétele megszakadt."));});
+   assertMigrationCurrent();
   }finally{db.close();}
  }
  if(files.length){
-  const db=await myshiftJobFileOpen("myshift_job_file_v2_"+userId+"_personal_personal");
+  assertMigrationCurrent();
+  const db=await myshiftJobFileOpen(jobFileDbName);
   try{
-   if(myshiftCloudUser?.id!==userId)throw new Error("A fiók megváltozott a JOB FILE mellékletek átvétele közben.");
+   assertMigrationCurrent();
    const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
    for(const item of files){
+    assertMigrationCurrent();
     if(!item||item.id===undefined||!item.projectName||!item.blob)throw new Error("Egy régi JOB FILE melléklet hiányos; a migráció nem fejeződött be.");
     store.put({...item,id:"legacy:"+userId+":"+item.id,legacyImported:true,legacySourceId:item.id});
    }
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A régi JOB FILE mellékletek átvétele nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A régi JOB FILE mellékletek átvétele megszakadt."));});
+   assertMigrationCurrent();
   }finally{db.close();}
  }
- if(myshiftCloudUser?.id!==userId)throw new Error("A fiók a migráció végén megváltozott. A forrásadatok megmaradtak; ellenőrzés után újrapróbálható.");
+ assertMigrationCurrent();
  localStorage.setItem(marker,"1");
  return {backups:backups.length,files:files.length,alreadyImported:false};
 }
