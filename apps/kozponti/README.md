@@ -12,3 +12,13 @@ Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI
 - A kártya a `myshift_platform_organizations_overview` RPC meglévő mezőit használja; új adatbázismezőt vagy jogosultságot nem vezet be.
 - Egyéni tagsági adatok továbbra is a felhasználói áttekintésből érhetők el.
 - A részletes, teljes körű futásidejű teszt a közös regressziós tesztkörben történik.
+
+## Központi meghívás-áttekintő
+
+- Új Meghívások munkaterület került a központi navigációba.
+- A nézet a meglévő `myshift_platform_users_overview` RPC felhasználói rekordjaiból gyűjti össze a meghívásokat.
+- Szűrés állapot szerint: függőben, elfogadva, lejárt, visszavonva és ismeretlen.
+- Keresés a megjelenített cégnév és e-mail alapján; a lista elemszámot és üres találati állapotot is jelez.
+- A meghívásokat a kapcsolódó felhasználó és lejárati dátum mellett mutatja.
+- Ez jelenleg csak áttekintő felület; meghívás-visszavonási vagy újraküldési műveletet nem tesz elérhetővé.
+- A lekérés a meglévő admin session- és generációellenőrzéshez kötött; kijelentkezéskor a lista ürül és a függő lekérés érvénytelenedik.
