@@ -6720,7 +6720,7 @@ async function myshiftVerifyGlobalAccountAccess(){
  }
 }
 
-async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);myshiftSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(session?.user)setTimeout(()=>{void myshiftRefreshPlatformAdmin(session.user);},0);if(event==="SIGNED_IN"&&session?.user){setTimeout(async()=>{await myshiftRefreshPlatformAdmin(session.user);if(myshiftCurrentWorkspace()!=="personal")await myshiftRestoreWorkspace();},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(data.session.user);await myshiftVerifyGlobalAccountAccess();if(!myshiftCloudUser)return;await myshiftRefreshPlatformAdmin(data.session.user);myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
+async function initializeMyshiftCloud(){if(!window.supabase?.createClient){myshiftCloudStatus("A felhőkapcsolat könyvtára nem töltődött be.",true);return;}myshiftSupabase=window.supabase.createClient(MYSHIFT_SUPABASE_URL,MYSHIFT_SUPABASE_KEY);myshiftSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;myshiftCloudSetSignedIn(session?.user||null);if(event==="SIGNED_IN"&&session?.user){setTimeout(async()=>{await myshiftRestoreWorkspace();},0);}if(!session){++myshiftCloudRetryGeneration;clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;if(myshiftCloudPollTimer)clearInterval(myshiftCloudPollTimer);$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}const {data,error}=await myshiftSupabase.auth.getSession();if(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+error.message,true);return;}if(data.session?.user&&!myshiftPasswordRecovery){myshiftCloudSetSignedIn(data.session.user);await myshiftVerifyGlobalAccountAccess();if(!myshiftCloudUser)return;myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
 window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){void myshiftVerifyGlobalAccountAccess();void myshiftCloudCheckRemote();}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery)void myshiftVerifyGlobalAccountAccess();});
 
@@ -7011,124 +7011,17 @@ async function myshiftCreateCompanyWorkspace(){
   if(button){button.disabled=false;button.textContent="Céges munkaterület létrehozása";}
  }
 }
-async function myshiftSelectWorkspace(workspace,options={}){
-if(window.MYSHIFT_APP_KIND==="sajat"){if(workspace!=="personal")return;try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}document.body.classList.remove("myshift-company-active","myshift-platform-active");showPage("home");return;}
-
- if(workspace==="platform"){
-  if(!myshiftIsPlatformAdmin||!myshiftCloudUser){
-   if(options.restore){try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}document.body.classList.remove("myshift-company-active","myshift-platform-active");const fallbackLabel=$("workspaceSwitchLabel");if(fallbackLabel)fallbackLabel.textContent="SAJÁT MYSHIFT";showPage("home");}
-   if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A központi munkaterület kizárólag a MYSHIFT főadminisztrátor számára érhető el.";
-   return;
-  }
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"platform");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
-  document.body.classList.remove("myshift-company-active");
-  document.body.classList.add("myshift-platform-active");
-  const label=$("workspaceSwitchLabel");if(label)label.textContent="KÖZPONTI MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("platform");
-  $("platformWorkspaceChoice")?.classList.add("is-current");
-  $("companyWorkspaceChoice")?.classList.remove("is-current");
-  $("personalWorkspaceChoice")?.classList.remove("is-current");
-  if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="";
-  myshiftCloseWorkspaceSwitcher();
-  showPage("platform-admin");
-  return;
- }
- if(workspace==="personal"){
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
-  document.body.classList.remove("myshift-company-active");
-  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
-  $("personalWorkspaceChoice")?.classList.add("is-current");
-  $("companyWorkspaceChoice")?.classList.remove("is-current");
-  if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="AKTÍV";
-  myshiftCloseWorkspaceSwitcher();
-  showPage("home");
-  return;
- }
- if(workspace!=="company")return;
- if(!myshiftSupabase||!myshiftCloudUser){
-  $("companyWorkspaceCreateBox")?.classList.add("hidden");
-  if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A céges munkaterület megnyitásához előbb jelentkezz be.";
-  return;
- }
- const message=$("workspaceCompanyMessage");if(message)message.textContent="Céges hozzáférések ellenőrzése…";
- const {data:memberships,error:membershipError}=await myshiftSupabase.from("organization_members").select("organization_id,role,status,permissions").eq("user_id",myshiftCloudUser.id).eq("status","active");
- if(membershipError){
-  if(message)message.textContent="A céges tagságok betöltése nem sikerült: "+membershipError.message;
-  return;
- }
- myshiftCompanyMemberships=memberships||[];
- const ids=[...new Set(myshiftCompanyMemberships.map(item=>item.organization_id).filter(Boolean))];
- if(!ids.length){
-  myshiftCompanyOrganizations=[];
-  $("companyWorkspaceCreateBox")?.classList.remove("hidden");
-  if(options.restore){
-   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
-   document.body.classList.remove("myshift-company-active","myshift-platform-active");
-   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
-  }
-  if(message)message.textContent="Ehhez a fiókhoz még nincs céges tagság. Létrehozhatod a MYSHIFT Céges munkaterületet; a fiókod lesz az első Admin.";
-  return;
- }
- const {data:organizations,error:organizationError}=await myshiftSupabase.from("organizations").select("*").in("id",ids);
- if(organizationError){
-  if(message)message.textContent="A céges munkaterületek betöltése nem sikerült: "+organizationError.message;
-  return;
- }
- myshiftCompanyOrganizations=organizations||[];
- $("companyWorkspaceCreateBox")?.classList.add("hidden");
- const validIds=new Set(myshiftCompanyOrganizations.map(org=>org.id));
- myshiftCompanyMemberships=myshiftCompanyMemberships.filter(item=>validIds.has(item.organization_id));
- const availableIds=[...validIds];
- if(!availableIds.length){
-  if(options.restore){
-   try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
-   document.body.classList.remove("myshift-company-active");
-   const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
-  }
-  if(message)message.textContent="Nem sikerült elérni az aktív céges munkaterületeket. A személyes MYSHIFT maradt aktív.";
-  return;
- }
- document.body.classList.remove("myshift-platform-active");
- document.body.classList.add("myshift-company-active");
- try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"company");}catch(error){console.warn("MYSHIFT workspace preference could not be saved:",error);}
- const label=$("workspaceSwitchLabel");if(label)label.textContent="CÉGES MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("company");
- $("companyWorkspaceChoice")?.classList.add("is-current");
- $("personalWorkspaceChoice")?.classList.remove("is-current");
- if($("personalWorkspaceStatus"))$("personalWorkspaceStatus").textContent="";
- myshiftCloseWorkspaceSwitcher();
- showPage("company-workspace");
- const empty=$("companyWorkspaceEmpty"),panel=$("companyAuditPanel"),select=$("companyOrganizationSelect");
- if(panel)panel.classList.remove("hidden");
- if(empty)empty.classList.add("hidden");
- const savedKey="myshift_company_org_"+myshiftCloudUser.id;
- let savedId="";try{savedId=localStorage.getItem(savedKey)||"";}catch(error){}
- myshiftCompanyOrganizationId=availableIds.includes(savedId)?savedId:availableIds[0];
- if(select){
-  select.innerHTML=myshiftCompanyOrganizations.filter(org=>availableIds.includes(org.id)).map(org=>'<option value="'+myshiftCompanyEscape(org.id)+'">'+myshiftCompanyEscape(org.name||org.organization_name||org.company_name||"Céges munkaterület")+'</option>').join("");
-  select.value=myshiftCompanyOrganizationId;
- }
- await myshiftCompanySelectOrganization(myshiftCompanyOrganizationId);
+async function myshiftSelectWorkspace(workspace){
+ if(workspace!=="personal")return;
+ try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+ document.body.classList.remove("myshift-company-active","myshift-platform-active");
+ showPage("home");
 }
 
 async function myshiftRestoreWorkspace(){
-if(window.MYSHIFT_APP_KIND==="sajat"){try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}document.body.classList.remove("myshift-company-active","myshift-platform-active");showPage("home");return;}
-
- const workspace=myshiftCurrentWorkspace();
- if(workspace==="platform"){
-  if(myshiftCloudUser&&myshiftIsPlatformAdmin){await myshiftSelectWorkspace("platform",{restore:true});return;}
-  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
-  document.body.classList.remove("myshift-company-active","myshift-platform-active");
-  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
-  showPage("home");
-  return;
- }
- if(workspace!=="company")return;
- if(!myshiftCloudUser){
-  document.body.classList.remove("myshift-company-active","myshift-platform-active");
-  const label=$("workspaceSwitchLabel");if(label)label.textContent="SAJÁT MYSHIFT";myshiftUpdateWorkspaceHeaderIcon("personal");
-  if($("workspaceCompanyMessage"))$("workspaceCompanyMessage").textContent="A céges munkaterület visszaállításához jelentkezz be.";
-  return;
- }
- await myshiftSelectWorkspace("company",{restore:true});
+ try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
+ document.body.classList.remove("myshift-company-active","myshift-platform-active");
+ showPage("home");
 }
 
 async function myshiftCompanySetWorkApprovalRequired(required){
@@ -9696,11 +9589,6 @@ function myshiftCompanyCanManageMembers(){
  return membership?.status==="active"&&(["admin","company_admin","company_owner"].includes(membership.role)||membership.permissions?.company_owner===true);
 }
 function showPage(p){
- if(myshiftCurrentWorkspace()==="company"&&p!=="platform-admin"&&p!=="company-workspace"){
-  myshiftCompanyShowPage(p);
-  return;
- }
- if(p==="platform-admin"&&(!myshiftIsPlatformAdmin||myshiftCurrentWorkspace()!=="platform")){showPage("home");return;}
  const target=$(p);
  if(!target || !target.classList.contains("page")) return;
 
@@ -9730,7 +9618,7 @@ function showPage(p){
  });
  // Keep the mobile category visibly selected for the currently open page.
  syncMobileActiveGroup(p);
- if(p==="platform-admin")void myshiftLoadPlatformDashboard();
+
 
  if(p==="timeline")renderDailyTimeline();
  if(p==="garage")renderGarage();
