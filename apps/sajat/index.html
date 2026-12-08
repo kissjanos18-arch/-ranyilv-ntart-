@@ -8546,6 +8546,7 @@ async function myshiftCompanyLoadInspectionExpiryDashboard(){
  });
 }
 async function myshiftCompanyCheckInspectionAlerts(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const org=myshiftCompanyOrganizationId;if(!org||!myshiftCloudUser?.id||!myshiftSupabase)return;
  const m=myshiftCompanyMemberships.find(x=>x.organization_id===org&&x.status==="active");
  if(!(m?.role==="company_owner"||m?.permissions?.company_owner===true||["admin","company_admin"].includes(m?.role)))return;
@@ -8563,6 +8564,7 @@ async function myshiftCompanyCheckInspectionAlerts(){
  await myshiftCompanyRefreshNotificationBadge();
 }
 async function myshiftCompanyRefreshNotificationBadge(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const el=$("companyNotificationBadge"),button=$("myshiftHeaderNotificationButton"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;
  if(!el||!org||!user||!myshiftSupabase)return;
  const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);
@@ -8601,6 +8603,7 @@ function myshiftCompanySetNotificationFilter(filter){
  void myshiftCompanyLoadNotifications();
 }
 async function myshiftCompanyLoadNotifications(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const host=$("companyNotificationList"),sum=$("companyNotificationSummary"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;if(!host||!org||!user||!myshiftSupabase)return;
  host.innerHTML='<div class="company-audit-empty">Értesítések betöltése…</div>';
  const {data,error}=await myshiftSupabase.from("organization_notifications").select("id,title,body,notification_type,entity_type,entity_id,metadata,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user).order("created_at",{ascending:false}).limit(100);
