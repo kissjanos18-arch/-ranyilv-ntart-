@@ -51,5 +51,7 @@ function arrayDiff(localList,remoteList){
 }
 function createSnapshot(data){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works:data.works,drives:data.drives,projects:data.projects,settings:data.settings,garageVehicles:data.garageVehicles};}
 function hasLocalData(data){return data.works.length>0||data.drives.length>0||data.projects.length>0||data.garageVehicles.length>0||data.storedKeys.length>0;}
-global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData});
+function validateSnapshot(data){if(!data||typeof data!=="object"||Array.isArray(data)||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles)))return {ok:false,error:"A felhőben tárolt adatok formátuma nem érvényes."};return {ok:true,error:null};}
+function normalizeProjects(projects){return projects.map(project=>typeof project==="string"?{name:project,hours:8}:project);}
+global.MYSHIFT_SYNC_ENGINE=Object.freeze({canonical,equal,merge3,arrayContainsAll,workMismatch,arrayDiff,createSnapshot,hasLocalData,validateSnapshot,normalizeProjects});
 })(window);
