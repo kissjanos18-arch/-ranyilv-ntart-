@@ -8074,7 +8074,7 @@ let settings={
 let selectedDate = today();
   let selectedDriveDate = today();
 let driveCalendarMonth = new Date();
-function myshiftAutoBackupDbName(){const user=myshiftCloudUser?.id||"guest",workspace=typeof myshiftCurrentWorkspace==="function"?myshiftCurrentWorkspace():"personal";return "myshift_auto_backups_v2_"+user+"_"+workspace;}
+function myshiftAutoBackupDbName(){const user=myshiftCloudUser?.id||"guest",workspace=typeof myshiftCurrentWorkspace==="function"?myshiftCurrentWorkspace():"personal",organization=workspace==="company"?(myshiftCompanyOrganizationId||"company-unselected"):"-";return "myshift_auto_backups_v2_"+user+"_"+workspace+"_"+organization;}
 const MYSHIFT_AUTO_BACKUP_LIMIT=10;
 function myshiftAutoBackupOpen(databaseName=myshiftAutoBackupDbName()){
  return new Promise((resolve,reject)=>{
