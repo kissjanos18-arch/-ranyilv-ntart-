@@ -1,17 +1,18 @@
 /*
- * MYSHIFT CÉGES – extracted classic-script module
- * Source: apps/sajat/index.html on architecture/three-app-separation-plan
- * Extracted from the company state block up to (but not including) the personal showPage() router.
- * Contains 174 myshiftCompany* functions and 3 shared workspace helpers:
- * myshiftCreateCompanyWorkspace, myshiftSelectWorkspace, myshiftRestoreWorkspace.
+ * MYSHIFT CÉGES – standalone classic-script runtime.
+ * This module is loaded only by apps/ceges/index.html, after the company workspace
+ * markup has been mounted and the shared runtime/helpers are available.
  *
- * IMPORTANT:
- * - This file is intentionally NOT loaded by either PWA yet.
- * - It depends on the shared authenticated runtime (myshiftSupabase, myshiftCloudUser,
- *   myshiftFetchAllRows, myshiftIsPlatformAdmin, $, and Leaflet L) and on the complete
- *   company-workspace DOM being mounted first.
- * - Keep as a classic script until inline HTML handlers are migrated or explicitly exposed.
- * - Do not remove the source copy from the SAJÁT app until the company runtime is live.
+ * Runtime dependencies:
+ * - apps/shared/runtime.js: authenticated Supabase session and client
+ * - apps/shared/dom.js: $ and myshiftFetchAllRows
+ * - apps/ceges/index.html: myshiftSupabase, myshiftCloudUser, myshiftIsPlatformAdmin,
+ *   myshiftCloudStatus, syncMobileActiveGroup and the standalone shell navigation
+ * - Leaflet L for the company project map and GPS drive map
+ *
+ * Keep as a classic script while the extracted workspace uses inline HTML handlers.
+ * The original company source remains in the SAJÁT PWA until the full three-app
+ * separation and final regression pass are complete.
  */
 let myshiftCompanyOrganizations=[];
 let myshiftCompanyMemberships=[];
@@ -45,7 +46,6 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   if(!organizationIds.length){
    myshiftCompanyOrganizations=[];
    myshiftCompanyOrganizationId="";
-   $("companyOrganizationSetup")?.classList.remove("hidden");
    $("company-workspace")?.classList.add("hidden");
    const empty=$("companyOrganizationMessage");
    if(empty)empty.textContent="Ehhez a fiókhoz még nincs aktív céges tagság. Hozz létre céges munkaterületet, vagy kérd meg a cégvezetőt, hogy küldjön meghívót.";
