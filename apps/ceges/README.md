@@ -1,7 +1,24 @@
 # MYSHIFT CÉGES
 
-Önálló céges PWA célkönyvtár. Ide kerülnek a jelenlegi céges szervezetek, dolgozók, munkacsoportok, munkaidő/jelenlét, jóváhagyások, projektek, dokumentumok, jelentések és céges adminisztráció.
+Önálló céges PWA célkönyvtár.
 
-A szerveroldali tagság-, szerepkör- és RLS-ellenőrzéseket meg kell őrizni. Ez a könyvtár addig nem tekinthető kiadható alkalmazásnak, amíg saját belépési pontot, manifestet, Service Workert és független betöltési ellenőrzést nem kap.
+## Elkészült alkalmazáskeret
 
-Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI_TERV.md`.
+- `index.html`: külön céges belépési oldal.
+- `company.css`: a céges megjelenési réteg, beleértve a leválasztott céges naptárstílust.
+- `manifest.webmanifest`: saját alkalmazásnév, ikon, scope és start URL.
+- `service-worker.js`: külön `myshift-ceges-pwa-` cache-prefix.
+- `myshift-icon.svg`, `myshift-logo.svg`, `myshift-loading.svg`: önállóan kiszolgált arculati eszközök.
+
+## Még nincs bekötve
+
+- A céges hitelesítés és szervezeti tagság betöltése.
+- A céges funkciók JavaScript-moduljai.
+- A céges panelek és navigáció teljes HTML-struktúrája.
+- A szerveroldali szerepkör-ellenőrzésekhez kötött képernyő- és műveletengedélyezés.
+
+A jelenlegi `index.html` szándékosan csak fejlesztési keret. Nem kér be bejelentkezési adatot és nem végez céges adatbázis-műveletet, ezért nem tekinthető kiadásra kész alkalmazásnak.
+
+A JavaScript leválasztás függőségi térképe: `docs/MYSHIFT_CEGES_JS_LEVALASZTASI_TERV.md`.
+
+A szerveroldali tagság-, szerepkör- és RLS-ellenőrzéseket meg kell őrizni. A SAJÁT PWA személyes adatkezelése és a közös Supabase/Auth infrastruktúra nem sérülhet.
