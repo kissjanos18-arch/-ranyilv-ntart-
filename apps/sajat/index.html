@@ -6580,7 +6580,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
  if(!await myshiftCompanyVerifyActiveAccess())return;
- try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
+ // A SAJÁT PWA nem tárolhat céges szervezetválasztási állapotot.
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
  const garageGroup=document.querySelector("nav.glass-nav .garage-nav-group");
