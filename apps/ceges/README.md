@@ -62,3 +62,18 @@ A céges függőségi dokumentumok:
 - A `signIn()` és `signOut()` csak akkor publikál tartalék állapotot, ha az Auth-listener nem publikált közben újabb állapotot.
 - A céges bootstrap saját session-generációt és felhasználóazonosítót ellenőriz a hálózati lépések után; a régi felhasználóhoz tartozó válasz nem folytathatja az új munkamenet feldolgozását.
 - A SAJÁT PWA hitelesítési kódja még a monolitikus példányban található; a közös runtime-ra történő teljes átállítás és a személyes adatok regressziós ellenőrzése külön, későbbi migrációs feladat.
+
+
+## Céges és központi helyi tárhely audit (30.1.23)
+
+A különálló céges PWA forrásában a felhasználó által választott szervezet azonosítója felhasználónkénti kulcson kerül a böngésző localStorage tárhelyére:
+
+- `myshift_company_org_<auth-user-id>` – az utoljára kiválasztott szervezet azonosítója.
+
+A céges kód a tagságok és az RLS által látható szervezetek újraellenőrzése után használja ezt az értéket; a mentett szervezet csak preferencia, nem jogosultsági bizonyíték. A szervezetváltáskor a kiválasztott azonosító frissül. A `company.js` fájlban nem találtunk IndexedDB-adatbázisnyitást vagy sessionStorage-kulcsot.
+
+Javasolt jövőbeli névtér: `myshift_ceges_org_<auth-user-id>`. Átálláskor a régi kulcsot csak olvasni és másolni szabad, a tagság újbóli szerveroldali ellenőrzésével; régi kulcs törlése nem része az első migrációnak.
+
+A KÖZPONTI PWA vizsgált `index.html` belépési fájljában nem találtunk közvetlen localStorage-, sessionStorage- vagy IndexedDB-használatot. Ez a vizsgált fájlra vonatkozó leltár, nem állítás minden később betöltött központi modulról.
+
+A CÉGES és KÖZPONTI tárhelyprefixek önmagukban nem biztonsági határok. Azonos origin esetén az alkalmazások továbbra is hozzáférhetnek egymás böngészőtárhelyéhez; a valódi hozzáférési határt a szerveroldali RLS/RPC és külön origin adja.
