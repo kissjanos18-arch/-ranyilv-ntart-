@@ -379,3 +379,17 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(worker,/"\.\/company-shell\.css"/);
  assert.match(worker,/CACHE_VERSION\s*=\s*"v4"/);
 });
+
+test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
+ const installer=fs.readFileSync(path.join(root,"company-pwa-install.js"),"utf8");
+ const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+ assert.ok(entry.includes('<script src="./company-bootstrap.js"></script>'));
+ assert.ok(entry.includes('<script src="./company-pwa-install.js"></script>'));
+ assert.ok(entry.indexOf('<script src="./company-bootstrap.js"></script>')<entry.indexOf('<script src="./company-pwa-install.js"></script>'));
+ assert.doesNotMatch(bootstrap,/navigator\\.serviceWorker\\.register/);
+ assert.match(installer,/window\\.addEventListener\\("load"/);
+ assert.match(installer,/navigator\\.serviceWorker\\.register\\("\.\\/service-worker\\.js", \\{scope:"\.\\/"\\}\\)/);
+ assert.match(installer,/MYSHIFT CÉGES Service Worker/);
+ assert.match(worker,/"\\.\\/company-pwa-install\\.js"/);
+ assert.match(worker,/CACHE_VERSION\\s*=\\s*"v5"/);
+});
