@@ -153,8 +153,8 @@ test("central user and invitation loaders reject out-of-order responses within t
     const next = app.indexOf("\n      async function ", start + 10);
     const body = app.slice(start, next < 0 ? undefined : next);
     assert.match(body, new RegExp("generation = \\+\\+" + counter));
-    assert.match(body, new RegExp("generation !== " + counter + " \\|\\| !isCurrentAdminContext"));
-    assert.match(body, new RegExp("generation === " + counter + " \\&\\& isCurrentAdminContext"));
+    assert.ok(body.includes("generation !== " + counter + " || !isCurrentAdminContext"), name + " must reject older responses");
+    assert.ok(body.includes("generation === " + counter + " && isCurrentAdminContext"), name + " must guard cleanup");
     assert.match(body, new RegExp('\\$\\("' + refreshId + '"\\)\\.disabled = false'));
     assert.match(body, /finally/);
   }
