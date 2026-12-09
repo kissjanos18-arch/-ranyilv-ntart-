@@ -618,3 +618,10 @@ A változtatás csak a személyes riportnézetek szöveg-biztonságos HTML-be il
 A SAJÁT alkalmazás garázsnézetének `garageSafe`, projektfájl-nézetének `myshiftJobFileEscape` és HTML-riportjának `reportEscape` függvényei mostantól a már tesztelt `MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml` közös implementációra delegálnak. A régi függvénynevek és hívási pontok megmaradtak, így a renderelő és riportkódok szerződése nem változott. A céges munkaterület saját escape-függvényeit szándékosan nem módosítottam.
 
 A Service Worker cache v16-ra frissült. Ez a módosítás kizárólag HTML-szöveg escape-elésének közösítését érinti; nem változtat adatot, munkaidő- vagy bérszámítást, biztonsági mentést vagy felhőszinkront. A teljes regressziós és böngészős tesztelés a fejlesztési kör végére marad.
+
+
+## Magyar húsvétdátum-számítás külön naptármodulba emelése (30.1.56)
+
+A SAJÁT alkalmazás magyar ünnepnaptárának Meeus/Jones/Butcher algoritmust használó `getHungarianEasterSunday` függvénye külön `personal-calendar-utils.js` modulba került. A korábbi globális függvénynév változatlanul elérhető, a modul emellett fagyasztott `MYSHIFT_PERSONAL_CALENDAR_UTILS` névteret biztosít. Az új modul a személyes alkalmazás HTML-betöltési sorrendjében a time-utils után, a Service Worker offline shellben is szerepel.
+
+Új egységtesztek ellenőrzik a 2024–2027-es ismert húsvétvasárnapokat és a globális/névtér hivatkozás azonosságát. A Service Worker cache v17-re frissült. A meglévő ünnepnap- és naptárfeldolgozás, a munkaidő/bérszámítás, a tárolás és a felhőszinkron logikája nem változott. A teljes regressziós tesztelés a fejlesztési kör végére marad.
