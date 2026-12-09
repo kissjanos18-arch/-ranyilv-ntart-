@@ -5,6 +5,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 const context={};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","shared","company-invitation-utils.js"),"utf8"),context);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","shared","company-membership-policy.js"),"utf8"),context);
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"company-permissions.js"),"utf8"),context);
 const resolve=context.myshiftCompanyResolveCapabilities;
 test("missing and inactive memberships grant no company capabilities",()=>{
