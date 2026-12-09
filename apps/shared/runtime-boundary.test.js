@@ -208,3 +208,11 @@ test("app-specific bootstrap modules do not initialize shared Auth before their 
   assert.match(companyBootstrap, /window\.MYSHIFT_RUNTIME\.initialize\(\)/);
   assert.match(central, /window\.MYSHIFT_RUNTIME\.initialize\(\)/);
 });
+
+test("shared Auth runtime cannot access application tables, storage, or RPCs while platform administration stays central",()=>{
+ assert.doesNotMatch(runtime,/\.from\s*\(|\.rpc\s*\(|\.storage\b|myshift_platform_|organization_members|organization_invitations|organization_projects/);
+ for(const rpc of ["myshift_platform_dashboard_stats","myshift_platform_organizations_overview","myshift_platform_users_overview","myshift_is_platform_admin"]){
+  assert.ok(central.includes('.rpc("'+rpc+'"'),"Central application must own "+rpc);
+  assert.ok(!runtime.includes(rpc),"Shared Auth runtime must not contain "+rpc);
+ }
+});
