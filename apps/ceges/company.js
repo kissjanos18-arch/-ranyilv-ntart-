@@ -541,6 +541,8 @@ async function myshiftCompanySetOwnerCapability(userId,enabled){
  }catch(error){if(!isCurrent())return;
   alert("A külön Cégvezetői jogosultság módosítása nem sikerült: "+(error.message||"Ismeretlen hiba"));
   await myshiftCompanyLoadMembers();
+ }finally{
+  if(isCurrent()&&target)target.querySelectorAll(".company-owner-capability input").forEach(input=>input.disabled=false);
  }
 }
 async function myshiftCompanyUpdateMember(id,field,value){
