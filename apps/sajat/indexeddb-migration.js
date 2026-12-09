@@ -226,7 +226,7 @@
   }
 
   async function equalValue(left, right, seenPairs) {
-    if (left === right) return true;
+    if (left === right && (left === null || typeof left !== "object")) return true;
     if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
 
     const pairs = seenPairs || { leftToRight: new Map(), rightToLeft: new Map() };
