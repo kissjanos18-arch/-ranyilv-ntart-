@@ -396,3 +396,27 @@ test("statistics dashboard supports empty months without fabricated activity", (
   assert.equal(view.trend.length, 6);
   assert.match(view.html, /Nincs rögzített munkanap/);
 });
+
+test("monthly report keeps driving totals outside net pay and escapes user fields",()=>{
+ const {window}=loadModule();
+ const report=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildMonthlyReportView("2026-12","Teszt <név>",[
+  {date:"2026-12-02",category:"Munka",workplace:"Műhely <A>",hours:8},
+  {date:"2026-12-01",category:"Szabadság"}
+ ],[{date:"2026-12-02",km:15},{date:"2026-11-30",km:90}],{
+  calculate:()=>({normal:8,extra:2,total:27000}),hours:e=>e.hours||0,fmt:String,money:v=>v+" Ft",
+  escapeHtml:v=>String(v).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))
+ });
+ assert.equal(report.totalHours,8);assert.equal(report.workDays,1);assert.equal(report.overtime,2);
+ assert.equal(report.netPay,27000);assert.equal(report.drivingKm,15);assert.equal(report.drivingTrips,1);
+ assert.match(report.markup,/Teszt &lt;név&gt;/);assert.match(report.markup,/Műhely &lt;A&gt;/);
+ assert.match(report.markup,/15 km/);assert.doesNotMatch(report.markup,/105 km/);
+ assert.match(report.css,/@media\(max-width:600px\)/);
+});
+test("monthly report supports an empty month",()=>{
+ const {window}=loadModule();
+ const report=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildMonthlyReportView("2026-12","",[],[],{
+  calculate:()=>({normal:0,extra:0,total:0}),hours:()=>0,fmt:String,money:String,escapeHtml:String
+ });
+ assert.equal(report.totalHours,0);assert.equal(report.workDays,0);assert.equal(report.drivingKm,0);
+ assert.match(report.markup,/Nincs rögzített adat/);
+});
