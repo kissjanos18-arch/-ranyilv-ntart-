@@ -198,3 +198,14 @@ test("SAJÁT calendar utilities load before the legacy application script and ar
  assert.match(serviceWorker,/"\.\/personal-calendar-utils\.js"/);
  assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
 });
+
+test("SAJÁT dashboard helpers are extracted, loaded, and cached offline",()=>{
+ const moduleTag=entry.indexOf('<script src="./personal-dashboard-utils.js"></script>');
+ const mainPosition=entry.indexOf("<main>");
+ assert.ok(moduleTag>=0,"dashboard utility module must be loaded");
+ assert.ok(mainPosition>moduleTag,"dashboard helpers must load before dashboard markup");
+ assert.doesNotMatch(entry,/function metricHTML\s*\(/);
+ assert.doesNotMatch(entry,/function animateCountUps\s*\(/);
+ assert.match(serviceWorker,/"\.\/personal-dashboard-utils\.js"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v21"/);
+});
