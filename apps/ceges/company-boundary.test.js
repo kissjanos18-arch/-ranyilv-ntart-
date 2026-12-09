@@ -12,23 +12,23 @@ const moduleSource = fs.readFileSync(path.join(root, "company.js"), "utf8");
 const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
 
 const ids = new Set(
-  [...(entry + "\n" + workspace).matchAll(/\\bid=["']([^"']+)["']/g)]
+  [...(entry + "\n" + workspace).matchAll(/\bid=["']([^"']+)["']/g)]
     .map(match => match[1])
 );
 const declaredFunctions = new Set(
-  [...moduleSource.matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+  [...moduleSource.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
     .map(match => match[1])
 );
 const globalFunctions = new Set(
-  [...moduleSource.matchAll(/window\\.([A-Za-z_$][\\w$]*)\\s*=/g)]
+  [...moduleSource.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=/g)]
     .map(match => match[1])
 );
 const inlineHandlers = new Set(
-  [...workspace.matchAll(/\\bon(?:click|change|input|submit|keydown)\\s*=\\s*["'][^"']*?\\b((?:myshiftCompany|showPage)[A-Za-z0-9_$]*)\\s*\\(/g)]
+  [...workspace.matchAll(/\bon(?:click|change|input|submit|keydown)\s*=\s*["'][^"']*?\b((?:myshiftCompany|showPage)[A-Za-z0-9_$]*)\s*\(/g)]
     .map(match => match[1])
 );
 const personalCompanyFunctions = new Set(
-  [...personal.matchAll(/\\bfunction\\s+(myshiftCompany[A-Za-z0-9_$]*)\\s*\\(/g)]
+  [...personal.matchAll(/\bfunction\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)]
     .map(match => match[1])
 );
 
@@ -41,7 +41,7 @@ test("all inline company handlers resolve in the standalone module", () => {
 
 test("company module DOM references exist in the standalone shell", () => {
   const referenced = new Set(
-    [...moduleSource.matchAll(/\\$\\(\\s*["']([^"']+)["']\\s*\\)/g)]
+    [...moduleSource.matchAll(/\$\(\s*["']([^"']+)["']\s*\)/g)]
       .map(match => match[1])
   );
   const missing = [...referenced].filter(id => !ids.has(id));
