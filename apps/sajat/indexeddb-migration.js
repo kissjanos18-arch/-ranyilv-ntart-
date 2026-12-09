@@ -894,5 +894,52 @@
     return stable(snapshot) === stable(current);
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  function classifyMigrationRecoveryAttempt(input) {
+    if (!input || !input.previousJournal || !input.currentJournal ||
+        !input.previousPreflight || !input.currentPreflight ||
+        !input.currentTargets || typeof input.currentTargets !== "object") {
+      return "invalid-recovery-input";
+    }
+    const previousTransitions = validateMigrationJournalTransitions(input.previousJournal);
+    if (!previousTransitions.ok ||
+        !input.previousJournal.events.length) return "invalid-previous-journal";
+    if (previousTransitions.status === "transitions-complete") return "previous-attempt-already-complete";
+    if (!["recovery-required", "transitions-incomplete"].includes(previousTransitions.status)) {
+      return "invalid-previous-journal";
+    }
+    const currentTransitions = validateMigrationJournalTransitions(input.currentJournal);
+    if (!currentTransitions.ok) return "invalid-current-journal";
+    if (input.currentJournal.attemptId === input.previousJournal.attemptId) return "attempt-reuse-blocked";
+    if (input.currentJournal.events.length !== 0) return "current-attempt-already-started";
+    if (!isMigrationPreflightRevalidated(input.previousPreflight, input.currentPreflight)) {
+      return "fresh-preflight-required";
+    }
+    const targets = [
+      {
+        step: "backups",
+        sourceName: "myshift_auto_backups_v1",
+        comparison: input.currentPreflight.comparisons.backups
+      },
+      {
+        step: "jobFiles",
+        sourceName: "myshift_job_file_v1",
+        comparison: input.currentPreflight.comparisons.jobFiles
+      }
+    ].map(({ step, sourceName, comparison }) => classifyMigrationTarget({
+      sourcePreflight: input.currentPreflight,
+      sourceName,
+      targetInventory: input.currentTargets[step],
+      comparison: input.currentTargets[step] && input.currentTargets[step].exists === false
+        ? null
+        : comparison
+    }));
+    if (targets.some(status => status === "target-conflict-review-required")) {
+      return "manual-recovery-review-required";
+    }
+    if (targets.every(status => status === "target-missing")) return "safe-to-restart-from-empty";
+    if (targets.every(status => status === "target-exact-match")) return "already-migrated-verified";
+    return "fresh-recovery-inspection-required";
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
