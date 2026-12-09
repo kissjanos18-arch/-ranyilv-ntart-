@@ -481,3 +481,10 @@ A napló önmagában soha nem bizonyítja az adatok meglétét vagy egyezését.
 Az `isMigrationVerificationFresh(journal, verification)` a napló és a friss adatellenőrzés konzisztenciáján túl egyedi ellenőrzésazonosítót, érvényes vizsgálati időpontot, valamint forrás- és célverzió-azonosítót követel. A két sikeres naplóeseménynek ugyanazokat a forrás- és célverzió-azonosítókat kell tartalmaznia, mint az ellenőrzési csomagnak; a vizsgálat időpontja nem lehet korábbi a naplózott ellenőrzéseknél.
 
 Ez a kapu a hívó által szolgáltatott verzióazonosítókat és időbélyegeket ellenőrzi, nem olvassa ki önállóan az IndexedDB belső változásait, és nem hitelesíti a napló eredetét. A végrehajtónak a verzióazonosítókat ténylegesen újraolvasott forrás- és céladatokhoz kell kötnie. Nincs adatírás, másolás vagy törlés.
+
+
+## Ellenőrzési pillanatfelvétel (30.1.94)
+
+A `createMigrationVerificationSnapshot(journal, verification)` csak frissességi kapun átment ellenőrzésből hoz létre egy verziózott, mélyen befagyasztott, normalizált pillanatfelvételt. A `isMigrationVerificationSnapshotUnchanged(snapshot, journal, verification)` az aktuális napló és ellenőrzés újraépített pillanatfelvételét hasonlítja össze a korábbival; bármely naplóazonosító, revision, rekord-összehasonlítás vagy célleltár eltérése elutasítást eredményez.
+
+A pillanatfelvétel csak az adott JavaScript-futási környezetben véd a véletlen utólagos módosítástól. Nem kriptográfiai aláírás, nem bizonyítja az adatok eredetét, és nem teszi megbízhatóvá a hívó által megadott revision értékeket. A hívónak valódi, friss read-only adatbázis-vizsgálatokból kell azokat előállítania. Nincs IndexedDB-írás, adatmásolás vagy törlés.
