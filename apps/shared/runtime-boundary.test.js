@@ -11,6 +11,8 @@ const runtime = fs.readFileSync(path.join(root, "runtime.js"), "utf8");
 const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
 const company = fs.readFileSync(path.join(root, "..", "ceges", "index.html"), "utf8");
 const centralHtml = fs.readFileSync(path.join(root, "..", "kozponti", "index.html"), "utf8");
+const companyBootstrap = fs.readFileSync(path.join(root, "..", "ceges", "company-bootstrap.js"), "utf8");
+const central = fs.readFileSync(path.join(root, "..", "kozponti", "central.js"), "utf8");
 
 test("shared runtime exposes authentication infrastructure only", () => {
   for (const method of ["initialize", "subscribe", "signIn", "signUp", "resetPasswordForEmail", "updateUser", "signOut", "getClient"]) {
@@ -118,4 +120,22 @@ test("unsubscribe prevents later shared runtime notifications", () => {
   unsubscribe();
   harness.window.authCallback("SIGNED_IN", { user: { id: "user-1" } });
   assert.equal(calls, 0);
+});
+
+
+test("company and central applications delegate auth operations to the shared runtime", () => {
+  for (const source of [companyBootstrap, central]) {
+    assert.match(source, /MYSHIFT_RUNTIME\.signIn/);
+    assert.match(source, /MYSHIFT_RUNTIME\.signOut/);
+    assert.match(source, /MYSHIFT_RUNTIME\.subscribe/);
+    assert.doesNotMatch(source, /createClient\s*\(|signInWithPassword\s*\(|auth\.signOut\s*\(|onAuthStateChange\s*\(/);
+  }
+  assert.match(companyBootstrap, /MYSHIFT_RUNTIME\.initialize/);
+  assert.match(central, /MYSHIFT_RUNTIME\.initialize/);
+});
+
+test("shared runtime owns the only Supabase client construction", () => {
+  assert.equal((runtime.match(/createClient\s*\(/g) || []).length, 1);
+  assert.match(runtime, /createClient\(config\.supabaseUrl,config\.supabasePublishableKey\)/);
+  assert.match(runtime, /onAuthStateChange\(\(event,session\)=>publish\(session,event\)\)/);
 });
