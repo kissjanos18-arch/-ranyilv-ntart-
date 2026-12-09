@@ -275,7 +275,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v31"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v32"/);
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
@@ -339,5 +339,13 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v31"/);
+ assert.match(worker,/CACHE_VERSION = "v32"/);
+});
+
+
+test("SAJÁT protected-member policy delegates to the shared company policy",()=>{
+ const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
+ const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
+ assert.match(utils,/invitationPolicy\.isProtectedMember\(member\)/);
+ assert.match(shared,/function isProtectedMember\(member\)/);
 });
