@@ -261,3 +261,10 @@ test("SAJÁT monthly report generation delegates to dashboard utilities",()=>{
  assert.match(entry,/function exportStatisticsReport\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildMonthlyReportView\(/);
  assert.match(dashboardUtils,/function buildMonthlyReportView\(month, employeeName, entries, drives, helpers\)/);
 });
+
+test("personal app contains no platform-admin company-role override",()=>{
+  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+  assert.doesNotMatch(html,/myshiftIsPlatformAdmin|myshift_platform_update_company_member_role_by_id|myshift_set_org_owner_capability|myshiftCompanySetOwnerCapability/);
+  assert.match(html,/const canManageMember=canEditMembers&&!protectedMember/);
+  assert.match(html,/return myshiftCompanyCanManageWorkGroups\(\);/);
+});
