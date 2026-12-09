@@ -683,3 +683,6 @@ A SAJÁT alkalmazásban a korábbi céges szervezetválasztó és a céges jóv�
 
 
 A SAJÁT felhőszinkronból eltávolítottuk a már elérhetetlen céges munkaterület-ellenőrző ágat és annak ideiglenes, mindig engedélyező segédfüggvényét. A SAJÁT felhőszinkronja így nem függ céges UI-jogosultság-ellenőrzéstől; a céges szervezetválasztó védelme külön megmarad. A shell cache v37.
+
+
+A SAJÁT HTML-ből eltávolítottuk a hivatkozás nélküli `myshiftCompanySetWorkApprovalRequired` céges beállításkezelőt. A forrásban kizárólag a függvény deklarációja szerepelt, eseménykezelő vagy más hívó nem; a CÉGES PWA saját beállításkezelése ettől független. A boundary teszt most a maradék árva handler hiányát ellenőrzi, a SAJÁT shell cache v38.
