@@ -651,3 +651,11 @@ test("CÉGES domain helpers are loaded before the workspace module and cached of
  assert.doesNotMatch(moduleSource,/function myshiftCompanyCategoryToDb\(/);
  assert.match(fs.readFileSync(path.join(root,"service-worker.js"),"utf8"),/"\.\/company-domain-utils\.js"/);
 });
+
+test("company invitation lifecycle and protected-member decisions are delegated to permission policy",()=>{
+ const policy=fs.readFileSync(path.join(__dirname,"company-permissions.js"),"utf8");
+ const company=fs.readFileSync(path.join(__dirname,"company.js"),"utf8");
+ for(const api of ["myshiftCompanyGetInvitationState","myshiftCompanyCanManageMember"])assert.ok(policy.includes(api),api+" exported");
+ for(const api of ["myshiftCompanyGetInvitationState","myshiftCompanyCanManageMember"])assert.ok(company.includes(api+"("),api+" used by company UI");
+ assert.ok(company.includes("myshiftCompanyResolveCapabilities(callerMembership,{}).manageMembers"));
+});
