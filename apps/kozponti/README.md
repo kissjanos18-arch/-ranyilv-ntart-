@@ -134,3 +134,6 @@ A központi platform-admin RPC válaszának elfogadása a közös runtime `isCur
 ## Közös DOM segédréteg
 
 A KÖZPONTI PWA a `../shared/dom.js` modult a saját alkalmazáskód előtt tölti be. A központi felület korábbi DOM-elemlekérő aliasa a `MYSHIFT_DOM.getElementById` közös segédfüggvényre delegál. A modul a KÖZPONTI Service Worker app shell-jében is szerepel; a cache v16-ra frissült. Ez kizárólag technikai DOM-segéd közösítés, nem változtat platform-admin jogosultságon vagy szerveroldali hozzáférésen.
+
+
+A KÖZPONTI alkalmazás több elemet visszaadó CSS-szelektoros DOM-lekérdezései is a közös `MYSHIFT_DOM.querySelectorAll` API-ra delegálnak. A helper a natív `NodeList` eredményt változtatás nélkül adja vissza; a shell cache v17.
