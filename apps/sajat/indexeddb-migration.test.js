@@ -708,3 +708,72 @@ test("migration safety gate rejects missing, extra, and mismatched records", asy
     assert.equal(api.isComparisonSafeForMigration(result), false);
   }
 });
+
+
+test("IndexedDB inventory migration gate accepts only both fully inspected legacy stores", () => {
+  const api = load();
+  const report = {
+    supported: true,
+    readOnly: true,
+    ready: true,
+    databases: [
+      {
+        sourceName: "myshift_auto_backups_v1",
+        targetName: "myshift_sajat_auto_backups_v1",
+        storeName: "snapshots",
+        sourceExists: true,
+        targetExists: false,
+        status: "inspected-ready",
+        sourceVersion: 1,
+        recordCount: 4,
+        uniqueIdCount: 4,
+        missingIdCount: 0,
+        duplicateIds: [],
+        blobCount: 0,
+        blobBytes: 0
+      },
+      {
+        sourceName: "myshift_job_file_v1",
+        targetName: "myshift_sajat_job_file_v1",
+        storeName: "files",
+        sourceExists: true,
+        targetExists: false,
+        status: "inspected-ready",
+        sourceVersion: 2,
+        recordCount: 3,
+        uniqueIdCount: 3,
+        missingIdCount: 0,
+        duplicateIds: [],
+        blobCount: 3,
+        blobBytes: 4096
+      }
+    ]
+  };
+  assert.equal(api.isIndexedDBInventorySafeForMigration(report), true);
+  assert.equal(api.isIndexedDBInventorySafeForMigration({ ...report, ready: false }), false);
+  assert.equal(api.isIndexedDBInventorySafeForMigration({ ...report, supported: false }), false);
+  assert.equal(api.isIndexedDBInventorySafeForMigration({ ...report, databases: report.databases.slice(0, 1) }), false);
+});
+
+test("IndexedDB inventory migration gate rejects conflicts and incomplete JOB FILE Blob inventory", () => {
+  const api = load();
+  const base = {
+    supported: true, readOnly: true, ready: true,
+    databases: [
+      { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+      { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 1024 }
+    ]
+  };
+  const altered = structuredClone(base);
+  altered.databases[1].blobCount = null;
+  assert.equal(api.isIndexedDBInventorySafeForMigration(altered), false);
+  const conflict = structuredClone(base);
+  conflict.databases[1].targetExists = true;
+  assert.equal(api.isIndexedDBInventorySafeForMigration(conflict), false);
+  const duplicate = structuredClone(base);
+  duplicate.databases[0].duplicateIds = ["duplicate"];
+  assert.equal(api.isIndexedDBInventorySafeForMigration(duplicate), false);
+  const incomplete = structuredClone(base);
+  incomplete.databases[1].status = "inspection-error";
+  assert.equal(api.isIndexedDBInventorySafeForMigration(incomplete), false);
+});
