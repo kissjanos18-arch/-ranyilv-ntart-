@@ -183,15 +183,26 @@
     return true;
   }
 
+  function clonePairMemo(source) {
+    const clone = new Map();
+    for (const [left, rights] of source) clone.set(left, new Set(rights));
+    return clone;
+  }
+
+  function commitPairMemo(target, source) {
+    target.clear();
+    for (const [left, rights] of source) target.set(left, new Set(rights));
+  }
+
   async function equalValue(left, right, seenPairs) {
     if (left === right) return true;
     if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
 
-    const pairs = seenPairs || new WeakMap();
+    const pairs = seenPairs || new Map();
     let matched = pairs.get(left);
     if (matched && matched.has(right)) return true;
     if (!matched) {
-      matched = new WeakSet();
+      matched = new Set();
       pairs.set(left, matched);
     }
     matched.add(right);
@@ -222,9 +233,10 @@
         let found = false;
         for (let i = 0; i < rightEntries.length; i += 1) {
           if (used.has(i)) continue;
-          const pairSnapshot = pairs;
-          if (await equalValue(leftKey, rightEntries[i][0], pairSnapshot) &&
-              await equalValue(leftValue, rightEntries[i][1], pairSnapshot)) {
+          const candidatePairs = clonePairMemo(pairs);
+          if (await equalValue(leftKey, rightEntries[i][0], candidatePairs) &&
+              await equalValue(leftValue, rightEntries[i][1], candidatePairs)) {
+            commitPairMemo(pairs, candidatePairs);
             used.add(i);
             found = true;
             break;
@@ -242,7 +254,9 @@
         let found = false;
         for (let i = 0; i < rightValues.length; i += 1) {
           if (used.has(i)) continue;
-          if (await equalValue(leftValue, rightValues[i], pairs)) {
+          const candidatePairs = clonePairMemo(pairs);
+          if (await equalValue(leftValue, rightValues[i], candidatePairs)) {
+            commitPairMemo(pairs, candidatePairs);
             used.add(i);
             found = true;
             break;
