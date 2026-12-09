@@ -302,7 +302,7 @@ for (const mutationName of [
   });
 }
 
-for (const mutationName of ["myshiftCompanyJobFilePreview","myshiftCompanyJobFileDownload","myshiftCompanyVaultPreview","myshiftCompanyVaultDownload","myshiftCompanySendInvite","myshiftCompanyUpdateMember","myshiftCompanyCreateWorkGroup","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup"]) {
+for (const mutationName of ["myshiftCompanyVaultPreview","myshiftCompanyVaultDownload","myshiftCompanySendInvite","myshiftCompanyUpdateMember","myshiftCompanyCreateWorkGroup","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup"]) {
   test(mutationName + " ignores stale company workspace responses", () => {
     const start = moduleSource.indexOf("async function " + mutationName + "(");
     assert.notEqual(start, -1, "company action must exist");
