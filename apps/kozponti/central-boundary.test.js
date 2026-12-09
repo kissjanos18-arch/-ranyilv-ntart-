@@ -50,7 +50,7 @@ test("denied platform-admin access does not sign out the shared MYSHIFT session"
 
 test("central authorization ignores stale shared Auth revisions", () => {
   assert.match(app, /let lastSessionRevision = -1;/);
-  assert.match(app, /if \(!Number\.isSafeInteger\(revision\) \|\| revision < lastSessionRevision\) return;/);
+  assert.match(app, /if \(!Number\.isSafeInteger\(revision\) \|\| revision < lastSessionRevision \|\| revision !== window\.MYSHIFT_RUNTIME\.revision\) return;/);
   assert.match(app, /lastSessionRevision = revision;/);
 });
 
