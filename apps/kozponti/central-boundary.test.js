@@ -240,3 +240,13 @@ test("KÖZPONTI DOM element lookup delegates to the shared DOM namespace",()=>{
  assert.ok(worker.includes('"../shared/dom.js"'));
  assert.match(worker,/const CACHE_VERSION = "v16"/);
 });
+
+
+test("KÖZPONTI selector-list queries delegate to the shared DOM namespace",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"central.js"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.match(app,/const \$\$ = selector => window\.MYSHIFT_DOM\.querySelectorAll\(selector\)/);
+ assert.doesNotMatch(app,/document\.querySelectorAll\(/);
+ assert.ok(worker.includes('"../shared/dom.js"'));
+ assert.match(worker,/CACHE_VERSION = "v17"/);
+});
