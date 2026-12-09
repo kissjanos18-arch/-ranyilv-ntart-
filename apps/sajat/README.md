@@ -488,3 +488,10 @@ Ez a kapu a hívó által szolgáltatott verzióazonosítókat és időbélyegek
 A `createMigrationVerificationSnapshot(journal, verification)` csak frissességi kapun átment ellenőrzésből hoz létre egy verziózott, mélyen befagyasztott, normalizált pillanatfelvételt. A `isMigrationVerificationSnapshotUnchanged(snapshot, journal, verification)` az aktuális napló és ellenőrzés újraépített pillanatfelvételét hasonlítja össze a korábbival; bármely naplóazonosító, revision, rekord-összehasonlítás vagy célleltár eltérése elutasítást eredményez.
 
 A pillanatfelvétel csak az adott JavaScript-futási környezetben véd a véletlen utólagos módosítástól. Nem kriptográfiai aláírás, nem bizonyítja az adatok eredetét, és nem teszi megbízhatóvá a hívó által megadott revision értékeket. A hívónak valódi, friss read-only adatbázis-vizsgálatokból kell azokat előállítania. Nincs IndexedDB-írás, adatmásolás vagy törlés.
+
+
+## Napló–kísérlet–ellenőrzés összerendelése (30.1.95)
+
+A frissességi kapu most már mindkét sikeres ellenőrzési naplóeseménytől megköveteli az aktuális napló `attemptId` értékét és az ellenőrzési csomag `verificationId` értékét. Így egy másik migrációs kísérletből vagy egy korábbi ellenőrzésből származó esemény nem használható fel az aktuális pillanatfelvételhez.
+
+A napló szerkezeti validátora továbbra is csak formátumot és sorrendet ellenőriz; a frissességi kapu szigorúbb összerendelést végez. A napló hitelességét, a revision értékek valódi adatbázishoz kötését és az események eredetét ez sem bizonyítja. Továbbra sincs tényleges migráció vagy IndexedDB-írás.
