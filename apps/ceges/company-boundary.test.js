@@ -674,3 +674,12 @@ test("group leader approval UI requires the server-scoped active work-group memb
  assert.match(app,/groupScopeError=scopeError/);
  assert.match(app,/if\(isApprovalGroupLeader&&groupScopeError\)/);
 });
+
+test("project assignment removal delegates to the shared permission policy",()=>{
+ const app=fs.readFileSync(path.join(root,"company.js"),"utf8");
+ const start=app.indexOf("async function myshiftCompanyProjectRemoveMember");
+ const end=app.indexOf("async function ",start+20);
+ const handler=app.slice(start,end<0?undefined:end);
+ assert.match(handler,/myshiftCompanyCanRemoveProjectAssignment\(myshiftCompanyProjectMembership\(\),assignment\.project_role/);
+ assert.doesNotMatch(handler,/!myshiftCompanyProjectIsAdmin\(\)&&!\(isManager&&assignment\.project_role/);
+});
