@@ -910,9 +910,9 @@ test("company notification badge ignores responses from a previous workspace or 
 });
 
 test("CÉGES napi jelentés második lekérdezése is az eredeti munkaterülethez kötött és eldobja az elavult választ",()=>{
- const start=app.indexOf("async function myshiftCompanyLoadDailyReport()");
- const end=app.indexOf("\nfunction myshiftCompanyDailyReportMove",start);
- const body=app.slice(start,end);
+ const start=moduleSource.indexOf("async function myshiftCompanyLoadDailyReport()");
+ const end=moduleSource.indexOf("\nfunction myshiftCompanyDailyReportMove",start);
+ const body=moduleSource.slice(start,end);
  assert.match(body,/if\(!isCurrent\(\)\|\|!input\|\|!target\|\|!summary\|\|!myshiftSupabase\|\|!myshiftCloudUser\|\|!organizationId\)return/);
  assert.match(body,/\.eq\("organization_id",organizationId\)\.eq\("work_date",date\)/);
  assert.match(body,/\.eq\("organization_id",organizationId\)\.in\("id",pids\);if\(!isCurrent\(\)\)return;if\(p\.error\)/);
