@@ -1371,6 +1371,50 @@ function createTwoSourceArchiveFactory() {
   };
 }
 
+test("existing target inspection never opens or creates missing target databases", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const result = await load().inspectExistingMigrationTargets(factory);
+  assert.equal(result.ready, true);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.createsDatabases, false);
+  assert.equal(result.overwritesTargets, false);
+  assert.deepEqual(Array.from(result.databases, row => row.status), ["target-missing", "target-missing"]);
+  assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
+});
+
+test("existing migration targets are accepted only when every record and Blob matches the source", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  factory.datasets.myshift_sajat_auto_backups_v1 = {
+    store: "snapshots",
+    records: [{ id: "backup-1", payload: { version: 1 } }]
+  };
+  factory.datasets.myshift_sajat_job_file_v1 = {
+    store: "files",
+    records: [{ id: "job-file-1", blob: new Blob(["work-file"], { type: "application/pdf" }) }]
+  };
+  const exact = await load().inspectExistingMigrationTargets(factory);
+  assert.equal(exact.ready, true);
+  assert.deepEqual(Array.from(exact.databases, row => row.status), ["target-exact-match", "target-exact-match"]);
+  assert.equal(exact.databases[1].blobCount, 1);
+  assert.equal(exact.databases[1].blobBytes, 9);
+
+  factory.datasets.myshift_sajat_job_file_v1.records[0].blob = new Blob(["changed-file"], { type: "application/pdf" });
+  const changed = await load().inspectExistingMigrationTargets(factory);
+  assert.equal(changed.ready, false);
+  assert.equal(changed.databases[0].status, "target-exact-match");
+  assert.equal(changed.databases[1].status, "target-conflict-review-required");
+  assert.equal(changed.overwritesTargets, false);
+});
+
+test("existing target inspection fails closed for missing stores and invalid target records", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  factory.datasets.myshift_sajat_auto_backups_v1 = { store: "wrong-store", records: [] };
+  const result = await load().inspectExistingMigrationTargets(factory);
+  assert.equal(result.ready, false);
+  assert.equal(result.databases[0].status, "target-inspection-error");
+  assert.equal(result.databases[1].status, "target-missing");
+});
+
 test("source archive preparation reads both legacy databases under a stable quiesced cloud session", async () => {
   const factory = createTwoSourceArchiveFactory();
   const snapshots = [
