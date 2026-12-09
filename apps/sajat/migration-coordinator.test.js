@@ -45,6 +45,7 @@ function readyInput() {
       ]
     },
     cloudSync: { status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, sessionUserId: "user-1", ownerUserId: "user-1", generation: "generation-7" },
+    ownerArchive: { verified: true, persisted: true, ownerUserId: "user-1", archiveId: "archive-r1", journalStatus: "verified", backupsRecordCount: 2, jobFilesRecordCount: 3, jobFilesBlobCount: 2, jobFilesBlobBytes: 4096 },
     ownerBaseline: { verified: true, ownerUserId: "user-1", baselineRevision: "baseline-r1", localOwnerPreserved: true, cloudBaselinePreserved: true }
   };
 }
@@ -126,4 +127,35 @@ test("combined readiness requires exact JOB FILE Blob count and byte verificatio
   const result = load().buildPersonalMigrationReadiness(input);
   assert.equal(result.ready, false);
   assert.ok(Array.from(result.reasons).includes("job-file-blob-verification-missing"));
+});
+
+
+test("combined readiness requires a persisted owner-bound archive matching live source inventory", () => {
+  const cases = [
+    input => { delete input.ownerArchive; },
+    input => { input.ownerArchive.verified = false; },
+    input => { input.ownerArchive.persisted = false; },
+    input => { input.ownerArchive.journalStatus = "stored"; },
+    input => { input.ownerArchive.ownerUserId = "other-user"; },
+    input => { input.ownerArchive.archiveId = ""; },
+    input => { input.ownerArchive.backupsRecordCount = 1; },
+    input => { input.ownerArchive.jobFilesRecordCount = 2; },
+    input => { input.ownerArchive.jobFilesBlobCount = 1; },
+    input => { input.ownerArchive.jobFilesBlobBytes = 4095; }
+  ];
+  for (const mutate of cases) {
+    const input = readyInput();
+    mutate(input);
+    const result = load().buildPersonalMigrationReadiness(input);
+    assert.equal(result.ready, false);
+    assert.ok(Array.from(result.reasons).includes("persisted-owner-archive-not-verified"));
+  }
+});
+
+test("combined readiness accepts only an archive belonging to the active cloud session", () => {
+  const input = readyInput();
+  input.cloudSync.sessionUserId = "user-2";
+  const result = load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready, false);
+  assert.ok(Array.from(result.reasons).includes("persisted-owner-archive-not-verified"));
 });
