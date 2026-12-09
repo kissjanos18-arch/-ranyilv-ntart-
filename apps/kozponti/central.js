@@ -281,7 +281,7 @@
       }
       async function applySession(state) {
         const revision = Number(state?.revision);
-        if (!window.MYSHIFT_CENTRAL_ACCESS.isFreshSessionRevision(revision,lastSessionRevision,window.MYSHIFT_RUNTIME.revision)) return;
+        if (!window.MYSHIFT_RUNTIME.isCurrentRevision(revision,lastSessionRevision)) return;
         lastSessionRevision = revision;
         const user = state.user;
         if (!user) {
