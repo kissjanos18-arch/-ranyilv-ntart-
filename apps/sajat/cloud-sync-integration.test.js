@@ -9,6 +9,16 @@ test("legacy retry limits and generation checks remain intact",()=>{assert.match
 test("cloud upload is enclosed by a lifecycle write operation",()=>{assert.match(source,/async function myshiftCloudUploadCore\(/);assert.match(source,/async function myshiftCloudUpload\(force=false,retryContext=null\)\{const userId=retryContext\?\.userId\|\|myshiftCloudUser\?\.id;[\s\S]*?myshiftCloudLifecycle\.run\("write",userId,\(\)=>myshiftCloudUploadCore\(force,retryContext\)\)/);});
 test("lifecycle upload session is bound to the authenticated user before operation",()=>{assert.match(source,/function myshiftCloudEnsureLifecycleSession\(userId\)[\s\S]*?myshiftCloudLifecycle\.bindSession\(userId\)/);assert.ok(source.indexOf("myshiftCloudEnsureLifecycleSession(userId)")<source.indexOf('myshiftCloudLifecycle.run("write",userId'));});
 test("same-user session reuse still requires an active lifecycle state",()=>{assert.match(source,/function myshiftCloudEnsureLifecycleSession\(userId\)\{if\(!userId\)return false;const state=myshiftCloudLifecycle\.snapshot\(\);if\(!state\.syncAllowed\)return false;if\(state\.sessionUserId===userId\)return true/);assert.match(source,/const currentLifecycle=myshiftCloudLifecycle\.snapshot\(\);\s*if\(currentLifecycle\.sessionUserId===userId\)return currentLifecycle\.syncAllowed/);});
+test("cloud upload core checks lifecycle ownership after every remote wait before continuing writes",()=>{
+ const start=source.indexOf("async function myshiftCloudUploadCore(");
+ const end=source.indexOf("\nasync function myshiftCloudPrepareLifecycleSession",start);
+ const body=source.slice(start,end);
+ assert.match(body,/async function myshiftCloudUploadCore\(force=false,retryContext=null,lifecycleContext=null\)/);
+ assert.match(body,/!!lifecycleContext\?\.isCurrent\(\)/);
+ assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.readRemote\(myshiftSupabase,uploadUserId\);\s*if\(!uploadIsCurrent\(\)\)return;/);
+ assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.writeRemote\([\s\S]*?if\(!uploadIsCurrent\(\)\)return;/);
+ assert.match(source,/myshiftCloudLifecycle\.run\("write",userId,context=>myshiftCloudUploadCore\(force,retryContext,context\)\)/);
+});
 test("upload core retains generation and owner checks",()=>{assert.match(source,/const uploadIsCurrent=\(\)=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===uploadUserId/);assert.match(source,/const owner=localStorage\.getItem\(myshiftCloudOwnerKey\);/);});
 
 test("initial cloud sync is lifecycle pull operation",()=>{assert.match(source,/async function myshiftCloudSyncNowCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,context=>myshiftCloudSyncNowCore\(context\)\)/);});
