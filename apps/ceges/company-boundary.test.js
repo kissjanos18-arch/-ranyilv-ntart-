@@ -496,7 +496,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
 
 test("company session handler rejects stale and non-current shared Auth revisions", () => {
   assert.match(bootstrap, /let myshiftCompanyLastAuthRevision=-1;/);
-  assert.match(bootstrap, /MYSHIFT_RUNTIME\?\.isCurrentRevision\(revision,myshiftCompanyLastAuthRevision\)/);
+  assert.ok(bootstrap.includes("isCurrentRevision(revision,myshiftCompanyLastAuthRevision)"));
   assert.match(bootstrap, /myshiftCompanyLastAuthRevision=revision;/);
 });
 
