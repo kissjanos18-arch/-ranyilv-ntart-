@@ -8,7 +8,7 @@ const test=require("node:test");
 
 const source=fs.readFileSync(path.join(__dirname,"dom.js"),"utf8");
 function load(){
- const document={getElementById:id=>({id})};
+ const document={getElementById:id=>({id}),querySelectorAll:selector=>({selector,kind:"NodeList"})};
  const context={document,console};
  context.window=context;
  vm.runInNewContext(source,context,{filename:"dom.js"});
@@ -59,4 +59,12 @@ test("shared pagination rejects invalid factories and non-positive or unsafe pag
  for(const size of [0,-1,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1]){
   await assert.rejects(context.MYSHIFT_DOM.fetchAllRows(()=>({range:async()=>({data:[],error:null})}),size),error=>error?.name==="RangeError");
  }
+});
+
+
+test("shared querySelectorAll delegates to the browser document without wrapping its result",()=>{
+ const context=load();
+ const result=context.MYSHIFT_DOM.querySelectorAll("[data-example]");
+ assert.equal(result.selector,"[data-example]");
+ assert.equal(result.kind,"NodeList");
 });
