@@ -86,3 +86,29 @@ A `myshiftCloudArchiveAndSwitch()` régi kulcsokat töröl. Ez nem része a migr
 - A 30.1.103 állapotgép és tesztjei változatlanok.
 
 A következő egységben a közös műveleti wrapper és a quiesce orchestrator integrációja kezdődhet meg, első körben úgy, hogy a legacy működés explicit engedélyezett állapotban változatlan maradjon, a migrációs mód pedig még ne legyen aktiválható.
+
+
+## 30.1.108 – Retry és párhuzamos feltöltés várakozási útvonalának auditja
+
+A jelenlegi SAJÁT PWA kódjának célzott ellenőrzése alapján három külön várakozási mechanizmust kell a quiesce folyamatba bevonni.
+
+| Hely | Jelenlegi viselkedés | Quiesce szempont |
+|---|---|---|
+| `myshiftCloudUploadWithRetry()` | A sync engine `retryDelays()` értékei 2000, 5000 és 10000 ms. Legfeljebb négy feltöltési kísérlet; csak átmenetinek minősített kivétel után várakozik. | Sima `setTimeout`-Promise, nincs a lifecycle timer-nyilvántartásban. |
+| `myshiftCloudUpload()` feltöltési zár | Amíg `myshiftCloudUploading` igaz, 100 ms-onként ellenőrzi a user/generáció állapotát. | Ez is sima, nem nyilvántartott várakozás. |
+| `myshiftCloudSchedule()` | 1200 ms után indítja a retry folyamatot. | Külön mentési timer; a meglévő cancel útvonal törli és nullázza. |
+| Polling | 20 másodperces `setInterval`. | Leállítható, de a már elindított callback saját műveletét külön tokennel kell védeni. |
+
+A retry ciklus minden várakozás után újra ellenőrzi a generációt és a userazonosságot. Fiókváltáskor a generáció növelése megakadályozza az újabb feltöltési kísérletet, de a várakozás nem szűnik meg azonnal. A feltöltési zárolásra várás a függvény `try` blokkján kívül történik, ezért a jövőbeli műveleti wrappernek ezt a szakaszt is le kell fednie.
+
+### Integrációs döntés
+
+- A retry várakozást a lifecycle adapter megszakítható `createDelay()` / `delay()` API-jára kell átvezetni.
+- A 100 ms-os feltöltési zárvárakozás szintén megszakítható legyen.
+- Minden várakozás és hálózati `await` után ellenőrizni kell a user/generáció/token kontextust.
+- A retry csak a jelenlegi szabályok szerint átmenetinek minősített kivételnél ismételhet.
+- Az AbortController bevezetését ez az audit nem engedélyezi; a Supabase kérés megszakításának kompatibilitását külön kell vizsgálni.
+
+### E lépés határa
+
+Ez kizárólag kód-audit és dokumentáció. Az `apps/sajat/index.html`, a `cloud-sync-engine.js`, a retry idők, a feltöltési zár, a polling és az éles szinkron viselkedése nem változott. Nem történt helyi vagy felhőadat-módosítás, és migráció nem indult.
