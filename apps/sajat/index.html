@@ -5582,6 +5582,7 @@ header #saveStatus{
 </nav>
 
 <script src="./personal-shell.js"></script>
+<script src="./personal-data-utils.js"></script>
 
 <main>
 <section id="home" class="page">
@@ -5988,17 +5989,6 @@ header #saveStatus{
 const $=id=>document.getElementById(id);
 
 // Supabase/PostgREST oldalankénti maximumát betartva minden találatot betöltünk.
-async function myshiftFetchAllRows(queryFactory,pageSize=1000){
- const rows=[];
- for(let from=0;;from+=pageSize){
-  const {data,error}=await queryFactory().range(from,from+pageSize-1);
-  if(error)return {data:null,error};
-  const page=Array.isArray(data)?data:[];
-  rows.push(...page);
-  if(page.length<pageSize)break;
- }
- return {data:rows,error:null};
-}
 
 let myshiftSupabase=null,myshiftCloudUser=null,myshiftIsPlatformAdmin=false,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null,myshiftCloudPollTimer=null,myshiftCloudLastRemoteUpdatedAt=null,myshiftCloudBaseline=null,myshiftCloudChecking=false,myshiftCloudUploading=false,myshiftCloudSavePending=false,myshiftCloudSyncAfterSave=false,myshiftCloudRetryGeneration=0,myshiftCloudLastAuthRevision=-1;const myshiftCloudOwnerKey="myshift_local_owner_v1";
 let myshiftCloudPollTimerRegistration=null,myshiftCloudSaveTimerRegistration=null;
