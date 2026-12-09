@@ -296,6 +296,7 @@ test("platform account restore cannot clear an unrelated Auth ban and audit fail
 const membershipReadScope = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261206160000_myshift_186_suspended_membership_manager_read_scope.sql"), "utf8");
 const apiSuspensionGate = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261206195500_myshift_198_global_account_suspension_gate.sql"), "utf8");
 const storageSuspensionGate = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261207172100_myshift_storage_global_account_suspension.sql"), "utf8");
+const invitationAuthGate = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261209220000_myshift_209_invitation_accept_active_auth_gate.sql"), "utf8");
 
 test("company membership suspension narrows personal reads while preserving authorized manager oversight",()=>{
   assert.match(membershipReadScope,/user_id = \(SELECT auth\.uid\(\)\)[\s\S]*?myshift_is_active_org_member/);
