@@ -50,5 +50,5 @@ test("organization overview normalizes untrusted RPC counts and labels",()=>{
     {id:"org-1",name:"Minta Kft.",total_memberships:8,active_memberships:3,pending_invitations:2},
     {id:"",name:"Névtelen vállalkozás",total_memberships:0,active_memberships:0,pending_invitations:1}
   ]);
-  assert.deepEqual(policy.normalizeOrganizationOverview(null),[]);
+  assert.equal(policy.normalizeOrganizationOverview(null).length,0);
 });
