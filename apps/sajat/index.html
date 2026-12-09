@@ -9757,9 +9757,7 @@ while(sortedPlaces.length){
   return `${colors[colorOrder.get(name)%colors.length]} ${start}% ${current}%`;
  }).join(",");
 
- let safeName=name=>String(name).replace(/[&<>"']/g,ch=>({
-   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- })[ch]);
+ let safeName=name=>window.MYSHIFT_DOM.escapeHtml(name);
 
  let chart="";
 if(totalHours>0){
