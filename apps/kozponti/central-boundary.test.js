@@ -291,3 +291,29 @@ test("platform account restore cannot clear an unrelated Auth ban and audit fail
   assert.match(platformAccountFunction,/if \(auditError\)[\s\S]*?updateUserById\(targetUserId, \{ ban_duration: rollbackDuration \}\)/);
   assert.match(platformAccountFunction,/myshift_platform_audit_log/);
 });
+
+
+const membershipReadScope = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261206160000_myshift_186_suspended_membership_manager_read_scope.sql"), "utf8");
+const apiSuspensionGate = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261206195500_myshift_198_global_account_suspension_gate.sql"), "utf8");
+const storageSuspensionGate = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261207172100_myshift_storage_global_account_suspension.sql"), "utf8");
+
+test("company membership suspension narrows personal reads while preserving authorized manager oversight",()=>{
+  assert.match(membershipReadScope,/user_id = \(SELECT auth\.uid\(\)\)[\s\S]*?myshift_is_active_org_member/);
+  assert.match(membershipReadScope,/myshift_is_org_owner\(organization_id\)/);
+  assert.match(membershipReadScope,/myshift_is_org_manager\(organization_id\)/);
+  assert.match(membershipReadScope,/myshift_is_org_admin\(organization_id\)/);
+  assert.match(membershipReadScope,/myshift_is_org_accountant\(organization_id\)/);
+  assert.match(membershipReadScope,/myshift_is_project_manager\(project_id\)/);
+});
+
+test("global account suspension blocks existing JWTs at PostgREST and independently gates Storage",()=>{
+  assert.match(apiSuspensionGate,/auth\.uid\(\)/);
+  assert.match(apiSuspensionGate,/v_banned_until > pg_catalog\.now\(\)/);
+  assert.match(apiSuspensionGate,/v_deleted_at IS NOT NULL/);
+  assert.match(apiSuspensionGate,/pgrst\.db_pre_request = 'private\.myshift_api_pre_request'/);
+  assert.match(storageSuspensionGate,/CREATE OR REPLACE FUNCTION private\.myshift_storage_account_active/);
+  assert.match(storageSuspensionGate,/u\.banned_until <= pg_catalog\.now\(\)/);
+  assert.match(storageSuspensionGate,/ALTER POLICY "MYSHIFT JOB FILE: private object read"[\s\S]*?myshift_storage_account_active/);
+  assert.match(storageSuspensionGate,/ALTER POLICY "MYSHIFT JOB FILE: private object upload"[\s\S]*?myshift_storage_account_active/);
+  assert.match(storageSuspensionGate,/ALTER POLICY "MYSHIFT JOB FILE: uploader or company admin delete object"[\s\S]*?myshift_storage_account_active/);
+});
