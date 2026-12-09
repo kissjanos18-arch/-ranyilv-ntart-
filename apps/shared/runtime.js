@@ -29,6 +29,9 @@
   state.ready=true;
   emit(event);
  }
+ function isCurrentRevision(revision,lastRevision){
+  return Number.isSafeInteger(revision)&&revision>=lastRevision&&revision===state.sessionRevision;
+ }
  function getClient(){
   if(state.client)return state.client;
   if(!window.supabase?.createClient)throw new Error("A Supabase klienskönyvtár nem töltődött be.");
@@ -83,7 +86,7 @@
   return ()=>listeners.delete(listener);
  }
  window.MYSHIFT_RUNTIME=Object.freeze({
-  getClient,initialize,signIn,signUp,resetPasswordForEmail,updateUser,signOut,subscribe,
+  getClient,initialize,signIn,signUp,resetPasswordForEmail,updateUser,signOut,subscribe,isCurrentRevision,
   get user(){return state.user;},
   get session(){return state.session;},
   get ready(){return state.ready;},
