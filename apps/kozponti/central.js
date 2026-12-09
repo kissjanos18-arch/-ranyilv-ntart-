@@ -90,8 +90,8 @@
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
           if (generation !== userListGeneration || !isCurrentAdminContext(sessionGeneration, userId, authRevision)) return;
           if (error) throw error;
+          const users = window.MYSHIFT_CENTRAL_ACCESS.normalizePlatformUserOverview(data);
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
-          const users = data.users;
           $("central-user-count").textContent = numberFormat.format(users.length) + " felhasználó";
           list.innerHTML = users.length ? users.map(user => {
             const account = accountMeta(user.account_status_key,user.account_status);
@@ -158,7 +158,8 @@
           if (generation !== invitationListGeneration || !isCurrentAdminContext(sessionGeneration, userId, authRevision)) return;
           if (error) throw error;
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
-          const invitations = data.users.flatMap(user => (Array.isArray(user.invitations) ? user.invitations : []).map(inv => ({
+          const users = window.MYSHIFT_CENTRAL_ACCESS.normalizePlatformUserOverview(data);
+          const invitations = users.flatMap(user => user.invitations.map(inv => ({
             ...inv, invitedUser: user.name || user.email || user.public_id || "Ismeretlen felhasználó"
           })));
           const rank = {pending:0,accepted:1,expired:2,revoked:3};
