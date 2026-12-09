@@ -10161,10 +10161,6 @@ function driveGpsDistance(a,b){
  const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
  return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
 }
-function driveGpsClock(ms){
- const sec=Math.max(0,Math.floor(ms/1000)),h=String(Math.floor(sec/3600)).padStart(2,"0"),m=String(Math.floor(sec%3600/60)).padStart(2,"0"),s=String(sec%60).padStart(2,"0");
- return h+":"+m+":"+s;
-}
 function driveGpsSaveSession(){
  if(driveGpsSession)localStorage.setItem(driveGpsStoreKey,JSON.stringify(driveGpsSession));
 }
