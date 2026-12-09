@@ -1844,22 +1844,28 @@ function myshiftCompanyGpsDistance(a,b){const r=6371000,rad=v=>v*Math.PI/180,dLa
 function myshiftCompanyGpsClock(ms){const n=Math.max(0,Math.floor(ms/1000));return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(v=>String(v).padStart(2,"0")).join(":");}
 function myshiftCompanyGpsRender(){const tracking=myshiftCompanyGpsWatch!==null,hasSession=!!myshiftCompanyGpsSession,indicator=$("companyDriveGpsIndicator"),status=$("companyDriveGpsStatus"),start=$("companyDriveGpsStart"),stop=$("companyDriveGpsStop");if(indicator){indicator.textContent=tracking?"● RÖGZÍTÉS":hasSession?"● SZÜNETEL":"● TILTVA";indicator.classList.toggle("active",tracking);}if(start)start.disabled=tracking||myshiftCompanyGpsFinalizationPending;if(stop){stop.disabled=!hasSession;stop.textContent=myshiftCompanyGpsFinalizationPending?"↻ NAPLÓ MENTÉS ÚJRA":"■ ÚT BEFEJEZÉSE";}if($("companyDriveGpsKm"))$("companyDriveGpsKm").textContent=myshiftCompanyGpsKm.toLocaleString("hu-HU",{minimumFractionDigits:2,maximumFractionDigits:2})+" km";if($("companyDriveGpsPoints"))$("companyDriveGpsPoints").textContent=String(myshiftCompanyGpsPoints.length);if($("companyDriveGpsElapsed"))$("companyDriveGpsElapsed").textContent=hasSession?myshiftCompanyGpsClock(Date.now()-myshiftCompanyGpsStartedAt):"00:00:00";if(status&&tracking)status.textContent="A céges GPS-útvonal rögzítése folyamatban van.";else if(status&&hasSession)status.textContent="A mentett útvonal szünetel. A folytatáshoz indítsd újra a GPS-mérést.";}
 function myshiftCompanyGpsInitMap(){const el=$("companyDriveGpsMap");if(!el||!window.L)return;if(!myshiftCompanyGpsMap){myshiftCompanyGpsMap=L.map(el,{zoomControl:true}).setView([47.4979,19.0402],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(myshiftCompanyGpsMap);myshiftCompanyGpsLine=L.polyline([],{color:"#ff304f",weight:5,opacity:.95}).addTo(myshiftCompanyGpsMap);}setTimeout(()=>myshiftCompanyGpsMap?.invalidateSize(),80);if(myshiftCompanyGpsPoints.length){myshiftCompanyGpsLine.setLatLngs(myshiftCompanyGpsPoints.map(p=>[p.lat,p.lng]));myshiftCompanyGpsMap.fitBounds(myshiftCompanyGpsLine.getBounds(),{padding:[24,24]});}if(navigator.geolocation&&window.isSecureContext&&myshiftCompanyGpsLocationWatch===null){myshiftCompanyGpsLocationWatch=navigator.geolocation.watchPosition(pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude,ll=[lat,lng];if(!myshiftCompanyGpsLocationMarker)myshiftCompanyGpsLocationMarker=L.circleMarker(ll,{radius:9,color:"#fff",weight:3,fillColor:"#2878ff",fillOpacity:1}).addTo(myshiftCompanyGpsMap).bindTooltip("Jelenlegi helyzet");else myshiftCompanyGpsLocationMarker.setLatLng(ll);if(!myshiftCompanyGpsPoints.length)myshiftCompanyGpsMap.setView(ll,16);},err=>{const status=$("companyDriveGpsStatus");if(status&&!myshiftCompanyGpsSession){const msg={1:"A térképhez engedélyezd a böngésző helyhozzáférését.",2:"A jelenlegi GPS-helyzet most nem érhető el.",3:"A helyzet lekérése időtúllépés miatt megszakadt."};status.textContent=msg[err.code]||"A jelenlegi helyzet nem érhető el."; }},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});}}
-async function myshiftCompanyGpsLoadPoints(id){const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drive_gps_points").select("point_no,latitude,longitude,accuracy_m,recorded_at").eq("session_id",id).order("point_no",{ascending:true}));if(error)throw error;myshiftCompanyGpsPoints=(data||[]).map(p=>({lat:Number(p.latitude),lng:Number(p.longitude),accuracy:Number(p.accuracy_m)||0,at:p.recorded_at}));myshiftCompanyGpsSequence=myshiftCompanyGpsPoints.length?Number(data[data.length-1].point_no):0;myshiftCompanyGpsLastPoint=myshiftCompanyGpsPoints.length?myshiftCompanyGpsPoints[myshiftCompanyGpsPoints.length-1]:null;if(myshiftCompanyGpsLine)myshiftCompanyGpsLine.setLatLngs(myshiftCompanyGpsPoints.map(p=>[p.lat,p.lng]));if(myshiftCompanyGpsPoints.length&&myshiftCompanyGpsMap){myshiftCompanyGpsMarker=L.circleMarker([myshiftCompanyGpsLastPoint.lat,myshiftCompanyGpsLastPoint.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(myshiftCompanyGpsMap);myshiftCompanyGpsMap.fitBounds(myshiftCompanyGpsLine.getBounds(),{padding:[24,24]});}}
+async function myshiftCompanyGpsLoadPoints(id,audit=myshiftCompanyGpsWorkspaceAudit){if(audit&&!myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision))return;const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drive_gps_points").select("point_no,latitude,longitude,accuracy_m,recorded_at").eq("session_id",id).order("point_no",{ascending:true}));if(audit&&!myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision))return;if(error)throw error;myshiftCompanyGpsPoints=(data||[]).map(p=>({lat:Number(p.latitude),lng:Number(p.longitude),accuracy:Number(p.accuracy_m)||0,at:p.recorded_at}));myshiftCompanyGpsSequence=myshiftCompanyGpsPoints.length?Number(data[data.length-1].point_no):0;myshiftCompanyGpsLastPoint=myshiftCompanyGpsPoints.length?myshiftCompanyGpsPoints[myshiftCompanyGpsPoints.length-1]:null;if(myshiftCompanyGpsLine)myshiftCompanyGpsLine.setLatLngs(myshiftCompanyGpsPoints.map(p=>[p.lat,p.lng]));if(myshiftCompanyGpsPoints.length&&myshiftCompanyGpsMap){myshiftCompanyGpsMarker=L.circleMarker([myshiftCompanyGpsLastPoint.lat,myshiftCompanyGpsLastPoint.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(myshiftCompanyGpsMap);myshiftCompanyGpsMap.fitBounds(myshiftCompanyGpsLine.getBounds(),{padding:[24,24]});}}
 async function myshiftCompanyGpsFinalizeDrive(session,audit=myshiftCompanyGpsWorkspaceAudit){if(!session?.id)throw new Error("Hiányzó GPS-munkamenet.");if(!audit||!myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision))return;const start=new Date(session.started_at),end=new Date(session.ended_at||Date.now()),hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");const {data,error}=await myshiftSupabase.rpc("myshift_company_finalize_gps_drive",{p_session_id:session.id,p_departure_time:hh(start),p_arrival_time:hh(end)});if(!myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision))return;if(error)throw error;return data;}
 async function myshiftCompanyGpsRestore(){
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ const audit={generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser.id,authRevision:window.MYSHIFT_RUNTIME?.revision};
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision);
+ if(!isCurrent())return;
  try{
   const fields="id,organization_id,user_id,started_at,ended_at,drive_date,km,point_count,drive_record_pending,vehicle_name,vehicle_id,project_id,project_name,status";
   // A lezárt, naplózásra váró utak helyreállítása az aktív út betöltésétől független.
   // Így egy új GPS-mérés nem halasztja el a korábbi út naplóbejegyzésének mentését.
-  const pendingResult=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drive_sessions").select(fields).eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","completed").eq("drive_record_pending",true).order("ended_at",{ascending:true}).limit(20));
+  const pendingResult=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drive_sessions").select(fields).eq("organization_id",audit.organizationId).eq("user_id",audit.userId).eq("status","completed").eq("drive_record_pending",true).order("ended_at",{ascending:true}).limit(20));
+  if(!isCurrent())return;
   if(pendingResult.error)throw pendingResult.error;
   let recovered=0,failedPending=null,failureMessage="";
   for(const pending of pendingResult.data||[]){
-   try{await myshiftCompanyGpsFinalizeDrive(pending);recovered++;}
+   if(!isCurrent())return;
+   try{await myshiftCompanyGpsFinalizeDrive(pending,audit);if(!isCurrent())return;recovered++;}
    catch(error){failedPending=pending;failureMessage=error.message||String(error);break;}
   }
-  const {data,error}=await myshiftSupabase.from("organization_drive_sessions").select(fields).eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","active").order("started_at",{ascending:false}).limit(1).maybeSingle();
+  const {data,error}=await myshiftSupabase.from("organization_drive_sessions").select(fields).eq("organization_id",audit.organizationId).eq("user_id",audit.userId).eq("status","active").order("started_at",{ascending:false}).limit(1).maybeSingle();
+  if(!isCurrent())return;
   if(error)throw error;
   if(data){
    myshiftCompanyGpsSession=data;
@@ -1867,11 +1873,12 @@ async function myshiftCompanyGpsRestore(){
    myshiftCompanyGpsStartedAt=new Date(data.started_at).getTime();
    myshiftCompanyGpsKm=Number(data.km)||0;
    myshiftCompanyGpsInitMap();
-   await myshiftCompanyGpsLoadPoints(data.id);
+   await myshiftCompanyGpsLoadPoints(data.id,audit);
+   if(!isCurrent())return;
    myshiftCompanyGpsRender();
    if($("companyDriveGpsStatus"))$("companyDriveGpsStatus").textContent="Korábbi aktív útvonal visszatöltve. A folytatáshoz indítsd újra a GPS-mérést.";
    if($("companyDriveGpsStart"))$("companyDriveGpsStart").textContent="▶ KÖVETÉS FOLYTATÁSA";
-   if(recovered)await myshiftCompanyLoadDrives();
+   if(recovered){await myshiftCompanyLoadDrives();if(!isCurrent())return;}
    if(failedPending&&$("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="Egy korábban lezárt GPS-út naplómentése még nem sikerült. Az aktív útvonalat ettől függetlenül visszatöltöttük; a lezárt út helyreállítását a következő megnyitáskor újrapróbáljuk: "+failureMessage;
    else if(recovered&&$("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent=recovered+" korábban elmaradt GPS-vezetési naplóbejegyzés sikeresen helyreállítva.";
    return;
@@ -1882,16 +1889,19 @@ async function myshiftCompanyGpsRestore(){
    myshiftCompanyGpsStartedAt=new Date(failedPending.started_at).getTime();
    myshiftCompanyGpsKm=Number(failedPending.km)||0;
    myshiftCompanyGpsInitMap();
-   await myshiftCompanyGpsLoadPoints(failedPending.id);
+   await myshiftCompanyGpsLoadPoints(failedPending.id,audit);
+   if(!isCurrent())return;
    myshiftCompanyGpsRender();
    if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="Egy lezárt GPS-út naplóbejegyzése még nem készült el. A „NAPLÓ MENTÉS ÚJRA” gombbal próbálkozhatsz ismét: "+failureMessage;
    return;
   }
   if(recovered){
    await myshiftCompanyLoadDrives();
+   if(!isCurrent())return;
    if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent=recovered+" korábban elmaradt GPS-vezetési naplóbejegyzés sikeresen helyreállítva.";
   }
  }catch(error){
+  if(!isCurrent())return;
   if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="A mentett GPS-útvonal visszatöltése nem sikerült: "+error.message;
  }
 }
