@@ -241,3 +241,8 @@ test("SAJÁT daily timeline renderer delegates its view to the dashboard utility
  assert.match(entry,/function renderDailyTimeline\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildDailyTimelineView\(/);
  assert.match(dashboardUtils,/function buildDailyTimelineView\(date, works, drives, helpers\)/);
 });
+
+test("SAJÁT home dashboard aggregation and markup are delegated to dashboard utilities",()=>{
+ assert.match(entry,/buildHomeDashboardView\(\s*now,es,works,drives,projects/);
+ assert.match(dashboardUtils,/function buildHomeDashboardView\(now, monthEntries, allWorks, drives, projects, helpers\)/);
+});

@@ -243,3 +243,63 @@ test("daily timeline shows an empty state when no work or trip exists", () => {
   assert.equal(view.eventCount, 0);
   assert.match(view.contentHtml, /Erre a napra még nincs adat/);
 });
+
+test("home dashboard aggregates monthly work, absences, workplace share and driving totals", () => {
+  const { window } = loadModule();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildHomeDashboardView(
+    "2026-12-09",
+    [
+      { date: "2026-12-01", category: "Munka", workplace: "Műhely" },
+      { date: "2026-12-02", category: "Munka", workplace: "Projekt <A>" },
+      { date: "2026-12-03", category: "Szabadság" },
+      { date: "2026-12-04", category: "Betegszabadság" },
+      { date: "2026-12-05", category: "Nem dolgoztam" }
+    ],
+    [
+      { date: "2026-12-01", category: "Munka", workplace: "Műhely" },
+      { date: "2026-12-02", category: "Munka", workplace: "Projekt <A>" },
+      { date: "2026-12-03", category: "Szabadság" },
+      { date: "2026-01-03", category: "Szabadság" }
+    ],
+    [
+      { date: "2026-12-01", km: 12, departure: "07:00", arrival: "07:30" },
+      { date: "2026-12-02", km: 8, departure: "16:00", arrival: "16:45" },
+      { date: "2026-11-30", km: 100, departure: "08:00", arrival: "09:00" }
+    ],
+    [{ name: "Projekt A" }, { name: "Projekt B" }],
+    {
+      hours: entry => entry.workplace === "Műhely" ? 8 : 6,
+      duration: () => 0.5,
+      fmt: value => String(value).replace(".", ","),
+      escapeHtml: value => String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch])
+    }
+  );
+  assert.equal(view.total, 14);
+  assert.equal(view.vacation, 1);
+  assert.equal(view.sick, 1);
+  assert.equal(view.vacationUsed, 2);
+  assert.equal(view.km, 20);
+  assert.equal(view.driveHours, 1);
+  assert.equal(view.avg, 7);
+  assert.equal(view.dayCount, 2);
+  assert.equal(view.projectCount, 2);
+  assert.match(view.placeHtml, /Projekt &lt;A&gt;/);
+  assert.match(view.recentHtml, /Projekt &lt;A&gt;/);
+  assert.equal((view.trendHtml.match(/cmd-trend-col/g) || []).length, 6);
+});
+
+test("home dashboard handles empty collections without fabricating activity", () => {
+  const { window } = loadModule();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildHomeDashboardView(
+    "2026-12-09", [], [], [], [],
+    { hours: () => 0, duration: () => 0, fmt: String, escapeHtml: String }
+  );
+  assert.equal(view.total, 0);
+  assert.equal(view.vacationUsed, 0);
+  assert.equal(view.km, 0);
+  assert.equal(view.driveHours, 0);
+  assert.equal(view.dayCount, 0);
+  assert.equal(view.projectCount, 0);
+  assert.match(view.placeHtml, /még nincs rögzített munkanap/);
+  assert.match(view.recentHtml, /legutóbbi bejegyzések/);
+});

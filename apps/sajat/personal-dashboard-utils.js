@@ -88,6 +88,70 @@ function achievementPreviewHTML(enabled, works, drives, hours, fmt) {
   ).join("") + '</div>';
 }
 
+function buildHomeDashboardView(now, monthEntries, allWorks, drives, projects, helpers) {
+  const tools = helpers || {};
+  const hours = typeof tools.hours === "function" ? tools.hours : () => 0;
+  const duration = typeof tools.duration === "function" ? tools.duration : () => 0;
+  const format = typeof tools.fmt === "function" ? tools.fmt : value => String(value);
+  const escape = typeof tools.escapeHtml === "function" ? tools.escapeHtml : value => String(value);
+  const entries = Array.isArray(monthEntries) ? monthEntries : [];
+  const allWorkEntries = Array.isArray(allWorks) ? allWorks : [];
+  const driveEntries = Array.isArray(drives) ? drives : [];
+  const projectEntries = Array.isArray(projects) ? projects : [];
+  const month = String(now || "").slice(0, 7);
+  const year = String(now || "").slice(0, 4);
+  const work = entries.filter(entry => entry && entry.category === "Munka");
+  const total = work.reduce((sum, entry) => sum + hours(entry), 0);
+  const vacation = entries.filter(entry => entry && entry.category === "Szabadság").length;
+  const sick = entries.filter(entry => entry && entry.category === "Betegszabadság").length;
+  const vacationUsed = allWorkEntries.filter(entry => entry && String(entry.date || "").startsWith(year) && entry.category === "Szabadság").length;
+  const drivesThis = driveEntries.filter(entry => entry && String(entry.date || "").startsWith(month));
+  const km = drivesThis.reduce((sum, entry) => sum + Number(entry.km || Math.max(0, Number(entry.endKm) - Number(entry.startKm))), 0);
+  const places = {};
+  work.forEach(entry => {
+    const key = entry.workplace || "Nincs megadva";
+    places[key] = (places[key] || 0) + hours(entry);
+  });
+  const placeRows = Object.entries(places).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const placeTotal = Object.values(places).reduce((sum, value) => sum + value, 0);
+  const placeHtml = placeRows.length ? placeRows.map(([name, value], index) => {
+    const share = placeTotal > 0 ? Math.round(value / placeTotal * 100) : 0;
+    const color = ["#ff526f", "#ffad5c", "#8c8dff", "#55d6b0"][index] || "#55d6b0";
+    return '<div class="cmd-place-row" style="display:block!important;width:100%;padding:10px 0;border-bottom:1px solid #ffffff12;box-sizing:border-box"><div class="cmd-place-info" style="display:block;width:100%;min-width:0"><div class="cmd-place-top" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%"><span class="cmd-place-name" style="display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5e7ee"><i class="cmd-place-dot" style="display:inline-block;width:8px;height:8px;flex:none;border-radius:50%;background:' + color + ';box-shadow:0 0 10px ' + color + '88"></i>' + escape(name) + '</span><strong style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:#fff;font-size:12px">' + format(value) + ' óra <small style="color:' + color + ';font-size:11px;font-weight:850">' + share + '%</small></strong></div><div class="cmd-place-track" role="img" aria-label="' + escape(name) + ': ' + share + ' százalék" style="display:block;width:calc(100% - 17px);height:7px;margin:9px 0 0 17px;border-radius:20px;background:#ffffff16;overflow:hidden;box-shadow:inset 0 1px 3px #0009"><i style="display:block;width:' + share + '%;height:100%;min-width:' + (share > 0 ? 3 : 0) + 'px;border-radius:20px;background:linear-gradient(90deg,' + color + '99,' + color + ');box-shadow:0 0 10px ' + color + '77"></i></div></div></div>';
+  }).join("") : '<p class="cmd-empty">Ebben a hónapban még nincs rögzített munkanap.</p>';
+  const recent = work.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 4);
+  const recentHtml = recent.length ? recent.map(entry =>
+    '<div class="cmd-recent-row"><span class="cmd-recent-date">' +
+    escape(new Date(entry.date + "T12:00:00").toLocaleDateString("hu-HU", { month: "short", day: "numeric" })) +
+    '</span><span class="cmd-recent-name">' + escape(entry.workplace || "Munka") +
+    '</span><strong>' + format(hours(entry)) + ' óra</strong></div>'
+  ).join("") : '<p class="cmd-empty">A legutóbbi bejegyzések itt jelennek majd meg.</p>';
+  const trend = [];
+  for (let offset = 5; offset >= 0; offset--) {
+    const date = new Date(now + "T12:00:00");
+    date.setDate(1);
+    date.setMonth(date.getMonth() - offset);
+    const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+    const monthWork = allWorkEntries.filter(entry => entry && entry.date && entry.date.startsWith(key) && entry.category === "Munka");
+    trend.push({ label: date.toLocaleDateString("hu-HU", { month: "short" }), hours: monthWork.reduce((sum, entry) => sum + hours(entry), 0) });
+  }
+  const maxTrend = Math.max(1, ...trend.map(item => item.hours));
+  const trendHtml = trend.map(item =>
+    '<div class="cmd-trend-col"><strong>' + (item.hours ? format(item.hours) : "–") +
+    '</strong><div class="cmd-trend-track"><i style="height:' +
+    (item.hours ? Math.max(5, item.hours / maxTrend * 100) : 3) +
+    '%"></i></div><span>' + escape(item.label) + '</span></div>'
+  ).join("");
+  const driveHours = drivesThis.reduce((sum, entry) => sum + duration(entry.departure, entry.arrival), 0);
+  return {
+    total, vacation, sick, vacationUsed, km, placeHtml, recentHtml, trendHtml,
+    avg: work.length ? total / work.length : 0,
+    dayCount: work.length,
+    projectCount: projectEntries.length,
+    driveHours
+  };
+}
+
 function buildDailyTimelineView(date, works, drives, helpers) {
   const tools = helpers || {};
   const format = typeof tools.fmt === "function" ? tools.fmt : value => String(value);
@@ -200,4 +264,4 @@ function watchdogHTML(issues) {
 
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView });
