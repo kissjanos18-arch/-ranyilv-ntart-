@@ -36,6 +36,12 @@ A szerepkör- és capability-döntések az `apps/ceges/company-permissions.js` f
 
 A mátrixtesztek a `company-permissions.test.js` fájlban vannak, és a három-PWA CI workflow külön futtatja őket. Ez kliensoldali felületvezérlés; az adatbiztonságot továbbra is az adatbázis RLS, a védett RPC-k és Edge Functionök adják.
 
+## Külön céges jelentésszámítási réteg
+
+A bérkimutatás ismétlődő számításai a `company-report-utils.js` tiszta függvényébe kerültek. A havi képernyős bérkimutatás és a CSV-export ugyanazt a számítási magot használja, miközben az adatlekérdezés, a szervezeti szűrés és a hozzáférés-ellenőrzés a céges alkalmazásban marad. A képernyős becslés és a CSV korábbi bemeneti korlátozásai külön kapcsolóval megmaradnak.
+
+A számítások külön tesztjei a `company-report-utils.test.js` fájlban vannak, a CI workflow futtatja őket. Ez nem változtat adatbázis-sémát vagy bérszabályt.
+
 ## Közös runtime szerződés
 
 - `apps/shared/runtime.js`: Supabase kliens, hitelesített session, feliratkozás, bejelentkezés és kijelentkezés.
