@@ -87,7 +87,7 @@ test("combined readiness rejects an incomplete or conflicting local key inventor
 test("combined readiness rejects missing archive and JOB FILE verification", () => {
   const input = readyInput();
   input.localStorageReport.archives.ok = false;
-  input.jobFilesBlobVerified = false;
+  input.indexedDB.jobFilesBlobVerified = false;
   const result = load().buildPersonalMigrationReadiness(input);
   assert.equal(result.ready, false);
   assert.ok(Array.from(result.reasons).includes("personal-archives-not-ready"));
