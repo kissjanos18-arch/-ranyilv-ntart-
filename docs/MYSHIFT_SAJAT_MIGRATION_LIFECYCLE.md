@@ -18,3 +18,17 @@ Ez még nem az inline szinkron integrációja. Nem állít le timeoutokat vagy f
 
 ## Érintetlen
 A futó `index.html`, a felhőszinkron, migrációs segédek, helyi és felhőadatok, Supabase és `main` változatlan.
+
+
+## Tulajdonoshoz kötött IndexedDB-archívumtároló
+
+Az `apps/sajat/indexeddb-migration.js` most tartalmazza a különálló `myshift_sajat_owner_archives_v1` adatbázisba író archívumtároló segédeket.
+
+- Az archívumot csak a forrásrekordok és a tulajdonos/archívumazonosító előzetes ellenőrzése után fogadja.
+- A `archives` objektumtár `add()` művelete új archívumot hoz létre; meglévő azonosítót nem ír felül.
+- A mentés tranzakcióját megvárja, majd külön readonly tranzakcióval visszaolvassa a rekordot.
+- A visszaolvasott teljes tartalmat újra összehasonlítja a forrás pillanatfelvételével, beleértve a JOB FILE Blob bájtjait és MIME-típusát.
+- A kulcs tulajdonosazonosító-hossz előtaggal képződik, így az összefűzött tulajdonos/archívumazonosító párok nem ütközhetnek.
+- A lekérdezés tulajdonoshoz és archívumazonosítóhoz kötött; másik tulajdonos nem olvashatja ki az adott archívumot ezen API-n keresztül.
+
+**Integrációs korlát:** ezek a metódusok még nincsenek bekötve a fiókváltás/archiválás felhasználói folyamatába. Nem történik automatikus forrásadatbázis-olvasás, forrásadatbázis-törlés, cloud-sync quiesce vagy tulajdonosváltás. A fiókváltási korlátozás ezért változatlanul érvényes; a következő lépés a valódi, frissen ellenőrzött forrásleltárból történő archiválási folyamat és recovery-journal integrációja.
