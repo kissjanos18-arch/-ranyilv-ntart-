@@ -68,6 +68,25 @@ test("standalone company entry loads the shared runtime and its own module", () 
   assert.match(bootstrap, /MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)/);
 });
 
+test("company async cleanup cannot unlock or reset controls owned by a newer workspace", () => {
+  assert.match(moduleSource, /let myshiftCompanyAccessCheckGeneration=0;/);
+  assert.match(moduleSource, /if\(accessCheckGeneration===myshiftCompanyAccessCheckGeneration\)myshiftCompanyAccessCheckRunning=false;/);
+  assert.match(moduleSource, /let myshiftCompanyAcceptGeneration=0;/);
+  assert.match(moduleSource, /if\(acceptGeneration===myshiftCompanyAcceptGeneration\)myshiftCompanyAcceptInFlight=false;/);
+  const approvalStart = moduleSource.indexOf("async function myshiftCompanySetWorkApprovalRequired(");
+  const approvalEnd = moduleSource.indexOf("\nlet myshiftCompanyAuditAccess", approvalStart);
+  const approvalBody = moduleSource.slice(approvalStart, approvalEnd);
+  assert.match(approvalBody, /finally\{\s*if\(isCurrent\(\)\)control\.disabled=false;/);
+  const workStart = moduleSource.indexOf("async function myshiftCompanySaveWorkEntry(");
+  const workEnd = moduleSource.indexOf("\nasync function myshiftCompanyLoadWorkEntries", workStart);
+  const workBody = moduleSource.slice(workStart, workEnd);
+  assert.match(workBody, /finally\{if\(isCurrent\(\)&&button\)/);
+  const scheduleStart = moduleSource.indexOf("async function myshiftCompanySaveSchedule(");
+  const scheduleEnd = moduleSource.indexOf("\nasync function myshiftCompanyDeleteSchedule", scheduleStart);
+  const scheduleBody = moduleSource.slice(scheduleStart, scheduleEnd);
+  assert.match(scheduleBody, /finally\{if\(isCurrent\(\)&&button\)button\.disabled=false;/);
+});
+
 test("company workspace creation cannot continue or report errors in a newer Auth session", () => {
   const start = moduleSource.indexOf("async function myshiftCreateCompanyWorkspace(");
   const next = moduleSource.indexOf("\nasync function ", start + 10);
