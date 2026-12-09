@@ -14,6 +14,8 @@
  * The original company source remains in the SAJÁT PWA until the full three-app
  * separation and final regression pass are complete.
  */
+const $=window.MYSHIFT_DOM.getElementById;
+const myshiftFetchAllRows=window.MYSHIFT_DOM.fetchAllRows;
 let myshiftCompanyOrganizations=[];
 let myshiftCompanyMemberships=[];
 let myshiftCompanyOrganizationId="";
