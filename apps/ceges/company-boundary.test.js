@@ -489,3 +489,39 @@ test("company sign-out cannot close a different account session after a delayed 
  assert.match(body,/if\(!window\.MYSHIFT_RUNTIME\.user&&window\.MYSHIFT_RUNTIME\.revision>authRevision\)/);
  assert.match(body,/window\.MYSHIFT_RUNTIME\.user\?\.id===userId/);
 });
+
+
+test("CÉGES adatíró és jogosultsági műveletek teljes leltára munkaterület-auditot követel",()=>{
+ const declarations=[...moduleSource.matchAll(/async function (myshiftCompany\\w+)\\s*\\([^)]*\\)\\s*\\{/g)];
+ const auditedWriters=[];
+ for(let index=0;index<declarations.length;index++){
+  const declaration=declarations[index],start=declaration.index;
+  const end=index+1<declarations.length?declarations[index+1].index:moduleSource.length;
+  const body=moduleSource.slice(start,end);
+  if(!/\\.(?:insert|update|delete|upsert)\\s*\\(|\\.rpc\\s*\\(|\\.invoke\\s*\\(|\\.upload\\s*\\(|\\.remove\\s*\\(/.test(body))continue;
+  const name=declaration[1];
+  if(name==="myshiftCompanyBootstrap"){
+   assert.match(body,/myshiftCompanySessionGeneration/);
+   assert.match(body,/bootstrapAuthRevision/);
+   assert.match(body,/window\\.MYSHIFT_RUNTIME\\?\\.revision!==bootstrapAuthRevision/);
+   auditedWriters.push(name);continue;
+  }
+  if(name==="myshiftCompanyGpsFinalizeDrive"||name==="myshiftCompanyGpsPersistPoint"){
+   assert.match(body,/audit/);
+   assert.match(body,/myshiftCompanyIsCurrentWorkspace/);
+   auditedWriters.push(name);continue;
+  }
+  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration/,"missing workspace generation snapshot: "+name);
+  assert.match(body,/const isCurrent=\\(\\)=>myshiftCompanyIsCurrentWorkspace\\(workspaceGeneration,organizationId,sessionUserId,authRevision\\)/,"missing workspace audit predicate: "+name);
+  assert.match(body,/if\\(!isCurrent\\(\\)\\)return/,"missing early workspace guard: "+name);
+  assert.match(body,/await[\\s\\S]*?if\\(!isCurrent\\(\\)\\)return/,"missing post-await workspace guard: "+name);
+  auditedWriters.push(name);
+ }
+ assert.ok(auditedWriters.length>=45,"expected a broad inventory of CÉGES data operations; found "+auditedWriters.length);
+ assert.ok(auditedWriters.includes("myshiftCompanyUpdateMember"));
+ assert.ok(auditedWriters.includes("myshiftCompanyProjectSave"));
+ assert.ok(auditedWriters.includes("myshiftCompanySavePayrollMember"));
+ assert.ok(auditedWriters.includes("myshiftCompanyJobFileUpload"));
+ assert.ok(auditedWriters.includes("myshiftCompanySaveSchedule"));
+ assert.ok(auditedWriters.includes("myshiftCompanyStopGpsDrive"));
+});
