@@ -113,7 +113,7 @@ test("initial cloud pull checks lifecycle ownership after every remote wait befo
  assert.ok(start>=0&&end>start);
  assert.match(body,/const syncIsCurrent=\(\)=>!!syncUserId&&!!context\?\.isCurrent\(\)&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===syncUserId/);
  assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.readRemote\(myshiftSupabase,syncUserId\);[\s\S]*?if\(!syncIsCurrent\(\)\|\|myshiftCloudSavePending/);
- assert.match(body,/if\(!syncIsCurrent\(\)\)return;[\s\S]*?myshiftCloudApply\(remote\)/);
+ assert.match(body,/if\(!syncIsCurrent\(\)\)return;[\s\S]*?myshiftCloudApply\(remote,context\)/);
  assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,context=>myshiftCloudSyncNowCore\(context\)\)/);
  assert.match(body,/catch\(error\)\{if\(syncIsCurrent\(\)\)myshiftCloudStatus/);
 });
