@@ -40,6 +40,32 @@ test("unsupported browsers fail closed without opening a database", async () => 
   assert.equal(result.databases.length, 0);
 });
 
+test("database inventory API failures are reported without creating or opening databases", async () => {
+  let opened = false;
+  const result = await load().inspectIndexedDB({
+    async databases() { throw new Error("permission denied"); },
+    open() { opened = true; throw new Error("must not open"); }
+  });
+  assert.equal(result.supported, false);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.databases.length, 0);
+  assert.match(result.reason, /permission denied/);
+  assert.equal(opened, false);
+});
+
+test("readiness report fails closed when database inventory cannot be read", async () => {
+  let opened = false;
+  const report = await load().inspectMigrationReadiness({
+    async databases() { throw new Error("IndexedDB unavailable"); },
+    open() { opened = true; throw new Error("must not open"); }
+  });
+  assert.equal(report.ready, false);
+  assert.equal(report.supported, false);
+  assert.equal(report.readOnly, true);
+  assert.equal(report.databases.length, 0);
+  assert.equal(opened, false);
+});
+
 test("record inventory counts records, missing and duplicate IDs, and nested Blob data", () => {
   const api = load();
   const report = api.inspectRecordSet([

@@ -10,8 +10,20 @@
     if (!factory || typeof factory.databases !== "function") {
       return { supported: false, readOnly: true, databases: [], reason: "A böngésző nem támogatja az adatbázislista biztonságos lekérdezését." };
     }
-    const list = await factory.databases();
-    const byName = new Map((list || []).map(item => [item.name, item]));
+    let list;
+    try {
+      list = await factory.databases();
+    } catch (error) {
+      return {
+        supported: false,
+        readOnly: true,
+        databases: [],
+        reason: error && error.message
+          ? "Az IndexedDB-adatbázislista nem kérdezhető le: " + error.message
+          : "Az IndexedDB-adatbázislista nem kérdezhető le."
+      };
+    }
+    const byName = new Map((list || []).filter(item => item && typeof item.name === "string").map(item => [item.name, item]));
     return {
       supported: true,
       readOnly: true,
