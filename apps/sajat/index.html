@@ -10316,7 +10316,7 @@ function renderDrives(){
  if(heroTrips)heroTrips.textContent=String(list.length);
  if(heroTime)heroTime.textContent=fmt(monthHours)+" óra";
  if(heroAverage)heroAverage.textContent=fmt(list.length?monthKm/list.length:0)+" km";
- const safeDrive=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const safeDrive=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
  $("driveList").innerHTML=list.length
  ?'<div class="drive-month-summary"><div><span>Utak</span><strong>'+list.length+'</strong></div><div><span>Összes km</span><strong>'+fmt(monthKm)+'</strong></div><div><span>Vezetési idő</span><strong>'+fmt(monthHours)+' óra</strong></div></div>'+list.map(e=>`
   <article class="panel drive-record"><div class="drive-record-head"><span class="drive-record-date">${safeDrive(new Date(e.date+"T12:00:00").toLocaleDateString("hu-HU",{month:"short",day:"numeric",year:"numeric"}))}</span><strong class="drive-record-km">${fmt(e.km||0)} km</strong></div>
@@ -10838,7 +10838,7 @@ function renderProjectMap(){
  if(summary)summary.textContent=projectMapPeriod==="all"?"Minden rögzített projektmunka":projectMapPeriod==="year"?year+" · teljes év":new Date(Number(year),Number(month)-1,1).toLocaleDateString("hu-HU",{month:"long",year:"numeric"});
  projectOverviewMap.eachLayer(layer=>{if(layer instanceof L.Marker||layer instanceof L.Polyline)projectOverviewMap.removeLayer(layer)});
  projectOverviewMarkers={};let located=0;const bounds=[];
- const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
  const rows=projects.map((p,i)=>{
   const entries=works.filter(e=>e.category==="Munka"&&(e.workplace||"")===p.name&&(/^\d{4}-\d{2}-\d{2}$/.test(String(e.date||"")))&&(projectMapPeriod==="all"||(projectMapPeriod==="year"&&String(e.date).slice(0,4)===year)||(projectMapPeriod==="month"&&String(e.date).slice(0,7)===year+"-"+month)));
   if(projectMapPeriod!=="all"&&!entries.length)return null;
@@ -11473,7 +11473,7 @@ function renderStatistics(){
 }
 function buildYearHeatmap(year){
  const months=[];
- const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
  for(let m=0;m<12;m++){
   const first=new Date(year,m,1),count=new Date(year,m+1,0).getDate(),offset=(first.getDay()+6)%7;
   const cells=Array(offset).fill('<span class="heat-empty"></span>');
@@ -11498,7 +11498,7 @@ function exportStatisticsReport(){
  const summary=calculate(entries),kmRows=drives.filter(e=>e.date?.startsWith(month));
  const km=kmRows.reduce((sum,e)=>sum+Math.max(0,Number(e.km)||0),0);
  const totalHours=work.reduce((sum,e)=>sum+hours(e),0);
- const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
  const rows=entries.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(e=>'<tr><td>'+safe(e.date)+'</td><td>'+safe(e.category)+'</td><td>'+safe(e.workplace||"—")+'</td><td>'+(e.category==="Munka"?fmt(hours(e))+" óra":"—")+'</td></tr>').join("");
  const reportCss=[
   "#myshiftReportContent{box-sizing:border-box;width:100%;max-width:1100px;margin:0 auto;padding:24px;font:14px/1.4 Arial,sans-serif;color:#20242b;background:#fff}",
