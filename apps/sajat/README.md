@@ -204,3 +204,38 @@ A forráskód alapján a két adatbázis tényleges megnyitása és sémája:
 - `myshift_sajat_job_file_v1`
 
 **30.1.35 alatt csak dokumentáció készült. IndexedDB-adatbázis, store vagy rekord nem változott.**
+
+
+## Személyes adatok és felhőszinkron összehangolt migrációs sorrendje (30.1.49)
+
+Ez a szakasz végrehajtási sorrendet és leállási feltételeket rögzít. Nem indít migrációt, nem olvas tényleges felhasználói adatot, és nem módosítja a PWA futását.
+
+### Kötelező előfeltételek
+
+1. A felhasználó legyen hitelesítve a közös Auth runtime-ban; a migráció nem következtethet tulajdonosra pusztán helyi adatokból.
+2. A `myshift_local_owner_v1` és a hitelesített `user.id` egyezését ellenőrizni kell. Eltérés, hiányzó owner vagy nem egyértelmű fiókváltási állapot esetén a migráció leáll, és nem ír owner/baseline kulcsot.
+3. A felhőszinkron automatikus mentését és retry/polling folyamatait a későbbi végrehajtás idejére koordináltan fel kell függeszteni. A migráció közben nem indulhat feltöltés vagy letöltés.
+4. Minden régi és célkulcs jelenlétét, hosszát és ütközését előre fel kell mérni. Eltérő célérték esetén nincs automatikus felülírás vagy összeolvasztás.
+
+### Jóváhagyott sorrend
+
+1. **Előzetes leltár:** a hét személyes localStorage-kulcs állapotának ellenőrzése. A leltár nem mutathat adatértéket.
+2. **Személyes adatok másolása:** `works`, `drives`, `projects`, `settings` és GARAGE értékek másolása az új névtérbe. A régi értékek megmaradnak; minden célértéket vissza kell olvasni és bájtszinten/szövegszinten ellenőrizni.
+3. **IndexedDB másolás:** az automatikus mentések és JOB FILE adatbázisok külön céladatbázisba másolása. Minden rekordot, azonosítót, metaadatot és Blob-bájtsorozatot vissza kell ellenőrizni. Bármely eltérés megállítja az átállást.
+4. **Tulajdonosjelző átvezetése:** csak akkor másolható a régi owner az új owner kulcsba, ha pontosan egyezik az aktív Auth user azonosítójával, és a személyes rekordok ellenőrzése már sikeres.
+5. **Cloud baseline átvezetése:** kizárólag a régi baseline változatlan másolata fogadható el, ha a hozzá tartozó owner ellenőrzött és a személyes rekordok migrációja sikeres. Új baseline-t tilos generálni pusztán az átállás kedvéért, mert az elfedhetne fel nem szinkronizált helyi módosításokat.
+6. **Olvasási/írási útvonal átállítása:** csak az összes fenti ellenőrzés és külön teszt után történhet. Az első felhőszinkron előtt ismét ellenőrizni kell az aktív usert és a baseline meglétét.
+7. **Régi adatok megőrzése:** a régi localStorage-kulcsok és IndexedDB-adatbázisok a sikeres átállás után is megmaradnak. Törlésük nem része ennek a fejlesztési egységnek.
+
+### Kötelező leállási esetek
+
+- owner hiányzik, eltér az Auth usertől, vagy fiókváltás van folyamatban;
+- bármelyik célkulcs eltérő adatot tartalmaz;
+- bármely IndexedDB rekord hiányzik, duplikált vagy eltér;
+- JOB FILE Blob mérete, MIME-típusa vagy bájtjai eltérnek;
+- a baseline hiányzik, vagy nem bizonyítható, hogy az ellenőrzött ownerhez tartozik;
+- a felhőszinkron nem függeszthető fel megbízhatóan.
+
+Ilyenkor a régi olvasási/írási útvonal marad aktív, és semmilyen felhőfeltöltés nem indulhat az új névtérből.
+
+**30.1.49 alatt kizárólag dokumentáció készült. A migrációs segédek továbbra sincsenek a PWA-ba bekötve; helyi vagy felhőadat nem változott.**
