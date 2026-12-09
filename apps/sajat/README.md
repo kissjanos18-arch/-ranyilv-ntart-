@@ -419,3 +419,16 @@ Lehetséges eredmények:
 - `verified-complete`: mindkét adatbázis lépése külön-külön ellenőrzött.
 
 Ez a függvény nem hajt végre másolást, visszaállítást vagy törlést. A részleges céladatbázist nem szabad automatikusan törölni vagy felülírni: a tényleges migráció későbbi fejlesztésekor előbb a célrekordokat újra fel kell mérni és a forrással összehasonlítani, majd emberileg ellenőrizhető helyreállítási döntést kell kérni. Az állapotminősítő nem helyettesíti a tranzakciós naplózást és a megszakítás utáni tényleges adatellenőrzést.
+
+
+## Céladatbázis-ütközések minősítése (30.1.88)
+
+A `classifyMigrationTarget({ sourcePreflight, sourceName, targetInventory, comparison })` a későbbi migráció előtt külön minősíti a céladatbázist:
+- `target-missing`: a céladatbázis nem létezik, tiszta létrehozási előkészítés lehetséges.
+- `target-inspection-required`: a cél leltára hiányos vagy nem megbízható.
+- `target-exact-match`: a cél rekordjai teljes összehasonlítással egyeznek a forrással, a rekord- és Blob-leltár is egyezik.
+- `target-conflict-review-required`: eltérő rekordmennyiség, Blob-leltár, hiányos összehasonlítás vagy bármely tartalmi eltérés.
+- `blocked-source-preflight`: a forrás előzetes ellenőrzése nem megfelelő.
+- `invalid-target-report`: hibás vagy ellentmondásos célleltár.
+
+A cél megléte önmagában soha nem jelent sikert. A már létező céladatbázist nem szabad automatikusan felülírni vagy törölni akkor sem, ha üresnek látszik; az eltérő vagy részleges tartalom külön felülvizsgálatot igényel. A helper csak állapotot minősít, nem nyit adatbázist, nem másol és nem módosít adatot. A célleltárt és a rekord-összehasonlítást a tényleges folyamatnak kell frissen, közvetlenül a művelet előtt előállítania.
