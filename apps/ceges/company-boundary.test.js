@@ -45,10 +45,7 @@ test("company module DOM references exist in the standalone shell", () => {
       .map(match => match[1])
   );
   const missing = [...referenced].filter(id => !ids.has(id));
-  // These are legacy-only controls and are expected to be absent in the
-  // standalone workspace. They must not be used by active company code.
-  const allowedLegacy = new Set();
-  assert.deepEqual(missing.filter(id => !allowedLegacy.has(id)), []);
+  assert.deepEqual(missing, []);
 });
 
 test("all company functions still have standalone-module counterparts", () => {
