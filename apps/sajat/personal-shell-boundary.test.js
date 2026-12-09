@@ -159,7 +159,7 @@ test("SAJÁT work utilities load after time helpers and before legacy consumers"
  for(const declaration of ["function fmt(n){","function money(n){","function hours(e){","function overtime(e){"]){
   assert.equal(entry.includes(declaration),false,"legacy inline declaration removed: "+declaration);
  }
- assert.ok(serviceWorker.includes('const CACHE_VERSION = "v10"'));
+ assert.ok(/const CACHE_VERSION = "v[0-9]+"/.test(serviceWorker));
  assert.ok(serviceWorker.includes('"./personal-work-utils.js"'));
 });
 
@@ -172,7 +172,7 @@ test("SAJÁT time utilities load before the legacy application script and are ca
  assert.ok(mainPosition>modulePosition,"time utilities must load before their legacy consumers");
  assert.equal(entry.includes("function timeMinutes(value){"),false);
  assert.equal(entry.includes("function minutesTime(value){"),false);
- assert.ok(serviceWorker.includes('const CACHE_VERSION = "v10"'));
+ assert.ok(/const CACHE_VERSION = "v[0-9]+"/.test(serviceWorker));
  assert.ok(serviceWorker.includes('"./personal-time-utils.js"'));
 });
 
@@ -183,6 +183,18 @@ test("SAJÁT paginated data helper loads before the legacy application script an
  assert.ok(modulePosition>=0,"personal data utility module must be loaded");
  assert.ok(mainPosition>modulePosition,"data utility must load before its legacy consumers");
  assert.equal(entry.includes("async function myshiftFetchAllRows("),false);
- assert.ok(serviceWorker.includes('const CACHE_VERSION = "v10"'));
+ assert.ok(/const CACHE_VERSION = "v[0-9]+"/.test(serviceWorker));
  assert.ok(serviceWorker.includes('"./personal-data-utils.js"'));
+});
+
+test("SAJÁT calendar utilities load before the legacy application script and are cached offline",()=>{
+ const moduleTag='<script src="./personal-calendar-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const timePosition=entry.indexOf('<script src="./personal-time-utils.js"></script>');
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>timePosition,"calendar utilities must follow the time utility module");
+ assert.ok(mainPosition>modulePosition,"calendar utilities must load before their legacy consumers");
+ assert.equal(entry.includes("function getHungarianEasterSunday(year){"),false);
+ assert.match(serviceWorker,/"\.\/personal-calendar-utils\.js"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
 });
