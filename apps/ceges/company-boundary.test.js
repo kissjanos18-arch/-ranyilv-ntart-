@@ -781,3 +781,30 @@ test("CÉGES selector-list queries delegate to the shared DOM namespace",()=>{
  assert.ok(worker.includes('"../shared/dom.js"'));
  assert.match(worker,/CACHE_VERSION\s*=\s*"v26"/);
 });
+
+
+const invitationEdge = fs.readFileSync(path.join(root, "..", "..", "supabase", "functions", "manage-company-invitation", "index.ts"), "utf8");
+const invitationAcceptanceSql = fs.readFileSync(path.join(root, "..", "..", "supabase", "sql", "MYSHIFT_207_Felfuggesztett_ceges_tagsag_meghivasos_ujraaktivalasa.sql"), "utf8");
+
+test("company invitation Edge Function rejects banned and deleted accounts before any invitation action",()=>{
+  const actorCheck=invitationEdge.indexOf("await userClient.auth.getUser(token)");
+  const adminAccountCheck=invitationEdge.indexOf("await admin.auth.admin.getUserById(actor.id)");
+  const deletedCheck=invitationEdge.indexOf("if (currentAuthData.user.deleted_at)");
+  const bannedCheck=invitationEdge.indexOf("if (bannedUntil && new Date(bannedUntil).getTime() > Date.now())");
+  const actionParse=invitationEdge.indexOf('const action = String(body?.action || "")');
+  const acceptRpc=invitationEdge.indexOf('admin.rpc("myshift_accept_company_invitation"');
+  assert.ok(actorCheck>=0&&adminAccountCheck>actorCheck);
+  assert.ok(deletedCheck>adminAccountCheck&&bannedCheck>deletedCheck);
+  assert.ok(actionParse>bannedCheck&&acceptRpc>actionParse);
+  assert.match(invitationEdge,/A felfüggesztett MYSHIFT-fiók nem használhat meghívásokat/);
+  assert.match(invitationEdge,/A törölt MYSHIFT-fiók nem használhat meghívásokat/);
+});
+
+test("invitation acceptance cannot elevate or reactivate protected company roles",()=>{
+  assert.match(invitationAcceptanceSql,/COALESCE\(auth\.role\(\), ''\) <> 'service_role'/);
+  assert.match(invitationAcceptanceSql,/v_existing_member\.role IN \('admin', 'company_admin', 'company_owner'\)/);
+  assert.match(invitationAcceptanceSql,/v_existing_member\.permissions ->> 'company_owner'/);
+  assert.match(invitationAcceptanceSql,/v_existing_member\.role IS DISTINCT FROM v_invitation\.role/);
+  assert.match(invitationAcceptanceSql,/SET status = 'active'[\s\S]*?WHERE id = v_existing_member\.id[\s\S]*?AND status = 'suspended'/);
+  assert.match(invitationAcceptanceSql,/pg_catalog\.lower\(v_invitation\.email\)[\s\S]*?pg_catalog\.lower\(pg_catalog\.btrim\(p_email\)\)/);
+});
