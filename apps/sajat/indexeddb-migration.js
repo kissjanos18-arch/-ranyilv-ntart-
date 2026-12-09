@@ -564,6 +564,25 @@
     });
   }
 
+  function classifyMigrationRecovery(input) {
+    if (!input || !input.current || !input.previous ||
+        input.current === input.previous ||
+        input.current.targetInventory === input.previous.targetInventory ||
+        input.current.comparison === input.previous.comparison) return "fresh-recovery-inspection-required";
+
+    const previousState = classifyMigrationTarget(input.previous);
+    const currentState = classifyMigrationTarget(input.current);
+    if (currentState === "blocked-source-preflight" ||
+        currentState === "target-inspection-required" ||
+        currentState === "invalid-target-report") return "fresh-recovery-inspection-required";
+    if (currentState === "target-missing") return "safe-to-restart-from-empty";
+    if (currentState === "target-exact-match") return "already-migrated-verified";
+    if (currentState === "target-conflict-review-required") return "manual-recovery-review-required";
+    return previousState === "target-exact-match"
+      ? "previous-verification-stale"
+      : "manual-recovery-review-required";
+  }
+
   function classifyMigrationTarget(input) {
     if (!input || !input.sourcePreflight ||
         !isCompleteMigrationPreflight(input.sourcePreflight)) return "blocked-source-preflight";
@@ -647,5 +666,5 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery });
 })(window);
