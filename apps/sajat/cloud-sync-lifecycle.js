@@ -37,7 +37,7 @@ function createPersonalCloudSyncLifecycle(options){
   if(!Number.isFinite(duration)||duration<0)throw new TypeError("invalid-delay");
   let settled=false,registration=null,resolvePromise;
   const promise=new Promise(resolve=>{resolvePromise=resolve;});
-  const finish=elapsed=>{if(settled)return false;settled=true;if(registration)registration.release();resolvePromise(elapsed);return true;};
+  const finish=elapsed=>{if(settled)return false;settled=true;if(registration?.ok)registration.release();resolvePromise(elapsed);return true;};
   const handle=setTimeout(()=>finish(true),duration);
   registration=registerTimer(handle,()=>{clearTimeout(handle);finish(false);});
   if(!registration.ok){clearTimeout(handle);finish(false);}
