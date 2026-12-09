@@ -48,6 +48,20 @@ test("denied platform-admin access does not sign out the shared MYSHIFT session"
   assert.match(denied[1], /showSignedOut/);
 });
 
+test("central authorization ignores stale shared Auth revisions", () => {
+  assert.match(app, /let lastSessionRevision = -1;/);
+  assert.match(app, /if \(!Number\.isSafeInteger\(revision\) \|\| revision < lastSessionRevision\) return;/);
+  assert.match(app, /lastSessionRevision = revision;/);
+});
+
+test("central admin access requires the same Auth revision after the authorization RPC", () => {
+  assert.match(app, /function isCurrentAuthRevision\(revision, userId\)/);
+  assert.match(app, /revision === lastSessionRevision/);
+  assert.match(app, /window\.MYSHIFT_RUNTIME\.revision === revision/);
+  assert.match(app, /window\.MYSHIFT_RUNTIME\.user\?\.id === userId/);
+  assert.match(app, /generation !== checkGeneration \|\| activeUserId !== user\.id \|\| !isCurrentAuthRevision\(revision, user\.id\)/);
+});
+
 test("central app does not directly use browser storage for privileges or app state", () => {
   assert.doesNotMatch(app, /\b(?:localStorage|sessionStorage)\b|indexedDB\.open\s*\(/);
 });
