@@ -10,6 +10,7 @@ const entry = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const workspace = fs.readFileSync(path.join(root, "company-workspace.html"), "utf8");
 const moduleSource = fs.readFileSync(path.join(root, "company.js"), "utf8");
 const bootstrap = fs.readFileSync(path.join(root, "company-bootstrap.js"), "utf8");
+const bootstrap = fs.readFileSync(path.join(root, "company-bootstrap.js"), "utf8");
 const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
 
 const ids = new Set(
@@ -392,4 +393,16 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
  assert.ok(worker.includes('const CACHE_VERSION = "v5"'));
+});
+
+
+test("company session handler rejects stale and non-current shared Auth revisions", () => {
+  assert.match(bootstrap, /let myshiftCompanyLastAuthRevision=-1;/);
+  assert.match(bootstrap, /if\(!Number\.isSafeInteger\(revision\)\|\|revision<myshiftCompanyLastAuthRevision\|\|revision!==window\.MYSHIFT_RUNTIME\?\.revision\)return;/);
+  assert.match(bootstrap, /myshiftCompanyLastAuthRevision=revision;/);
+});
+
+test("company bootstrap invalidates membership reads when the shared Auth revision changes", () => {
+  assert.match(moduleSource, /const bootstrapAuthRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
+  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.revision!==bootstrapAuthRevision/);
 });
