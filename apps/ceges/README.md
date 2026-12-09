@@ -194,3 +194,6 @@ A CÉGES alkalmazás meghívásállapotát az apps/shared/company-invitation-uti
 
 
 A védett céges tagság felismerése a közös company-invitation-utils modulból történik. A céges adminisztrátorok, cégvezetők és company_owner jogosultsági flaggel rendelkező tagok védelmi szabálya közös, külön unit teszttel.
+
+
+A CÉGES alkalmazás DOM-elem ID lekérése és PostgREST lapozása mellett a több elemet visszaadó CSS-szelektoros lekérdezések is az `apps/shared/dom.js` közös `MYSHIFT_DOM.querySelectorAll` API-ján keresztül futnak. A wrapper változatlanul a natív `NodeList` eredményt adja vissza; a shell cache v24.
