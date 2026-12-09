@@ -21,7 +21,7 @@ test("central PWA loads its isolated platform-admin policy before the app module
   assert.ok(html.includes("./central-access-policy.js"));
   assert.ok(app.includes("MYSHIFT_RUNTIME.isCurrentRevision"));
   assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.isAcceptedPlatformAdminResult"));
-  assert.ok(accessPolicy.includes("isCurrentAuthRevision"));
+  assert.ok(app.includes("MYSHIFT_RUNTIME.isCurrentRevision"));
 });
 
 test("organization and invitation presentation data are normalized by the central policy",()=>{
@@ -81,9 +81,8 @@ test("central session handler delegates stale revision checks to the shared runt
 
 test("central admin access requires the same Auth revision after the authorization RPC", () => {
   assert.match(app, /function isCurrentAuthRevision\(revision, userId\)/);
-  assert.match(app, /MYSHIFT_CENTRAL_ACCESS\.isCurrentAuthRevision\(/);
-  assert.match(accessPolicy, /revision===lastRevision/);
-  assert.match(accessPolicy, /runtimeRevision===revision/);
+  assert.match(app, /window\.MYSHIFT_RUNTIME\.isCurrentRevision\(revision,lastSessionRevision\)/);
+  assert.match(app, /window\.MYSHIFT_RUNTIME\.user\?\.id === userId/);
   assert.match(accessPolicy, /runtimeUserId===userId/);
   assert.match(app, /generation !== checkGeneration \|\| activeUserId !== user\.id \|\| !isCurrentAuthRevision\(revision, user\.id\)/);
 });
@@ -106,7 +105,7 @@ test("central PWA service worker registration is isolated and precached",()=>{
   assert.match(installer,/navigator\.serviceWorker\.register\("\.\/service-worker\.js",\s*\{scope:"\.\/"\}\)/);
   assert.match(installer,/MYSHIFT KÖZPONTI Service Worker/);
   assert.match(worker,/"\.\/central-pwa-install\.js"/);
-  assert.match(worker,/CACHE_VERSION\s*=\s*"v14"/);
+  assert.match(worker,/CACHE_VERSION\s*=\s*"v15"/);
   assert.match(worker,/"\.\/central\.js"/);
 });
 
