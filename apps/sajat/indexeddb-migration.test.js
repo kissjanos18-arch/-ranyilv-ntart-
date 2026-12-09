@@ -34,7 +34,7 @@ test("existing target is flagged for review and never treated as overwriteable",
   assert.equal(result.databases[1].status, "source-missing");
 });
 test("unsupported browsers fail closed without opening a database", async () => {
-  const result = await load({ open() { throw new Error("must not open"); } });
+  const result = await load().inspectIndexedDB({ open() { throw new Error("must not open"); } });
   assert.equal(result.supported, false);
   assert.equal(result.readOnly, true);
   assert.equal(result.databases.length, 0);
@@ -47,8 +47,8 @@ test("record comparison detects missing, extra and changed records", async () =>
     [{ id: "a", createdAt: 1, data: { hours: 8 } }, { id: "c", createdAt: 3, data: { hours: 2 } }]
   );
   assert.equal(result.ok, false);
-  assert.deepEqual(result.missingIds, ["b"]);
-  assert.deepEqual(result.extraIds, ["c"]);
+  assert.deepEqual(Array.from(result.missingIds), ["b"]);
+  assert.deepEqual(Array.from(result.extraIds), ["c"]);
 });
 
 test("record comparison verifies Blob MIME type and exact bytes", async () => {
