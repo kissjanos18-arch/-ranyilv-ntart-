@@ -12,7 +12,7 @@ test("same-user session reuse still requires an active lifecycle state",()=>{ass
 test("upload core retains generation and owner checks",()=>{assert.match(source,/const uploadIsCurrent=\(\)=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===uploadUserId/);assert.match(source,/const owner=localStorage\.getItem\(myshiftCloudOwnerKey\);/);});
 
 test("initial cloud sync is lifecycle pull operation",()=>{assert.match(source,/async function myshiftCloudSyncNowCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,\(\)=>myshiftCloudSyncNowCore\(\)\)/);});
-test("remote polling is lifecycle poll operation",()=>{assert.match(source,/async function myshiftCloudCheckRemoteCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("poll",userId,\(\)=>myshiftCloudCheckRemoteCore\(\)\)/);});
+test("remote polling is lifecycle poll operation",()=>{assert.match(source,/async function myshiftCloudCheckRemoteCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("poll",userId,context=>myshiftCloudCheckRemoteCore\(context\)\)/);});
 test("conflict resolution is lifecycle apply operation",()=>{assert.match(source,/async function myshiftCloudResolveCore\(choice,context,userId\)/);assert.match(source,/myshiftCloudLifecycle\.run\("apply",userId,context=>myshiftCloudResolveCore\(choice,context,userId\)\)/);});
 test("poll timer is registered and cancelled through lifecycle",()=>{assert.match(source,/myshiftCloudPollTimerRegistration=myshiftCloudLifecycle\.registerTimer\(myshiftCloudPollTimer/);assert.match(source,/myshiftCloudPollTimerRegistration\.cancel\(\)/);});
 test("save debounce timer is registered and released through lifecycle",()=>{assert.match(source,/myshiftCloudSaveTimerRegistration=myshiftCloudLifecycle\.registerTimer\(myshiftCloudTimer/);assert.match(source,/myshiftCloudSaveTimerRegistration\.release\(\)/);});
@@ -36,7 +36,7 @@ test("late initial-sync and polling errors cannot overwrite a newer account stat
  const pollStart=source.indexOf("async function myshiftCloudCheckRemoteCore()");
  const pollEnd=source.indexOf("\nasync function myshiftCloudCheckRemote()",pollStart);
  const pollBody=source.slice(pollStart,pollEnd);
- assert.match(pollBody,/catch\(error\)\{if\(checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId&&myshiftCloudReady\)myshiftCloudStatus/);
+ assert.match(pollBody,/catch\(error\)\{if\(isCurrent\(\)&&myshiftCloudReady\)myshiftCloudStatus/);
  assert.match(pollBody,/finally\{myshiftCloudChecking=false;\}/);
 });
 
