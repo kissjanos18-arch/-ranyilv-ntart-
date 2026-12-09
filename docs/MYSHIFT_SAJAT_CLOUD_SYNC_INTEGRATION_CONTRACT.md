@@ -145,3 +145,15 @@ Az adapter sessionUserId értéke már nem egy mesterséges fix azonosító: az 
 Ez a módosítás még nem teszi teljesen migrációkésszé a PWA-t: a kezdeti sync/pull, a polling és az önálló remote ellenőrzés még nincs saját lifecycle tokennel védve; a 1200 ms mentési timer és a 20 másodperces polling timer nyilvántartása is külön következő lépés. Quiesce vagy tényleges adattárolási migráció továbbra sem aktiválódik. Helyi adatok, IndexedDB, JOB FILE Blobok, Auth-session és Supabase rekordok tartalma nem módosult.
 
 A célzott integrációs tesztek ellenőrzik a write token wrapper jelenlétét, a session bindinget és az eredeti generation/owner ellenőrzések megőrzését.
+
+
+
+## 30.1.114 – SAJÁT pull, polling, konfliktusfeloldás és fő időzítők lifecycle-integrációja
+
+A kezdeti kétirányú szinkronizálás a `myshiftCloudSyncNowCore()` implementációt megtartva `run("pull", userId, ...)` wrapperen keresztül fut. A 20 másodperces remote ellenőrzés `run("poll", userId, ...)` műveletet kapott, a konfliktusfeloldás pedig `run("apply", userId, ...)` tokennel fut. A meglévő upload wrapper változatlanul külön write műveletet indít; a pull/poll műveletből indított nested write ugyanahhoz a fiókhoz kötött sessionben működik.
+
+A 20 másodperces polling intervallum és az 1200 ms-os mentési debounce timer most lifecycle timer-regisztrációt kap. Természetes timer-lejáratkor a regisztráció felszabadul; normál leállításkor vagy fiók/session megszakításkor a cancel callback törli az időzítőt és nullázza a hozzá tartozó helyi handle-t. A meglévő cancelPending útvonal előbb megszakítja a lifecycle-hez kötött várakozásokat és időzítőket, majd a korábbi sync-engine timer/generáció törlést is végrehajtja.
+
+A sync/poll/apply wrapper-ek a tényleges bejelentkezett user ID-jához kötött lifecycle sessiont ellenőrzik. A meglévő owner guard, konfliktusállapot, merge logika, remote verzióellenőrzés és felhasználói felület visszajelzése megmarad.
+
+A tényleges quiesce és adatmásolás továbbra sincs bekapcsolva. A fókusz/visibility eseményből indított ellenőrzés ugyanazon védett poll wrapperen fut. A fiókváltás archíválási útvonalát külön kell kölcsönösen kizárni a migrációval, és a session callbackek teljes sorrendjét még külön auditálni kell. Az éles adatok és Supabase rekordok változatlanok.
