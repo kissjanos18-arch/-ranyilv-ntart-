@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "myshift-ceges-pwa-";
-const CACHE_VERSION = "v25";
+const CACHE_VERSION = "v26";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
-const APP_SHELL = ["./", "./index.html", "./company-workspace.html", "./company-bootstrap.js", "./company-pwa-install.js", "./company.js", "./company-domain-utils.js", "./company-permissions.js", "./company-report-utils.js", "./company-report-aggregates.js", "./company.css", "./company-base.css", "./company-shell.css", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "../shared/dom.js", "../shared/date.js", "../shared/company-invitation-utils.js"];
+const APP_SHELL = ["./", "./index.html", "./company-workspace.html", "./company-bootstrap.js", "./company-pwa-install.js", "./company.js", "./company-domain-utils.js", "./company-permissions.js", "./company-report-utils.js", "./company-report-aggregates.js", "./company.css", "./company-base.css", "./company-shell.css", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "../shared/dom.js", "../shared/date.js", "../shared/work-entry-utils.js", "../shared/company-invitation-utils.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(APP_CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
