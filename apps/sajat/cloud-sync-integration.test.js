@@ -47,3 +47,14 @@ test("personal sign-out waits and clears state only while its originating accoun
  assert.match(body,/authRevision=window\.MYSHIFT_RUNTIME\.revision;if\(!idle\)/);
  assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user\|\|window\.MYSHIFT_RUNTIME\.revision<=authRevision\)return/);
 });
+
+
+test("personal account deletion never clears local data after the active account changes",()=>{
+ const start=source.indexOf("async function myshiftCloudDeleteAccount()");
+ const end=source.indexOf("\nlet myshiftPasswordRecovery",start);
+ const body=source.slice(start,end);
+ assert.match(body,/const deletingUserId=myshiftCloudUser\.id/);
+ assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user\?\.id!==deletingUserId\)return/);
+ assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user&&window\.MYSHIFT_RUNTIME\.user\.id!==deletingUserId\)return/);
+ assert.ok(body.indexOf("if(window.MYSHIFT_RUNTIME.user?.id!==deletingUserId)return")<body.indexOf('if(deleteLocal){'));
+});
