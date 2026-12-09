@@ -68,3 +68,12 @@ test("shared querySelectorAll delegates to the browser document without wrapping
  assert.equal(result.selector,"[data-example]");
  assert.equal(result.kind,"NodeList");
 });
+
+test("shared HTML escaping handles all HTML-sensitive characters",()=>{
+ const escapeHtml=load().MYSHIFT_DOM.escapeHtml;
+ assert.equal(escapeHtml('<tag attr="x">& \'text\'</tag>'),'&lt;tag attr=&quot;x&quot;&gt;&amp; &#39;text&#39;&lt;/tag&gt;');
+ assert.equal(escapeHtml(null),"");
+ assert.equal(escapeHtml(undefined),"");
+ assert.equal(escapeHtml(42),"42");
+ assert.equal(escapeHtml("plain text"),"plain text");
+});
