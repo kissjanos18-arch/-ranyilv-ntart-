@@ -46,6 +46,15 @@ function readyInput() {
     },
     cloudSync: { status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, sessionUserId: "user-1", ownerUserId: "user-1", generation: "generation-7" },
     ownerArchive: { verified: true, persisted: true, ownerUserId: "user-1", archiveId: "archive-r1", journalStatus: "verified", backupsRecordCount: 2, jobFilesRecordCount: 3, jobFilesBlobCount: 2, jobFilesBlobBytes: 4096 },
+    copyPlan: {
+      ok: true, code: "indexeddb-copy-plan-ready", ownerUserId: "user-1",
+      archiveId: "archive-r1", protectionGeneration: "generation-7",
+      readOnly: true, executesMigration: false, createsTargets: false, deletesLegacyData: false,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, recordCount: 2, storeSchema: { keyPath: "id", indexes: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, recordCount: 3, storeSchema: { keyPath: "id", indexes: [] } }
+      ]
+    },
     ownerBaseline: { verified: true, ownerUserId: "user-1", baselineRevision: "baseline-r1", localOwnerPreserved: true, cloudBaselinePreserved: true }
   };
 }
@@ -74,6 +83,25 @@ test("combined readiness fails closed for each missing independent gate", () => 
     const result = load().buildPersonalMigrationReadiness(input);
     assert.equal(result.ready, false);
     assert.ok(result.reasons.length > 0);
+  }
+});
+
+test("combined readiness requires a copy plan bound to the verified archive and cloud generation", () => {
+  const cases = [
+    input => { delete input.copyPlan; },
+    input => { input.copyPlan.ok = false; },
+    input => { input.copyPlan.ownerUserId = "other-user"; },
+    input => { input.copyPlan.archiveId = "other-archive"; },
+    input => { input.copyPlan.protectionGeneration = "stale-generation"; },
+    input => { input.copyPlan.databases[1].storeSchema = null; },
+    input => { input.copyPlan.createsTargets = true; }
+  ];
+  for (const mutate of cases) {
+    const input = readyInput();
+    mutate(input);
+    const result = load().buildPersonalMigrationReadiness(input);
+    assert.equal(result.ready, false);
+    assert.ok(Array.from(result.reasons).includes("indexeddb-copy-plan-not-verified"));
   }
 });
 
