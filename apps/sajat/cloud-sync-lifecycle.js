@@ -17,8 +17,12 @@ function createPersonalCloudSyncLifecycle(options){
   if(!started.ok)return Promise.resolve(Object.freeze({ok:false,code:started.code,snapshot:snapshot()}));
   const token=started.token,isCurrent=()=>{const current=lifecycle.snapshot();return current.generation===token.generation&&current.sessionUserId===token.userId&&(current.state==="legacy-active"||current.state==="new-namespace-active");};
   return Promise.resolve().then(()=>operation(Object.freeze({token,isCurrent}))).then(
-   value=>Object.freeze({ok:true,code:"operation-completed",value,snapshot:snapshot()}),
-   error=>Object.freeze({ok:false,code:"operation-failed",error,snapshot:snapshot()})
+   value=>isCurrent()
+    ?Object.freeze({ok:true,code:"operation-completed",value,snapshot:snapshot()})
+    :Object.freeze({ok:false,code:"stale-operation-result-discarded",snapshot:snapshot()}),
+   error=>isCurrent()
+    ?Object.freeze({ok:false,code:"operation-failed",error,snapshot:snapshot()})
+    :Object.freeze({ok:false,code:"stale-operation-error-discarded",snapshot:snapshot()})
   ).finally(()=>{if(lifecycle.snapshot().state==="quiescing")lifecycle.finishQuiesceOperation(token);else lifecycle.finishOperation(token);});
  }
  function registerTimer(handle,cancel){
