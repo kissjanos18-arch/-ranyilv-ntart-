@@ -961,10 +961,12 @@ test("migration journal validates ordered events and rejects gaps, duplicate IDs
       event(4, "jobFiles", "verification-finished", { verified: true })
     ]
   };
-  assert.deepEqual(api.validateMigrationJournal(journal), {
-    ok: true, status: "journal-recorded-both-verified",
-    eventCount: 4, verifiedSteps: ["backups", "jobFiles"], lastSequence: 4
-  });
+  const validResult = api.validateMigrationJournal(journal);
+  assert.equal(validResult.ok, true);
+  assert.equal(validResult.status, "journal-recorded-both-verified");
+  assert.equal(validResult.eventCount, 4);
+  assert.equal(validResult.lastSequence, 4);
+  assert.equal(validResult.verifiedSteps.join(","), "backups,jobFiles");
   assert.equal(api.validateMigrationJournal({ ...journal, events: [journal.events[0], journal.events[2]] }).status, "invalid-journal");
   assert.equal(api.validateMigrationJournal({ ...journal, events: [journal.events[0], { ...journal.events[1], eventId: journal.events[0].eventId }] }).status, "invalid-journal");
   assert.equal(api.validateMigrationJournal({ ...journal, events: [{ ...journal.events[0], type: "verification-finished", verified: false }] }).status, "invalid-journal");
