@@ -75,3 +75,14 @@ A központi HTML szintaktikai ellenőrzése és a SAJÁT tárhelymigrációs tes
 ## Önálló központi alkalmazásmodul (30.1.28)
 
 A központi felület üzleti és munkamenet-kezelő JavaScriptje külön `central.js` fájlba került. Az `index.html` a közös Supabase-runtime után tölti be ezt a modult. A központi belépési logika így külön szintaktikai ellenőrzést kap; a Service Worker-regisztráció továbbra is az HTML-ben maradt. A jogosultsági RPC és a meglévő központi működés változatlan.
+
+
+## Központi jogosultságellenőrzés Auth-revízióhoz kötése
+
+- A központi alkalmazás eltárolja a legutóbb feldolgozott közös Auth-session revision értékét.
+- Régebbi vagy hibás revíziójú esemény nem indíthat új jogosultságellenőrzést.
+- A myshift_is_platform_admin RPC válaszát csak akkor fogadja el, ha a kérés generációja, a felhasználóazonosító és a közös runtime aktuális revíziója a válasz megérkezésekor is egyezik.
+- Ha a munkamenet időközben változott, a régi jogosultságellenőrzés eredménye nem nyithatja meg a központi vezérlőpultot.
+- A central-boundary.test.js ellenőrzi a régi revíziók elutasítását és a válasz utáni aktuális-session feltételt.
+
+Ez kliensoldali elavult-válasz elleni védelem. A platform-admin RPC-k és minden érzékeny művelet szerveroldali jogosultság-ellenőrzése továbbra is kötelező.
