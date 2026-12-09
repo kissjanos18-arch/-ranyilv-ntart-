@@ -166,7 +166,7 @@ test("each PWA declares a distinct application kind", () => {
 
 
 test("personal cloud session subscriber rejects stale shared Auth revisions", () => {
-  assert.match(personal, /let myshiftCloudLastAuthRevision=-1/);
+  assert.match(personal, /myshiftCloudLastAuthRevision=-1/);
   assert.match(personal, /subscribe\(\(\{event,session,revision\}\)=>\{if\(!Number\.isSafeInteger\(revision\)\|\|revision<myshiftCloudLastAuthRevision\|\|revision!==window\.MYSHIFT_RUNTIME\.revision\)return;/);
   assert.match(personal, /window\.MYSHIFT_RUNTIME\.revision===revision&&myshiftCloudLastAuthRevision===revision/);
 });
