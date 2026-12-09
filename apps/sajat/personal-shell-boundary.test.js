@@ -339,7 +339,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v32"/);
+ assert.match(worker,/CACHE_VERSION = "v33"/);
 });
 
 
@@ -348,4 +348,16 @@ test("SAJÁT protected-member policy delegates to the shared company policy",()=
  const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
  assert.match(utils,/invitationPolicy\.isProtectedMember\(member\)/);
  assert.match(shared,/function isProtectedMember\(member\)/);
+});
+
+test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ const start=html.indexOf("async function myshiftSelectWorkspace(workspace)");
+ const end=html.indexOf("\n}",start)+2;
+ const source=html.slice(start,end);
+ assert.match(source,/workspace===\\"company\\"/);
+ assert.match(source,/window\.location\.assign\(\\"\.\.\/ceges\/\\"\)/);
+ assert.match(source,/workspace!==\\"personal\\"/);
+ assert.match(worker,/CACHE_VERSION = "v33"/);
 });
