@@ -193,13 +193,18 @@ async function myshiftCreateCompanyWorkspace(){
   if(message)message.textContent="A létrehozáshoz előbb jelentkezz be a MYSHIFT Cloud-fiókodba.";
   return;
  }
+ const userId=myshiftCloudUser.id;
+ const authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.revision===authRevision;
  const input=$("companyWorkspaceNameInput");
  const name=(input?.value||"").trim();
  if(!name){if(input)input.focus();if(message)message.textContent="Add meg a céges munkaterület nevét.";return;}
  const button=$("companyWorkspaceCreateButton");if(button){button.disabled=true;button.textContent="Létrehozás…";}
  if(message)message.textContent="A céges munkaterület és az Admin-tagság létrehozása…";
  try{
+  if(!isCurrent())return;
   const {data,error}=await myshiftSupabase.rpc("myshift_create_initial_organization",{p_name:name});
+  if(!isCurrent())return;
   if(error)throw error;
   if(!data||(Array.isArray(data)&&!data.length))throw new Error("A szerver nem adott vissza létrehozott céges munkaterületet.");
   const created=Array.isArray(data)?data[0]:data;
@@ -207,9 +212,10 @@ async function myshiftCreateCompanyWorkspace(){
   if(message)message.textContent="A "+(created.organization_name||name)+" munkaterület létrejött. Admin jogosultság aktív.";
   await myshiftCompanyBootstrap(created.organization_id);
  }catch(error){
+  if(!isCurrent())return;
   if(message)message.textContent="A céges munkaterület létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");
  }finally{
-  if(button){button.disabled=false;button.textContent="Céges munkaterület létrehozása";}
+  if(isCurrent()&&button){button.disabled=false;button.textContent="Céges munkaterület létrehozása";}
  }
 }
 async function myshiftSelectWorkspace(workspace){
