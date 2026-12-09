@@ -1113,3 +1113,31 @@ test("CÉGES projektlista, projektfájlok és értesítések betöltése nem kev
  const notifications=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyLoadNotifications("),moduleSource.indexOf("\nasync function ",moduleSource.indexOf("async function myshiftCompanyLoadNotifications(")+10));
  assert.match(notifications,/org=organizationId,user=userId/);
 });
+
+
+test("CÉGES JOB FILE rövid aláírt link-élettartamot és projektváltás elleni védelmet használ",()=>{
+ const previewStart=moduleSource.indexOf("async function myshiftCompanyJobFilePreview(");
+ const previewEnd=moduleSource.indexOf("\nfunction myshiftCompanyJobFileClosePreview(",previewStart);
+ const preview=moduleSource.slice(previewStart,previewEnd);
+ assert.match(preview,/createSignedUrl\(file\.storage_path,120\)/);
+ assert.match(preview,/myshiftCompanyJobFileProjectId===projectId/);
+ assert.match(preview,/file\.project_id!==projectId/);
+ assert.match(preview,/if\(!isCurrent\(\)\).*myshiftCompanyJobFileClosePreview/);
+
+ const downloadStart=moduleSource.indexOf("async function myshiftCompanyJobFileDownload(");
+ const downloadEnd=moduleSource.indexOf("\nasync function ",downloadStart+10);
+ const download=moduleSource.slice(downloadStart,downloadEnd);
+ assert.match(download,/createSignedUrl\(file\.storage_path,60\)/);
+ assert.match(download,/myshiftCompanyJobFileProjectId===projectId/);
+ assert.match(download,/file\?\.project_id===projectId/);
+ assert.match(download,/if\(!isCurrent\(\)\)\{try\{popup\.close\(\)/);
+
+ const vaultPreviewStart=moduleSource.indexOf("async function myshiftCompanyVaultPreview(");
+ const vaultPreviewEnd=moduleSource.indexOf("\nasync function ",vaultPreviewStart+10);
+ const vaultPreview=moduleSource.slice(vaultPreviewStart,vaultPreviewEnd);
+ assert.match(vaultPreview,/createSignedUrl\(file\.storage_path,300\)/);
+ const vaultDownloadStart=moduleSource.indexOf("async function myshiftCompanyVaultDownload(");
+ const vaultDownloadEnd=moduleSource.indexOf("\nfunction ",vaultDownloadStart+10);
+ const vaultDownload=moduleSource.slice(vaultDownloadStart,vaultDownloadEnd);
+ assert.match(vaultDownload,/createSignedUrl\(file\.storage_path,120\)/);
+});
