@@ -6201,6 +6201,10 @@ async function myshiftCloudCheckRemoteCore(context){
  const checkUserId=myshiftCloudUser?.id,checkGeneration=myshiftCloudRetryGeneration;
  const isCurrent=()=>!!checkUserId&&!!context?.isCurrent()&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId;
  if(!isCurrent()||document.visibilityState==="hidden")return;
+ if(myshiftCurrentWorkspace()==="company"){
+  const access=await myshiftCompanyVerifyActiveAccess();
+  if(!isCurrent()||!access)return;
+ }
  
  if(!isCurrent()||!myshiftCloudReady||myshiftCloudChecking||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
  myshiftCloudChecking=true;
@@ -6461,6 +6465,7 @@ let myshiftCompanyMemberNames={};
 let myshiftCompanyAccessCheckRunning=false;
 let myshiftCompanyAccessRevoked=false;
 let myshiftCompanyAccessPollTimer=null;
+function myshiftCurrentWorkspace(){return "personal";}
 async function myshiftCompanyVerifyActiveAccess(){return true;}
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function myshiftCompanyRoleLabel(role){return ({admin:"Céges rendszergazda",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",group_leader:"Csoportvezető",manager:"Csoportvezető",worker:"Dolgozó",office_admin:"Irodai ügyintéző",accountant:"Irodai ügyintéző"})[role]||role||"Cégtag";}
