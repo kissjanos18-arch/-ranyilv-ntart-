@@ -5583,6 +5583,7 @@ header #saveStatus{
 
 <script src="./personal-shell.js"></script>
 <script src="./personal-data-utils.js"></script>
+<script src="./personal-time-utils.js"></script>
 
 <main>
 <section id="home" class="page">
@@ -6504,15 +6505,6 @@ function renderDailyTimeline(){
  const categoryText=entry&&entry.category!=="Munka"?'<div class="timeline-category-note">'+safeTimeline(entry.category)+(entry.leaveHours?' · '+fmt(entry.leaveHours)+' óra':'')+'</div>':"";
  const eventsHtml=events.length?'<div class="timeline-events">'+events.map((e,i)=>'<div class="timeline-event"><div class="timeline-event-time">'+safeTimeline(e.time)+'</div><div class="timeline-event-rail"><i class="timeline-dot dot-'+e.kind+'"></i>'+(i<events.length-1?'<span></span>':"")+'</div><div class="timeline-event-card"><strong>'+safeTimeline(e.title)+'</strong><small>'+safeTimeline(e.detail)+'</small></div></div>').join("")+'</div>':(isAbsence?'<div class="timeline-absence-state"><span>✓</span><strong>Rögzített távollét</strong><small>Erre a napra nincs megjelenítendő munkavégzési vagy utazási esemény.</small></div>':"");
  $("dailyTimelineContent").innerHTML=categoryText+eventsHtml;
-}
-function timeMinutes(value){
- if(!value||!value.includes(":"))return 0;
- const [h,m]=value.split(":").map(Number);
- return (h||0)*60+(m||0);
-}
-function minutesTime(value){
- const n=((value%1440)+1440)%1440;
- return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 }
 const MYSHIFT_WORKSPACE_KEY="myshift_sajat_last_workspace_v1";
 function myshiftCurrentWorkspace(){return "personal";}
