@@ -10415,7 +10415,7 @@ async function myshiftCompanyJobFilePreview(fileId){
  content.innerHTML='<div class="company-audit-empty">Előnézet betöltése…</div>';
  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
  try{
-  const {data,error}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,300);
+  const {data,error}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
   if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült előnézeti hivatkozás.");
   if(sequence!==myshiftCompanyJobFilePreviewSequence||!myshiftCompanyJobFileContextMatches(context)){if(sequence===myshiftCompanyJobFilePreviewSequence)myshiftCompanyJobFileClosePreview();return;}
   const url=data.signedUrl.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
@@ -10440,7 +10440,7 @@ async function myshiftCompanyJobFileDownload(fileId){
  if(!popup){myshiftCompanyJobFileSetStatus("A böngésző blokkolta a letöltési ablakot. Engedélyezd az előugró ablakokat ehhez az oldalhoz.",true);return;}
  try{
   popup.opener=null;
-  const {data,error}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
+  const {data,error}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,60);
   if(error)throw error;
   if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");
   if(!myshiftCompanyJobFileContextMatches(context)){try{popup.close();}catch(_){}return;}
