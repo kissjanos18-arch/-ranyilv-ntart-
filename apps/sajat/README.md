@@ -604,3 +604,10 @@ A módosítás kizárólag HTML-szöveg escape-elést helyez át, nem változtat
 A közös `MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml` segédre állt át a vezetési lista, a projektáttekintő és az éves/havi riport három további helyi escape-függvénye is. A meglévő helyi `safeDrive` és `safe` aliasok megmaradtak, ezért a hívó kódok és a renderelési szerződés változatlan. Az escape algoritmus egyetlen központi implementációban marad, amelyet az előző egység tesztjei fednek le. A Service Worker cache v14-re frissült.
 
 Ez a konszolidáció nem változtatja az adatok forrását, a listák sorrendjét, a riportok számításait, a munkaidő/bér logikát vagy a felhőszinkront. A teljes alkalmazás regressziós tesztelése továbbra is hátravan.
+
+
+## További riportnézetek escape-segédjeinek összevonása (30.1.54)
+
+Három további személyes nézetben a helyi `safe` HTML-kódoló alias átállt a közös `MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml` függvényre. A `safeName` külön maradt, mert annak korábbi `String(name)` konverziója eltér a nullish értékeket üres szöveggé alakító közös segéd bemeneti szerződésétől; ezt nem vontam össze viselkedésváltoztatás árán. A Service Worker cache v15-re frissült. A már meglévő escape-egységtesztek a közös implementáció karakterkódolását fedik le.
+
+A változtatás csak a személyes riportnézetek szöveg-biztonságos HTML-be illesztésének közösítését érinti; a kimutatások számai, adatforrásai, munkaidő/bér logikája és a felhőszinkron változatlan. A teljes regressziós ellenőrzés továbbra is hátravan.
