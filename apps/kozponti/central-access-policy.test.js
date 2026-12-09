@@ -94,7 +94,7 @@ test("platform user role options are unique, trimmed and locale sorted",()=>{
   {memberships:[{role:"company_owner"},null]},
   null
  ]);
- assert.deepEqual(roles,["admin","company_owner","worker"]);
+ assert.deepEqual([...roles],["admin","company_owner","worker"]);
  assert.equal(policy.getPlatformUserRoleOptions(null).length,0);
 });
 test("platform invitation overview flattens, labels and sorts invitation rows",()=>{
