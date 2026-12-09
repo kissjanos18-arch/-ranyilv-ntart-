@@ -1086,3 +1086,38 @@ test("verification evidence must belong to the same migration attempt and verifi
   const missingAttempt = { ...journal, events: journal.events.map(event => ({ ...event, attemptId: undefined })) };
   assert.equal(api.createMigrationVerificationSnapshot(missingAttempt, verification), null);
 });
+
+
+test("migration journal transition validator requires inspection, copy, and verification order", () => {
+  const api = load();
+  const events = [];
+  let sequence = 0;
+  const add = (step, type, extra = {}) => events.push({
+    sequence: ++sequence, eventId: "transition-" + sequence,
+    attemptId: "transition-attempt", verificationId: "transition-verification",
+    step, type, timestamp: "2026-12-09T12:00:" + String(sequence).padStart(2, "0") + "Z",
+    ...(type === "verification-finished" ? { verified: true, sourceRevision: "src", targetRevision: "dst" } : {}),
+    ...extra
+  });
+  for (const step of ["backups", "jobFiles"]) {
+    add(step, "inspection-started");
+    add(step, "inspection-finished");
+    add(step, "copy-started");
+    add(step, "copy-finished");
+    add(step, "verification-finished");
+  }
+  const journal = { schemaVersion: 1, attemptId: "transition-attempt", events };
+  const valid = api.validateMigrationJournalTransitions(journal);
+  assert.equal(valid.ok, true);
+  assert.equal(valid.status, "transitions-complete");
+  assert.equal(valid.verifiedSteps.length, 2);
+  const skippedCopy = { ...journal, events: journal.events.filter(event => !(event.step === "backups" && ["copy-started", "copy-finished"].includes(event.type))) };
+  assert.equal(api.validateMigrationJournalTransitions(skippedCopy).status, "invalid-transition");
+  const reordered = { ...journal, events: journal.events.map(event => ({ ...event })) };
+  [reordered.events[0], reordered.events[1]] = [reordered.events[1], reordered.events[0]];
+  reordered.events.forEach((event, index) => { event.sequence = index + 1; });
+  assert.equal(api.validateMigrationJournalTransitions(reordered).status, "invalid-transition");
+  const failed = { ...journal, events: journal.events.filter(event => !(event.step === "jobFiles" && event.type === "verification-finished")) };
+  failed.events.push({ sequence: failed.events.length + 1, eventId: "transition-failed", attemptId: "transition-attempt", verificationId: "transition-verification", step: "jobFiles", type: "failed", timestamp: "2026-12-09T12:01:00Z" });
+  assert.equal(api.validateMigrationJournalTransitions(failed).status, "recovery-required");
+});
