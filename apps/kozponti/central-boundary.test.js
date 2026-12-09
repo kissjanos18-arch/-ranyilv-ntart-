@@ -103,3 +103,21 @@ test("central account mutations cannot render results into a replaced Auth sessi
   assert.match(body, /authRevision = window\.MYSHIFT_RUNTIME\.revision/);
   assert.match(body, /if \(!isCurrentAdminContext\(generation, userId, authRevision\)\) return;/);
 });
+
+
+test("central login errors cannot overwrite a newer shared Auth session", () => {
+  const start = app.indexOf('$("central-login-form").addEventListener("submit"');
+  const end = app.indexOf('$("central-signout-button").addEventListener', start);
+  const body = app.slice(start, end);
+  assert.match(body, /const authRevision = window\.MYSHIFT_RUNTIME\.revision/);
+  assert.match(body, /if \(window\.MYSHIFT_RUNTIME\.revision !== authRevision\) return;/);
+});
+
+test("central sign-out cannot close a different account session after a delayed response", () => {
+  const start = app.indexOf('$("central-signout-button").addEventListener("click"');
+  const end = app.indexOf("window.MYSHIFT_RUNTIME.subscribe", start);
+  const body = app.slice(start, end);
+  assert.match(body, /const userId = activeUserId, authRevision = window\.MYSHIFT_RUNTIME\.revision/);
+  assert.match(body, /if \(!window\.MYSHIFT_RUNTIME\.user && window\.MYSHIFT_RUNTIME\.revision > authRevision\)/);
+  assert.match(body, /window\.MYSHIFT_RUNTIME\.user\?\.id === userId/);
+});
