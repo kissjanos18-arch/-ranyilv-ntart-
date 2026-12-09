@@ -6195,15 +6195,20 @@ async function myshiftCloudSyncNowCore(){
  }catch(error){if(syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===syncUserId)myshiftCloudStatus("Szinkronhiba: "+(error.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudSyncNow(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftSupabase)return;if(!myshiftCloudEnsureLifecycleSession(userId)){const prepared=await myshiftCloudPrepareLifecycleSession(userId);if(!prepared||myshiftCloudUser?.id!==userId)return;}const result=await myshiftCloudLifecycle.run("pull",userId,()=>myshiftCloudSyncNowCore());if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;}
-async function myshiftCloudCheckRemoteCore(){
- if(document.visibilityState==="hidden")return;
- if(myshiftCurrentWorkspace()==="company"&&!await myshiftCompanyVerifyActiveAccess())return;
- if(!myshiftCloudReady||!myshiftCloudUser||myshiftCloudChecking||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
- const checkUserId=myshiftCloudUser.id,checkGeneration=myshiftCloudRetryGeneration;myshiftCloudChecking=true;
+async function myshiftCloudCheckRemoteCore(context){
+ const checkUserId=myshiftCloudUser?.id,checkGeneration=myshiftCloudRetryGeneration;
+ const isCurrent=()=>!!checkUserId&&!!context?.isCurrent()&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId;
+ if(!isCurrent()||document.visibilityState==="hidden")return;
+ if(myshiftCurrentWorkspace()==="company"){
+  const access=await myshiftCompanyVerifyActiveAccess();
+  if(!isCurrent()||!access)return;
+ }
+ if(!isCurrent()||!myshiftCloudReady||myshiftCloudChecking||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
+ myshiftCloudChecking=true;
  try{
   const {data:row,error}=await window.MYSHIFT_SYNC_ENGINE.readRemote(myshiftSupabase,checkUserId);
   if(error)throw error;
-  if(checkGeneration!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==checkUserId||!myshiftCloudReady||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
+  if(!isCurrent()||!myshiftCloudReady||myshiftCloudUploading||myshiftCloudSavePending||myshiftCloudTimer)return;
   if(!row?.data||row.updated_at===myshiftCloudLastRemoteUpdatedAt)return;
   const localContent=myshiftCloudContent();
   if(localContent===myshiftCloudBaseline){
@@ -6214,14 +6219,15 @@ async function myshiftCloudCheckRemoteCore(){
    myshiftCloudPending=row.data;$("cloudConflict")?.classList.remove("hidden");
    myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Hiányzik a közös szinkron-alapállapot. Ellenőrzés szükséges.",true);return;
   }
+  if(!isCurrent())return;
   myshiftCloudApply(merged.value);myshiftCloudLastRemoteUpdatedAt=row.updated_at;
   const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;
   myshiftCloudStatus("A két eszköz módosításainak összevezetése és mentése…");
   void myshiftCloudUploadWithRetry(generation);
- }catch(error){if(checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId&&myshiftCloudReady)myshiftCloudStatus("Felhőellenőrzési hiba: "+(error.message||"Ismeretlen hiba"),true);}
+ }catch(error){if(isCurrent()&&myshiftCloudReady)myshiftCloudStatus("Felhőellenőrzési hiba: "+(error.message||"Ismeretlen hiba"),true);}
  finally{myshiftCloudChecking=false;}
 }
-async function myshiftCloudCheckRemote(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftCloudReady||document.visibilityState==="hidden")return;if(!myshiftCloudEnsureLifecycleSession(userId))return;const result=await myshiftCloudLifecycle.run("poll",userId,()=>myshiftCloudCheckRemoteCore());if(result.code==="operation-failed")myshiftCloudStatus("Felhőellenőrzési hiba: "+(result.error?.message||"Ismeretlen hiba"),true);}
+async function myshiftCloudCheckRemote(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftCloudReady||document.visibilityState==="hidden")return;if(!myshiftCloudEnsureLifecycleSession(userId))return;const result=await myshiftCloudLifecycle.run("poll",userId,context=>myshiftCloudCheckRemoteCore(context));if(result.code==="operation-failed")myshiftCloudStatus("Felhőellenőrzési hiba: "+(result.error?.message||"Ismeretlen hiba"),true);}
 function myshiftCloudStartPolling(){if(!myshiftCloudLifecycle.snapshot().syncAllowed)return;if(myshiftCloudPollTimerRegistration){myshiftCloudPollTimerRegistration.cancel();myshiftCloudPollTimerRegistration=null;}else if(myshiftCloudPollTimer)myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.stopPolling(myshiftCloudPollTimer);myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.startPolling(()=>{void myshiftCloudCheckRemote();},null,20000);myshiftCloudPollTimerRegistration=myshiftCloudLifecycle.registerTimer(myshiftCloudPollTimer,handle=>{window.MYSHIFT_SYNC_ENGINE.stopPolling(handle);if(myshiftCloudPollTimer===handle)myshiftCloudPollTimer=null;});if(!myshiftCloudPollTimerRegistration.ok){myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.stopPolling(myshiftCloudPollTimer);myshiftCloudPollTimerRegistration=null;}}
 async function myshiftCloudResolveCore(choice,context,userId){try{if(!myshiftCloudPending||myshiftCloudUser?.id!==userId||!context?.isCurrent())return;if(choice==="cloud"){const pending=myshiftCloudPending;myshiftCloudApply(pending);myshiftCloudReady=true;const check=await window.MYSHIFT_SYNC_ENGINE.readRemoteVersion(myshiftSupabase,userId);if(check.error)throw check.error;if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;myshiftCloudLastRemoteUpdatedAt=check.data?.updated_at||null;myshiftCloudSetBaseline(myshiftCloudSnapshot());myshiftCloudStatus("A felhőadatok betöltve.");}else{myshiftCloudLastRemoteUpdatedAt=null;await myshiftCloudUpload(true);if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;}myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");myshiftCloudStartPolling();}catch(error){if(context?.isCurrent()&&myshiftCloudUser?.id===userId)myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
 async function myshiftCloudResolve(choice){const userId=myshiftCloudUser?.id;if(!userId||!myshiftCloudPending)return;if(!myshiftCloudEnsureLifecycleSession(userId))return;const result=await myshiftCloudLifecycle.run("apply",userId,context=>myshiftCloudResolveCore(choice,context,userId));if(result.code==="operation-failed")myshiftCloudStatus("Nem sikerült: "+(result.error?.message||"Ismeretlen hiba"),true);}
