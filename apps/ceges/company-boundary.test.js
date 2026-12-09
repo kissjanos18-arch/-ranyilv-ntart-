@@ -364,6 +364,21 @@ for (const guardedAction of ["myshiftCompanySetWorkApprovalRequired","myshiftCom
     if (/catch\(error\)/.test(body)) assert.match(body, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
   });
 }
+test("company work-entry create and edit writes remain bound to the captured organization and employee",()=>{
+  const saveStart=moduleSource.indexOf("async function myshiftCompanySaveWorkEntry(");
+  const saveEnd=moduleSource.indexOf("\nasync function ",saveStart+10);
+  const save=moduleSource.slice(saveStart,saveEnd);
+  assert.match(save,/const payload=\{organization_id:organizationId,user_id:myshiftCloudUser\.id,created_by:myshiftCloudUser\.id/);
+  assert.match(save,/from\("organization_work_entries"\)\.insert\(payload\)/);
+  assert.match(save,/\.eq\("organization_id",organizationId\)\.eq\("user_id",myshiftCloudUser\.id\)\.eq\("work_date",date\)/);
+  const editStart=moduleSource.indexOf("async function myshiftCompanyEditWorkEntry(");
+  const editEnd=moduleSource.indexOf("\nasync function ",editStart+10);
+  const edit=moduleSource.slice(editStart,editEnd);
+  assert.match(edit,/\.eq\("id",entryId\)\.eq\("organization_id",organizationId\)/);
+  assert.match(edit,/\.update\(updatePayload\)\.eq\("id",entryId\)\.eq\("organization_id",organizationId\)/);
+  assert.match(edit,/entry\.user_id!==myshiftCloudUser\?\.id/);
+});
+
 test("company work-entry form prevents native submit before checking workspace generation", () => {
   const start = moduleSource.indexOf("async function myshiftCompanySaveWorkEntry(");
   const next = moduleSource.indexOf("\nasync function ", start + 10);
