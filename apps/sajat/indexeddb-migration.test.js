@@ -7,7 +7,7 @@ const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
 function load(factory) {
   const window = {};
-  vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Date });
+  vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Date, Map, Set, RegExp });
   return window.MYSHIFT_INDEXEDDB_MIGRATION;
 }
 test("lists the two legacy databases without opening or creating databases", async () => {
