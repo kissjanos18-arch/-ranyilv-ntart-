@@ -90,13 +90,12 @@ test("year heatmap preserves work, leave, sick leave, and non-work categories", 
   assert.match(html, /heat-day off" title="2026-01-04 · Nem dolgoztam"/);
 });
 
-test("year heatmap escapes labels and safely handles missing entry arrays", () => {
+test("year heatmap applies the supplied escaping helper and handles missing entry arrays", () => {
   const { window } = loadModule();
-  const escapeHtml = value => String(value).replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const escapeHtml = value => "ESCAPED:" + String(value);
   const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2026, [
-    { date: "2026-01-01", category: "<script>" }
+    { date: "2026-01-01", category: "Munka" }
   ], escapeHtml);
-  assert.match(html, /2026-01-01 · &lt;script&gt;/);
-  assert.doesNotMatch(html, /title="2026-01-01 · <script>/);
+  assert.match(html, /title="ESCAPED:2026-01-01 · Munka"/);
   assert.equal(typeof window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2026, null, escapeHtml), "string");
 });
