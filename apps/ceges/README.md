@@ -42,6 +42,12 @@ A bérkimutatás ismétlődő számításai a `company-report-utils.js` tiszta f
 
 A számítások külön tesztjei a `company-report-utils.test.js` fájlban vannak, a CI workflow futtatja őket. Ez nem változtat adatbázis-sémát vagy bérszabályt.
 
+## Napi, éves és statisztikai jelentések közös számítási rétege
+
+A `company-report-aggregates.js` végzi a CÉGES napi jelentés, éves jelentés és éves statisztika közös, tiszta aggregálását. A modul a munkaidő-kategóriákat, ledolgozott/szabadság/betegszabadság órákat, szüneteket, jóváhagyási állapotokat, havi bontást, munkatársankénti csoportosítást és projektmegoszlást számolja. A Supabase-lekérdezés, szervezeti szűrés, jogosultság és HTML-megjelenítés továbbra is a `company.js` feladata.
+
+A havi statisztika a ledolgozott munkaidő havi sorozatát használja; az éves kimutatás havi megoszlása az összes bejegyzési kategóriát tartalmazza, az eddigi viselkedésnek megfelelően. A külön teszt a `company-report-aggregates.test.js` fájlban található, és a CI futtatja.
+
 ## Közös runtime szerződés
 
 - `apps/shared/runtime.js`: Supabase kliens, hitelesített session, feliratkozás, bejelentkezés és kijelentkezés.
