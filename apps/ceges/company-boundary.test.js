@@ -1090,3 +1090,26 @@ test("CÉGES értesítések és munkatársi adatlap a rögzített felhasználóh
   assert.doesNotMatch(body.slice(body.indexOf("await ")),/myshiftCloudUser\.id|myshiftCloudUser\?\.id/);
  }
 });
+
+
+test("CÉGES projektlista, projektfájlok és értesítések betöltése nem keverhet munkaterületeket",()=>{
+ const cases=[
+  ["myshiftCompanyLoadProjects",/orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser\?\.id/],
+  ["myshiftCompanyJobFileLoad",/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/],
+  ["myshiftCompanyJobFileLoadData",/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/],
+  ["myshiftCompanyLoadNotifications",/organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser\?\.id/]
+ ];
+ for(const [name,capture] of cases){
+  const start=moduleSource.indexOf("async function "+name+"("),next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  assert.match(body,capture);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+ }
+ const projects=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyLoadProjects("),moduleSource.indexOf("\nasync function ",moduleSource.indexOf("async function myshiftCompanyLoadProjects(")+10));
+ assert.doesNotMatch(projects,/a\.user_id===myshiftCloudUser\.id/);
+ const files=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyJobFileLoadData("),moduleSource.indexOf("\nasync function ",moduleSource.indexOf("async function myshiftCompanyJobFileLoadData(")+10));
+ assert.match(files,/project\.organization_id!==orgId/);
+ assert.match(files,/\.eq\("organization_id",orgId\)/);
+ const notifications=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyLoadNotifications("),moduleSource.indexOf("\nasync function ",moduleSource.indexOf("async function myshiftCompanyLoadNotifications(")+10));
+ assert.match(notifications,/org=organizationId,user=userId/);
+});
