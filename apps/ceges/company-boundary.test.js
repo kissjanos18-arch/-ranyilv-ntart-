@@ -377,7 +377,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
- assert.match(worker,/CACHE_VERSION\s*=\s*"v4"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v5"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
