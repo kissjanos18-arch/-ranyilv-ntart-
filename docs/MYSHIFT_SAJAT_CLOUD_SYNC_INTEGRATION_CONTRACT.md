@@ -112,3 +112,22 @@ A retry ciklus minden várakozás után újra ellenőrzi a generációt és a us
 ### E lépés határa
 
 Ez kizárólag kód-audit és dokumentáció. Az `apps/sajat/index.html`, a `cloud-sync-engine.js`, a retry idők, a feltöltési zár, a polling és az éles szinkron viselkedése nem változott. Nem történt helyi vagy felhőadat-módosítás, és migráció nem indult.
+
+
+## 30.1.112 – SAJÁT retry- és feltöltési várakozások lifecycle-integrációja
+
+A SAJÁT PWA most betölti a migrációs lifecycle és a cloud-sync lifecycle adapter modulokat a cloud-sync engine és az inline alkalmazáskód előtt. Az alkalmazás egyetlen, legacy módban induló adapterpéldányt hoz létre; ez önmagában nem indít migrációt, nem változtat adattárat, és nem kapcsolja át az adatnévteret.
+
+A két korábban sima időzített várakozás átkerült az adapter createDelay() API-jára:
+- a retry ciklus 2000 / 5000 / 10000 ms-os várakozásai;
+- a párhuzamos feltöltési zár 100 ms-os várakozása.
+
+A pending várakozások külön nyilvántartást kapnak. A meglévő myshiftCloudCancelPending() először megszakítja ezeket, majd változatlanul elvégzi a korábbi retry-generáció-, mentési timer- és polling-timer törlést. A várakozás megszakítása után mindkét útvonal ellenőrzi a régi generációt és a felhasználóazonosságot, így nem indul újabb retry és nem lép be a feltöltési zárba stale session esetén.
+
+A retry darabszáma, a késleltetések, a retryable hibák kiválasztása, a felhőírás, a konfliktuskezelés és a sikeres mentés utáni állapotkezelés változatlan maradt.
+
+### Integrációs határ és korlátozás
+
+Ez a lépés kizárólag a retry és a feltöltési zár várakozásait regisztrálja az adapterben. A teljes remote read/write/apply művelet még nincs lifecycle operation tokennel körülvéve; a polling callback, a 1200 ms-os mentési timer és a focus/visibility ellenőrzés sincs teljesen a coordinator alá rendelve. Emiatt a migrációs quiesce továbbra sem aktiválható biztonságosan, és tényleges adattárolási migráció nem indulhat.
+
+A közös Auth, a legacy localStorage kulcsok, a két IndexedDB adatbázis, a JOB FILE Blobok, a személyes felhőszinkron tartalma és az éles Supabase-adatbázis nem változott. Új célzott forrásszerződés-teszt ellenőrzi a scriptbetöltési sorrendet, a két várakozási útvonalat, a cancel bekötést és a retry-szabályok megőrzését.

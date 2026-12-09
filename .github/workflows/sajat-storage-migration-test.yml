@@ -11,6 +11,7 @@ on:
       - "apps/sajat/migration-lifecycle.test.js"
       - "apps/sajat/cloud-sync-lifecycle.js"
       - "apps/sajat/cloud-sync-lifecycle.test.js"
+      - "apps/sajat/cloud-sync-integration.test.js"
       - "apps/sajat/indexeddb-migration.js"
       - "apps/sajat/indexeddb-migration.test.js"
       - ".github/workflows/sajat-storage-migration-test.yml"
@@ -30,4 +31,4 @@ jobs:
         with:
           node-version: 22
       - name: Run isolated storage migration tests
-        run: node --test apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js
+        run: node --test apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/cloud-sync-integration.test.js
