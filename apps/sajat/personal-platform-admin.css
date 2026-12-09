@@ -1,0 +1,60 @@
+
+/* A központi mentési folyamat három jól elkülönülő, egymásra épülő lépése. */
+#platform-admin .platform-org-backup{
+  display:grid;gap:14px;margin-top:18px;padding:16px;
+  border:1px solid rgba(255,255,255,.11);border-radius:16px;
+  background:linear-gradient(145deg,rgba(24,30,42,.92),rgba(12,17,27,.96));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+#platform-admin .platform-org-backup>.platform-org-settings-heading{margin:0;padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.09)}
+#platform-admin .platform-org-backup>.platform-org-settings-heading strong{display:flex;align-items:center;gap:10px;font-size:15px}
+#platform-admin .platform-org-backup>.platform-org-save-name{width:100%;min-height:46px}
+#platform-admin .platform-org-backup>.platform-org-settings-hint{margin:0;padding:0 2px}
+#platform-admin .platform-org-backup-status{padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.035);color:#c3cad7;font-size:11px;line-height:1.5}
+#platform-admin .platform-org-backup-restore{
+  display:grid;gap:12px;margin-top:2px;padding:16px;
+  border:1px solid rgba(255,48,79,.24);border-radius:13px;
+  background:linear-gradient(145deg,rgba(39,25,36,.48),rgba(15,20,30,.94));
+}
+#platform-admin .platform-org-backup-restore>.platform-org-settings-heading{margin:0;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+#platform-admin .platform-org-backup-restore>.platform-org-settings-heading strong{display:flex;align-items:center;gap:10px}
+#platform-admin .platform-org-step-number{
+  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 29px;
+  width:29px;height:29px;margin:0;padding:0;border:1px solid rgba(255,65,91,.38);
+  border-radius:9px;background:rgba(255,48,79,.13);color:#ff7187;
+  font-size:10px;font-weight:900;letter-spacing:.3px;
+}
+#platform-admin .platform-org-backup-restore>label,
+#platform-admin .platform-org-restore-execute>label{display:flex;align-items:center;gap:10px;margin:2px 0 0;color:#e3e7ef;font-size:12px;font-weight:800;line-height:1.45}
+#platform-admin .platform-org-restore-file{
+  display:block;width:100%;min-width:0;padding:10px;border:1px dashed rgba(255,255,255,.19);
+  border-radius:10px;background:rgba(5,9,16,.48);color:#bfc7d5;font-size:11px;
+}
+#platform-admin .platform-org-backup-restore>.platform-org-save-name{width:100%;min-height:44px}
+#platform-admin .platform-org-backup-restore>.platform-org-settings-hint{margin:0;padding:10px 11px;border-left:2px solid rgba(255,190,90,.5);border-radius:0 8px 8px 0;background:rgba(255,190,90,.055)}
+#platform-admin .platform-org-restore-status{padding:10px 11px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(5,9,16,.4);color:#d1d7e2;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#platform-admin .platform-org-restore-preview{max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#090e17;color:#cbd3e1;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+#platform-admin .platform-org-restore-execute{
+  display:grid;gap:10px;margin-top:3px;padding:14px;
+  border:1px solid rgba(255,48,79,.28);border-radius:11px;
+  background:rgba(7,11,19,.72);
+}
+#platform-admin .platform-org-restore-confirmation{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid rgba(255,255,255,.15);border-radius:9px;background:#080d16;color:#fff;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#platform-admin .platform-org-restore-confirmation:focus{outline:2px solid rgba(255,48,79,.28);border-color:#ff526f}
+#platform-admin .platform-org-restore-run{width:100%;min-height:46px}
+#platform-admin .platform-org-restore-run:disabled{opacity:.42;filter:grayscale(.45);cursor:not-allowed}
+#platform-admin .platform-org-restore-execute>.platform-org-settings-hint{margin:0}
+@media(max-width:600px){
+ #platform-admin .platform-org-backup{padding:12px;gap:12px}
+ #platform-admin .platform-org-backup-restore{padding:12px;gap:10px}
+ #platform-admin .platform-org-restore-execute{padding:11px}
+ #platform-admin .platform-org-restore-preview{max-height:340px;font-size:10px}
+}
+
+#platform-admin .platform-user-actions{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px}
+#platform-admin .platform-user-action{min-height:32px;padding:6px 11px;border:1px solid rgba(255,255,255,.13);border-radius:9px;font-size:10px;font-weight:800;cursor:pointer}
+#platform-admin .platform-user-action.is-suspend{background:rgba(255,48,79,.12);border-color:rgba(255,48,79,.3);color:#ff8296}
+#platform-admin .platform-user-action.is-restore{background:rgba(46,180,110,.12);border-color:rgba(46,180,110,.3);color:#79dfa2}
+#platform-admin .platform-user-action:disabled{opacity:.55;cursor:wait}
+#platform-admin .platform-user-action-status{color:#aeb7c6;font-size:10px;overflow-wrap:anywhere}
+#platform-admin .platform-user-protected{grid-column:1/-1;color:#8f9aad;font-size:10px;font-weight:700}
