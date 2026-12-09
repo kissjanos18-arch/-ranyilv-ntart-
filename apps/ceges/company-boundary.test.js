@@ -1,0 +1,70 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const root = __dirname;
+const entry = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const workspace = fs.readFileSync(path.join(root, "company-workspace.html"), "utf8");
+const moduleSource = fs.readFileSync(path.join(root, "company.js"), "utf8");
+const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
+
+const ids = new Set(
+  [...(entry + "\n" + workspace).matchAll(/\\bid=["']([^"']+)["']/g)]
+    .map(match => match[1])
+);
+const declaredFunctions = new Set(
+  [...moduleSource.matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+    .map(match => match[1])
+);
+const globalFunctions = new Set(
+  [...moduleSource.matchAll(/window\\.([A-Za-z_$][\\w$]*)\\s*=/g)]
+    .map(match => match[1])
+);
+const inlineHandlers = new Set(
+  [...workspace.matchAll(/\\bon(?:click|change|input|submit|keydown)\\s*=\\s*["'][^"']*?\\b((?:myshiftCompany|showPage)[A-Za-z0-9_$]*)\\s*\\(/g)]
+    .map(match => match[1])
+);
+const personalCompanyFunctions = new Set(
+  [...personal.matchAll(/\\bfunction\\s+(myshiftCompany[A-Za-z0-9_$]*)\\s*\\(/g)]
+    .map(match => match[1])
+);
+
+test("all inline company handlers resolve in the standalone module", () => {
+  const missing = [...inlineHandlers].filter(name =>
+    name !== "showPage" && !declaredFunctions.has(name) && !globalFunctions.has(name)
+  );
+  assert.deepEqual(missing, []);
+});
+
+test("company module DOM references exist in the standalone shell", () => {
+  const referenced = new Set(
+    [...moduleSource.matchAll(/\\$\\(\\s*["']([^"']+)["']\\s*\\)/g)]
+      .map(match => match[1])
+  );
+  const missing = [...referenced].filter(id => !ids.has(id));
+  // These are legacy-only controls and are expected to be absent in the
+  // standalone workspace. They must not be used by active company code.
+  const allowedLegacy = new Set(["workspaceSwitcherDialog"]);
+  assert.deepEqual(missing.filter(id => !allowedLegacy.has(id)), []);
+});
+
+test("all company functions still have standalone-module counterparts", () => {
+  const missing = [...personalCompanyFunctions].filter(name =>
+    !declaredFunctions.has(name) && !globalFunctions.has(name)
+  );
+  assert.deepEqual(missing, []);
+});
+
+test("company module does not reference the removed personal workspace switcher", () => {
+  assert.doesNotMatch(moduleSource, /workspaceSwitcherDialog|myshiftCloseWorkspaceSwitcher/);
+});
+
+test("standalone company entry loads the shared runtime and its own module", () => {
+  assert.match(entry, /\.\.\/shared\/runtime\.js/);
+  assert.match(entry, /\.\.\/shared\/dom\.js/);
+  assert.match(entry, /\.\/company\.js/);
+  assert.match(entry, /MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)/);
+});
