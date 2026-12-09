@@ -6,7 +6,7 @@ on:
       - "apps/sajat/storage-migration.js"
       - "apps/sajat/storage-migration.test.js"
       - "apps/sajat/migration-coordinator.js"
-      - "apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js"
+      - "apps/sajat/migration-coordinator.test.js"
       - "apps/sajat/migration-lifecycle.js"
       - "apps/sajat/migration-lifecycle.test.js"
       - "apps/sajat/indexeddb-migration.js"
@@ -28,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Run isolated storage migration tests
-        run: node --test apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/migration-coordinator.test.js
+        run: node --test apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js
