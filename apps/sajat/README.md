@@ -680,3 +680,6 @@ A SAJÁT felhőszinkron már nem ellenőrzi a korábbi beágyazott céges munkat
 
 
 A SAJÁT alkalmazásban a korábbi céges szervezetválasztó és a céges jóváhagyási beállítás módosító belépési pontja explicit `MYSHIFT_APP_KIND === "sajat"` korai visszatérést kapott. Így régi vagy később visszakerülő eseménykezelő sem indíthat céges szervezetbetöltést vagy módosítást a személyes PWA-ból. A boundary tesztek és a shell cache v36 ezt a határt védik.
+
+
+A SAJÁT felhőszinkronból eltávolítottuk a már elérhetetlen céges munkaterület-ellenőrző ágat és annak ideiglenes, mindig engedélyező segédfüggvényét. A SAJÁT felhőszinkronja így nem függ céges UI-jogosultság-ellenőrzéstől; a céges szervezetválasztó védelme külön megmarad. A shell cache v37.
