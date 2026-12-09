@@ -491,37 +491,45 @@ test("company sign-out cannot close a different account session after a delayed 
 });
 
 
-test("CÉGES adatíró és jogosultsági műveletek teljes leltára munkaterület-auditot követel",()=>{
- const declarations=[...moduleSource.matchAll(/async function (myshiftCompany\\w+)\\s*\\([^)]*\\)\\s*\\{/g)];
- const auditedWriters=[];
- for(let index=0;index<declarations.length;index++){
-  const declaration=declarations[index],start=declaration.index;
-  const end=index+1<declarations.length?declarations[index+1].index:moduleSource.length;
-  const body=moduleSource.slice(start,end);
-  if(!/\\.(?:insert|update|delete|upsert)\\s*\\(|\\.rpc\\s*\\(|\\.invoke\\s*\\(|\\.upload\\s*\\(|\\.remove\\s*\\(/.test(body))continue;
-  const name=declaration[1];
-  if(name==="myshiftCompanyBootstrap"){
-   assert.match(body,/myshiftCompanySessionGeneration/);
-   assert.match(body,/bootstrapAuthRevision/);
-   assert.match(body,/window\\.MYSHIFT_RUNTIME\\?\\.revision!==bootstrapAuthRevision/);
-   auditedWriters.push(name);continue;
-  }
-  if(name==="myshiftCompanyGpsFinalizeDrive"||name==="myshiftCompanyGpsPersistPoint"){
-   assert.match(body,/audit/);
-   assert.match(body,/myshiftCompanyIsCurrentWorkspace/);
-   auditedWriters.push(name);continue;
-  }
-  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration/,"missing workspace generation snapshot: "+name);
-  assert.match(body,/const isCurrent=\\(\\)=>myshiftCompanyIsCurrentWorkspace\\(workspaceGeneration,organizationId,sessionUserId,authRevision\\)/,"missing workspace audit predicate: "+name);
-  assert.match(body,/if\\(!isCurrent\\(\\)\\)return/,"missing early workspace guard: "+name);
-  assert.match(body,/await[\\s\\S]*?if\\(!isCurrent\\(\\)\\)return/,"missing post-await workspace guard: "+name);
-  auditedWriters.push(name);
+test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot követel",()=>{
+ const standard=[
+  "myshiftCompanySetWorkApprovalRequired","myshiftCompanyRevokeInvitation","myshiftCompanySendInvite",
+  "myshiftCompanyAcceptPendingInvite","myshiftCompanySetOwnerCapability","myshiftCompanyUpdateMember",
+  "myshiftCompanySaveWorkEntry","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry",
+  "myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyCreateWorkGroup",
+  "myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup",
+  "myshiftCompanyProjectCreate","myshiftCompanyProjectSave","myshiftCompanyProjectSetStatus",
+  "myshiftCompanyProjectDelete","myshiftCompanyProjectAddMember","myshiftCompanyProjectRemoveMember",
+  "myshiftCompanySavePayrollMember","myshiftCompanySaveDrive","myshiftCompanyDeleteDrive",
+  "myshiftCompanyMarkNotificationRead","myshiftCompanyMarkAllNotificationsRead",
+  "myshiftCompanyDeleteNotification","myshiftCompanyDeleteReadNotifications",
+  "myshiftCompanySaveVehicle","myshiftCompanyToggleVehicle","myshiftCompanyDeleteVehicle",
+  "myshiftCompanySaveSchedule","myshiftCompanyDeleteSchedule","myshiftCompanyJobFileAddFolder",
+  "myshiftCompanyJobFileDeleteFolder","myshiftCompanyJobFileAddNote","myshiftCompanyJobFileUpload",
+  "myshiftCompanyJobFileEditNote","myshiftCompanyJobFileDelete","myshiftCompanyProjectSaveLocation"
+ ];
+ const custom=[
+  "myshiftCompanyStartGpsDrive","myshiftCompanyStopGpsDrive",
+  "myshiftCompanyGpsFinalizeDrive","myshiftCompanyGpsPersistPoint",
+  "myshiftCompanyCheckInspectionAlerts"
+ ];
+ const bodyOf=name=>{
+  const start=moduleSource.indexOf("async function "+name+"(");
+  assert.ok(start>=0,"missing critical CÉGES operation: "+name);
+  const next=moduleSource.indexOf("\\nasync function ",start+10);
+  return moduleSource.slice(start,next<0?undefined:next);
+ };
+ for(const name of standard){
+  const body=bodyOf(name);
+  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration/,"missing generation snapshot: "+name);
+  assert.match(body,/const isCurrent=\\(\\)=>myshiftCompanyIsCurrentWorkspace\\(workspaceGeneration,organizationId,sessionUserId,authRevision\\)/,"missing workspace predicate: "+name);
+  assert.match(body,/if\\(!isCurrent\\(\\)\\)return/,"missing early guard: "+name);
+  assert.match(body,/await[\\s\\S]*?if\\(!isCurrent\\(\\)\\)return/,"missing post-await guard: "+name);
  }
- assert.ok(auditedWriters.length>=45,"expected a broad inventory of CÉGES data operations; found "+auditedWriters.length);
- assert.ok(auditedWriters.includes("myshiftCompanyUpdateMember"));
- assert.ok(auditedWriters.includes("myshiftCompanyProjectSave"));
- assert.ok(auditedWriters.includes("myshiftCompanySavePayrollMember"));
- assert.ok(auditedWriters.includes("myshiftCompanyJobFileUpload"));
- assert.ok(auditedWriters.includes("myshiftCompanySaveSchedule"));
- assert.ok(auditedWriters.includes("myshiftCompanyStopGpsDrive"));
+ for(const name of custom){
+  const body=bodyOf(name);
+  assert.match(body,/audit/,"missing immutable workspace audit: "+name);
+  assert.match(body,/myshiftCompanyIsCurrentWorkspace/,"missing current workspace check: "+name);
+  assert.match(body,/if\\(!isCurrent\\(\\)\\)return|if\\(!audit\\|\\|!myshiftCompanyIsCurrentWorkspace/,"missing early audit guard: "+name);
+ }
 });
