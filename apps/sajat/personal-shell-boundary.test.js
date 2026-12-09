@@ -103,3 +103,19 @@ test("SAJÁT navigation stylesheet keeps desktop-only personal navigation densit
  assert.match(css,/nav\.glass-nav button/);
  assert.match(css,/Mobile submenu keeps the original popup panel rules/);
 });
+
+test("SAJÁT header workspace stylesheet preserves its late cascade position and offline loading",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-header-workspace.css">');
+ const appLock=entry.indexOf('<script src="./personal-app-lock.js"></script>');
+ assert.ok(link>=0,"header workspace stylesheet must be linked");
+ assert.ok(appLock>link,"header workspace stylesheet must retain its late cascade position");
+ assert.doesNotMatch(entry,/<style id="myshift-header-user-workspace-inline-v1">/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v5"/);
+ assert.match(serviceWorker,/"\.\/personal-header-workspace\.css"/);
+ assert.match(css,/Fejléc: emberke \+ név \+ munkaterület egy sorban/);
+ assert.match(css,/header \.brand-user/);
+ assert.match(css,/header \.workspace-switch-row/);
+ assert.match(css,/header \.cloud-connection-status/);
+});
+
