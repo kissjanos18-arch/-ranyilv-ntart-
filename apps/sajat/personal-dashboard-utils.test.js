@@ -303,3 +303,43 @@ test("home dashboard handles empty collections without fabricating activity", ()
   assert.match(view.placeHtml, /még nincs rögzített munkanap/);
   assert.match(view.recentHtml, /legutóbbi bejegyzések/);
 });
+
+test("yearly dashboard builds monthly and quarterly totals without mixing other years", () => {
+  const { window } = loadModule();
+  const calculate = rows => {
+    const work = rows.filter(row => row.category === "Munka");
+    const extra = work.reduce((sum, row) => sum + (row.extra || 0), 0);
+    return { normal: work.length * 8, extra, total: work.length * 24000 + extra * 4500 };
+  };
+  const rows = [
+    { date: "2026-01-05", category: "Munka" },
+    { date: "2026-02-05", category: "Munka", extra: 2 },
+    { date: "2026-04-05", category: "Szabadság" },
+    { date: "2026-05-05", category: "Betegszabadság" },
+    { date: "2026-06-05", category: "Nem dolgoztam" },
+    { date: "2025-12-31", category: "Munka" }
+  ];
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(2026, rows, {
+    calculate, fmt: String, money: value => value + " Ft", vacationAllowance: 25
+  });
+  assert.equal(view.monthlyData.length, 12);
+  assert.equal(view.quarters.length, 4);
+  assert.equal(view.totalHours, 18);
+  assert.equal(view.vacation, 1);
+  assert.equal(view.sick, 1);
+  assert.equal(view.workDays, 2);
+  assert.equal(view.quarters[0].hours, 18);
+  assert.equal(view.quarters[1].hours, 0);
+  assert.match(view.html, /24 nap maradt a keretből/);
+  assert.equal((view.html.match(/class="yearly-month"/g) || []).length, 24);
+  assert.match(view.html, /Feb volt a legerősebb hónapod/);
+});
+test("yearly dashboard renders an honest empty state", () => {
+  const { window } = loadModule();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(2026, [], {
+    calculate: () => ({ normal: 0, extra: 0, total: 0 }), fmt: String, money: String
+  });
+  assert.equal(view.totalHours, 0);
+  assert.equal(view.monthlyData.length, 12);
+  assert.match(view.html, /Ehhez az évhez még nincs rögzített adat/);
+});

@@ -262,6 +262,68 @@ function watchdogHTML(issues) {
     rows.slice(0, 8).map(item => '<li>' + escape(item) + '</li>').join("") + '</ul></details>';
 }
 
+
+function buildYearlyDashboardView(year, entries, helpers) {
+  const tools = helpers || {};
+  const calculate = typeof tools.calculate === "function" ? tools.calculate : () => ({ normal: 0, extra: 0, total: 0 });
+  const format = typeof tools.fmt === "function" ? tools.fmt : value => String(value);
+  const money = typeof tools.money === "function" ? tools.money : value => String(value);
+  const allowance = Math.max(0, Number(tools.vacationAllowance ?? 25) || 0);
+  const rows = (Array.isArray(entries) ? entries : []).filter(entry => entry && String(entry.date || "").startsWith(String(year)));
+  const summary = calculate(rows);
+  const vacation = rows.filter(entry => entry.category === "Szabadság").length;
+  const sick = rows.filter(entry => entry.category === "Betegszabadság").length;
+  const totalHours = Number(summary.normal || 0) + Number(summary.extra || 0);
+  const workDays = rows.filter(entry => !["Szabadság", "Betegszabadság", "Nem dolgoztam"].includes(entry.category)).length;
+  const monthlyData = Array.from({ length: 12 }, (_, index) => {
+    const name = ["Jan", "Feb", "Már", "Ápr", "Máj", "Jún", "Júl", "Aug", "Szep", "Okt", "Nov", "Dec"][index];
+    const monthNumber = String(index + 1).padStart(2, "0");
+    const monthRows = rows.filter(entry => String(entry.date || "").startsWith(String(year) + "-" + monthNumber));
+    const result = calculate(monthRows);
+    return { name, hours: Number(result.normal || 0) + Number(result.extra || 0), pay: Number(result.total || 0) };
+  });
+  const quarters = [0, 1, 2, 3].map(index => {
+    const quarterRows = monthlyData.slice(index * 3, index * 3 + 3);
+    return { name: ["I. negyedév", "II. negyedév", "III. negyedév", "IV. negyedév"][index],
+      hours: quarterRows.reduce((sum, month) => sum + month.hours, 0),
+      pay: quarterRows.reduce((sum, month) => sum + month.pay, 0) };
+  });
+  const bestMonth = monthlyData.reduce((best, month) => month.hours > best.hours ? month : best, monthlyData[0]);
+  const maxHours = Math.max(1, ...monthlyData.map(month => month.hours));
+  const maxPay = Math.max(1, ...monthlyData.map(month => month.pay));
+  const compactPay = value => value >= 1000000
+    ? (value / 1000000).toLocaleString("hu-HU", { maximumFractionDigits: 1 }) + " M"
+    : value >= 1000 ? (value / 1000).toLocaleString("hu-HU", { maximumFractionDigits: 0 }) + " e"
+    : Math.round(value).toLocaleString("hu-HU");
+  const bars = (key, max, extraClass = "") => monthlyData.map(month => {
+    const value = month[key], height = value > 0 ? Math.max(4, value / max * 100) : 2;
+    const label = value > 0 ? (key === "hours" ? format(value) + " ó" : compactPay(value) + " Ft") : "—";
+    const fullValue = value > 0 ? (key === "hours" ? format(value) + " óra" : money(value)) : "Nincs adat";
+    return '<div class="yearly-month" title="' + month.name + ': ' + fullValue + '"><div class="yearly-month-track"><div class="yearly-month-bar ' + extraClass + '" style="height:' + height + '%">' +
+      (value > 0 ? '<span class="yearly-bar-value">' + label + '</span>' : "") +
+      '</div></div><span class="yearly-month-label">' + month.name + '</span></div>';
+  }).join("");
+  const quarterHtml = quarters.map(quarter => '<article class="yearly-quarter"><span>' + quarter.name +
+    '</span><strong>' + format(quarter.hours) + ' óra</strong><small>' + money(quarter.pay) + ' nettó</small></article>').join("");
+  const insights = rows.length
+    ? '<div class="yearly-insight"><div class="yearly-insight-icon">✦</div><div><strong>' +
+      (bestMonth.hours > 0 ? bestMonth.name + " volt a legerősebb hónapod" : "Még nincs rögzített munkaidő ebben az évben") +
+      '</strong><span>' + (bestMonth.hours > 0 ? format(bestMonth.hours) + " ledolgozott órával. Az éves átlag havi " +
+      format(totalHours / 12) + " óra." : "Rögzíts munkanapokat, és itt megjelenik az éves teljesítményed.") +
+      '</span></div></div>'
+    : '<div class="yearly-empty">Ehhez az évhez még nincs rögzített adat. Amint felviszel munkanapokat, itt életre kel az éves áttekintés.</div>';
+  const html = '<div class="yearly-hero"><div class="yearly-kicker">MYSHIFT · YEAR IN REVIEW</div><div class="yearly-hero-main"><strong>' +
+    money(summary.total || 0) + '</strong><span>' + year + ' éves nettó munkabér</span></div></div><div class="yearly-kpis">' +
+    '<article class="yearly-kpi"><span>LEDOLGOZOTT IDŐ</span><strong>' + format(totalHours) + ' óra</strong><small>Normál + túlóra</small></article>' +
+    '<article class="yearly-kpi"><span>TÚLÓRA</span><strong>' + format(summary.extra || 0) + ' óra</strong><small>Éves többletmunka</small></article>' +
+    '<article class="yearly-kpi"><span>SZABADSÁG</span><strong>' + vacation + ' nap</strong><small>' + Math.max(0, allowance - vacation) + ' nap maradt a keretből</small></article>' +
+    '<article class="yearly-kpi"><span>BETEGSZABADSÁG</span><strong>' + sick + ' nap</strong><small>' + workDays + ' rögzített munkanap</small></article></div>' +
+    '<section class="yearly-section"><div class="yearly-section-head"><h3>Az év négy fejezete</h3><p>Negyedéves összesítés</p></div><div class="yearly-quarter-grid">' + quarterHtml + '</div></section>' +
+    '<section class="yearly-section"><div class="yearly-section-head"><h3>Munkaórák hónapról hónapra</h3><p>Ledolgozott órák</p></div><div class="yearly-month-chart">' + bars("hours", maxHours) + '</div></section>' +
+    '<section class="yearly-section"><div class="yearly-section-head"><h3>Nettó bér alakulása</h3><p>Havi munkabér</p></div><div class="yearly-month-chart">' + bars("pay", maxPay, "yearly-pay-bar") + '</div></section>' + insights;
+  return { year: Number(year), total: Number(summary.total || 0), totalHours, vacation, sick, workDays, monthlyData, quarters, bestMonth, html };
+}
+
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView, buildYearlyDashboardView });
