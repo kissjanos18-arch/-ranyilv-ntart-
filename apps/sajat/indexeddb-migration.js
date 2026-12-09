@@ -1019,7 +1019,7 @@
         jobMeta.blobCount === jobFileInventory.blobCount &&
         jobMeta.blobBytes === jobFileInventory.blobBytes;
       return {
-        ok: backups.ok && jobFiles.ok && backupInventory.ok && jobInventory.ok && metadataMatches &&
+        ok: backups.ok && jobFiles.ok && backupInventory.ok && jobFileInventory.ok && metadataMatches &&
           backups.missingIds.length === 0 && backups.mismatchedIds.length === 0 && backups.extraIds.length === 0 &&
           jobFiles.missingIds.length === 0 && jobFiles.mismatchedIds.length === 0 && jobFiles.extraIds.length === 0,
         code: backups.ok && jobFiles.ok && metadataMatches ? "archive-verified" : "archive-content-mismatch",
