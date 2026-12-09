@@ -522,14 +522,14 @@ test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot
  for(const name of standard){
   const body=bodyOf(name);
   assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration/,"missing generation snapshot: "+name);
-  assert.match(body,/const isCurrent=\\(\\)=>myshiftCompanyIsCurrentWorkspace\\(workspaceGeneration,organizationId,sessionUserId,authRevision\\)/,"missing workspace predicate: "+name);
-  assert.match(body,/if\\(!isCurrent\\(\\)\\)return/,"missing early guard: "+name);
-  assert.match(body,/await[\\s\\S]*?if\\(!isCurrent\\(\\)\\)return/,"missing post-await guard: "+name);
+  assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/,"missing workspace predicate: "+name);
+  assert.match(body,/if\(!isCurrent\(\)\)return/,"missing early guard: "+name);
+  assert.match(body,/await[\s\S]*?if\(!isCurrent\(\)\)return/,"missing post-await guard: "+name);
  }
  for(const name of custom){
   const body=bodyOf(name);
   assert.match(body,/audit/,"missing immutable workspace audit: "+name);
   assert.match(body,/myshiftCompanyIsCurrentWorkspace/,"missing current workspace check: "+name);
-  assert.match(body,/if\\(!isCurrent\\(\\)\\)return|if\\(!audit\\|\\|!myshiftCompanyIsCurrentWorkspace/,"missing early audit guard: "+name);
+  assert.match(body,/if\(!isCurrent\(\)\)return|if\(!audit\|\|!myshiftCompanyIsCurrentWorkspace/,"missing early audit guard: "+name);
  }
 });
