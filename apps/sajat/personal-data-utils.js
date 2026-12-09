@@ -5,15 +5,7 @@
   // Keep the legacy global API, but route pagination through one implementation.
   const fetchAllRows = (...args) => window.MYSHIFT_DOM.fetchAllRows(...args);
 
-  function escapeHtml(value) {
-    return String(value ?? "").replace(/[&<>"\\']/g, character => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[character]));
-  }
+  const escapeHtml = (...args) => window.MYSHIFT_DOM.escapeHtml(...args);
 
   window.myshiftEscapeHtml = escapeHtml;
   window.myshiftFetchAllRows = fetchAllRows;
