@@ -48,8 +48,17 @@ test("fetchAllRows validates page size and query factories", async () => {
   await assert.rejects(window.myshiftFetchAllRows(() => ({})), TypeError);
 });
 
+test("escapeHtml safely encodes HTML-sensitive characters and preserves plain text", () => {
+  const { escapeHtml } = loadModule().MYSHIFT_PERSONAL_DATA_UTILS;
+  assert.equal(escapeHtml('<tag attr="x">& \'text\'</tag>'), '&lt;tag attr=&quot;x&quot;&gt;&amp; &#39;text&#39;&lt;/tag&gt;');
+  assert.equal(escapeHtml(null), "");
+  assert.equal(escapeHtml(42), "42");
+  assert.equal(escapeHtml("plain text"), "plain text");
+});
+
 test("module exposes one stable shared function reference", () => {
   const window = loadModule();
   assert.equal(window.myshiftFetchAllRows, window.MYSHIFT_PERSONAL_DATA_UTILS.fetchAllRows);
+  assert.equal(window.myshiftEscapeHtml, window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml);
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_DATA_UTILS));
 });
