@@ -262,6 +262,14 @@ test("company lazy-loaded workspace and application script remain available offl
 });
 
 
+test("account switching archives and clears personal milestone state before another account can use the device",()=>{
+ const archiveAt=personal.indexOf('localState:{unlockedWorkhourMilestones:localStorage.getItem("mp_unlocked_workhour_milestones")}');
+ const clearAt=personal.indexOf('"mp_unlocked_workhour_milestones",myshiftCloudBaselineKey');
+ assert.ok(archiveAt>=0,"milestone state must be included in the verified local archive");
+ assert.ok(clearAt>archiveAt,"milestone state may be cleared only after the archive payload is created");
+ assert.match(personal,/if\(localStorage\.getItem\(localArchiveKey\)!==localArchivePayload\)throw new Error/);
+});
+
 test("company and central browser storage cannot access personal work data stores",()=>{
  assert.match(companyApp,/const savedKey="myshift_ceges_org_"\+myshiftCloudUser\.id/);
  assert.match(companyApp,/const legacySavedKey="myshift_company_org_"\+myshiftCloudUser\.id/);
