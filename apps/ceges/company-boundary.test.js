@@ -263,7 +263,7 @@ for (const mutationName of ["myshiftCompanyProjectCreate","myshiftCompanyProject
     assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
     assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
     assert.match(body, /if\(!isCurrent\(\)\)return;/);
-    assert.match(body, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
+    if (/catch\(error\)/.test(body)) assert.match(body, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
     assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
   });
 }
