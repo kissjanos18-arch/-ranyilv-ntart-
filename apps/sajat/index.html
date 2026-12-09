@@ -6093,10 +6093,10 @@ function myshiftCloudMergeWithBaseline(remote){
 }
 
 function myshiftCloudContent(){const d=myshiftCloudSnapshot();delete d.updatedAt;return JSON.stringify(myshiftCloudCanonical(d));}
-async function myshiftCloudUploadCore(force=false,retryContext=null){
+async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleContext=null){
  const uploadUserId=retryContext?.userId||myshiftCloudUser?.id;
  const uploadGeneration=retryContext?.generation??myshiftCloudRetryGeneration;
- const uploadIsCurrent=()=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
+ const uploadIsCurrent=()=>!!uploadUserId&&!!lifecycleContext?.isCurrent()&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
  if(!uploadIsCurrent())return;
  while(myshiftCloudUploading){const elapsed=await myshiftCloudLifecycleDelay(100);if(elapsed!==true||!uploadIsCurrent())return;}
  myshiftCloudUploading=true;
@@ -6154,7 +6154,7 @@ async function myshiftCloudPrepareLifecycleSession(userId){
  myshiftCloudSessionRebindTarget=userId;myshiftCloudSessionRebindPromise=pending;
  try{return await pending;}finally{if(myshiftCloudSessionRebindPromise===pending){myshiftCloudSessionRebindPromise=null;myshiftCloudSessionRebindTarget=null;}}
 }
-async function myshiftCloudUpload(force=false,retryContext=null){const userId=retryContext?.userId||myshiftCloudUser?.id;if(!userId)return;if(!myshiftCloudEnsureLifecycleSession(userId)){myshiftCloudStatus("A felhőművelet biztonságos fiók-összehangolásra vár.");return;}const result=await myshiftCloudLifecycle.run("write",userId,()=>myshiftCloudUploadCore(force,retryContext));if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;if(result.code!=="stale-operation-result-discarded"&&result.code!=="stale-operation-error-discarded")myshiftCloudStatus("A felhőművelet most nem indítható: "+result.code,true);}
+async function myshiftCloudUpload(force=false,retryContext=null){const userId=retryContext?.userId||myshiftCloudUser?.id;if(!userId)return;if(!myshiftCloudEnsureLifecycleSession(userId)){myshiftCloudStatus("A felhőművelet biztonságos fiók-összehangolásra vár.");return;}const result=await myshiftCloudLifecycle.run("write",userId,context=>myshiftCloudUploadCore(force,retryContext,context));if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;if(result.code!=="stale-operation-result-discarded"&&result.code!=="stale-operation-error-discarded")myshiftCloudStatus("A felhőművelet most nem indítható: "+result.code,true);}
 async function myshiftCloudSyncNowCore(context){
  const syncUserId=myshiftCloudUser?.id,syncGeneration=myshiftCloudRetryGeneration;
  const syncIsCurrent=()=>!!syncUserId&&!!context?.isCurrent()&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===syncUserId;
