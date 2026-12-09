@@ -1023,7 +1023,9 @@ async function myshiftCompanyLoadAudit(organizationId){
 
 
 async function myshiftCompanyLoadWorkGroups(){
- const target=$("companyWorkGroupsList"),orgId=myshiftCompanyOrganizationId;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,orgId,userId,authRevision);
+ const target=$("companyWorkGroupsList");
  if(!target||!orgId||!myshiftSupabase)return;
  if(!myshiftCompanyCanViewWorkGroups()){target.textContent="A munkacsoportok megtekintéséhez nincs jogosultságod.";return;}
  const canManage=myshiftCompanyCanManageWorkGroups();
@@ -1031,6 +1033,7 @@ async function myshiftCompanyLoadWorkGroups(){
  if(createForm)createForm.hidden=!canManage;
  target.textContent="Munkacsoportok betöltése…";
  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_groups_overview",{p_organization_id:orgId});
+ if(!isCurrent())return;
  if(error){target.textContent="Betöltési hiba: "+(error.message||"Ismeretlen hiba");return;}
  const groups=Array.isArray(data?.groups)?data.groups:[],members=Array.isArray(data?.members)?data.members:[];
  target.replaceChildren();
@@ -1128,7 +1131,9 @@ function myshiftCompanyProjectIsOwner(){
  return !!m&&(m.role==="company_owner"||m.permissions?.company_owner===true);
 }
 async function myshiftCompanyLoadProjects(){
- const target=$("companyProjectsList"),orgId=myshiftCompanyOrganizationId;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,orgId,userId,authRevision);
+ const target=$("companyProjectsList");
  if(!target||!orgId||!myshiftSupabase||!myshiftCloudUser)return;
  const isAdmin=myshiftCompanyProjectIsAdmin();
  const createPanel=$("companyProjectCreatePanel");
@@ -1139,25 +1144,31 @@ async function myshiftCompanyLoadProjects(){
   const {data:projects,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_projects")
    .select("id,organization_id,name,description,address,latitude,longitude,status,default_hours,bonus_percent,created_by,created_at,updated_at")
    .eq("organization_id",orgId).order("created_at",{ascending:false}).order("id",{ascending:true}));
+  if(!isCurrent())return;
   if(error)throw error;
   myshiftCompanyProjects=projects||[];
   const {data:assignments,error:assignmentError}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_project_members")
    .select("id,project_id,user_id,project_role").eq("organization_id",orgId).order("id",{ascending:true}));
+  if(!isCurrent())return;
   if(assignmentError)throw assignmentError;
   myshiftCompanyProjectAssignments=assignments||[];
   myshiftCompanyProjectMembers=[];
   if(isAdmin){
    const {data:overview,error:overviewError}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
+   if(!isCurrent())return;
    if(!overviewError)myshiftCompanyProjectMembers=overview?.members||[];
   }else if(myshiftCompanyProjectAssignments.some(a=>a.user_id===myshiftCloudUser.id&&a.project_role==="manager")){
    const {data:options,error:optionsError}=await myshiftSupabase.rpc("myshift_company_project_member_options",{p_organization_id:orgId});
+   if(!isCurrent())return;
    if(optionsError)throw optionsError;
    myshiftCompanyProjectMembers=options?.members||[];
   }
   await myshiftCompanyProjectLoadWorkEntries();
+  if(!isCurrent())return;
   myshiftCompanyRenderProjects();
   myshiftCompanyRenderProjectMap();
  }catch(error){
+  if(!isCurrent())return;
   target.innerHTML='<div class="company-audit-empty">A céges projektek betöltése nem sikerült: '+myshiftCompanyEscape(error?.message||"Ismeretlen hiba")+'</div>';
  }
 }
@@ -1327,6 +1338,8 @@ async function myshiftCompanyProjectRemoveMember(assignmentId){
 let myshiftCompanyTimelineMembers=[];
 function myshiftCompanyTimelineMove(delta){const input=$("companyTimelineDate"),d=new Date((input?.value||myshiftCompanyDateKey(new Date()))+"T12:00:00");d.setDate(d.getDate()+delta);if(input)input.value=myshiftCompanyDateKey(d);void myshiftCompanyRenderTimeline();}
 async function myshiftCompanyLoadTimeline(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const input=$("companyTimelineDate"),target=$("companyTimelineContent"),select=$("companyTimelineMemberSelect");
  if(!input||!target||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  if(!input.value)input.value=myshiftCompanyDateKey(new Date());
@@ -1335,11 +1348,13 @@ async function myshiftCompanyLoadTimeline(){
  const self={user_id:myshiftCloudUser.id,name:myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.email||"Saját nap"};
  let members=[self];
  try{
-  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:myshiftCompanyOrganizationId});
+  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:organizationId});
+  if(!isCurrent())return;
   if(error)throw error;
   const rows=Array.isArray(data?.members)?data.members:[];
   if(rows.length)members=rows.map(x=>({...x,name:x.name||x.email||"Munkatárs"}));
- }catch(error){console.warn("MYSHIFT: idővonal munkatársi köre nem tölthető be:",error?.message||error);}
+ }catch(error){if(!isCurrent())return;console.warn("MYSHIFT: idővonal munkatársi köre nem tölthető be:",error?.message||error);}
+ if(!isCurrent())return;
  if(!members.some(x=>x.user_id===myshiftCloudUser.id))members.unshift(self);
  myshiftCompanyTimelineMembers=members;
  if(select){
@@ -1351,7 +1366,9 @@ async function myshiftCompanyLoadTimeline(){
  const scope=$("companyTimelineScope");
  if(scope)scope.textContent=wide?"Teljes céges áttekintés":role==="group_leader"?"Saját munkacsoport":myshiftCompanyProjectManagerAccess?"Saját projektek":"Saját céges nap";
  await myshiftCompanyRenderTimeline();
-}async function myshiftCompanyRenderTimeline(){
+ if(!isCurrent())return;
+}
+async function myshiftCompanyRenderTimeline(){
  const input=$("companyTimelineDate"),target=$("companyTimelineContent"),summary=$("companyTimelineSummary"),select=$("companyTimelineMemberSelect");if(!input||!target||!summary||!myshiftCompanyOrganizationId||!myshiftCloudUser)return;
  const date=input.value||myshiftCompanyDateKey(new Date()),userId=select?.value||myshiftCloudUser.id;input.value=date;
  if(!myshiftCompanyTimelineMembers.some(x=>x.user_id===userId)){target.innerHTML='<div class="company-audit-empty">Ehhez a munkatárshoz nincs megtekintési jogosultság.</div>';summary.innerHTML="";return;}
