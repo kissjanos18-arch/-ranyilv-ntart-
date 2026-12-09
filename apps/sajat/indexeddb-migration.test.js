@@ -69,49 +69,42 @@ test("record comparison rejects duplicate or missing record identifiers", async 
 });
 
 
-function createIndexedDBMock({ exists = true, stores = ["snapshots"], records = [{ id: "one", value: 8 }], upgrade = false } = {}) {
+function createIndexedDBMock({ exists = true, stores = ["snapshots"], records = [{ id: "one", value: 8 }], upgrade = false, openFailure = false, readFailure = false, abortRead = false } = {}) {
   const calls = { opened: 0, modes: [], closed: 0, aborted: 0 };
   const db = {
     version: 3,
     objectStoreNames: stores,
-    onversionchange: null,
     close() { calls.closed += 1; },
     transaction(storeName, mode) {
       calls.modes.push(mode);
-      return {
+      const tx = {
         objectStore() {
           return { getAll() {
             const request = {};
             queueMicrotask(() => {
-              request.result = records;
-              if (request.onsuccess) request.onsuccess();
-              queueMicrotask(() => thisTransaction.oncomplete && thisTransaction.oncomplete());
+              if (readFailure) {
+                request.error = new Error("mock read failure");
+                request.onerror && request.onerror();
+                queueMicrotask(() => tx.onerror && tx.onerror());
+              } else {
+                request.result = records;
+                request.onsuccess && request.onsuccess();
+                queueMicrotask(() => {
+                  if (abortRead) {
+                    tx.error = new Error("mock transaction abort");
+                    tx.onabort && tx.onabort();
+                  } else {
+                    tx.oncomplete && tx.oncomplete();
+                  }
+                });
+              }
             });
             return request;
           } };
-        },
-        abort() { calls.aborted += 1; }
+        }
       };
-      var thisTransaction;
+      return tx;
     }
-  };
-  // Build transaction separately so request completion is observable.
-  db.transaction = (storeName, mode) => {
-    calls.modes.push(mode);
-    const tx = {
-      objectStore() {
-        return { getAll() {
-          const request = {};
-          queueMicrotask(() => {
-            request.result = records;
-            if (request.onsuccess) request.onsuccess();
-            queueMicrotask(() => tx.oncomplete && tx.oncomplete());
-          });
-          return request;
-        } };
-      }
-    };
-    return tx;
   };
   const factory = {
     async databases() { return exists ? [{ name: "myshift_auto_backups_v1", version: 3 }] : []; },
@@ -122,6 +115,9 @@ function createIndexedDBMock({ exists = true, stores = ["snapshots"], records = 
         if (upgrade) {
           const transaction = { abort() { calls.aborted += 1; } };
           request.onupgradeneeded && request.onupgradeneeded({ target: { transaction } });
+        } else if (openFailure) {
+          request.error = new Error("mock open failure");
+          request.onerror && request.onerror();
         } else {
           request.result = db;
           request.onsuccess && request.onsuccess();
@@ -160,4 +156,25 @@ test("database upgrade is aborted rather than creating or modifying a database",
   const { factory, calls } = createIndexedDBMock({ upgrade: true });
   await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /verziófrissítést/);
   assert.equal(calls.aborted, 1);
+});
+
+
+test("database open errors are propagated without leaving a connection", async () => {
+  const { factory, calls } = createIndexedDBMock({ openFailure: true });
+  await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /mock open failure/);
+  assert.equal(calls.opened, 1);
+  assert.equal(calls.closed, 0);
+});
+
+test("read request errors reject and close the database", async () => {
+  const { factory, calls } = createIndexedDBMock({ readFailure: true });
+  await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /mock read failure/);
+  assert.equal(calls.modes[0], "readonly");
+  assert.equal(calls.closed, 1);
+});
+
+test("aborted read transactions reject and close the database", async () => {
+  const { factory, calls } = createIndexedDBMock({ abortRead: true });
+  await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /mock transaction abort/);
+  assert.equal(calls.closed, 1);
 });
