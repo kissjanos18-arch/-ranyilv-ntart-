@@ -72,7 +72,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   $("companyAuthPanel")?.classList.add("hidden");
   myshiftCloudStatus("Céges tagságok betöltése…");
   await myshiftCompanyAcceptPendingInvite();
-  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.revision!==bootstrapAuthRevision)return;
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.user?.id!==bootstrapUserId||!window.MYSHIFT_RUNTIME?.isCurrentRevision(bootstrapAuthRevision,bootstrapAuthRevision))return;
   const {data:memberships,error:membershipError}=await myshiftSupabase
    .from("organization_members")
    .select("organization_id,user_id,role,status,permissions,work_group_id")
