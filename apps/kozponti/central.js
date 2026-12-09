@@ -78,14 +78,7 @@
       }
       let userListGeneration = 0;
       const dateLabel = value => { if (!value) return "–"; const d = new Date(value); return Number.isNaN(d.getTime()) ? "–" : d.toLocaleDateString("hu-HU"); };
-      const accountMeta = {
-        active:{label:"Aktív fiók",kind:"active",detail:"A fiók használható."},
-        invited:{label:"Meghívott",kind:"pending",detail:"A meghívás elfogadása vagy a belépés még függőben lehet."},
-        pending_email:{label:"E-mail-megerősítésre vár",kind:"pending",detail:"Az e-mail-cím megerősítése még nem történt meg."},
-        suspended:{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."},
-        deleted:{label:"Törölt",kind:"danger",detail:"A fiók töröltként szerepel."},
-        anonymous:{label:"Anonim fiók",kind:"neutral",detail:"Anonim hitelesítési fiók."}
-      };
+      const accountMeta = (key,fallback) => window.MYSHIFT_CENTRAL_ACCESS.getAccountStatusMeta(key,fallback);
       const invitationMeta = value => window.MYSHIFT_CENTRAL_ACCESS.getInvitationStatusMeta(value);
       async function loadUsers() {
         const generation = ++userListGeneration;
@@ -101,7 +94,7 @@
           const users = data.users;
           $("central-user-count").textContent = numberFormat.format(users.length) + " felhasználó";
           list.innerHTML = users.length ? users.map(user => {
-            const account = accountMeta[user.account_status_key] || {label:user.account_status||"Ismeretlen állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."};
+            const account = accountMeta(user.account_status_key,user.account_status);
             const memberships = Array.isArray(user.memberships) ? user.memberships : [];
             const roleValues = [...new Set(memberships.map(m => String(m.role || "").trim()).filter(Boolean))];
             const invitations = Array.isArray(user.invitations) ? user.invitations : [];
