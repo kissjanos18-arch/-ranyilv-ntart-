@@ -7,7 +7,8 @@ const path=require("node:path");
 const vm=require("node:vm");
 const source=fs.readFileSync(path.join(__dirname,"cloud-sync-engine.js"),"utf8");
 const window={};
-vm.runInNewContext(source,{window,globalThis:window,Date,JSON,Map,Set,Symbol,Object,Array,String,Number,Math});
+let nextTimerId=0;const activeTimers=new Set();const timerContext={setInterval(callback,delay){const timer={id:++nextTimerId,callback,delay};activeTimers.add(timer);return timer;},clearInterval(timer){activeTimers.delete(timer);},setTimeout,clearTimeout};
+vm.runInNewContext(source,{window,globalThis:window,Date,JSON,Map,Set,Symbol,Object,Array,String,Number,Math,...timerContext});
 const engine=window.MYSHIFT_SYNC_ENGINE;
 const plain=value=>JSON.parse(JSON.stringify(value));
 
@@ -109,9 +110,15 @@ test("conditional remote update uses the expected version to avoid overwriting n
 });
 
 test("polling timer helpers replace and stop an existing timer",()=>{
- let cleared=null;
- const timer=engine.startPolling(()=>{},7,1234);
- assert.ok(timer);
- const stopped=engine.stopPolling(timer);
+ const callback=()=>{};
+ const first=engine.startPolling(callback,null,1234);
+ assert.equal(first.delay,1234);
+ assert.equal(activeTimers.has(first),true);
+ const second=engine.startPolling(callback,first,4321);
+ assert.equal(activeTimers.has(first),false);
+ assert.equal(activeTimers.has(second),true);
+ assert.equal(second.delay,4321);
+ const stopped=engine.stopPolling(second);
  assert.equal(stopped,null);
+ assert.equal(activeTimers.has(second),false);
 });
