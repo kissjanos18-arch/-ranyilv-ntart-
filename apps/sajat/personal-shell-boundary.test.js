@@ -256,3 +256,8 @@ test("SAJÁT statistics dashboard aggregation is delegated to the dashboard util
  assert.match(entry,/function renderStatistics\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildStatisticsDashboardView\(/);
  assert.match(dashboardUtils,/function buildStatisticsDashboardView\(month, getMonthEntries, allWorks, drives, helpers\)/);
 });
+
+test("SAJÁT monthly report generation delegates to dashboard utilities",()=>{
+ assert.match(entry,/function exportStatisticsReport\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildMonthlyReportView\(/);
+ assert.match(dashboardUtils,/function buildMonthlyReportView\(month, employeeName, entries, drives, helpers\)/);
+});
