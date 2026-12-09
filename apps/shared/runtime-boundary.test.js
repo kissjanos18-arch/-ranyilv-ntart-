@@ -88,6 +88,7 @@ test("signOut clears the shared session when auth provider emits no event", asyn
   const harness = createRuntimeHarness({
     signOut: async () => ({ error: null })
   });
+  harness.runtime.getClient();
   harness.window.authCallback("SIGNED_IN", { user: { id: "signed-in-user" } });
   await harness.runtime.signOut();
   assert.equal(harness.runtime.user, null);
