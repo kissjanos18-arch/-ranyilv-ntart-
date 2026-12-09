@@ -2079,14 +2079,14 @@ async function myshiftCompanyLoadNotifications(){
 async function myshiftCompanyMarkNotificationRead(id){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- if(!isCurrent())return;const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("organization_id",organizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(error){alert(error.message);return;}
-  if(!isCurrent())return;await myshiftCompanyLoadNotifications();
+ if(!isCurrent())return;const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("organization_id",organizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(!isCurrent())return;if(error){alert(error.message);return;}
+  await myshiftCompanyLoadNotifications();
   if(!isCurrent())return;}
 async function myshiftCompanyMarkAllNotificationsRead(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- if(!isCurrent())return;const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("organization_id",organizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(error){alert(error.message);return;}
-  if(!isCurrent())return;await myshiftCompanyLoadNotifications();
+ if(!isCurrent())return;const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("organization_id",organizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(!isCurrent())return;if(error){alert(error.message);return;}
+  await myshiftCompanyLoadNotifications();
   if(!isCurrent())return;}
 async function myshiftCompanyDeleteNotification(id){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
