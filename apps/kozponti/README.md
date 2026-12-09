@@ -59,3 +59,14 @@ Javítás: a központi felület jogosultság hiányában csak a saját admin pan
 Ez a módosítás nem ad központi jogosultságot, nem módosít szerveroldali szerepkört, RLS-t, RPC-t vagy adatbázist. A platform-admin műveletek szerveroldali védelme változatlanul kötelező.
 
 A központi HTML szintaktikai ellenőrzése és a SAJÁT tárhelymigrációs tesztek az előző, közvetlenül megelőző kódcommiton sikeresek voltak; a jelenlegi dokumentációs/kódfrissítés utáni workflow-eredmény külön ellenőrzendő.
+
+
+## Központi alkalmazáshatár automatizált ellenőrzése (30.1.27)
+
+- A `central-boundary.test.js` ellenőrzi a központi HTML statikus DOM-hivatkozásait.
+- Ellenőrzi, hogy a központi PWA a közös runtime-ot használja, és nem hoz létre külön Supabase klienst.
+- Ellenőrzi, hogy a platform-admin RPC jogosultságvizsgálata megelőzi a központi adatok betöltését.
+- Ellenőrzi, hogy a jogosultság hiánya nem hív globális kijelentkeztetést.
+- Ellenőrzi, hogy a központi belépési fájl nem használ közvetlen böngészőtárhelyet jogosultság vagy alkalmazásállapot tárolására.
+- Ellenőrzi a központi Service Worker jelenlétét és a személyes/céges modulok közvetlen importjának hiányát.
+- Ezek statikus határtesztek; nem helyettesítik a többfiókos, böngészős és szerveroldali jogosultsági regressziós teszteket.
