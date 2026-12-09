@@ -879,3 +879,35 @@ test("migration target classifier distinguishes absent, exact, partial, and conf
   assert.equal(classify(baseTarget, { ...exact(1), incomplete: true, status: "aborted", ok: false }), "target-conflict-review-required");
   assert.equal(api.classifyMigrationTarget({ sourcePreflight: {}, sourceName: "myshift_job_file_v1", targetInventory: baseTarget, comparison: exact(1) }), "blocked-source-preflight");
 });
+
+
+test("migration recovery requires fresh target inspection and never resumes over conflicts", () => {
+  const api = load();
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const sourcePreflight = {
+    inventory: {
+      supported: true, readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }
+      ]
+    },
+    comparisons: { backups: exact(2), jobFiles: exact(1) }
+  };
+  const makeAttempt = (targetInventory, comparison = null) => ({
+    sourcePreflight, sourceName: "myshift_job_file_v1", targetInventory, comparison
+  });
+  const previous = makeAttempt({ exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }, exact(1));
+  const missingNow = makeAttempt({ exists: false });
+  assert.equal(api.classifyMigrationRecovery({ previous, current: missingNow }), "safe-to-restart-from-empty");
+
+  const exactNow = makeAttempt({ exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }, exact(1));
+  assert.equal(api.classifyMigrationRecovery({ previous, current: exactNow }), "already-migrated-verified");
+
+  const conflictNow = makeAttempt({ exists: true, inspected: true, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }, exact(2));
+  assert.equal(api.classifyMigrationRecovery({ previous, current: conflictNow }), "manual-recovery-review-required");
+
+  const incompleteNow = makeAttempt({ exists: true, inspected: false, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }, exact(1));
+  assert.equal(api.classifyMigrationRecovery({ previous, current: incompleteNow }), "fresh-recovery-inspection-required");
+  assert.equal(api.classifyMigrationRecovery({ previous, current: previous }), "fresh-recovery-inspection-required");
+});
