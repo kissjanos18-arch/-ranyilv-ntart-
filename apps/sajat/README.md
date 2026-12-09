@@ -397,3 +397,10 @@ A JOB FILE fájloknál ez a kapu a Blob-leltár meglétét és számszerű telje
 Az `isCompleteMigrationPreflight(input)` összekapcsolja a két korábbi védelmet. Csak akkor ad `true` értéket, ha a teljes, csak olvasható IndexedDB-leltár biztonságos, és mindkét adatbázishoz (`backups`, `jobFiles`) rendelkezésre áll egy teljes, pontos rekord-összehasonlítás. Az összehasonlítás forrás- és célszámának egyeznie kell a leltárban szereplő forrásrekordszámmal. Hiányzó, extra, hiányos vagy hibás összehasonlítás elutasított.
 
 A függvény kizárólag előzetes döntési segéd. Nem másol, nem hoz létre adatbázist, nem töröl, nem ír böngészőadatot, és nincs a PWA indulásához kapcsolva. A JOB FILE tartalomegyezését a rekord-összehasonlítás Blob-bájt szinten is vizsgálja.
+
+
+## Friss migrációs előellenőrzés (30.1.86)
+
+Az `isMigrationPreflightRevalidated(previous, current)` a már teljesen ellenőrzött előzetes állapotot egy második, külön objektumokból felépített teljes leltárral és összehasonlítási eredménycsomaggal veti össze. Mindkét csomagnak át kell mennie az egyesített migrációs kapun; a forrás-adatbázisok verziójának, rekord- és Blob-darabszámának, Blob-bájtösszegének változatlannak kell lennie, és mindkét friss összehasonlításnak külön eredményobjektumnak kell lennie.
+
+Ez egy újraellenőrzési döntési segéd, nem bizonyítja önmagában, hogy a hívó valóban újraolvasta az adatbázisokat. A későbbi tényleges migrációs folyamatnak közvetlenül a másolás előtt újra le kell kérnie a forrás- és célrekordokat, újra kell futtatnia a teljes összehasonlítást, majd azonnal ellenőriznie kell ezt a kaput. Az IndexedDB-változás és a másolás közötti versenyhelyzetet csak a tényleges migráció tranzakciós/életciklus-tervezése kezelheti. Ez a segéd továbbra sem ír vagy töröl adatot, és nem fut automatikusan.
