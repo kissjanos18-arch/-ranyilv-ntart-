@@ -2759,11 +2759,17 @@ let myshiftCompanyProjectMapWorkEntries=[];
 let myshiftCompanyProjectDetailId="";
 async function myshiftCompanyProjectLoadWorkEntries(){
  if(!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ // A projektlista már RLS-sel szűrt: csak az itt látható projektek kerülhetnek a térkép adatkörébe.
+ const accessibleProjectIds=[...new Set((myshiftCompanyProjects||[])
+  .filter(project=>project?.organization_id===myshiftCompanyOrganizationId&&project?.id)
+  .map(project=>project.id))];
+ if(!accessibleProjectIds.length){myshiftCompanyProjectMapWorkEntries=[];return;}
  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries")
   .select("id,project_id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status")
-  .eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").order("work_date",{ascending:false}).order("id",{ascending:true}));
+  .eq("organization_id",myshiftCompanyOrganizationId).in("project_id",accessibleProjectIds)
+  .eq("approval_status","approved").order("work_date",{ascending:false}).order("id",{ascending:true}));
  if(error)throw error;
- myshiftCompanyProjectMapWorkEntries=data||[];
+ myshiftCompanyProjectMapWorkEntries=(data||[]).filter(entry=>accessibleProjectIds.includes(entry.project_id));
 }
 
 let myshiftCompanyLocationMap=null,myshiftCompanyLocationMarker=null,myshiftCompanyLocationTarget="new",myshiftCompanyLocationPoint=null;
