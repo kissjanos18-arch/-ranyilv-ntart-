@@ -775,7 +775,7 @@ test("CÉGES selector-list queries delegate to the shared DOM namespace",()=>{
  const app=fs.readFileSync(path.join(__dirname,"company.js"),"utf8");
  const entry=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
- assert.match(app,/const \$\$=selector=>window\.MYSHIFT_DOM\.querySelectorAll\(selector\)/);
+ assert.match(app,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll(selector)/);
  assert.doesNotMatch(app,/document\.querySelectorAll\(/);
  assert.ok(entry.includes('<script src="../shared/dom.js"></script>'));
  assert.ok(worker.includes('"../shared/dom.js"'));
