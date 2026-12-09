@@ -381,3 +381,11 @@ test("self-service deletion closes the Auth gate before suspending memberships t
   assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
   assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
 });
+
+test("KÖZPONTI platform-admin authorization stays isolated from company membership policy",()=>{
+  assert.ok(html.includes("./central-access-policy.js"));
+  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS"));
+  assert.ok(!html.includes("../shared/company-membership-policy.js"));
+  assert.ok(!app.includes("MYSHIFT_COMPANY_MEMBERSHIP_POLICY"));
+  assert.ok(accessPolicy.includes("function isAcceptedPlatformAdminResult"));
+});
