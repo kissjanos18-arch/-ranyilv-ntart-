@@ -62,3 +62,9 @@ test("organization overview metadata exposes safe counts and activity state",()=
  assert.deepEqual({...policy.getOrganizationOverviewMeta({total_memberships:"9",active_memberships:2,pending_invitations:-1})},{totalMemberships:9,activeMemberships:2,pendingInvitations:0,hasActiveMemberships:true});
  assert.equal(policy.getOrganizationOverviewMeta({active_memberships:"bad"}).hasActiveMemberships,false);
 });
+
+test("account status metadata is centralized with safe unknown fallback",()=>{
+ assert.deepEqual({...policy.getAccountStatusMeta("active")},{label:"Aktív fiók",kind:"active",detail:"A fiók használható."});
+ assert.deepEqual({...policy.getAccountStatusMeta("SUSPENDED")},{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."});
+ assert.deepEqual({...policy.getAccountStatusMeta("unexpected","Egyedi állapot")},{label:"Egyedi állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."});
+});
