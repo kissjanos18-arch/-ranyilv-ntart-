@@ -58,3 +58,33 @@ test("member management protects self and privileged members except for platform
  assert.equal(context.myshiftCompanyCanManageMember(worker,{user_id:"other",role:"worker"},{userId:"me"}),false);
  assert.equal(context.myshiftCompanyCanManageMember({...admin,status:"suspended"},{user_id:"other",role:"worker"},{userId:"me"}),false);
 });
+
+test("work approval requires active authorized membership, pending entry and another user",()=>{
+ const m=(role,status="active")=>({role,status}),e={user_id:"worker",approval_status:"pending",project_id:"p"},ids=new Set(["p"]);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("admin"),e,{userId:"manager",managerProjectIds:ids}),true);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("group_leader"),e,{userId:"manager",managerProjectIds:new Set()}),true);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("worker"),e,{userId:"manager",managerProjectIds:ids}),true);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("office_admin"),e,{userId:"manager",managerProjectIds:ids}),false);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("admin"),e,{userId:"worker",managerProjectIds:ids}),false);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("admin","suspended"),e,{userId:"manager",managerProjectIds:ids}),false);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("admin"),{...e,approval_status:"approved"},{userId:"manager",managerProjectIds:ids}),false);
+});
+test("edit request policies preserve office-admin view-only behavior and scoped review",()=>{
+ const m=(role,status="active")=>({role,status});
+ assert.equal(context.myshiftCompanyCanReadEditRequests(m("office_admin"),{}),true);
+ assert.equal(context.myshiftCompanyCanReviewEditRequest(m("office_admin"),{}),false);
+ assert.equal(context.myshiftCompanyCanReviewEditRequest(m("admin"),{}),true);
+ assert.equal(context.myshiftCompanyCanReviewEditRequest(m("group_leader"),{groupMember:true}),true);
+ assert.equal(context.myshiftCompanyCanReviewEditRequest(m("group_leader"),{groupMember:false}),false);
+ assert.equal(context.myshiftCompanyCanReviewEditRequest(m("worker"),{projectId:"p",managerProjectIds:new Set(["p"])}),true);
+ assert.equal(context.myshiftCompanyCanReadEditRequests(m("worker"),{managerProjectCount:0}),false);
+});
+test("project managers can assign and remove workers but cannot appoint or remove project managers",()=>{
+ const admin={role:"admin",status:"active"},manager={role:"worker",status:"active"};
+ assert.equal(context.myshiftCompanyCanManageProjectAssignments(manager,{projectManagerAccess:true}),true);
+ assert.equal(context.myshiftCompanyCanAssignProjectRole(manager,{projectManagerAccess:true,requestedRole:"worker"}),true);
+ assert.equal(context.myshiftCompanyCanAssignProjectRole(manager,{projectManagerAccess:true,requestedRole:"manager"}),false);
+ assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(manager,"worker",{projectManagerAccess:true}),true);
+ assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(manager,"manager",{projectManagerAccess:true}),false);
+ assert.equal(context.myshiftCompanyCanAssignProjectRole(admin,{requestedRole:"manager"}),true);
+});
