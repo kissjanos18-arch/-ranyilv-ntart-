@@ -116,3 +116,17 @@ test("each PWA precaches its own standalone installer and app-specific bootstrap
   assert.ok(workers.ceges.includes('"./company-pwa-install.js"'));
   assert.ok(workers.kozponti.includes('"./central-pwa-install.js"'));
 });
+
+test("every app-local script and stylesheet referenced by an entry page is precached",()=>{
+ for(const app of apps){
+  const entry=fs.readFileSync(path.join(root,app,"index.html"),"utf8");
+  const shellStart=workers[app].indexOf("const APP_SHELL = [");
+  const shellEnd=workers[app].indexOf("];",shellStart);
+  const assets=new Set([...workers[app].slice(shellStart,shellEnd).matchAll(/"([^"]+)"/g)].map(match=>match[1]));
+  const references=[...entry.matchAll(/(?:src|href)=["']((?:\.\/|\.\.\/)[^"'#?]+)(?:[?#][^"']*)?["']/g)].map(match=>match[1]);
+  for(const reference of references){
+   if(/\.(?:js|css)$/.test(reference))assert.ok(assets.has(reference),app+" must precache "+reference);
+  }
+ }
+});
+
