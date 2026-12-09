@@ -24,6 +24,17 @@
     return { data: rows, error: null };
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"\']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '" ': "&quot;",
+      "'": "&#39;"
+    }[character]));
+  }
+
+  window.myshiftEscapeHtml = escapeHtml;
   window.myshiftFetchAllRows = fetchAllRows;
-  window.MYSHIFT_PERSONAL_DATA_UTILS = Object.freeze({ fetchAllRows });
+  window.MYSHIFT_PERSONAL_DATA_UTILS = Object.freeze({ fetchAllRows, escapeHtml });
 })();
