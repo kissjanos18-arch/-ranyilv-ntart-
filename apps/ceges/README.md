@@ -186,3 +186,8 @@ A CÉGES alkalmazás az `apps/shared/dom.js` közös modult tölti be a saját b
 
 
 A közös DOM modul névütközésmentes `window.MYSHIFT_DOM` névteret exportál. A CÉGES belépőoldal a modult a bootstrap előtt tölti be, a `company.js` pedig helyi aliasokon keresztül használja a DOM- és lapozósegédet. A modul nem definiál általános globális `$` vagy `myshiftFetchAllRows` változót.
+
+
+## Közös céges meghívásállapot-szabály
+
+A CÉGES alkalmazás meghívásállapotát az apps/shared/company-invitation-utils.js közös modul számítja. A myshiftCompanyGetInvitationState meglévő globális API változatlan maradt, csak a belső számítás delegál a közös modulra. A közös script a jogosultsági modul előtt töltődik be és a Service Worker app shell része; a cache v22. A működést közös unit teszt és CÉGES boundary teszt védi.
