@@ -20,3 +20,33 @@ test("expiry boundary is no longer pending at the exact expiration instant",()=>
   const expiry=Date.parse("2026-12-10T00:00:00Z");
   assert.equal(utils.getInvitationState({expires_at:"2026-12-10T00:00:00Z"},expiry).pending,false);
 });
+
+test("company management policies require active memberships",()=>{
+ const active={status:"active",role:"company_admin"};
+ const suspended={...active,status:"suspended"};
+ assert.equal(utils.canManageMembers(active),true);
+ assert.equal(utils.canManageMembers(suspended),false);
+ assert.equal(utils.canManageWorkGroups(active),true);
+ assert.equal(utils.canManageVehicles(suspended),false);
+ assert.equal(utils.canViewInspectionDashboard(active),true);
+});
+test("company role policies preserve owner, office, group leader and worker scopes",()=>{
+ const m=role=>({status:"active",role});
+ assert.equal(utils.canManagePayroll(m("company_owner")),true);
+ assert.equal(utils.canManagePayroll(m("office_admin")),false);
+ assert.equal(utils.canViewPayroll(m("office_admin")),true);
+ assert.equal(utils.canManageShiftSchedule(m("group_leader")),true);
+ assert.equal(utils.canManageShiftSchedule(m("worker")),false);
+ assert.equal(utils.canViewWorkEntries(m("worker"),false),true);
+ assert.equal(utils.canReviewWork(m("group_leader"),false),true);
+ assert.equal(utils.canReviewWork(m("office_admin"),true),false);
+ assert.equal(utils.canReviewWork(m("worker"),true),true);
+ assert.equal(utils.canManageApproval(m("company_owner")),true);
+ assert.equal(utils.canManageApproval(m("admin")),false);
+});
+test("protected company admin and owner memberships cannot be edited from personal UI",()=>{
+ assert.equal(utils.isProtectedMember({role:"admin"}),true);
+ assert.equal(utils.isProtectedMember({role:"company_owner"}),true);
+ assert.equal(utils.isProtectedMember({role:"worker"}),false);
+ assert.equal(utils.isProtectedMember({role:"worker",permissions:{company_owner:true}}),true);
+});
