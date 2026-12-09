@@ -132,11 +132,11 @@ for (const loaderName of [
   test(loaderName + " rejects stale organization and session responses", () => {
     const start = moduleSource.indexOf("async function " + loaderName + "(");
     assert.notEqual(start, -1, "loader must exist");
-    const next = moduleSource.indexOf("\\nasync function ", start + 10);
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
     const body = moduleSource.slice(start, next < 0 ? undefined : next);
     assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration;/);
-    assert.match(body, /const isCurrent=\\(\\)=>myshiftCompanyIsCurrentWorkspace\\(workspaceGeneration,organizationId,userId,authRevision\\);/);
-    assert.match(body, /if\\(!isCurrent\\(\\)\\)return;/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,userId,authRevision\);/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
   });
 }
 
@@ -148,10 +148,10 @@ for (const loaderName of [
   test(loaderName + " cannot render stale workspace results", () => {
     const start = moduleSource.indexOf("async function " + loaderName + "(");
     assert.notEqual(start, -1, "loader must exist");
-    const next = moduleSource.indexOf("\\nasync function ", start + 10);
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
     const body = moduleSource.slice(start, next < 0 ? undefined : next);
     assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
-    assert.match(body, /const isCurrent=\\(\\)=>myshiftCompanyIsCurrentWorkspace/);
-    assert.match(body, /if\\(!isCurrent\\(\\)\\)return;/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
   });
 }
