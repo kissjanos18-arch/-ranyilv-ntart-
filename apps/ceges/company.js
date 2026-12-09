@@ -879,6 +879,14 @@ async function myshiftCompanyLoadWorkEntries(){
  if(["admin","company_admin","company_owner"].includes(approvalMembership?.role)||isApprovalOwner){const {data:memberOverview}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
  if(!isCurrent())return;(memberOverview?.members||[]).forEach(member=>{const label=member.name||member.email||"Dolgozó";if(member.user_id)myshiftCompanyMemberNames[member.user_id]=label;});}
  const isApprovalGroupLeader=approvalMembership?.role==="group_leader";
+ let groupMemberIds=new Set();
+ let groupScopeError=null;
+ if(isApprovalGroupLeader){
+  const {data:scopeData,error:scopeError}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:orgId});
+  if(!isCurrent())return;
+  groupScopeError=scopeError;
+  if(!scopeError)groupMemberIds=new Set((scopeData?.members||[]).map(member=>member.user_id).filter(userId=>userId&&userId!==myshiftCloudUser?.id));
+ }
  let managerProjectIds=new Set();
  if(!isApprovalOwner){
   const {data:managerAssignments}=await myshiftSupabase.from("organization_project_members").select("project_id")
@@ -902,7 +910,7 @@ async function myshiftCompanyLoadWorkEntries(){
    const edit=canDirectEdit?'<button type="button" class="secondary" onclick="myshiftCompanyEditWorkEntry(\''+myshiftCompanyEscape(e.id)+'\')">Bejegyzés javítása</button>':"";
    const repair=own&&e.approval_status==="approved"&&!!e.approved_by
     ?'<button type="button" class="secondary" onclick="myshiftCompanyRequestEntryEdit(\''+myshiftCompanyEscape(e.id)+'\')">Javítás kérése</button>':"";
-   const canApprove=window.myshiftCompanyCanApproveWorkEntry(approvalMembership,e,{userId:myshiftCloudUser?.id,managerProjectIds});
+   const canApprove=window.myshiftCompanyCanApproveWorkEntry(approvalMembership,e,{userId:myshiftCloudUser?.id,groupMember:groupMemberIds.has(e.user_id),managerProjectIds});
    const isAbsence=e.category==="vacation"||e.category==="sick_leave";
    const approvalActions=canApprove
     ?'<button type="button" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'approved\')">' +(isAbsence?"Távollét jóváhagyása":"Jóváhagyás")+'</button><button type="button" class="secondary" onclick="myshiftCompanyReviewWorkEntry(\''+myshiftCompanyEscape(e.id)+'\',\'rejected\')">' +(isAbsence?"Távollét elutasítása":"Elutasítás")+'</button>':"";
@@ -943,13 +951,7 @@ async function myshiftCompanyLoadWorkEntries(){
  if(entryError){requestsTarget.innerHTML='<div class="company-audit-empty">A kérelmekhez tartozó bejegyzések betöltése nem sikerült: '+myshiftCompanyEscape(entryError.message)+'</div>';return;}
  const projectByEntry=new Map((requestEntries||[]).map(e=>[e.id,e.project_id]));
  const userByEntry=new Map((requestEntries||[]).map(e=>[e.id,e.user_id]));
- let groupMemberIds=new Set();
- if(isApprovalGroupLeader){
-  const {data:scopeData,error:scopeError}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:orgId});
- if(!isCurrent())return;
-  if(scopeError){requestsTarget.innerHTML='<div class="company-audit-empty">A munkacsoport jogosultságainak ellenőrzése nem sikerült: '+myshiftCompanyEscape(scopeError.message)+'</div>';return;}
-  groupMemberIds=new Set((scopeData?.members||[]).map(member=>member.user_id).filter(userId=>userId&&userId!==myshiftCloudUser?.id));
- }
+ if(isApprovalGroupLeader&&groupScopeError){requestsTarget.innerHTML='<div class="company-audit-empty">A munkacsoport jogosultságainak ellenőrzése nem sikerült: '+myshiftCompanyEscape(groupScopeError.message)+'</div>';return;}
  const reviewableRequests=requests.filter(r=>window.myshiftCompanyCanReviewEditRequest(approvalMembership,{groupMember:groupMemberIds.has(userByEntry.get(r.work_entry_id)),projectId:projectByEntry.get(r.work_entry_id),managerProjectIds}));
  if(!reviewableRequests.length){requestsTarget.innerHTML='<div class="company-audit-empty">Nincs olyan függő javítási kérelem, amely a hozzád rendelt projekthez tartozik.</div>';return;}
  requestsTarget.innerHTML=reviewableRequests.map(r=>{
