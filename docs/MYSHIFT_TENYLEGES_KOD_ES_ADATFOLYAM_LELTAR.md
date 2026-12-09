@@ -248,3 +248,42 @@ A SAJÁT alkalmazás jelenlegi fő adatai (`works`, `drives`, `projects`, `setti
 A prefixelt kulcsok a véletlen névütközést és a kódszintű összekeverést csökkentik, de az azonos originen futó alkalmazások egymás localStorage/IndexedDB adataihoz továbbra is hozzáférhetnek. Valódi böngészőoldali elkülönítéshez külön origin szükséges; a szerveroldali hozzáféréshez pedig továbbra is Supabase RLS/RPC védelem kell.
 
 **30.1.18 alatt nem történt tárolókulcs-átnevezés, adatmásolás, IndexedDB-migráció vagy adatbázis-módosítás.** Ez a cél-névtér és a veszteségmentes átállás dokumentált terve.
+
+
+## 4/D. Tárolókulcsok tényleges használati helye – ellenőrzés (30.1.30)
+
+A három alkalmazás belépési és adatkezelő fájljainak ismételt forráskód-ellenőrzése pontosította a korábbi leltárt.
+
+### SAJÁT – ténylegesen használt kulcsok
+
+- Fő személyes adatok: `works`, `drives`, `projects`, `settings`.
+- GARAGE: `myshift_garage_vehicles_v1`.
+- Felhőszinkron tulajdonosjelző: `myshift_local_owner_v1`.
+- Felhőszinkron alapállapot: `myshift_cloud_baseline_v1`.
+- Céges szervezetválasztásból megmaradt kompatibilitási írás: `myshift_company_org_<user-id>`.
+- További régi kompatibilitási/állapotkulcsok: `mp_works`, `mp_settings`, `mp_last_reminder_date`, `mp_timer`.
+- Automatikus mentések IndexedDB adatbázisa: `myshift_auto_backups_v1`, object store: `snapshots`.
+- JOB FILE IndexedDB adatbázisa: `myshift_job_file_v1`, object store: `files`.
+
+### CÉGES – ténylegesen használt kulcsok
+
+- Kiválasztott szervezet: `myshift_company_org_<user-id>`.
+- A CÉGES alkalmazás ezt olvassa és írja; a SAJÁT HTML-ben is maradt egy azonos kulcsnévvel történő írás a régi céges munkaterület-kód miatt.
+- Emiatt a kulcs jelenleg közös originen és azonos néven használatos. Ez nem jogosultsági rés önmagában, de a két alkalmazás állapotkezelését összekapcsolja, és a későbbi átállásnál közös legacy-migrációt igényel.
+
+### KÖZPONTI – ténylegesen használt kulcsok
+
+- A vizsgált `central.js` és `index.html` nem használ közvetlen localStorage/sessionStorage kulcsot vagy IndexedDB adatbázist.
+- A platform-admin jogosultság forrása a szerveroldali `myshift_is_platform_admin` RPC marad.
+
+### Átállási sorrend és tiltások
+
+1. Először a CÉGES szervezetválasztó kulcs kap új, céges névteret, de csak úgy, hogy a régi kulcs olvasási fallbackként megmaradjon.
+2. A SAJÁT régi céges munkaterület-kódjának eltávolítása előtt igazolni kell, hogy a CÉGES új kulcsa és a régi kulcsból történő átvétele működik.
+3. A SAJÁT személyes kulcsok és sync-metaadatok átállítása külön lépés; a felhőszinkron owner/baseline értékei nem keverhetők össze a személyes rekordokkal.
+4. Az IndexedDB adatbázisok migrációja csak külön, rekord- és Blob-szintű ellenőrzéssel történhet.
+5. A régi kulcsok és adatbázisok automatikus törlése továbbra is tilos.
+
+A névtér-prefixek nem biztosítanak biztonsági izolációt azonos originen. Erre külön origin és szerveroldali RLS/RPC védelem szükséges.
+
+**30.1.30 alatt kizárólag leltár és átállási sorrend készült; a futó alkalmazás tárolókulcsai és adatai nem változtak.**
