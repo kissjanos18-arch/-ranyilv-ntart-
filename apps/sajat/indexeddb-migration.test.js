@@ -1122,9 +1122,20 @@ test("migration journal transition validator requires inspection, copy, and veri
   [reordered.events[0], reordered.events[1]] = [reordered.events[1], reordered.events[0]];
   reordered.events.forEach((event, index) => { event.sequence = index + 1; event.timestamp = "2026-12-09T12:00:" + String(index + 1).padStart(2, "0") + "Z"; });
   assert.equal(api.validateMigrationJournalTransitions(reordered).status, "invalid-transition");
-  const failed = { ...journal, events: journal.events.filter(event => !(event.step === "jobFiles" && event.type === "verification-finished")) };
-  failed.events.push({ sequence: failed.events.length + 1, eventId: "transition-failed", attemptId: "transition-attempt", verificationId: "transition-verification", step: "jobFiles", type: "failed", timestamp: "2026-12-09T12:01:00Z" });
+  const failedEvents = journal.events.map(event => event.step === "jobFiles" && event.type === "verification-finished"
+    ? { ...event, type: "failed", verified: undefined, sourceRevision: undefined, targetRevision: undefined }
+    : { ...event });
+  const failed = { ...journal, events: failedEvents };
   assert.equal(api.validateMigrationJournalTransitions(failed).status, "recovery-required");
+  const continuedAfterFailure = {
+    ...failed,
+    events: [...failed.events, {
+      sequence: 11, eventId: "transition-after-failure",
+      attemptId: "transition-attempt", verificationId: "transition-verification",
+      step: "jobFiles", type: "inspection-started", timestamp: "2026-12-09T12:01:00Z"
+    }]
+  };
+  assert.equal(api.validateMigrationJournalTransitions(continuedAfterFailure).status, "invalid-transition");
 });
 
 
