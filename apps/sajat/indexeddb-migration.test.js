@@ -7,7 +7,7 @@ const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
 function load(factory) {
   const window = {};
-  vm.runInNewContext(source, { window });
+  vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Date });
   return window.MYSHIFT_INDEXEDDB_MIGRATION;
 }
 test("lists the two legacy databases without opening or creating databases", async () => {
@@ -26,7 +26,7 @@ test("lists the two legacy databases without opening or creating databases", asy
   assert.equal(opened, false);
 });
 test("existing target is flagged for review and never treated as overwriteable", async () => {
-  const result = await load({ async databases() { return [
+  const result = await load().inspectIndexedDB({ async databases() { return [
     { name: "myshift_auto_backups_v1", version: 1 },
     { name: "myshift_sajat_auto_backups_v1", version: 1 }
   ]; } });
