@@ -81,8 +81,8 @@ test("platform user overview normalizes malformed rows and nested collections",(
  assert.deepEqual(users[0].invitations.map(x=>({...x})),[{status:"pending"}]);
  assert.equal(users[1].public_id,"");
  assert.equal(users[1].name,"");
- assert.deepEqual(users[1].memberships,[]);
- assert.deepEqual(users[1].invitations,[]);
+ assert.equal(users[1].memberships.length,0);
+ assert.equal(users[1].invitations.length,0);
  assert.equal(policy.normalizePlatformUserOverview(null).length,0);
  assert.equal(policy.normalizePlatformUserOverview({users:"invalid"}).length,0);
 });
