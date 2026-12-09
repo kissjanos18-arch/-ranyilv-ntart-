@@ -10477,8 +10477,15 @@ async function myshiftCompanyJobFileDelete(fileId){
  try{
   if(!myshiftCompanyJobFileContextMatches(context))return;
   if(file.file_kind!=="note"){
-   const {error:storageError}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([file.storage_path]);
-   if(storageError)throw storageError;
+   const storage=context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET);
+   const {error:storageError}=await storage.remove([file.storage_path]);
+   if(storageError){
+    const folderPath=context.organizationId+"/"+context.projectId;
+    const {data:remainingObjects,error:checkError}=await storage.list(folderPath,{limit:20,search:file.id});
+    if(checkError)throw storageError;
+    const objectStillExists=(remainingObjects||[]).some(item=>item.name===file.id);
+    if(objectStillExists)throw storageError;
+   }
    if(!myshiftCompanyJobFileContextMatches(context))return;
   }
   const {error}=await context.client.from("organization_job_files").delete().eq("id",fileId).eq("organization_id",context.organizationId).eq("project_id",context.projectId);
