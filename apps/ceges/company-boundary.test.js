@@ -808,3 +808,33 @@ test("invitation acceptance cannot elevate or reactivate protected company roles
   assert.match(invitationAcceptanceSql,/SET status = 'active'[\s\S]*?WHERE id = v_existing_member\.id[\s\S]*?AND status = 'suspended'/);
   assert.match(invitationAcceptanceSql,/pg_catalog\.lower\(v_invitation\.email\)[\s\S]*?pg_catalog\.lower\(pg_catalog\.btrim\(p_email\)\)/);
 });
+
+
+const invitationLifecycleSql = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261206130000_myshift_184_invitation_revocation_membership_notifications.sql"), "utf8");
+
+test("invitation revocation serializes concurrent changes and rejects terminal invitation states",()=>{
+  const start=invitationLifecycleSql.indexOf("CREATE OR REPLACE FUNCTION public.myshift_revoke_company_invitation");
+  const end=invitationLifecycleSql.indexOf("$function$;",start);
+  const body=invitationLifecycleSql.slice(start,end);
+  assert.match(body,/auth\.uid\(\) IS NULL/);
+  assert.match(body,/WHERE id = p_invitation_id\s+FOR UPDATE/);
+  assert.match(body,/myshift_is_org_manager\(v_invitation\.organization_id\)/);
+  assert.match(body,/v_invitation\.accepted_at IS NOT NULL[\s\S]*?v_invitation\.revoked_at IS NOT NULL[\s\S]*?v_invitation\.expires_at <= pg_catalog\.now\(\)/);
+  assert.match(body,/SET revoked_at = pg_catalog\.now\(\)/);
+  assert.match(invitationLifecycleSql,/REVOKE DELETE ON TABLE public\.organization_invitations FROM authenticated/);
+});
+
+test("membership status notifications are idempotent and do not leak to ordinary members",()=>{
+  const start=invitationLifecycleSql.indexOf("CREATE OR REPLACE FUNCTION public.myshift_notify_company_membership_status");
+  const end=invitationLifecycleSql.indexOf("$function$;",start);
+  const body=invitationLifecycleSql.slice(start,end);
+  assert.match(body,/OLD\.status IS NOT DISTINCT FROM NEW\.status/);
+  assert.match(body,/OLD\.status = 'active' AND NEW\.status = 'suspended'/);
+  assert.match(body,/OLD\.status = 'suspended' AND NEW\.status = 'active'/);
+  assert.match(body,/m\.status = 'active'/);
+  assert.match(body,/m\.role IN \('admin','company_admin','company_owner'\)/);
+  assert.match(body,/ON CONFLICT \(organization_id, recipient_user_id, source_key\) DO NOTHING/);
+  assert.match(invitationLifecycleSql,/notification_type IN \('company_membership_suspended','company_membership_reactivated'\)/);
+  assert.match(invitationLifecycleSql,/recipient_user_id = \(SELECT auth\.uid\(\)\)/);
+  assert.match(invitationLifecycleSql,/myshift_is_organization_restore_context\(NEW\.organization_id\)/);
+});
