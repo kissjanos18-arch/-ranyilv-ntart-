@@ -1376,22 +1376,25 @@ function createTwoSourceArchiveFactory() {
   };
 }
 
-test("copy plan captures source schemas only after verified archive and stable owner session", async () => {
+test("copy plan independently reads back the persisted owner archive before capturing source schemas", async () => {
   const factory = createTwoSourceArchiveFactory();
-  const snapshots = [{
+  const archiveDB = createFakeArchiveIndexedDB();
+  const protection = {
     status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
     sessionUserId: "owner-plan", ownerUserId: "owner-plan", generation: "generation-plan"
-  }];
+  };
   const api = load();
+  const archived = await api.archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-plan",
+    archiveId: "archive-plan",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(archived.ok, true);
   const plan = await api.buildIndexedDBCopyPlan(factory, {
     ownerUserId: "owner-plan",
-    ownerArchive: {
-      verified: true, persisted: true, journalStatus: "verified",
-      ownerUserId: "owner-plan", archiveId: "archive-plan",
-      backupsRecordCount: 1, jobFilesRecordCount: 1,
-      jobFilesBlobCount: 1, jobFilesBlobBytes: 9
-    },
-    getProtectionSnapshot: async () => snapshots[0]
+    archiveId: "archive-plan",
+    archiveIndexedDBApi: archiveDB,
+    getProtectionSnapshot: async () => protection
   });
   assert.equal(plan.ok, true);
   assert.equal(plan.code, "indexeddb-copy-plan-ready");
@@ -1400,41 +1403,63 @@ test("copy plan captures source schemas only after verified archive and stable o
   assert.equal(plan.createsTargets, false);
   assert.equal(plan.databases[0].storeSchema.keyPath, "id");
   assert.equal(plan.databases[1].storeSchema.keyPath, "id");
-  assert.deepEqual(factory.calls.modes, ["readonly", "readonly"]);
+  assert.deepEqual(factory.calls.modes, ["readonly", "readonly", "readonly", "readonly", "readonly", "readonly"]);
   assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
 });
 
-test("copy plan blocks missing archive proof, existing targets and changed cloud sessions", async () => {
+test("copy plan rejects absent or tampered persisted archive, existing targets and changed cloud sessions", async () => {
   const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
     status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
     sessionUserId: "owner-plan", ownerUserId: "owner-plan", generation: "generation-plan"
   };
   const api = load();
+  const archived = await api.archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-plan",
+    archiveId: "archive-plan",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(archived.ok, true);
   const base = {
     ownerUserId: "owner-plan",
-    ownerArchive: {
-      verified: true, persisted: true, journalStatus: "verified",
-      ownerUserId: "owner-plan", archiveId: "archive-plan",
-      backupsRecordCount: 1, jobFilesRecordCount: 1,
-      jobFilesBlobCount: 1, jobFilesBlobBytes: 9
-    },
+    archiveId: "archive-plan",
+    archiveIndexedDBApi: archiveDB,
     getProtectionSnapshot: async () => protection
   };
-  const noArchive = await api.buildIndexedDBCopyPlan(factory, { ...base, ownerArchive: null });
-  assert.equal(noArchive.code, "persisted-owner-archive-required");
+  const noArchive = await api.buildIndexedDBCopyPlan(factory, {
+    ...base, archiveId: "missing-archive"
+  });
+  assert.equal(noArchive.code, "persisted-owner-archive-verification-failed");
 
-  factory.datasets.myshift_sajat_auto_backups_v1 = { store: "snapshots", records: [] };
-  const targetExists = await api.buildIndexedDBCopyPlan(factory, base);
+  archiveDB.seed("myshift_sajat_owner_archives_v1", "archives", {
+    ...((await api.readOwnerArchiveEnvelope(archiveDB, "owner-plan", "archive-plan")).envelope),
+    archiveKey: "10:owner-planarchive-plan",
+    records: { backups: [{ id: "tampered" }], jobFiles: [] }
+  });
+  const tampered = await api.buildIndexedDBCopyPlan(factory, base);
+  assert.equal(tampered.code, "persisted-owner-archive-verification-failed");
+
+  const cleanFactory = createTwoSourceArchiveFactory();
+  const cleanArchiveDB = createFakeArchiveIndexedDB();
+  const cleanArchived = await api.archiveOwnerSources(cleanFactory, cleanArchiveDB, {
+    ownerUserId: "owner-plan",
+    archiveId: "archive-clean",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(cleanArchived.ok, true);
+  const cleanBase = { ...base, archiveId: "archive-clean", archiveIndexedDBApi: cleanArchiveDB };
+  cleanFactory.datasets.myshift_sajat_auto_backups_v1 = { store: "snapshots", records: [] };
+  const targetExists = await api.buildIndexedDBCopyPlan(cleanFactory, cleanBase);
   assert.equal(targetExists.code, "migration-target-already-exists");
 
-  delete factory.datasets.myshift_sajat_auto_backups_v1;
+  const changedFactory = createTwoSourceArchiveFactory();
   let calls = 0;
-  const switched = await api.buildIndexedDBCopyPlan(factory, {
-    ...base,
+  const switched = await api.buildIndexedDBCopyPlan(changedFactory, {
+    ...cleanBase,
     getProtectionSnapshot: async () => {
       calls += 1;
-      return calls === 1 ? protection : { ...protection, generation: "changed-generation" };
+      return calls <= 3 ? protection : { ...protection, generation: "changed-generation" };
     }
   });
   assert.equal(switched.code, "cloud-session-changed-during-copy-plan");
