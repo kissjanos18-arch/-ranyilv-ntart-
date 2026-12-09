@@ -475,7 +475,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
-   assert.match(worker,/CACHE_VERSION\\s*=\\s*"v15"/);
+   assert.match(worker,/CACHE_VERSION\s*=\s*"v15"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
@@ -496,7 +496,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
 
 test("company session handler rejects stale and non-current shared Auth revisions", () => {
   assert.match(bootstrap, /let myshiftCompanyLastAuthRevision=-1;/);
-  assert.match(bootstrap, /MYSHIFT_RUNTIME\\?\\.isCurrentRevision\\(revision,myshiftCompanyLastAuthRevision\\)/);
+  assert.match(bootstrap, /MYSHIFT_RUNTIME\?\.isCurrentRevision\(revision,myshiftCompanyLastAuthRevision\)/);
   assert.match(bootstrap, /myshiftCompanyLastAuthRevision=revision;/);
 });
 
