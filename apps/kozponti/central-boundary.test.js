@@ -93,7 +93,7 @@ test("central data loaders bind every response and error state to the current Au
   for (const name of ["loadDashboard","loadCompanies","loadUsers","loadInvitations"]) {
     const start = app.indexOf("async function " + name + "()");
     assert.notEqual(start, -1, name + " exists");
-    const next = app.indexOf("\n      async function ", start + 10);
+    const next = app.indexOf("async function ", start + ("async function " + name + "()").length);
     const body = app.slice(start, next < 0 ? undefined : next);
     assert.match(body, /authRevision = window\.MYSHIFT_RUNTIME\.revision/);
     assert.match(body, /isCurrentAdminContext\(/);
