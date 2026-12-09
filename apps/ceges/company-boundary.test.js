@@ -957,3 +957,25 @@ test("CÉGES naptár- és projektválasztó-betöltések a rögzített szervezet
   assert.doesNotMatch(body,/\.eq\("user_id",myshiftCloudUser\.id\)/);
  }
 });
+
+
+test("CÉGES vezetési napló, járműlista és járműelőzmények a rögzített munkaterülethez kötöttek",()=>{
+ const cases=[
+  ["myshiftCompanyLoadDrives","async function myshiftCompanyRenderDriveCalendar"],
+  ["myshiftCompanyLoadVehicles","function myshiftCompanyRenderVehicleOptions"],
+  ["myshiftCompanyLoadVehicleHistory","async function myshiftCompanyLoadSchedule"]
+ ];
+ for(const [name,next] of cases){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const end=moduleSource.indexOf(next,start+10);
+  assert.ok(start>=0&&end>start,name+" function boundary");
+  const body=moduleSource.slice(start,end);
+  assert.match(body,/workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+  assert.match(body,/myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+  assert.doesNotMatch(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
+ }
+ const drives=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyLoadDrives("),moduleSource.indexOf("\nfunction myshiftCompanyRenderDriveCalendar"));
+ assert.match(drives,/if\(x\.user_id===audit\.userId\)/);
+ assert.doesNotMatch(drives,/x\.user_id===myshiftCloudUser\.id/);
+});
