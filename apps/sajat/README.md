@@ -311,3 +311,16 @@ A `blobCount` és `blobBytes` értékek egyedi Blob-objektumokat számolnak: ha 
 A tesztek lefedik a Map/Set-be ágyazott Blob-okat, az ismételt hivatkozásokat és a körkörös kollekciókat.
 
 **A leltár továbbra is kizárólag readonly forrásvizsgálat. Nem ír vagy töröl adatot, nem hoz létre céladatbázist, és nem indít migrációt.**
+
+
+## Mély IndexedDB rekordleltár verem-biztos bejárása (30.1.76)
+
+Az `inspectRecordSet` összetett rekordértékeket bejáró része iteratív, explicit feldolgozási veremre váltott. A korábbi rekurzív bejárás nagyon mély, egymásba ágyazott rekordoknál JavaScript call-stack túlcsordulást okozhatott.
+
+Az új bejárás:
+- tömböket, objektumokat, Map-eket és Set-eket iteratívan jár be;
+- `WeakSet` segítségével csak egyszer dolgoz fel minden objektumpéldányt;
+- a körkörös hivatkozásokat és az ugyanarra a Blob-példányra mutató több hivatkozást biztonságosan kezeli;
+- továbbra is csak leltároz, nem módosít rekordot vagy adatbázist.
+
+A teszt egy 20 000 szint mély objektumstruktúrában ellenőrzi a Blob darabszámát és bájtméretét. A migrációs segéd továbbra sincs a PWA indításába bekötve.
