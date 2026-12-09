@@ -97,3 +97,8 @@ Ez forráskód- és statikus DOM-határ teszt, nem helyettesíti a böngészős 
 ## Önálló céges bootstrap modul (30.1.29)
 
 A céges belépési pont indítási, Auth-session feliratkozási, bejelentkezési és workspace-betöltési logikája külön `company-bootstrap.js` fájlba került. Az `index.html` a közös runtime és DOM segéd után tölti be. A céges üzleti funkciók továbbra is a `company.js` modulban maradnak. A bootstrap szintaxisa a közös GitHub Actions ellenőrzésben külön fut.
+
+
+## Céges szervezetválasztó saját névtérbe helyezése (30.1.31)
+
+A CÉGES PWA a kiválasztott szervezetet mostantól a `myshift_ceges_org_<user-id>` kulcsba menti. Első indításkor, ha az új kulcs hiányzik, a régi `myshift_company_org_<user-id>` kulcsból olvassa át az értéket, majd ellenőrzi az új kulcs visszaolvasását. A régi kulcsot nem törli. A szervezetválasztó mentése és visszaállítása így már a céges névtérhez kötődik. A SAJÁT alkalmazás régi kompatibilitási írása még megmaradt, ezért a teljes kódszintű leválasztás nem tekinthető befejezettnek.
