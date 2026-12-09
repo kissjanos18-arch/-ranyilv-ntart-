@@ -12341,6 +12341,8 @@ const MYSHIFT_JOBFILE_DB="myshift_job_file_v1";
 const MYSHIFT_JOBFILE_DEFAULT_FOLDERS=["Fotók","Munkalapok","Ajánlatok","Egyéb dokumentumok"];
 let jobFileSelectedProject="";
 let jobFileSelectedFolder="__all__";
+let myshiftJobFileRenderSequence=0;
+let myshiftJobFilePreviewSequence=0;
 function myshiftJobFileFolders(project){
  const custom=Array.isArray(project?.jobFileFolders)?project.jobFileFolders:[];
  return [...MYSHIFT_JOBFILE_DEFAULT_FOLDERS,...custom.filter(name=>typeof name==="string"&&name.trim()&&!MYSHIFT_JOBFILE_DEFAULT_FOLDERS.includes(name.trim()))];
@@ -12363,7 +12365,7 @@ function myshiftJobFileEscape(value){
 function myshiftJobFileId(){
  return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 }
-function selectJobFileProject(name){jobFileSelectedProject=name||"";jobFileSelectedFolder="__all__";renderJobFile();}
+function selectJobFileProject(name){jobFileSelectedProject=name||"";jobFileSelectedFolder="__all__";myshiftJobFileRenderSequence++;myshiftJobFilePreviewSequence++;closeJobFilePreview();renderJobFile();}
 function renderJobFile(){
  const select=$("jobFileProject"),status=$("jobFileProjectStatus"),notesHost=$("jobFileNotes"),filesHost=$("jobFileFiles"),noteInput=$("jobFileNoteText"),noteButton=$("jobFileAddNoteButton"),upload=$("jobFileUpload"),folderFilter=$("jobFileFolderFilter"),uploadTarget=$("jobFileUploadTarget"),addFolderButton=$("jobFileAddFolderButton"),customFoldersHost=$("jobFileCustomFolders");
  if(!select)return;
@@ -12501,13 +12503,14 @@ async function deleteJobFileFolder(index){
 }
 async function renderJobFileAttachments(projectName){
  const host=$("jobFileFiles");if(!host)return;
+ const sequence=++myshiftJobFileRenderSequence,selectedFolder=jobFileSelectedFolder;
  let db;
  try{
   db=await myshiftJobFileOpen();
   const tx=db.transaction("files","readonly"),request=tx.objectStore("files").getAll();
   const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error("A fájllista nem olvasható."));});
   db.close();db=null;
-  if($("jobFileProject")?.value!==projectName)return;
+  if(sequence!==myshiftJobFileRenderSequence||$("jobFileProject")?.value!==projectName||jobFileSelectedProject!==projectName||jobFileSelectedFolder!==selectedFolder)return;
   const projectRecords=records.filter(item=>item.projectName===projectName).map(item=>({...item,folder:item.folder||myshiftJobFileDefaultFolder(item)}));
   const folderProject=projects.find(item=>item.name===projectName),folderNames=folderProject?myshiftJobFileFolders(folderProject):[];
   const folderHost=$("jobFileCustomFolders");
@@ -12518,7 +12521,7 @@ async function renderJobFileAttachments(projectName){
    const icon=isImage?"▧":(isPdf?"PDF":"▤");
    return '<article class="jobfile-file"><div class="jobfile-file-main"><span class="jobfile-file-icon">'+icon+'</span><div style="min-width:0"><div class="jobfile-file-name">'+myshiftJobFileEscape(item.name)+'</div><span class="jobfile-file-folder">'+myshiftJobFileEscape(item.folder)+'</span><div class="jobfile-meta">'+myshiftJobFileEscape(myshiftJobFileSize(item.size))+' · '+myshiftJobFileEscape(new Date(item.createdAt).toLocaleDateString("hu-HU"))+'</div></div></div><div class="jobfile-actions">'+(previewable?'<button class="secondary" data-file-id="'+myshiftJobFileEscape(item.id)+'" onclick="openJobFilePreview(this.dataset.fileId)">Előnézet</button>':'')+'<button class="secondary" data-file-id="'+myshiftJobFileEscape(item.id)+'" onclick="downloadJobFileAttachment(this.dataset.fileId)">Letöltés</button><button class="danger" data-file-id="'+myshiftJobFileEscape(item.id)+'" onclick="deleteJobFileAttachment(this.dataset.fileId)">Törlés</button></div></article>';
   }).join(""):'<div class="jobfile-empty">'+(jobFileSelectedFolder==="__all__"?"Ehhez a projekthez még nincs helyi melléklet.":"Ebben a mappában még nincs fájl.")+'</div>';
- }catch(error){console.error("MYSHIFT JOB FILE list:",error);if(host)host.innerHTML='<div class="jobfile-empty">A helyi fájllista most nem olvasható.</div>';}
+ }catch(error){console.error("MYSHIFT JOB FILE list:",error);if(sequence===myshiftJobFileRenderSequence&&$("jobFileProject")?.value===projectName&&host)host.innerHTML='<div class="jobfile-empty">A helyi fájllista most nem olvasható.</div>';}
  finally{if(db)db.close();}
 }
 function myshiftJobFileSize(bytes){
@@ -12526,22 +12529,23 @@ function myshiftJobFileSize(bytes){
  return n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1024/1024).toFixed(1)+" MB";
 }
 async function jobFileAddAttachments(input){
- const projectName=$("jobFileProject")?.value,files=Array.from(input?.files||[]);
+ const projectName=$("jobFileProject")?.value,folderAtStart=jobFileSelectedFolder,files=Array.from(input?.files||[]),sequence=myshiftJobFileRenderSequence;
  if(!projectName||!files.length){if(input)input.value="";return;}
- const tooLarge=files.filter(file=>file.size>25*1024*1024);
- const accepted=files.filter(file=>file.size<=25*1024*1024);
- let db;
+ const tooLarge=files.filter(file=>file.size>25*1024*1024),accepted=files.filter(file=>file.size<=25*1024*1024);
+ let db,saveCompleted=false;
  try{
   db=await myshiftJobFileOpen();
+  if(sequence!==myshiftJobFileRenderSequence||$("jobFileProject")?.value!==projectName||jobFileSelectedProject!==projectName||jobFileSelectedFolder!==folderAtStart)throw new Error("A projekt vagy a célmappa időközben megváltozott. A fájlokat nem mentettük.");
+  const project=projects.find(item=>item.name===projectName);if(!project)throw new Error("A kiválasztott projekt már nem érhető el.");
+  const folders=myshiftJobFileFolders(project),targetFolder=folderAtStart!=="__all__"&&folders.includes(folderAtStart)?folderAtStart:"Egyéb dokumentumok";
   const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
-  const project=projects.find(item=>item.name===projectName),folders=project?myshiftJobFileFolders(project):[];
-  const targetFolder=jobFileSelectedFolder!=="__all__"&&folders.includes(jobFileSelectedFolder)?jobFileSelectedFolder:"Egyéb dokumentumok";
+  const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájlok mentése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájlmentés megszakadt."));});
   for(const file of accepted)store.add({id:myshiftJobFileId(),projectName,name:file.name,type:file.type||"application/octet-stream",size:file.size,folder:targetFolder,createdAt:new Date().toISOString(),blob:file});
-  await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájlok mentése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájlmentés megszakadt."));});
+  await done;saveCompleted=true;
   if(tooLarge.length)alert("Néhány fájl kimaradt, mert meghaladta a 25 MB-os fájlonkénti korlátot.");
- }catch(error){console.error("MYSHIFT JOB FILE upload:",error);alert("A fájlok helyi mentése nem sikerült. Ellenőrizd az eszköz szabad tárhelyét.");}
+ }catch(error){console.error("MYSHIFT JOB FILE upload:",error);alert("A fájlok helyi mentése nem sikerült: "+(error?.message||"Ellenőrizd az eszköz szabad tárhelyét."));}
  finally{if(db)db.close();if(input)input.value="";}
- await renderJobFileAttachments(projectName);
+ if(saveCompleted&&sequence===myshiftJobFileRenderSequence&&$("jobFileProject")?.value===projectName&&jobFileSelectedProject===projectName)await renderJobFileAttachments(projectName);
 }
 async function downloadJobFileAttachment(id){
  let db;
@@ -12559,12 +12563,14 @@ async function downloadJobFileAttachment(id){
 
 let jobFilePreviewUrl=null,jobFilePreviewEscapeHandler=null,jobFilePreviewLastFocus=null;
 async function openJobFilePreview(id){
+ const sequence=++myshiftJobFilePreviewSequence,projectName=jobFileSelectedProject;
  let db;
  try{
   db=await myshiftJobFileOpen();
   const request=db.transaction("files","readonly").objectStore("files").get(id);
   const item=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("A fájl nem olvasható."));});
-  if(!item||!item.blob)throw new Error("A fájl nem található ezen az eszközön.");
+  if(sequence!==myshiftJobFilePreviewSequence||projectName!==jobFileSelectedProject||$("jobFileProject")?.value!==projectName)return;
+  if(!item||item.projectName!==projectName||!item.blob)throw new Error("A fájl nem található ebben a projektben ezen az eszközön.");
   const isImage=String(item.type||"").startsWith("image/"),isPdf=item.type==="application/pdf"||/\.pdf$/i.test(item.name||"");
   if(!isImage&&!isPdf)throw new Error("Ehhez a fájltípushoz nem érhető el előnézet.");
   closeJobFilePreview();
@@ -12583,7 +12589,7 @@ async function openJobFilePreview(id){
   jobFilePreviewEscapeHandler=event=>{if(event.key==="Escape"){event.preventDefault();closeJobFilePreview();}};
   document.addEventListener("keydown",jobFilePreviewEscapeHandler);
   modal.querySelector(".jobfile-preview-close")?.focus({preventScroll:true});
- }catch(error){console.error("MYSHIFT JOB FILE preview:",error);alert(error.message||"Az előnézet nem nyitható meg.");}
+ }catch(error){if(sequence===myshiftJobFilePreviewSequence&&projectName===jobFileSelectedProject){console.error("MYSHIFT JOB FILE preview:",error);alert(error.message||"Az előnézet nem nyitható meg.");}}
  finally{if(db)db.close();}
 }
 function closeJobFilePreview(){
@@ -12597,15 +12603,19 @@ function closeJobFilePreview(){
  if(focus&&document.contains(focus))focus.focus({preventScroll:true});
 }
 async function deleteJobFileAttachment(id){
+ const projectName=jobFileSelectedProject,sequence=myshiftJobFileRenderSequence;
  if(!confirm("Biztosan törlöd ezt a helyi fájlt?"))return;
  let db;
  try{
   db=await myshiftJobFileOpen();
-  const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);
-  await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
- }catch(error){console.error("MYSHIFT JOB FILE delete:",error);alert("A fájl törlése nem sikerült.");}
+  if(sequence!==myshiftJobFileRenderSequence||projectName!==jobFileSelectedProject||$("jobFileProject")?.value!==projectName)throw new Error("A projekt időközben megváltozott. Nem töröltünk fájlt.");
+  const tx=db.transaction("files","readwrite"),store=tx.objectStore("files"),get=store.get(id);
+  const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájl törlése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájl törlése megszakadt."));});
+  await new Promise((resolve,reject)=>{get.onsuccess=()=>{const item=get.result;if(!item||item.projectName!==projectName){reject(new Error("A fájl nem található ebben a projektben."));return;}store.delete(id);resolve();};get.onerror=()=>reject(get.error||new Error("A fájl ellenőrzése nem sikerült."));});
+  await done;
+ }catch(error){console.error("MYSHIFT JOB FILE delete:",error);alert("A fájl törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
  finally{if(db)db.close();}
- await renderJobFileAttachments(jobFileSelectedProject);
+ if(projectName===jobFileSelectedProject&&$("jobFileProject")?.value===projectName)await renderJobFileAttachments(projectName);
 }
 
 function addProject(){
