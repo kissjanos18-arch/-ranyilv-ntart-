@@ -376,3 +376,10 @@ A célzott tesztcsomag kiegészült azonos sekély aláírású, de többfélek�
 Külön ciklikus Map–Set gráf teszteli az önhivatkozásokat és a kollekciók közötti kapcsolatokat. Egy ismétlődő szerkezetű Set pedig igazolja, hogy a jelöltkeresés a beállított összehasonlítási munkakeret elérésekor explicit `limit-exceeded` / `incomplete` eredményt ad.
 
 A Map/Set kollekcióméret-korlát továbbra is 64 elem, ezért a kollekcióillesztés rekurzív mélysége korlátozott. A legrosszabb esetű, azonos aláírású jelölteknél a keresés költséges lehet; a munkakeret ezt biztonságosan megszakítja. Ez nem teljesítménygarancia, hanem fail-closed védelem. A teljes regressziós és böngészős teszt továbbra is a fejlesztési csomag végén esedékes.
+
+
+## Migrációs összehasonlítás eredménykapuja (30.1.83)
+
+Az `isComparisonSafeForMigration(result)` segédfüggvény kizárólag akkor ad `true` értéket, ha az összehasonlítás teljes (`incomplete === false`, `status === "complete"`), sikeres (`ok === true`), a forrás- és célrekordok száma azonos, valamint a hiányzó, eltérő és többletrekord-listák mind üresek. Hiányos, megszakított, korláton megállt, eltérő vagy hibás alakú eredmény nem engedhető tovább migrációs egyezésként.
+
+Ez egy külön, szigorú döntési segéd; a tényleges migrációs végrehajtó továbbra sincs megvalósítva és nincs a PWA indulásához kötve. A tesztek lefedik a pontos egyezést, eltérést, megszakított/korlátozott eredményt, hiányzó és többletrekordokat, valamint a hibás eredményobjektumokat. A segéd nem ír és nem töröl böngészőadatot.
