@@ -664,3 +664,13 @@ test("CÉGES approval and project-manager decisions are delegated to permission 
  const company=fs.readFileSync(path.join(__dirname,"company.js"),"utf8");
  for(const api of ["myshiftCompanyCanApproveWorkEntry","myshiftCompanyCanReadEditRequests","myshiftCompanyCanReviewEditRequest","myshiftCompanyCanManageProjectAssignments","myshiftCompanyCanAssignProjectRole","myshiftCompanyCanRemoveProjectAssignment"])assert.ok(company.includes(api+"("),api+" must be used");
 });
+
+test("group leader approval UI requires the server-scoped active work-group member list",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"company.js"),"utf8");
+ const scopeCall=app.indexOf('myshiftSupabase.rpc("myshift_company_work_scope_members"');
+ const approvalCall=app.indexOf("myshiftCompanyCanApproveWorkEntry(approvalMembership,e");
+ assert.ok(scopeCall>=0&&approvalCall>scopeCall,"group scope must be loaded before approval actions are rendered");
+ assert.match(app,/groupMember:groupMemberIds\.has\(e\.user_id\)/);
+ assert.match(app,/groupScopeError=scopeError/);
+ assert.match(app,/if\(isApprovalGroupLeader&&groupScopeError\)/);
+});
