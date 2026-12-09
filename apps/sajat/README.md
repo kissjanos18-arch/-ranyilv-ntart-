@@ -254,3 +254,28 @@ A korábbi hétkulcsos tervet a tényleges tárolási leltár alapján két akt�
 A személyes localStorage leltár így kilenc kulcsot tartalmaz. A `myshift_sajat_last_workspace_v1` már eleve SAJÁT névterű, ezért nem igényel új kulcsot. A régi `mp_works`, `mp_settings` és `mp_last_reminder_date` kompatibilitási/archív kulcsok nem kerülnek automatikusan külön migrációs célba; használatukat a futó kódhoz kötött külön ellenőrzésnek kell lezárnia.
 
 A módosítás kizárólag a migrációs segéd explicit kulcslistáját és annak tesztjét érinti. A segéd továbbra sincs betöltve a PWA-ba, nem fut automatikusan, és egyetlen böngészőadatot sem olvasott vagy módosított a fejlesztés során. A tényleges migráció továbbra is tiltott, amíg a felhőszinkron leállításának és az owner/baseline átvezetésének teljes folyamata nincs véglegesítve.
+
+
+## IndexedDB-rekordok összetett adattípusainak integritás-ellenőrzése (30.1.75)
+
+Az `apps/sajat/indexeddb-migration.js` read-only összehasonlító segédje a rekordazonosítók, objektumok és tömbök mellett az IndexedDB-ben tárolható összetett értékeket is ellenőrzi:
+
+- `Date`: időérték;
+- `ArrayBuffer` és typed array: pontos bájttartalom és típus;
+- `Blob`: MIME-típus, méret és teljes bájttartalom;
+- `RegExp`: forrásminta, flag-ek és `lastIndex`;
+- `Map` és `Set`: bejegyzések/tagek tartalmi egyezése a beszúrási sorrendtől függetlenül;
+- körkörös objektum- és kollekcióhivatkozások.
+
+A Map/Set összehasonlítás minden lehetséges jelöltet elkülönített összehasonlítási állapottal vizsgál. Egy sikertelen jelölt részleges hivatkozásai nem befolyásolhatják a következő jelölt eredményét. A sikeres jelölt állapota csak akkor kerül át a következő összehasonlításba, ha a teljes bejegyzés egyezett.
+
+Az automatizált tesztek lefedik:
+1. azonos Map/Set tartalom eltérő beszúrási sorrenddel;
+2. megváltozott beágyazott érték felismerése;
+3. önmagára hivatkozó Map és Set;
+4. sikertelen jelölt utáni sikeres alternatív jelölt;
+5. összetett Map-kulcsok és értékek typed array / Date adatokkal.
+
+A Node `vm` tesztkörnyezet a natív `Map`, `Set` és `RegExp` konstruktorokat is megosztja a betöltött segéddel, így a típusfelismerés ugyanazon beépített típusokon történik, mint a tesztadatok létrehozásakor.
+
+**30.1.74–30.1.75 alatt a segéd és a tesztek változtak, de a migráció továbbra sincs a PWA indításába bekötve. Nem történt IndexedDB-megnyitás, rekordmásolás, tárolókulcs-átnevezés, helyi adatváltoztatás vagy Supabase-adatbázis-módosítás.**
