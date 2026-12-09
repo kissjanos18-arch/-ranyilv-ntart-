@@ -46,6 +46,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
  // Az új bootstrap mindig felülírja a korábbi generációt. A régi, még futó
  // hálózati válaszok a generációellenőrzések miatt nem írhatják felül az újat.
  const sessionGeneration=++myshiftCompanySessionGeneration;
+ const bootstrapAuthRevision=window.MYSHIFT_RUNTIME?.revision;
  myshiftCompanyBootstrapRunning=true;
  const bootstrapUserId=myshiftCloudUser?.id||"";
  myshiftCompanyAccessRevoked=false;
@@ -59,12 +60,12 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   $("companyAuthPanel")?.classList.add("hidden");
   myshiftCloudStatus("Céges tagságok betöltése…");
   await myshiftCompanyAcceptPendingInvite();
-  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.revision!==bootstrapAuthRevision)return;
   const {data:memberships,error:membershipError}=await myshiftSupabase
    .from("organization_members")
    .select("organization_id,user_id,role,status,permissions,work_group_id")
    .eq("user_id",myshiftCloudUser.id);
-  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.revision!==bootstrapAuthRevision)return;
   if(membershipError)throw membershipError;
   myshiftCompanyMemberships=(memberships||[]).filter(item=>item.status==="active");
   const organizationIds=[...new Set(myshiftCompanyMemberships.map(item=>item.organization_id).filter(Boolean))];
@@ -80,7 +81,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    return;
   }
   const {data:platformAdminResult,error:platformAdminError}=await myshiftSupabase.rpc("myshift_is_platform_admin");
-  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.revision!==bootstrapAuthRevision)return;
   if(platformAdminError){
    if(String(platformAdminError.code||"")==="MYSHIFT_ACCOUNT_SUSPENDED"||String(platformAdminError.message||"").includes("MYSHIFT_ACCOUNT_SUSPENDED")){
     await window.MYSHIFT_RUNTIME.signOut();
@@ -93,7 +94,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    .from("organizations")
    .select("id,name,work_approval_required")
    .in("id",organizationIds);
-  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.revision!==bootstrapAuthRevision)return;
   if(organizationError)throw organizationError;
   const visible=new Map((organizations||[]).map(item=>[item.id,item]));
   myshiftCompanyOrganizations=myshiftCompanyMemberships
@@ -126,7 +127,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   const setup=$("companyOrganizationSetup");if(setup)setup.hidden=true;
   $("company-workspace")?.classList.remove("hidden");
   await myshiftCompanySelectOrganization(selected);
-  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId)return;
+  if(sessionGeneration!==myshiftCompanySessionGeneration||myshiftCloudUser?.id!==bootstrapUserId||window.MYSHIFT_RUNTIME?.revision!==bootstrapAuthRevision)return;
   if(myshiftCompanyOrganizationId===selected){
    myshiftCompanyShowPage("home");
    myshiftCloudStatus("Céges munkaterület betöltve.");
