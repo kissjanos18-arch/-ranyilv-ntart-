@@ -489,3 +489,25 @@ test("record inventory traverses deeply nested values without recursive stack gr
   assert.equal(report.blobCount, 1);
   assert.equal(report.blobBytes, 4);
 });
+
+
+test("record comparison handles deeply nested values without recursive stack growth", async () => {
+  const api = load();
+  const left = { id: "deep" };
+  const right = { id: "deep" };
+  let leftCursor = left;
+  let rightCursor = right;
+  for (let i = 0; i < 20000; i += 1) {
+    leftCursor.child = {};
+    rightCursor.child = {};
+    leftCursor = leftCursor.child;
+    rightCursor = rightCursor.child;
+  }
+  leftCursor.value = new Uint8Array([1, 2, 3]);
+  rightCursor.value = new Uint8Array([1, 2, 3]);
+  assert.equal((await api.compareRecords([left], [right])).ok, true);
+  rightCursor.value = new Uint8Array([1, 2, 4]);
+  const changed = await api.compareRecords([left], [right]);
+  assert.equal(changed.ok, false);
+  assert.deepEqual(Array.from(changed.mismatchedIds), ["deep"]);
+});

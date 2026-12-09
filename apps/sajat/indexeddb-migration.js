@@ -238,57 +238,86 @@
   }
 
   async function equalValue(left, right, seenPairs) {
-    if (left === right && (left === null || typeof left !== "object")) return true;
-    if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
-
     const pairs = seenPairs || { leftToRight: new Map(), rightToLeft: new Map() };
-    if (pairs.leftToRight.has(left)) return pairs.leftToRight.get(left) === right;
-    if (pairs.rightToLeft.has(right)) return pairs.rightToLeft.get(right) === left;
-    pairs.leftToRight.set(left, right);
-    pairs.rightToLeft.set(right, left);
+    const pending = [[left, right]];
 
-    if (typeof Blob !== "undefined" && (left instanceof Blob || right instanceof Blob)) {
-      if (!(left instanceof Blob) || !(right instanceof Blob)) return false;
-      if (left.size !== right.size || left.type !== right.type) return false;
-      return equalBytes(await left.arrayBuffer(), await right.arrayBuffer());
+    while (pending.length) {
+      const [currentLeft, currentRight] = pending.pop();
+      if (currentLeft === currentRight && (currentLeft === null || typeof currentLeft !== "object")) continue;
+      if (currentLeft === null || currentRight === null || typeof currentLeft !== "object" || typeof currentRight !== "object") return false;
+
+      if (pairs.leftToRight.has(currentLeft)) {
+        if (pairs.leftToRight.get(currentLeft) !== currentRight) return false;
+        continue;
+      }
+      if (pairs.rightToLeft.has(currentRight)) {
+        if (pairs.rightToLeft.get(currentRight) !== currentLeft) return false;
+        continue;
+      }
+      pairs.leftToRight.set(currentLeft, currentRight);
+      pairs.rightToLeft.set(currentRight, currentLeft);
+
+      if (typeof Blob !== "undefined" && (currentLeft instanceof Blob || currentRight instanceof Blob)) {
+        if (!(currentLeft instanceof Blob) || !(currentRight instanceof Blob)) return false;
+        if (currentLeft.size !== currentRight.size || currentLeft.type !== currentRight.type) return false;
+        if (!(await equalBytes(await currentLeft.arrayBuffer(), await currentRight.arrayBuffer()))) return false;
+        continue;
+      }
+      if (currentLeft instanceof ArrayBuffer || currentRight instanceof ArrayBuffer) {
+        if (!(currentLeft instanceof ArrayBuffer) || !(currentRight instanceof ArrayBuffer) || !equalBytes(currentLeft, currentRight)) return false;
+        continue;
+      }
+      if (ArrayBuffer.isView(currentLeft) || ArrayBuffer.isView(currentRight)) {
+        if (!ArrayBuffer.isView(currentLeft) || !ArrayBuffer.isView(currentRight) ||
+            currentLeft.constructor !== currentRight.constructor || currentLeft.byteLength !== currentRight.byteLength) return false;
+        if (!equalBytes(
+          currentLeft.buffer.slice(currentLeft.byteOffset, currentLeft.byteOffset + currentLeft.byteLength),
+          currentRight.buffer.slice(currentRight.byteOffset, currentRight.byteOffset + currentRight.byteLength)
+        )) return false;
+        continue;
+      }
+      if (currentLeft instanceof Date || currentRight instanceof Date) {
+        if (!(currentLeft instanceof Date) || !(currentRight instanceof Date) || currentLeft.getTime() !== currentRight.getTime()) return false;
+        continue;
+      }
+      if (currentLeft instanceof RegExp || currentRight instanceof RegExp) {
+        if (!(currentLeft instanceof RegExp) || !(currentRight instanceof RegExp) ||
+            currentLeft.source !== currentRight.source || currentLeft.flags !== currentRight.flags ||
+            currentLeft.lastIndex !== currentRight.lastIndex) return false;
+        continue;
+      }
+      if (currentLeft instanceof Map || currentRight instanceof Map) {
+        if (!(currentLeft instanceof Map) || !(currentRight instanceof Map) || currentLeft.size !== currentRight.size) return false;
+        const result = await equalMapEntries(
+          Array.from(currentLeft.entries()), Array.from(currentRight.entries()), 0, new Set(), clonePairMemo(pairs)
+        );
+        if (!result) return false;
+        commitPairMemo(pairs, result);
+        continue;
+      }
+      if (currentLeft instanceof Set || currentRight instanceof Set) {
+        if (!(currentLeft instanceof Set) || !(currentRight instanceof Set) || currentLeft.size !== currentRight.size) return false;
+        const result = await equalSetValues(
+          Array.from(currentLeft.values()), Array.from(currentRight.values()), 0, new Set(), clonePairMemo(pairs)
+        );
+        if (!result) return false;
+        commitPairMemo(pairs, result);
+        continue;
+      }
+      if (Array.isArray(currentLeft) || Array.isArray(currentRight)) {
+        if (!Array.isArray(currentLeft) || !Array.isArray(currentRight) || currentLeft.length !== currentRight.length) return false;
+        for (let i = currentLeft.length - 1; i >= 0; i -= 1) pending.push([currentLeft[i], currentRight[i]]);
+        continue;
+      }
+      if (Object.getPrototypeOf(currentLeft) !== Object.getPrototypeOf(currentRight)) return false;
+      const leftKeys = Object.keys(currentLeft).sort();
+      const rightKeys = Object.keys(currentRight).sort();
+      if (leftKeys.length !== rightKeys.length || leftKeys.some((key, index) => key !== rightKeys[index])) return false;
+      for (let i = leftKeys.length - 1; i >= 0; i -= 1) {
+        const key = leftKeys[i];
+        pending.push([currentLeft[key], currentRight[key]]);
+      }
     }
-    if (left instanceof ArrayBuffer || right instanceof ArrayBuffer) {
-      return left instanceof ArrayBuffer && right instanceof ArrayBuffer && equalBytes(left, right);
-    }
-    if (ArrayBuffer.isView(left) || ArrayBuffer.isView(right)) {
-      if (!ArrayBuffer.isView(left) || !ArrayBuffer.isView(right) || left.constructor !== right.constructor || left.byteLength !== right.byteLength) return false;
-      return equalBytes(left.buffer.slice(left.byteOffset, left.byteOffset + left.byteLength), right.buffer.slice(right.byteOffset, right.byteOffset + right.byteLength));
-    }
-    if (left instanceof Date || right instanceof Date) {
-      return left instanceof Date && right instanceof Date && left.getTime() === right.getTime();
-    }
-    if (left instanceof RegExp || right instanceof RegExp) {
-      return left instanceof RegExp && right instanceof RegExp && left.source === right.source && left.flags === right.flags && left.lastIndex === right.lastIndex;
-    }
-    if (left instanceof Map || right instanceof Map) {
-      if (!(left instanceof Map) || !(right instanceof Map) || left.size !== right.size) return false;
-      const result = await equalMapEntries(Array.from(left.entries()), Array.from(right.entries()), 0, new Set(), clonePairMemo(pairs));
-      if (!result) return false;
-      commitPairMemo(pairs, result);
-      return true;
-    }
-    if (left instanceof Set || right instanceof Set) {
-      if (!(left instanceof Set) || !(right instanceof Set) || left.size !== right.size) return false;
-      const result = await equalSetValues(Array.from(left.values()), Array.from(right.values()), 0, new Set(), clonePairMemo(pairs));
-      if (!result) return false;
-      commitPairMemo(pairs, result);
-      return true;
-    }
-    if (Array.isArray(left) || Array.isArray(right)) {
-      if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-      for (let i = 0; i < left.length; i += 1) if (!(await equalValue(left[i], right[i], pairs))) return false;
-      return true;
-    }
-    if (Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) return false;
-    const leftKeys = Object.keys(left).sort();
-    const rightKeys = Object.keys(right).sort();
-    if (leftKeys.length !== rightKeys.length || leftKeys.some((key, index) => key !== rightKeys[index])) return false;
-    for (const key of leftKeys) if (!(await equalValue(left[key], right[key], pairs))) return false;
     return true;
   }
 
