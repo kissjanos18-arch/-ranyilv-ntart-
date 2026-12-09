@@ -1069,7 +1069,7 @@
   }
 
   function archiveKeyFor(envelope) {
-    return envelope.ownerUserId + "\\u0000" + envelope.archiveId;
+    return envelope.ownerUserId.length + ":" + envelope.ownerUserId + envelope.archiveId;
   }
 
   async function storeOwnerArchiveEnvelope(indexedDBApi, envelope, expected) {
@@ -1127,7 +1127,7 @@
       db = await openOwnerArchiveDatabase(indexedDBApi);
       const tx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
       const done = idbTransactionDone(tx);
-      const record = await idbRequest(tx.objectStore(OWNER_ARCHIVE_STORE).get(ownerUserId + "\\u0000" + archiveId));
+      const record = await idbRequest(tx.objectStore(OWNER_ARCHIVE_STORE).get(ownerUserId.length + ":" + ownerUserId + archiveId));
       await done;
       if (!record || record.ownerUserId !== ownerUserId || record.archiveId !== archiveId) {
         return { ok: false, code: "archive-not-found", readOnly: true };
