@@ -87,5 +87,8 @@ test("project managers can assign and remove workers but cannot appoint or remov
  assert.equal(context.myshiftCompanyCanAssignProjectRole(manager,{projectManagerAccess:true,requestedRole:"manager"}),false);
  assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(manager,"worker",{projectManagerAccess:true}),true);
  assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(manager,"manager",{projectManagerAccess:true}),false);
+ assert.equal(context.myshiftCompanyCanRemoveProjectAssignment({...manager,status:"suspended"},"worker",{projectManagerAccess:true}),false);
+ assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(manager,"worker",{projectManagerAccess:false}),false);
+ assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(admin,"manager",{}),true);
  assert.equal(context.myshiftCompanyCanAssignProjectRole(admin,{requestedRole:"manager"}),true);
 });
