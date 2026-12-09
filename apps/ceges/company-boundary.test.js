@@ -587,3 +587,21 @@ test("notification read mutations discard stale workspace errors before showing 
  }
 });
 
+test("CÉGES work and notification RPC errors are discarded after workspace changes",()=>{
+ const cases=[
+  ["myshiftCompanyReviewWorkEntry","myshift_review_pending_work_entry_safe","A döntés mentése nem sikerült"],
+  ["myshiftCompanyRequestEntryEdit","myshift_request_work_entry_edit","A javítási kérelem elküldése nem sikerült"],
+  ["myshiftCompanyReviewEditRequest","myshift_review_work_entry_edit_request","A döntés mentése nem sikerült"],
+  ["myshiftCompanyDeleteNotification","myshift_company_delete_notification","Az értesítés törlése nem sikerült"]
+ ];
+ for(const [name,rpc,message] of cases){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  const callAt=body.indexOf('rpc("'+rpc+'"');
+  const guardAt=body.indexOf("if(!isCurrent())return;",callAt);
+  const errorAt=body.indexOf('if(error){alert("'+message,callAt);
+  assert.ok(callAt>=0&&guardAt>callAt&&errorAt>guardAt,name+" must reject stale responses before displaying an RPC error");
+ }
+});
+
