@@ -275,7 +275,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v28"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v29"/);
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
@@ -302,7 +302,7 @@ test("SAJÁT loads the shared DOM namespace before its inline company reporting 
  assert.ok(runtimeAt>=0&&domAt>runtimeAt&&domAt<inlineAt);
  assert.match(html,/const myshiftFetchAllRows=\(\.\.\.args\)=>window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v28"/);
+ assert.match(worker,/const CACHE_VERSION = "v29"/);
 });
 
 
