@@ -182,3 +182,10 @@ test("central user and invitation loaders reject out-of-order responses within t
   }
 });
 
+
+test("KÖZPONTI dashboard and organization rendering delegate RPC normalization to policy",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"central.js"),"utf8");
+ assert.match(app,/normalizeDashboardStats\(data\)/);
+ assert.match(app,/getOrganizationOverviewMeta\(org\)/);
+ assert.doesNotMatch(app,/Number\(org\.(?:total_memberships|active_memberships|pending_invitations)\)/);
+});
