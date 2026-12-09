@@ -4,9 +4,6 @@
  */
 (function(root){
   "use strict";
-  function isCurrentAuthRevision(revision,lastRevision,runtimeRevision,runtimeUserId,userId){
-    return Number.isSafeInteger(revision)&&revision===lastRevision&&runtimeRevision===revision&&!!userId&&runtimeUserId===userId;
-  }
   function isAcceptedPlatformAdminResult(data){return data===true;}
   function getInvitationStatusMeta(value){
     const key=String(value||"").toLowerCase();
@@ -116,7 +113,6 @@
     return user.account_status_key==="suspended"?"restore":"suspend";
   }
   root.MYSHIFT_CENTRAL_ACCESS=Object.freeze({
-    isCurrentAuthRevision,
     isAcceptedPlatformAdminResult,
     getPlatformUserAccountAction,
     getPlatformUserRoleOptions,
