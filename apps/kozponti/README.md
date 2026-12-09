@@ -45,6 +45,6 @@ Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI
 
 A központi PWA vizsgált `index.html` belépési fájljában nem találtunk közvetlen `localStorage`, `sessionStorage` vagy `indexedDB.open()` használatot. A központi felület platform-admin jogosultságát a szerveroldali `myshift_is_platform_admin` ellenőrzésre alapozza; helyi böngészőkulcs nem tekinthető jogosultsági forrásnak.
 
-A teljes központi modul- és dinamikus betöltési lánc auditja még szükséges, mielőtt végleges kijelentést teszünk az alkalmazás teljes tárhelyhasználatáról. Ha később helyi preferencia vagy cache kerül be, annak cél-névtere `myshift_kozponti_*) legyen.
+A teljes központi modul- és dinamikus betöltési lánc auditja még szükséges, mielőtt végleges kijelentést teszünk az alkalmazás teljes tárhelyhasználatáról. Ha később helyi preferencia vagy cache kerül be, annak cél-névtere `myshift_kozponti_*` legyen.
 
 A böngészőtárhely-névterek nem jelentenek biztonsági izolációt azonos originen futó PWA-k között. A platform-admin műveleteket továbbra is szerveroldali jogosultság-ellenőrzésnek kell védenie.
