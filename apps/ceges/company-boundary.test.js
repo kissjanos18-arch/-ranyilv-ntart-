@@ -504,6 +504,16 @@ test("job-file deletion rechecks workspace ownership after storage removal befor
  assert.match(body,/storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.remove\(\[file\.storage_path\]\);\s*if\(!isCurrent\(\)\)return;/);
  assert.match(body,/if\(!isCurrent\(\)\)return;\s*const \{error\}=await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)/);
 });
+test("job-file upload binds storage and compensating cleanup to the originating organization",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyJobFileUpload(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next<0?undefined:next);
+ assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
+ assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\);/);
+ assert.match(body,/const id=myshiftCompanyJobFileUuid\(\),path=myshiftCompanyOrganizationId\+"\/"+project\.id\+"\/"+id;/);
+ assert.match(body,/await myshiftSupabase\.from\("organization_job_files"\)\.insert\([\s\S]*?if\(!isCurrent\(\)\)\{await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)\.eq\("id",id\)\.eq\("organization_id",organizationId\);return;\}/);
+ assert.match(body,/await myshiftSupabase\.storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.upload\(path,file,[\s\S]*?if\(!isCurrent\(\)\)\{await myshiftSupabase\.storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.remove\(\[path\]\);await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)\.eq\("id",id\)\.eq\("organization_id",organizationId\);return;\}/);
+});
 test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot követel",()=>{
  const standard=[
   "myshiftCompanySetWorkApprovalRequired","myshiftCompanyRevokeInvitation","myshiftCompanySendInvite",
