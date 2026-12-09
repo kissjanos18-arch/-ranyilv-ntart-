@@ -70,3 +70,8 @@ A központi HTML szintaktikai ellenőrzése és a SAJÁT tárhelymigrációs tes
 - Ellenőrzi, hogy a központi belépési fájl nem használ közvetlen böngészőtárhelyet jogosultság vagy alkalmazásállapot tárolására.
 - Ellenőrzi a központi Service Worker jelenlétét és a személyes/céges modulok közvetlen importjának hiányát.
 - Ezek statikus határtesztek; nem helyettesítik a többfiókos, böngészős és szerveroldali jogosultsági regressziós teszteket.
+
+
+## Önálló központi alkalmazásmodul (30.1.28)
+
+A központi felület üzleti és munkamenet-kezelő JavaScriptje külön `central.js` fájlba került. Az `index.html` a közös Supabase-runtime után tölti be ezt a modult. A központi belépési logika így külön szintaktikai ellenőrzést kap; a Service Worker-regisztráció továbbra is az HTML-ben maradt. A jogosultsági RPC és a meglévő központi működés változatlan.
