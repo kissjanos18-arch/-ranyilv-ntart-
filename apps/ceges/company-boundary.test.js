@@ -516,7 +516,7 @@ test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot
  const bodyOf=name=>{
   const start=moduleSource.indexOf("async function "+name+"(");
   assert.ok(start>=0,"missing critical CÉGES operation: "+name);
-  const next=moduleSource.indexOf("\\nasync function ",start+10);
+  const next=moduleSource.indexOf("\nasync function ",start+10);
   return moduleSource.slice(start,next<0?undefined:next);
  };
  for(const name of standard){
