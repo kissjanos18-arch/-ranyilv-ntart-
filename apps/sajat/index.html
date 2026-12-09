@@ -11348,7 +11348,6 @@ function exportPayHTML(){
 }
 
 let lastReminderDate=localStorage.getItem("mp_last_reminder_date")||"";
-function timeText(date){return String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0")}
 function renderHome(){
  renderGarageServiceReminder();
  const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
