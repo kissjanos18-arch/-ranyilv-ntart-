@@ -291,3 +291,16 @@ test("SAJÁT company role identity and audit rules are delegated to extracted po
   assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
  }
 });
+
+
+test("SAJÁT loads the shared DOM namespace before its inline company reporting helpers",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ const runtimeAt=html.indexOf('<script src="../shared/runtime.js"></script>');
+ const domAt=html.indexOf('<script src="../shared/dom.js"></script>');
+ const inlineAt=html.indexOf('const $=id=>document.getElementById(id);');
+ assert.ok(runtimeAt>=0&&domAt>runtimeAt&&domAt<inlineAt);
+ assert.match(html,/const myshiftFetchAllRows=\(\.\.\.args\)=>window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
+ assert.ok(worker.includes('"../shared/dom.js"'));
+ assert.match(worker,/const CACHE_VERSION = "v28"/);
+});
