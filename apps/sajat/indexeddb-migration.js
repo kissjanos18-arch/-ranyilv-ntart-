@@ -323,14 +323,9 @@
       executesMigration: false, createsTargets: false, deletesLegacyData: false
     });
     if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
-        typeof input.getProtectionSnapshot !== "function") {
+        typeof input.archiveId !== "string" || !input.archiveId.trim() ||
+        !input.archiveIndexedDBApi || typeof input.getProtectionSnapshot !== "function") {
       return blocked("invalid-copy-plan-input");
-    }
-    const archive = input.ownerArchive;
-    if (!archive || archive.verified !== true || archive.persisted !== true ||
-        archive.journalStatus !== "verified" || archive.ownerUserId !== input.ownerUserId ||
-        typeof archive.archiveId !== "string" || !archive.archiveId.trim()) {
-      return blocked("persisted-owner-archive-required");
     }
     let before;
     try {
@@ -340,6 +335,22 @@
     }
     if (!isStableMigrationProtectionSnapshot(before, input.ownerUserId)) {
       return blocked("cloud-sync-not-quiesced");
+    }
+    const archiveVerification = await verifyPersistedOwnerArchive(
+      input.archiveIndexedDBApi,
+      factory,
+      input.ownerUserId,
+      input.archiveId,
+      input.getProtectionSnapshot
+    );
+    if (!archiveVerification.ok) {
+      return blocked("persisted-owner-archive-verification-failed", {
+        verificationCode: archiveVerification.code
+      });
+    }
+    const archive = archiveVerification.ownerArchive;
+    if (!archive || archive.ownerUserId !== input.ownerUserId || archive.archiveId !== input.archiveId) {
+      return blocked("persisted-owner-archive-identity-mismatch");
     }
     const inventory = await inspectIndexedDB(factory);
     if (!inventory.supported) return blocked("indexeddb-inventory-unavailable", inventory.reason);
