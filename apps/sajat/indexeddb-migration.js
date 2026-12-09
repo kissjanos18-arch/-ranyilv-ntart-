@@ -510,5 +510,20 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords });
+  function isComparisonSafeForMigration(result) {
+    return Boolean(
+      result &&
+      result.ok === true &&
+      result.incomplete === false &&
+      result.status === "complete" &&
+      Number.isSafeInteger(result.sourceCount) &&
+      Number.isSafeInteger(result.targetCount) &&
+      result.sourceCount === result.targetCount &&
+      Array.isArray(result.missingIds) && result.missingIds.length === 0 &&
+      Array.isArray(result.mismatchedIds) && result.mismatchedIds.length === 0 &&
+      Array.isArray(result.extraIds) && result.extraIds.length === 0
+    );
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration });
 })(window);
