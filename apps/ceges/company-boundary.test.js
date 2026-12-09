@@ -349,6 +349,15 @@ test("GPS point persistence checks the originating workspace before and after in
   assert.match(body, /organization_id:audit\.organizationId,user_id:audit\.userId/);
   assert.match(body, /await myshiftSupabase\.from\("organization_drive_gps_points"\)[\s\S]*?if\(!myshiftCompanyIsCurrentWorkspace/);
 });
+test("GPS stop clears the captured audit after a completed session without points", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyStopGpsDrive(");
+  const next = moduleSource.indexOf("\n\n/* MYSHIFT Céges", start);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /if\(!session\.drive_record_pending\)\{[\s\S]*?myshiftCompanyGpsWorkspaceAudit=null;/);
+  assert.match(body, /myshiftCompanyGpsWorkspaceAudit=null;[\s\S]*?await myshiftCompanyLoadDrives\(\);if\(!isCurrent\(\)\)return;/);
+  assert.match(body, /if\(cancelled\)\{[\s\S]*?myshiftCompanyGpsWorkspaceAudit=null;/);
+});
+
 test("GPS stop updates only the originating organization session", () => {
   const start = moduleSource.indexOf("async function myshiftCompanyStopGpsDrive(");
   const next = moduleSource.indexOf("\nasync function ", start + 10);
