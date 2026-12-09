@@ -6447,7 +6447,7 @@ function renderDailyTimeline(){
  const isAbsence=!!entry&&["Szabadság","Betegszabadság"].includes(entry.category);
  // Távolléti napon ne jelenítsünk meg GPS-utakat az idővonalon; az eredeti adatokat nem töröljük.
  const trips=isAbsence?[]:drives.filter(e=>e.date===date).slice().sort((a,b)=>(a.departure||"").localeCompare(b.departure||""));
- const safeTimeline=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const safeTimeline=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
  const dateLabel=new Date(date+"T12:00:00").toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  $("timelineDateTitle").textContent=dateLabel;
  const workHours=entry?hours(entry):0;
