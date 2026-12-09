@@ -177,3 +177,34 @@ test("personal cloud bootstrap discards initialization work after an Auth revisi
   assert.match(personal, /initialAuthRevision===window\.MYSHIFT_RUNTIME\.revision&&initialAuthRevision===myshiftCloudLastAuthRevision&&myshiftCloudUser\?\.id===session\.user\.id/);
   assert.match(personal, /document\.addEventListener\("visibilitychange"/);
 });
+
+
+test("each PWA initializes its application identity before shared Auth and app logic", () => {
+  const personalBootstrapAt = personal.indexOf('<script src="./personal-bootstrap.js"></script>');
+  const personalRuntimeAt = personal.indexOf('<script src="../shared/runtime.js"></script>');
+  const personalLifecycleAt = personal.indexOf('<script src="migration-lifecycle.js"></script>');
+  const personalShellAt = personal.indexOf('<script src="./personal-shell.js"></script>');
+  assert.ok(personalBootstrapAt >= 0 && personalBootstrapAt < personalRuntimeAt);
+  assert.ok(personalRuntimeAt < personalLifecycleAt && personalLifecycleAt < personalShellAt);
+
+  const companyRuntimeAt = company.indexOf('<script src="../shared/runtime.js"></script>');
+  const companyBootstrapAt = company.indexOf('<script src="./company-bootstrap.js"></script>');
+  const companyInstallerAt = company.indexOf('<script src="./company-pwa-install.js"></script>');
+  assert.ok(companyRuntimeAt >= 0 && companyRuntimeAt < companyBootstrapAt);
+  assert.ok(companyBootstrapAt < companyInstallerAt);
+  assert.match(companyBootstrap, /script\.src="\.\/company\.js"/);
+  assert.match(companyBootstrap, /script\.onload=async\(\)=>\{[\s\S]*?MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)[\s\S]*?MYSHIFT_RUNTIME\.initialize\(\)/);
+
+  const centralRuntimeAt = centralHtml.indexOf('<script src="../shared/runtime.js"></script>');
+  const centralAppAt = centralHtml.indexOf('<script src="./central.js"></script>');
+  const centralInstallerAt = centralHtml.indexOf('<script src="./central-pwa-install.js"></script>');
+  assert.ok(centralRuntimeAt >= 0 && centralRuntimeAt < centralAppAt);
+  assert.ok(centralAppAt < centralInstallerAt);
+});
+
+test("app-specific bootstrap modules do not initialize shared Auth before their entry point is ready", () => {
+  assert.doesNotMatch(personalBootstrap, /MYSHIFT_RUNTIME|createClient\s*\(/);
+  assert.doesNotMatch(companyBootstrap, /createClient\s*\(|auth\.getSession\s*\(/);
+  assert.match(companyBootstrap, /window\.MYSHIFT_RUNTIME\.initialize\(\)/);
+  assert.match(central, /window\.MYSHIFT_RUNTIME\.initialize\(\)/);
+});
