@@ -1142,9 +1142,18 @@
     let db;
     try {
       db = await openOwnerArchiveDatabase(indexedDBApi);
-      const prepared = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "prepared", { sourceVerified: true });
-      if (!prepared.ok) return { ok: false, code: "archive-journal-prepare-failed", journal: prepared, readOnly: false };
-      const writing = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "writing", { sourceVerified: true });
+      const existingJournal = await readOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId);
+      if (existingJournal.ok && existingJournal.record.status !== "recovery-required") {
+        return { ok: false, code: "archive-journal-already-started", journal: existingJournal.record, readOnly: false };
+      }
+      if (!existingJournal.ok && existingJournal.code !== "journal-not-found") {
+        return { ok: false, code: "archive-journal-read-failed", journal: existingJournal, readOnly: false };
+      }
+      if (!existingJournal.ok) {
+        const prepared = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "prepared", { sourceVerified: true });
+        if (!prepared.ok) return { ok: false, code: "archive-journal-prepare-failed", journal: prepared, readOnly: false };
+      }
+      const writing = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "writing", { sourceVerified: true, retry: existingJournal.ok });
       if (!writing.ok) return { ok: false, code: "archive-journal-start-failed", journal: writing, readOnly: false };
       const tx = db.transaction(OWNER_ARCHIVE_STORE, "readwrite");
       const done = idbTransactionDone(tx);
