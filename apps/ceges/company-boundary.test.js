@@ -386,10 +386,10 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(entry.includes('<script src="./company-bootstrap.js"></script>'));
  assert.ok(entry.includes('<script src="./company-pwa-install.js"></script>'));
  assert.ok(entry.indexOf('<script src="./company-bootstrap.js"></script>')<entry.indexOf('<script src="./company-pwa-install.js"></script>'));
- assert.doesNotMatch(bootstrap,/navigator\\.serviceWorker\\.register/);
- assert.match(installer,/window\\.addEventListener\\("load"/);
- assert.match(installer,/navigator\\.serviceWorker\\.register\\("\.\\/service-worker\\.js", \\{scope:"\.\\/"\\}\\)/);
- assert.match(installer,/MYSHIFT CÉGES Service Worker/);
- assert.match(worker,/"\\.\\/company-pwa-install\\.js"/);
- assert.match(worker,/CACHE_VERSION\\s*=\\s*"v5"/);
+ assert.ok(!bootstrap.includes("navigator.serviceWorker.register"));
+ assert.ok(installer.includes('window.addEventListener("load"'));
+ assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
+ assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
+ assert.ok(worker.includes('"./company-pwa-install.js"'));
+ assert.ok(worker.includes('const CACHE_VERSION = "v5"'));
 });
