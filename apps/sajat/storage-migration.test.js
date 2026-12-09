@@ -73,7 +73,7 @@ test("stops before writing when a target contains different data", () => {
     () => migration.copyLocalStorage(storage, {
       works: "myshift_sajat_works"
     }),
-    /target.*eltérő adatot tartalmaz/i
+    /az új kulcs már eltérő adatot tartalmaz/i
   );
   assert.deepEqual(storage.snapshot(), {
     works: "legacy",
