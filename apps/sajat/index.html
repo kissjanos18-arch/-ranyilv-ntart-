@@ -10604,7 +10604,7 @@ function renderProjects(){
   list.innerHTML='<div class="project-center-empty"><strong>Még nincs projekted</strong>Adj hozzá egy projektet fent, és itt követheted a teljesítményét.</div>';
   return;
  }
- const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ const safe=window.MYSHIFT_DOM.escapeHtml;
  const rows=projects.map((p,i)=>{
   const entries=works.filter(e=>e.category==="Munka"&&(e.workplace||"")===p.name);
   const total=entries.reduce((a,e)=>a+hours(e),0);
