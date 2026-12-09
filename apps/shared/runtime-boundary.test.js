@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
 
 const root = __dirname;
 const runtime = fs.readFileSync(path.join(root, "runtime.js"), "utf8");
@@ -33,4 +34,62 @@ test("all three PWA entry points load the same shared auth runtime", () => {
 test("shared runtime publishes immutable API and supports listener unsubscribe", () => {
   assert.match(runtime, /window\.MYSHIFT_RUNTIME=Object\.freeze/);
   assert.match(runtime, /return \(\)=>listeners\.delete\(listener\)/);
+});
+
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+function createRuntimeHarness(auth) {
+  const window = {
+    supabase: {
+      createClient: () => ({ auth: {
+        ...auth,
+        onAuthStateChange: (callback) => { window.authCallback = callback; }
+      } })
+    }
+  };
+  vm.runInNewContext(runtime, { window, console });
+  return { window, runtime: window.MYSHIFT_RUNTIME };
+}
+
+test("initialize ignores a stale getSession response after a newer auth event", async () => {
+  const pending = deferred();
+  const harness = createRuntimeHarness({
+    getSession: () => pending.promise
+  });
+  const initialization = harness.runtime.initialize();
+  const freshSession = { user: { id: "fresh-user" } };
+  harness.window.authCallback("SIGNED_IN", freshSession);
+  pending.resolve({ data: { session: { user: { id: "stale-user" } } }, error: null });
+  await initialization;
+  assert.equal(harness.runtime.user.id, "fresh-user");
+  assert.equal(harness.runtime.session.user.id, "fresh-user");
+});
+
+test("signIn does not overwrite a newer auth event with its delayed response", async () => {
+  const pending = deferred();
+  const harness = createRuntimeHarness({
+    signInWithPassword: () => pending.promise
+  });
+  const signIn = harness.runtime.signIn("user@example.test", "secret");
+  const freshSession = { user: { id: "newer-user" } };
+  harness.window.authCallback("SIGNED_IN", freshSession);
+  pending.resolve({ data: { session: { user: { id: "older-response" } } }, error: null });
+  await signIn;
+  assert.equal(harness.runtime.user.id, "newer-user");
+});
+
+test("signOut clears the shared session when auth provider emits no event", async () => {
+  const harness = createRuntimeHarness({
+    signOut: async () => ({ error: null })
+  });
+  harness.window.authCallback("SIGNED_IN", { user: { id: "signed-in-user" } });
+  await harness.runtime.signOut();
+  assert.equal(harness.runtime.user, null);
+  assert.equal(harness.runtime.session, null);
 });
