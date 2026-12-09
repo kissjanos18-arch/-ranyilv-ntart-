@@ -944,3 +944,30 @@ test("migration completion requires both independently verified database steps",
   assert.equal(api.isMigrationCompletionVerified({ ...complete, steps: { ...complete.steps, jobFiles: { ...complete.steps.jobFiles, targetInventory: target(1, 1, 65) } } }), false);
   assert.equal(api.isMigrationCompletionVerified({ ...complete, preflight: {} }), false);
 });
+
+
+test("migration journal validates ordered events and rejects gaps, duplicate IDs, and false verification", () => {
+  const api = load();
+  const event = (sequence, step, type, extra = {}) => ({
+    sequence, eventId: "event-" + sequence, step, type,
+    timestamp: "2026-12-09T08:00:0" + sequence + "Z", ...extra
+  });
+  const journal = {
+    schemaVersion: 1, attemptId: "attempt-001",
+    events: [
+      event(1, "backups", "inspection-started"),
+      event(2, "backups", "verification-finished", { verified: true }),
+      event(3, "jobFiles", "inspection-started"),
+      event(4, "jobFiles", "verification-finished", { verified: true })
+    ]
+  };
+  assert.deepEqual(api.validateMigrationJournal(journal), {
+    ok: true, status: "journal-recorded-both-verified",
+    eventCount: 4, verifiedSteps: ["backups", "jobFiles"], lastSequence: 4
+  });
+  assert.equal(api.validateMigrationJournal({ ...journal, events: [journal.events[0], journal.events[2]] }).status, "invalid-journal");
+  assert.equal(api.validateMigrationJournal({ ...journal, events: [journal.events[0], { ...journal.events[1], eventId: journal.events[0].eventId }] }).status, "invalid-journal");
+  assert.equal(api.validateMigrationJournal({ ...journal, events: [{ ...journal.events[0], type: "verification-finished", verified: false }] }).status, "invalid-journal");
+  assert.equal(api.validateMigrationJournal({ ...journal, events: [{ ...journal.events[0], step: "unknown-db" }] }).status, "invalid-journal");
+  assert.equal(api.validateMigrationJournal({ schemaVersion: 2, attemptId: "x", events: [] }).status, "invalid-journal");
+});
