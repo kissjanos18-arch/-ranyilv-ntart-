@@ -184,28 +184,56 @@
   }
 
   function clonePairMemo(source) {
-    const clone = new Map();
-    for (const [left, rights] of source) clone.set(left, new Set(rights));
-    return clone;
+    return {
+      leftToRight: new Map(source.leftToRight),
+      rightToLeft: new Map(source.rightToLeft)
+    };
   }
 
   function commitPairMemo(target, source) {
-    target.clear();
-    for (const [left, rights] of source) target.set(left, new Set(rights));
+    target.leftToRight = new Map(source.leftToRight);
+    target.rightToLeft = new Map(source.rightToLeft);
+  }
+
+  async function equalMapEntries(leftEntries, rightEntries, index, used, pairs) {
+    if (index >= leftEntries.length) return pairs;
+    const [leftKey, leftValue] = leftEntries[index];
+    for (let candidate = 0; candidate < rightEntries.length; candidate += 1) {
+      if (used.has(candidate)) continue;
+      const candidatePairs = clonePairMemo(pairs);
+      if (!(await equalValue(leftKey, rightEntries[candidate][0], candidatePairs))) continue;
+      if (!(await equalValue(leftValue, rightEntries[candidate][1], candidatePairs))) continue;
+      const nextUsed = new Set(used);
+      nextUsed.add(candidate);
+      const result = await equalMapEntries(leftEntries, rightEntries, index + 1, nextUsed, candidatePairs);
+      if (result) return result;
+    }
+    return null;
+  }
+
+  async function equalSetValues(leftValues, rightValues, index, used, pairs) {
+    if (index >= leftValues.length) return pairs;
+    for (let candidate = 0; candidate < rightValues.length; candidate += 1) {
+      if (used.has(candidate)) continue;
+      const candidatePairs = clonePairMemo(pairs);
+      if (!(await equalValue(leftValues[index], rightValues[candidate], candidatePairs))) continue;
+      const nextUsed = new Set(used);
+      nextUsed.add(candidate);
+      const result = await equalSetValues(leftValues, rightValues, index + 1, nextUsed, candidatePairs);
+      if (result) return result;
+    }
+    return null;
   }
 
   async function equalValue(left, right, seenPairs) {
     if (left === right) return true;
     if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
 
-    const pairs = seenPairs || new Map();
-    let matched = pairs.get(left);
-    if (matched && matched.has(right)) return true;
-    if (!matched) {
-      matched = new Set();
-      pairs.set(left, matched);
-    }
-    matched.add(right);
+    const pairs = seenPairs || { leftToRight: new Map(), rightToLeft: new Map() };
+    if (pairs.leftToRight.has(left)) return pairs.leftToRight.get(left) === right;
+    if (pairs.rightToLeft.has(right)) return pairs.rightToLeft.get(right) === left;
+    pairs.leftToRight.set(left, right);
+    pairs.rightToLeft.set(right, left);
 
     if (typeof Blob !== "undefined" && (left instanceof Blob || right instanceof Blob)) {
       if (!(left instanceof Blob) || !(right instanceof Blob)) return false;
@@ -227,43 +255,16 @@
     }
     if (left instanceof Map || right instanceof Map) {
       if (!(left instanceof Map) || !(right instanceof Map) || left.size !== right.size) return false;
-      const rightEntries = Array.from(right.entries());
-      const used = new Set();
-      for (const [leftKey, leftValue] of left.entries()) {
-        let found = false;
-        for (let i = 0; i < rightEntries.length; i += 1) {
-          if (used.has(i)) continue;
-          const candidatePairs = clonePairMemo(pairs);
-          if (await equalValue(leftKey, rightEntries[i][0], candidatePairs) &&
-              await equalValue(leftValue, rightEntries[i][1], candidatePairs)) {
-            commitPairMemo(pairs, candidatePairs);
-            used.add(i);
-            found = true;
-            break;
-          }
-        }
-        if (!found) return false;
-      }
+      const result = await equalMapEntries(Array.from(left.entries()), Array.from(right.entries()), 0, new Set(), clonePairMemo(pairs));
+      if (!result) return false;
+      commitPairMemo(pairs, result);
       return true;
     }
     if (left instanceof Set || right instanceof Set) {
       if (!(left instanceof Set) || !(right instanceof Set) || left.size !== right.size) return false;
-      const rightValues = Array.from(right.values());
-      const used = new Set();
-      for (const leftValue of left.values()) {
-        let found = false;
-        for (let i = 0; i < rightValues.length; i += 1) {
-          if (used.has(i)) continue;
-          const candidatePairs = clonePairMemo(pairs);
-          if (await equalValue(leftValue, rightValues[i], candidatePairs)) {
-            commitPairMemo(pairs, candidatePairs);
-            used.add(i);
-            found = true;
-            break;
-          }
-        }
-        if (!found) return false;
-      }
+      const result = await equalSetValues(Array.from(left.values()), Array.from(right.values()), 0, new Set(), clonePairMemo(pairs));
+      if (!result) return false;
+      commitPairMemo(pairs, result);
       return true;
     }
     if (Array.isArray(left) || Array.isArray(right)) {
