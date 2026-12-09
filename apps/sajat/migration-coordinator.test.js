@@ -36,11 +36,16 @@ function readyInput() {
       rows: pairs.map(([legacyKey, targetKey]) => ({ legacyKey, targetKey, status: "ready-to-copy" })),
       archives: { readOnly: true, supported: true, ok: true, entries: [] }
     },
-    indexedDBPreflightSafe: true,
-    indexedDBPreflightRevalidated: true,
-    jobFilesBlobVerified: true,
-    cloudSyncQuiesced: true,
-    ownerAndBaselineTransitionVerified: true
+    indexedDB: {
+      safe: true, revalidated: true, sourceRevision: "source-r1", targetRevision: "target-r1",
+      jobFilesBlobVerified: true, verifiedBlobCount: 2, verifiedBlobBytes: 4096,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 3, uniqueIdCount: 3, missingIdCount: 0, duplicateIds: [], blobCount: 2, blobBytes: 4096 }
+      ]
+    },
+    cloudSync: { status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, sessionUserId: "user-1", ownerUserId: "user-1", generation: "generation-7" },
+    ownerBaseline: { verified: true, ownerUserId: "user-1", baselineRevision: "baseline-r1", localOwnerPreserved: true, cloudBaselinePreserved: true }
   };
 }
 
@@ -55,16 +60,19 @@ test("combined readiness opens only when every independent safety gate is satisf
 });
 
 test("combined readiness fails closed for each missing independent gate", () => {
-  const gates = [
-    "indexedDBPreflightSafe", "indexedDBPreflightRevalidated",
-    "jobFilesBlobVerified", "cloudSyncQuiesced", "ownerAndBaselineTransitionVerified"
+  const cases = [
+    input => { input.indexedDB.safe = false; },
+    input => { input.indexedDB.revalidated = false; },
+    input => { input.indexedDB.jobFilesBlobVerified = false; },
+    input => { input.cloudSync.pendingWrites = 1; },
+    input => { input.ownerBaseline.ownerUserId = "different-user"; }
   ];
-  for (const gate of gates) {
+  for (const mutate of cases) {
     const input = readyInput();
-    input[gate] = false;
+    mutate(input);
     const result = load().buildPersonalMigrationReadiness(input);
-    assert.equal(result.ready, false, gate);
-    assert.ok(result.reasons.length > 0, gate);
+    assert.equal(result.ready, false);
+    assert.ok(result.reasons.length > 0);
   }
 });
 
@@ -91,4 +99,31 @@ test("combined readiness rejects unexpected legacy key sets and invalid reports"
   input.localStorageReport.rows.push({ legacyKey: "unknown", targetKey: "unknown-target", status: "ready-to-copy" });
   assert.ok(Array.from(load().buildPersonalMigrationReadiness(input).reasons).includes("unexpected-local-storage-key-set"));
   assert.equal(load().buildPersonalMigrationReadiness({}).ready, false);
+});
+
+
+test("combined readiness rejects an IndexedDB inventory that is only asserted by a boolean", () => {
+  const input = readyInput();
+  input.indexedDB.databases[1].targetExists = true;
+  const result = load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready, false);
+  assert.ok(Array.from(result.reasons).includes("indexeddb-preflight-incomplete-or-stale"));
+});
+
+test("combined readiness binds cloud quiescence and owner baseline to the same session", () => {
+  const input = readyInput();
+  input.cloudSync.pendingRetries = 1;
+  input.ownerBaseline.ownerUserId = "other-user";
+  const result = load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready, false);
+  assert.ok(Array.from(result.reasons).includes("cloud-sync-not-quiesced"));
+  assert.ok(Array.from(result.reasons).includes("owner-baseline-transition-not-verified"));
+});
+
+test("combined readiness requires exact JOB FILE Blob count and byte verification", () => {
+  const input = readyInput();
+  input.indexedDB.verifiedBlobBytes = 4095;
+  const result = load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready, false);
+  assert.ok(Array.from(result.reasons).includes("job-file-blob-verification-missing"));
 });
