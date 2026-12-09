@@ -22,7 +22,7 @@ test("fetchAllRows loads every page and preserves row order", async () => {
   const result = await window.myshiftFetchAllRows(() => ({
     range: async (from, to) => {
       calls.push([from, to]);
-      return { data: from < 4 ? Array.from({ length: Math.min(2, 5 - from) }, (_, i) => from + i) : [], error: null };
+      return { data: from < 5 ? Array.from({ length: Math.min(2, 5 - from) }, (_, i) => from + i) : [], error: null };
     }
   }), 2);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), { data: [0, 1, 2, 3, 4], error: null });
