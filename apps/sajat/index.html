@@ -6298,28 +6298,31 @@ async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),pa
 async function myshiftCloudSignOut(){const userId=myshiftCloudUser?.id||"";let authRevision=window.MYSHIFT_RUNTIME.revision;myshiftCloudReady=false;myshiftCloudCancelPending();const idle=await myshiftCloudLifecycle.waitForIdle(10000);if(window.MYSHIFT_RUNTIME.user?.id!==userId||myshiftCloudUser?.id!==userId)return;authRevision=window.MYSHIFT_RUNTIME.revision;if(!idle){myshiftCloudStatus("A kijelentkezést nem fejeztük be, mert még fut egy felhőművelet. A helyi adatok változatlanok.",true);return;}await window.MYSHIFT_RUNTIME.signOut();if(window.MYSHIFT_RUNTIME.user||window.MYSHIFT_RUNTIME.revision<=authRevision)return;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
 async function myshiftCloudDeleteAccount(){
  if(!myshiftSupabase||!myshiftCloudUser){myshiftCloudStatus("A fiók törléséhez előbb jelentkezz be.",true);return;}
- const deletingUserId=myshiftCloudUser.id,email=myshiftCloudUser.email||"a fiók";
+ const deletingUserId=myshiftCloudUser.id,deletingAuthRevision=window.MYSHIFT_RUNTIME.revision,email=myshiftCloudUser.email||"a fiók";
  if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható vissza."))return;
  const confirmation=prompt("A végleges törlés megerősítéséhez írd be pontosan: TÖRLÉS");
  if(confirmation!=="TÖRLÉS"){myshiftCloudStatus("A törlés megszakítva. A fiókod és az adataid változatlanok.",true);return;}
  const deleteLocal=$("deleteLocalData")?.checked===true,button=$("deleteAccountButton");
  if(button)button.disabled=true;
  myshiftCloudCancelPending();myshiftCloudStatus("Fiók és felhőadatok törlése…");
+ const isDeletingSessionCurrent=()=>window.MYSHIFT_RUNTIME.user?.id===deletingUserId&&window.MYSHIFT_RUNTIME.revision===deletingAuthRevision&&myshiftCloudUser?.id===deletingUserId;
  try{
   const {error}=await myshiftSupabase.functions.invoke("delete-myshift-account",{body:{}});
   if(error)throw error;
-  // A szerverválasz csak a törléskor használt fiókra vonatkozhat.
-  // Másik közben bejelentkezett fiók helyi adatait nem törölhetjük.
-  if(window.MYSHIFT_RUNTIME.user?.id!==deletingUserId)return;
+  // A szerverválasz csak az eredeti Auth-munkamenetben folytatható.
+  // Fiókváltás vagy új Auth-revízió esetén sem helyi, sem UI-takarítást nem végzünk.
+  if(!isDeletingSessionCurrent())return;
   myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;
-  try{await window.MYSHIFT_RUNTIME.signOut({scope:"local"});}catch(_){}
-  if(window.MYSHIFT_RUNTIME.user&&window.MYSHIFT_RUNTIME.user.id!==deletingUserId)return;
+  await window.MYSHIFT_RUNTIME.signOut({scope:"local"});
+  // A helyi adatokat csak igazolt kijelentkezés után törölhetjük.
+  // Ha bármilyen fiók aktív maradt, a helyi adatokhoz nem nyúlunk.
+  if(window.MYSHIFT_RUNTIME.user)return;
   if(deleteLocal){if(typeof stopDriveTracking==="function")stopDriveTracking(true);["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer"].forEach(key=>localStorage.removeItem(key));}
   myshiftCloudSetSignedIn(null);myshiftCloudUser=null;
   myshiftCloudStatus(deleteLocal?"A fiók és a felhőadatok törölve. Ezen az eszközön a helyi adatok is törlődtek.":"A fiók és a felhőadatok törölve. Az eszköz helyi adatai megmaradtak.");
   if(deleteLocal){setTimeout(()=>location.reload(),900);}
  }catch(error){
-  if(window.MYSHIFT_RUNTIME.user?.id===deletingUserId){if(button)button.disabled=false;myshiftCloudStatus("A fiók törlése nem sikerült: "+(error.message||"Ismeretlen hiba")+". A fiók törlését a szerver nem erősítette meg.",true);}
+  if(window.MYSHIFT_RUNTIME.user?.id===deletingUserId&&myshiftCloudUser?.id===deletingUserId){if(button)button.disabled=false;myshiftCloudStatus("A fiók törlése nem fejeződött be biztonságosan: "+(error.message||"Ismeretlen hiba")+". A helyi adatokhoz nem nyúltunk.",true);}
  }
 }
 let myshiftPasswordRecovery=false;
