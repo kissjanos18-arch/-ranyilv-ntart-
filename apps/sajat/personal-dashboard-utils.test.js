@@ -99,3 +99,40 @@ test("year heatmap applies the supplied escaping helper and handles missing entr
   assert.match(html, /title="ESCAPED:2026-01-01 · Munka"/);
   assert.equal(typeof window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2026, null, escapeHtml), "string");
 });
+
+test("achievement preview hides records when the feature is disabled", () => {
+  const { window } = loadModule();
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.achievementPreviewHTML(
+    false, [], [], value => value, value => String(value)
+  );
+  assert.equal(html, '<p class="muted">Kikapcsolva – a rekordok nem jelennek meg.</p>');
+});
+
+test("achievement preview totals only work entries and preserves driving summaries", () => {
+  const { window } = loadModule();
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.achievementPreviewHTML(
+    true,
+    [
+      { category: "Munka", hours: 8 },
+      { category: "Munka", hours: 10 },
+      { category: "Szabadság", hours: 8 },
+      { category: "Nem dolgoztam", hours: 0 }
+    ],
+    [{ km: 12.5 }, { km: -4 }, { km: "7" }],
+    entry => entry.hours,
+    value => String(value).replace(".", ",")
+  );
+  assert.match(html, /Összes munkaóra<\/small><strong>18 óra/);
+  assert.match(html, /Leghosszabb munkanap<\/small><strong>10 óra/);
+  assert.match(html, /Összes vezetett út<\/small><strong>19,5 km/);
+  assert.doesNotMatch(html, /Szabadság|Nem dolgoztam/);
+});
+
+test("achievement preview safely handles missing collections", () => {
+  const { window } = loadModule();
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.achievementPreviewHTML(
+    true, null, null, () => 0, String
+  );
+  assert.match(html, /Összes munkaóra<\/small><strong>0 óra/);
+  assert.match(html, /Összes vezetett út<\/small><strong>0 km/);
+});

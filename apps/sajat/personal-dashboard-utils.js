@@ -69,6 +69,25 @@ function buildYearHeatmap(year, entries, escapeHtml) {
   return months.join("");
 }
 
+function achievementPreviewHTML(enabled, works, drives, hours, fmt) {
+  if (!enabled) return '<p class="muted">Kikapcsolva – a rekordok nem jelennek meg.</p>';
+  const workEntries = Array.isArray(works) ? works : [];
+  const driveEntries = Array.isArray(drives) ? drives : [];
+  const total = workEntries.filter(entry => entry && entry.category === "Munka")
+    .reduce((sum, entry) => sum + hours(entry), 0);
+  const bestDay = workEntries.filter(entry => entry && entry.category === "Munka")
+    .reduce((best, entry) => Math.max(best, hours(entry)), 0);
+  const km = driveEntries.reduce((sum, entry) => sum + Math.max(0, Number(entry && entry.km) || 0), 0);
+  const cards = [
+    ["Összes munkaóra", fmt(total) + " óra"],
+    ["Leghosszabb munkanap", fmt(bestDay) + " óra"],
+    ["Összes vezetett út", fmt(km) + " km"]
+  ];
+  return '<div class="achievement-cards">' + cards.map(([label, value]) =>
+    '<div class="achievement-card"><small>' + label + '</small><strong>' + value + '</strong></div>'
+  ).join("") + '</div>';
+}
+
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML });

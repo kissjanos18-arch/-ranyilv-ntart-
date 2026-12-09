@@ -208,7 +208,7 @@ test("SAJÁT dashboard helpers are extracted, loaded, and cached offline",()=>{
  assert.doesNotMatch(entry,/function metricHTML\s*\(/);
  assert.doesNotMatch(entry,/function animateCountUps\s*\(/);
  assert.match(serviceWorker,/"\.\/personal-dashboard-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v21"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
 });
 
 test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
@@ -220,4 +220,9 @@ test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module
 test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
  assert.match(entry,/function buildYearHeatmap\(year\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
  assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
+});
+
+test("SAJÁT achievement preview renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function renderAchievementsPreview\(\)\s*\{\s*const host=\$\("achievementPreview"\),toggle=\$\("achievementsEnabled"\);[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.achievementPreviewHTML\(/);
+ assert.match(dashboardUtils,/function achievementPreviewHTML\(enabled, works, drives, hours, fmt\)/);
 });

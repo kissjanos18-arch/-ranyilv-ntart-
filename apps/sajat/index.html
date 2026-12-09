@@ -11466,12 +11466,13 @@ function renderWatchdog(){
 function renderAchievementsPreview(){
  const host=$("achievementPreview"),toggle=$("achievementsEnabled");
  if(!host||!toggle)return;
- if(!toggle.checked){host.innerHTML='<p class="muted">Kikapcsolva – a rekordok nem jelennek meg.</p>';return;}
- const total=works.filter(e=>e.category==="Munka").reduce((sum,e)=>sum+hours(e),0);
- const bestDay=works.filter(e=>e.category==="Munka").reduce((best,e)=>Math.max(best,hours(e)),0);
- const km=drives.reduce((sum,e)=>sum+Math.max(0,Number(e.km)||0),0);
- const cards=[["Összes munkaóra",fmt(total)+" óra"],["Leghosszabb munkanap",fmt(bestDay)+" óra"],["Összes vezetett út",fmt(km)+" km"]];
- host.innerHTML='<div class="achievement-cards">'+cards.map(([label,value])=>'<div class="achievement-card"><small>'+label+'</small><strong>'+value+'</strong></div>').join("")+'</div>';
+ host.innerHTML=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.achievementPreviewHTML(
+  toggle.checked,
+  works,
+  drives,
+  hours,
+  fmt
+ );
 }
 function enableNotifications(){
  if(!("Notification" in window)){alert("Ez a böngésző nem támogatja az értesítéseket.");return;}
