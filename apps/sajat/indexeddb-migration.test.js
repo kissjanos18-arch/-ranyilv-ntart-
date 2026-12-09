@@ -1379,6 +1379,7 @@ test("existing target inspection never opens or creates missing target databases
   assert.equal(result.createsDatabases, false);
   assert.equal(result.overwritesTargets, false);
   assert.deepEqual(Array.from(result.databases, row => row.status), ["target-missing", "target-missing"]);
+  assert.equal(result.recoveryStatus, "safe-to-restart-from-empty");
   assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
 });
 
@@ -1395,6 +1396,7 @@ test("existing migration targets are accepted only when every record and Blob ma
   const exact = await load().inspectExistingMigrationTargets(factory);
   assert.equal(exact.ready, true);
   assert.deepEqual(Array.from(exact.databases, row => row.status), ["target-exact-match", "target-exact-match"]);
+  assert.equal(exact.recoveryStatus, "already-migrated-verified");
   assert.equal(exact.databases[1].blobCount, 1);
   assert.equal(exact.databases[1].blobBytes, 9);
 
@@ -1403,6 +1405,7 @@ test("existing migration targets are accepted only when every record and Blob ma
   assert.equal(changed.ready, false);
   assert.equal(changed.databases[0].status, "target-exact-match");
   assert.equal(changed.databases[1].status, "target-conflict-review-required");
+  assert.equal(changed.recoveryStatus, "manual-review-required");
   assert.equal(changed.overwritesTargets, false);
 });
 
@@ -1413,6 +1416,7 @@ test("existing target inspection fails closed for missing stores and invalid tar
   assert.equal(result.ready, false);
   assert.equal(result.databases[0].status, "target-inspection-error");
   assert.equal(result.databases[1].status, "target-missing");
+  assert.equal(result.recoveryStatus, "manual-review-required");
 });
 
 test("source archive preparation reads both legacy databases under a stable quiesced cloud session", async () => {
