@@ -1326,3 +1326,104 @@ test("owner archive storage refuses an unverified envelope without opening Index
 
 test("owner archive recovery reuses and verifies an already persisted archive without duplicate writes",async()=>{const api=load();const indexedDB=createFakeArchiveIndexedDB();const backups=[{id:"b1",payload:{value:1}}];const jobFiles=[{id:"f1",name:"job.pdf",folder:"Invoices",blob:new Blob(["binary"],{type:"application/pdf"})}];const built=api.createOwnerArchiveEnvelope({ownerUserId:"owner-a",archiveId:"archive-a",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});const key="7:owner-aarchive-a";await api.readOwnerArchiveJournal(indexedDB,"owner-a","archive-a");indexedDB.seed("myshift_sajat_owner_archives_v1","archives",{...built.envelope,archiveKey:key,storedAt:"2026-12-09T10:01:00.000Z"});indexedDB.seed("myshift_sajat_owner_archives_v1","journal",{archiveKey:key,ownerUserId:"owner-a",archiveId:"archive-a",status:"recovery-required",updatedAt:"2026-12-09T10:02:00.000Z",details:{interruptedAfterPersist:true}});const expected={ownerUserId:"owner-a",archiveId:"archive-a",sources:{backups,jobFiles}};const recovered=await api.storeOwnerArchiveEnvelope(indexedDB,built.envelope,expected);assert.equal(recovered.ok,true);assert.equal(recovered.code,"archive-stored-and-verified");assert.equal((await api.readOwnerArchiveJournal(indexedDB,"owner-a","archive-a")).record.status,"verified");});
 test("owner archive recovery refuses to overwrite an existing archive with mismatched content",async()=>{const api=load();const indexedDB=createFakeArchiveIndexedDB();const backups=[{id:"b1",payload:{value:1}}];const jobFiles=[{id:"f1",name:"job.pdf",folder:"Invoices",blob:new Blob(["binary"],{type:"application/pdf"})}];const built=api.createOwnerArchiveEnvelope({ownerUserId:"owner-a",archiveId:"archive-a",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});const key="7:owner-aarchive-a";await api.readOwnerArchiveJournal(indexedDB,"owner-a","archive-a");indexedDB.seed("myshift_sajat_owner_archives_v1","archives",{...built.envelope,archiveKey:key,storedAt:"2026-12-09T10:01:00.000Z",records:{...built.envelope.records,jobFiles:[{...jobFiles[0],name:"tampered.pdf"}]}});indexedDB.seed("myshift_sajat_owner_archives_v1","journal",{archiveKey:key,ownerUserId:"owner-a",archiveId:"archive-a",status:"recovery-required",updatedAt:"2026-12-09T10:02:00.000Z",details:{interruptedAfterPersist:true}});const expected={ownerUserId:"owner-a",archiveId:"archive-a",sources:{backups,jobFiles}};const result=await api.storeOwnerArchiveEnvelope(indexedDB,built.envelope,expected);assert.equal(result.ok,false);assert.equal(result.code,"existing-archive-content-mismatch");assert.equal((await api.readOwnerArchiveJournal(indexedDB,"owner-a","archive-a")).record.status,"recovery-required");const stored=await api.readOwnerArchiveEnvelope(indexedDB,"owner-a","archive-a");assert.equal(stored.envelope.records.jobFiles[0].name,"tampered.pdf");});
+
+
+function createTwoSourceArchiveFactory() {
+  const datasets = {
+    myshift_auto_backups_v1: { store: "snapshots", records: [{ id: "backup-1", payload: { version: 1 } }] },
+    myshift_job_file_v1: { store: "files", records: [{ id: "job-file-1", blob: new Blob(["work-file"], { type: "application/pdf" }) }] }
+  };
+  const calls = { modes: [], opened: [], closed: 0 };
+  return {
+    calls,
+    async databases() {
+      return Object.keys(datasets).map(name => ({ name, version: 1 }));
+    },
+    open(name) {
+      calls.opened.push(name);
+      const dataset = datasets[name];
+      const request = {};
+      queueMicrotask(() => {
+        request.result = {
+          version: 1,
+          objectStoreNames: [dataset.store],
+          close() { calls.closed += 1; },
+          transaction(storeName, mode) {
+            calls.modes.push(mode);
+            const tx = {};
+            tx.objectStore = () => ({ getAll() {
+              const read = {};
+              queueMicrotask(() => {
+                read.result = dataset.records;
+                read.onsuccess && read.onsuccess();
+                queueMicrotask(() => tx.oncomplete && tx.oncomplete());
+              });
+              return read;
+            } });
+            return tx;
+          }
+        };
+        request.onsuccess && request.onsuccess();
+      });
+      return request;
+    }
+  };
+}
+
+test("source archive preparation reads both legacy databases under a stable quiesced cloud session", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const snapshots = [
+    { status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, sessionUserId: "owner-1", ownerUserId: "owner-1", generation: "session-generation-1" }
+  ];
+  const result = await load().createOwnerArchiveEnvelopeFromSources(factory, {
+    ownerUserId: "owner-1",
+    archiveId: "archive-1",
+    getProtectionSnapshot: async () => snapshots[0]
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.code, "source-archive-created-and-verified");
+  assert.equal(result.envelope.records.backups.length, 1);
+  assert.equal(result.envelope.records.jobFiles.length, 1);
+  assert.equal(result.envelope.sources.jobFiles.blobCount, 1);
+  assert.equal(result.envelope.sources.jobFiles.blobBytes, 9);
+  assert.deepEqual(Array.from(factory.calls.modes), ["readonly", "readonly", "readonly", "readonly"]);
+  assert.equal(factory.calls.opened.length, 4);
+  assert.equal(result.persistsArchive, false);
+  assert.equal(result.executesMigration, false);
+});
+
+test("source archive preparation aborts when cloud session changes between source reads", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  let calls = 0;
+  const result = await load().createOwnerArchiveEnvelopeFromSources(factory, {
+    ownerUserId: "owner-1",
+    archiveId: "archive-2",
+    getProtectionSnapshot: async () => {
+      calls += 1;
+      return {
+        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+        sessionUserId: calls >= 3 ? "owner-2" : "owner-1",
+        ownerUserId: calls >= 3 ? "owner-2" : "owner-1",
+        generation: calls >= 3 ? "generation-2" : "generation-1"
+      };
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "cloud-session-changed-during-source-read");
+  assert.equal(result.readOnly, true);
+});
+
+test("source archive preparation fails closed when cloud sync is not quiesced", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const result = await load().createOwnerArchiveEnvelopeFromSources(factory, {
+    ownerUserId: "owner-1",
+    archiveId: "archive-3",
+    getProtectionSnapshot: async () => ({
+      status: "syncing", pendingWrites: 1, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-1", ownerUserId: "owner-1", generation: "generation-1"
+    })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "cloud-session-not-quiesced");
+  assert.deepEqual(factory.calls.opened, []);
+});
