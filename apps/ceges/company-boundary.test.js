@@ -514,6 +514,14 @@ test("job-file upload binds storage and compensating cleanup to the originating 
  assert.match(body,/await myshiftSupabase\.from\("organization_job_files"\)\.insert\([\s\S]*?if\(!isCurrent\(\)\)\{await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)\.eq\("id",id\)\.eq\("organization_id",organizationId\);return;\}/);
  assert.match(body,/await myshiftSupabase\.storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.upload\(path,file,[\s\S]*?if\(!isCurrent\(\)\)\{await myshiftSupabase\.storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.remove\(\[path\]\);await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)\.eq\("id",id\)\.eq\("organization_id",organizationId\);return;\}/);
 });
+test("timeline renderer discards delayed results after workspace, account, or Auth changes",()=>{
+ const body=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyRenderTimeline("),moduleSource.indexOf("\nasync function ",moduleSource.indexOf("async function myshiftCompanyRenderTimeline(")+10));
+ assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
+ assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
+ assert.match(body,/\.eq\("organization_id",organizationId\)[\s\S]*?await myshiftFetchAllRows[\s\S]*?if\(!isCurrent\(\)\)return;/);
+ assert.match(body,/members=\[\.\.\.myshiftCompanyTimelineMembers\]/);
+});
+
 test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot követel",()=>{
  const standard=[
   "myshiftCompanySetWorkApprovalRequired","myshiftCompanyRevokeInvitation","myshiftCompanySendInvite",
