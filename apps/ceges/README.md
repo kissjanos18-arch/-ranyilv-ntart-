@@ -170,3 +170,6 @@ A céges munkaterület-válaszok elfogadásakor a generáció- és szervezetazon
 
 
 A céges munkaterület létrehozásának aszinkron RPC-válasza is a közös runtime `isCurrentRevision` ellenőrzésével és a runtime felhasználóazonosítójával kerül elfogadásra. Fiókváltás vagy elavult válasz esetén a régi művelet nem módosíthatja az új munkamenet felületét.
+
+
+A céges bootstrap Auth-hibakezelése és a tagság-/szervezetbetöltés utáni érvényességi kapu is a közös runtime `isCurrentRevision` szabályát használja. A bootstrap emellett minden hálózati lépés után ellenőrzi a runtime aktuális felhasználóazonosítóját és saját session-generációját. Ez egységesíti a bejelentkezési hibák és a késleltetett tagsági válaszok stale-session védelmét.
