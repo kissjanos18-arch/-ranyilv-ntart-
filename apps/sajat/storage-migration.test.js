@@ -1,0 +1,139 @@
+/*
+ * Run from repository root:
+ *   node --test apps/sajat/storage-migration.test.js
+ *
+ * Uses only Node.js built-ins. Does not access browser storage or real user data.
+ */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const test = require("node:test");
+
+const source = fs.readFileSync(
+  path.join(__dirname, "storage-migration.js"),
+  "utf8"
+);
+
+function createStorage(initial = {}, options = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem(key) {
+      return values.has(key) ? values.get(key) : null;
+    },
+    setItem(key, value) {
+      if (options.failSetKey === key) {
+        throw new Error("quota/write failure");
+      }
+      values.set(key, String(value));
+    },
+    removeItem(key) {
+      if (options.failRemoveKey === key) {
+        throw new Error("rollback failure");
+      }
+      values.delete(key);
+    },
+    snapshot() {
+      return Object.fromEntries(values.entries());
+    }
+  };
+}
+
+function loadMigration() {
+  const window = {};
+  vm.runInNewContext(source, { window });
+  return window.MYSHIFT_STORAGE_MIGRATION;
+}
+
+test("copies legacy values and preserves every legacy key", () => {
+  const migration = loadMigration();
+  const storage = createStorage({ works: '[{"hours":8}]', settings: '{"rate":3000}' });
+
+  const result = migration.copyLocalStorage(storage, {
+    works: "myshift_sajat_works",
+    settings: "myshift_sajat_settings"
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.legacyKeysDeleted, 0);
+  assert.equal(storage.getItem("works"), '[{"hours":8}]');
+  assert.equal(storage.getItem("settings"), '{"rate":3000}');
+  assert.equal(storage.getItem("myshift_sajat_works"), '[{"hours":8}]');
+  assert.equal(storage.getItem("myshift_sajat_settings"), '{"rate":3000}');
+});
+
+test("stops before writing when a target contains different data", () => {
+  const migration = loadMigration();
+  const storage = createStorage({
+    works: "legacy",
+    myshift_sajat_works: "different"
+  });
+
+  assert.throws(
+    () => migration.copyLocalStorage(storage, {
+      works: "myshift_sajat_works"
+    }),
+    /target.*eltérő adatot tartalmaz/i
+  );
+  assert.deepEqual(storage.snapshot(), {
+    works: "legacy",
+    myshift_sajat_works: "different"
+  });
+});
+
+test("reports missing legacy keys and does not create empty targets", () => {
+  const migration = loadMigration();
+  const storage = createStorage({ settings: "ok" });
+
+  const inspection = migration.inspectLocalStorage(storage, {
+    works: "myshift_sajat_works",
+    settings: "myshift_sajat_settings"
+  });
+  assert.equal(inspection.rows[0].status, "legacy-missing");
+  assert.equal(inspection.rows[1].status, "ready-to-copy");
+
+  const result = migration.copyLocalStorage(storage, {
+    works: "myshift_sajat_works",
+    settings: "myshift_sajat_settings"
+  });
+  assert.equal(result.copied[0].status, "legacy-missing");
+  assert.equal(storage.getItem("myshift_sajat_works"), null);
+  assert.equal(storage.getItem("myshift_sajat_settings"), "ok");
+});
+
+test("rolls back targets created earlier in the same failed run", () => {
+  const migration = loadMigration();
+  const storage = createStorage(
+    { works: "work-data", settings: "settings-data" },
+    { failSetKey: "myshift_sajat_settings" }
+  );
+
+  assert.throws(
+    () => migration.copyLocalStorage(storage, {
+      works: "myshift_sajat_works",
+      settings: "myshift_sajat_settings"
+    }),
+    /quota\/write failure/
+  );
+  assert.equal(storage.getItem("works"), "work-data");
+  assert.equal(storage.getItem("settings"), "settings-data");
+  assert.equal(storage.getItem("myshift_sajat_works"), null);
+  assert.equal(storage.getItem("myshift_sajat_settings"), null);
+});
+
+test("rejects ambiguous or unsafe key mappings", () => {
+  const migration = loadMigration();
+  const storage = createStorage({ works: "x", settings: "y" });
+
+  assert.throws(
+    () => migration.inspectLocalStorage(storage, {
+      works: "myshift_sajat_data",
+      settings: "myshift_sajat_data"
+    }),
+    /ugyanarra az új kulcsra/
+  );
+  assert.throws(
+    () => migration.copyLocalStorage(storage, { works: "works" }),
+    /nem lehet azonos/
+  );
+});
