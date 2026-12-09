@@ -25,6 +25,9 @@ jobs:
           node-version: 22
       - name: Check standalone JavaScript files
         run: |
+          node --check apps/sajat/personal-shell.js
+          node --check apps/sajat/personal-shell-boundary.test.js
+          node --test apps/sajat/personal-shell-boundary.test.js
           node --check apps/sajat/cloud-sync-engine.js
           node --check apps/sajat/storage-migration.js
           node --check apps/sajat/storage-migration.test.js
