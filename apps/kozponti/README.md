@@ -48,3 +48,14 @@ A központi PWA vizsgált `index.html` belépési fájljában nem találtunk kö
 A teljes központi modul- és dinamikus betöltési lánc auditja még szükséges, mielőtt végleges kijelentést teszünk az alkalmazás teljes tárhelyhasználatáról. Ha később helyi preferencia vagy cache kerül be, annak cél-névtere `myshift_kozponti_*` legyen.
 
 A böngészőtárhely-névterek nem jelentenek biztonsági izolációt azonos originen futó PWA-k között. A platform-admin műveleteket továbbra is szerveroldali jogosultság-ellenőrzésnek kell védenie.
+
+
+## Központi jogosultság megtagadása és a közös Auth-session (30.1.25)
+
+A központi PWA korábban a `myshift_is_platform_admin` RPC `false` eredménye esetén meghívta a közös runtime `signOut()` metódusát. Mivel a három PWA ugyanazt a Supabase Auth-sessiont használja, ez a SAJÁT és CÉGES PWA-ból is kijelentkeztethette a felhasználót.
+
+Javítás: a központi felület jogosultság hiányában csak a saját admin paneljét rejti el, kiüríti a központi listák állapotát és visszaállítja a központi bejelentkezési nézetet. A közös Auth-session változatlan marad. A központi adatlekérések továbbra is csak sikeres platform-admin RPC-ellenőrzés után indulnak.
+
+Ez a módosítás nem ad központi jogosultságot, nem módosít szerveroldali szerepkört, RLS-t, RPC-t vagy adatbázist. A platform-admin műveletek szerveroldali védelme változatlanul kötelező.
+
+A központi HTML szintaktikai ellenőrzése és a SAJÁT tárhelymigrációs tesztek az előző, közvetlenül megelőző kódcommiton sikeresek voltak; a jelenlegi dokumentációs/kódfrissítés utáni workflow-eredmény külön ellenőrzendő.
