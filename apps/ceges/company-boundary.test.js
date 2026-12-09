@@ -65,3 +65,12 @@ test("standalone company entry loads the shared runtime and its own module", () 
   assert.match(entry, /\.\/company\.js/);
   assert.match(entry, /MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)/);
 });
+
+test("company selected organization uses its own namespace and preserves legacy fallback", () => {
+  assert.match(moduleSource, /myshift_ceges_org_/);
+  assert.match(moduleSource, /myshift_company_org_/);
+  assert.match(moduleSource, /localStorage\\.getItem\\(legacySavedKey\\)/);
+  assert.match(moduleSource, /localStorage\\.setItem\\(savedKey,legacySaved\\)/);
+  assert.match(moduleSource, /localStorage\\.setItem\\("myshift_ceges_org_"/);
+  assert.doesNotMatch(moduleSource, /localStorage\\.removeItem\\(legacySavedKey\\)/);
+});
