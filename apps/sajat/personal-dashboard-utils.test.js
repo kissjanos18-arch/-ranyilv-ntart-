@@ -136,3 +136,26 @@ test("achievement preview safely handles missing collections", () => {
   assert.match(html, /Összes munkaóra<\/small><strong>0 óra/);
   assert.match(html, /Összes vezetett út<\/small><strong>0 km/);
 });
+
+test("watchdog renderer presents the quiet state when there are no issues", () => {
+  const { window } = loadModule();
+  assert.equal(
+    window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.watchdogHTML([]),
+    '<div class="watchdog-quiet"><span class="watchdog-dot"></span><span>Adatok ellenőrizve</span></div>'
+  );
+});
+
+test("watchdog renderer escapes issue text and limits visible details to eight", () => {
+  const { window } = loadModule();
+  const issues = ['<script>alert("x")</script>', ...Array.from({ length: 9 }, (_, i) => "Ellenőrzés " + i)];
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.watchdogHTML(issues);
+  assert.match(html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;/);
+  assert.equal((html.match(/<li>/g) || []).length, 8);
+  assert.match(html, /11 ellenőrizendő adat/);
+  assert.doesNotMatch(html, /Ellenőrzés 8/);
+});
+
+test("watchdog renderer treats missing issue collections as an empty state", () => {
+  const { window } = loadModule();
+  assert.match(window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.watchdogHTML(null), /Adatok ellenőrizve/);
+});

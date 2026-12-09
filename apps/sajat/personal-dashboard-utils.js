@@ -88,6 +88,19 @@ function achievementPreviewHTML(enabled, works, drives, hours, fmt) {
   ).join("") + '</div>';
 }
 
+function watchdogHTML(issues) {
+  const rows = Array.isArray(issues) ? issues : [];
+  if (!rows.length) {
+    return '<div class="watchdog-quiet"><span class="watchdog-dot"></span><span>Adatok ellenőrizve</span></div>';
+  }
+  const escape = value => String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+  return '<details class="watchdog-quiet watchdog-has-issues"><summary><span class="watchdog-dot"></span><span>' +
+    rows.length + ' ellenőrizendő adat</span><span class="watchdog-open">Részletek</span></summary><ul>' +
+    rows.slice(0, 8).map(item => '<li>' + escape(item) + '</li>').join("") + '</ul></details>';
+}
+
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML });

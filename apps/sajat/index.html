@@ -11456,12 +11456,7 @@ function getWatchdogIssues(){
 }
 function renderWatchdog(){
  const host=$("watchdogHint");if(!host)return;
- const issues=getWatchdogIssues();
- if(!issues.length){
-  host.innerHTML='<div class="watchdog-quiet"><span class="watchdog-dot"></span><span>Adatok ellenőrizve</span></div>';
-  return;
- }
- host.innerHTML='<details class="watchdog-quiet watchdog-has-issues"><summary><span class="watchdog-dot"></span><span>'+issues.length+' ellenőrizendő adat</span><span class="watchdog-open">Részletek</span></summary><ul>'+issues.slice(0,8).map(x=>'<li>'+String(x).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</li>').join("")+'</ul></details>';
+ host.innerHTML=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.watchdogHTML(getWatchdogIssues());
 }
 function renderAchievementsPreview(){
  const host=$("achievementPreview"),toggle=$("achievementsEnabled");

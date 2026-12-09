@@ -226,3 +226,8 @@ test("SAJÁT achievement preview renderer is isolated in the dashboard utility m
  assert.match(entry,/function renderAchievementsPreview\(\)\s*\{\s*const host=\$\("achievementPreview"\),toggle=\$\("achievementsEnabled"\);[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.achievementPreviewHTML\(/);
  assert.match(dashboardUtils,/function achievementPreviewHTML\(enabled, works, drives, hours, fmt\)/);
 });
+
+test("SAJÁT watchdog renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function renderWatchdog\(\)\s*\{\s*const host=\$\("watchdogHint"\);if\(!host\)return;\s*host\.innerHTML=window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.watchdogHTML\(getWatchdogIssues\(\)\);/);
+ assert.match(dashboardUtils,/function watchdogHTML\(issues\)/);
+});
