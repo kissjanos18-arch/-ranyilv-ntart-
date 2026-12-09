@@ -201,7 +201,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
   if(accessCheckGeneration===myshiftCompanyAccessCheckGeneration)myshiftCompanyAccessCheckRunning=false;
  }
 }
-function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function myshiftCompanyEscape(value){return window.MYSHIFT_DOM.escapeHtml(value);}
 function myshiftCompanyRoleLabel(role){return ({admin:"Céges rendszergazda",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",group_leader:"Csoportvezető",manager:"Csoportvezető",worker:"Dolgozó",office_admin:"Irodai ügyintéző",accountant:"Irodai ügyintéző"})[role]||role||"Cégtag";}
 async function myshiftCreateCompanyWorkspace(){
  const message=$("companyOrganizationMessage");
@@ -1748,7 +1748,7 @@ let myshiftCompanyDrivesMonth=new Date(new Date().getFullYear(),new Date().getMo
 let myshiftCompanyDrivesSelectedDate="";
 let myshiftCompanyDrives=[];
 function myshiftCompanyDriveDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function myshiftCompanyDriveEscape(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function myshiftCompanyDriveEscape(v){return window.MYSHIFT_DOM.escapeHtml(v);}
 function myshiftCompanyDriveDuration(a,b){if(!a||!b)return 0;const [ah,am]=a.split(":").map(Number),[bh,bm]=b.split(":").map(Number);let n=bh*60+bm-(ah*60+am);if(n<=0)n+=1440;return n/60;}
 function myshiftCompanyDriveMoveMonth(delta){myshiftCompanyDrivesMonth=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+delta,1);myshiftCompanyDrivesSelectedDate=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth);void myshiftCompanyLoadDrives();}
 async function myshiftCompanyLoadDrives(){
@@ -2527,9 +2527,7 @@ let myshiftCompanyJobFileFolderId="";
 let myshiftCompanyJobFileFolders=[];
 let myshiftCompanyJobFileFiles=[];
 let myshiftCompanyJobFileOrganizationId="";
-function myshiftCompanyJobFileEscape(value){
- return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
+function myshiftCompanyJobFileEscape(value){return window.MYSHIFT_DOM.escapeHtml(value);}
 function myshiftCompanyJobFileUuid(){
  if(window.crypto?.randomUUID)return window.crypto.randomUUID();
  const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
