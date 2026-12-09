@@ -287,3 +287,10 @@ A három alkalmazás belépési és adatkezelő fájljainak ismételt forráskó
 A névtér-prefixek nem biztosítanak biztonsági izolációt azonos originen. Erre külön origin és szerveroldali RLS/RPC védelem szükséges.
 
 **30.1.30 alatt kizárólag leltár és átállási sorrend készült; a futó alkalmazás tárolókulcsai és adatai nem változtak.**
+
+
+## 4/F. SAJÁT–CÉGES szervezetválasztó állapot szétválasztása (30.1.32)
+
+A SAJÁT PWA korábbi céges munkaterület-kódjából eltávolítottuk a `myshift_company_org_<user-id>` kulcs írását. A SAJÁT személyes felülete többé nem módosítja a céges szervezetválasztási preferenciát. A CÉGES PWA az új `myshift_ceges_org_<user-id>` kulcsot használja, és csak olvasási/migrációs fallbackként veszi át a régi kulcsot. A régi kulcsot egyik alkalmazás sem törli automatikusan.
+
+Ez a módosítás kizárólag a szervezetválasztó helyi preferenciáját választja szét. A SAJÁT HTML-ben maradó egyéb céges üzleti függvények eltávolítása továbbra is külön, böngészős ellenőrzéshez kötött feladat.
