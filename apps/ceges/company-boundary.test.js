@@ -683,3 +683,10 @@ test("project assignment removal delegates to the shared permission policy",()=>
  assert.match(handler,/myshiftCompanyCanRemoveProjectAssignment\(myshiftCompanyProjectMembership\(\),assignment\.project_role/);
  assert.doesNotMatch(handler,/!myshiftCompanyProjectIsAdmin\(\)&&!\(isManager&&assignment\.project_role/);
 });
+
+test("project assignment UI exposes project-manager role selection only to company admins",()=>{
+ const app=fs.readFileSync(path.join(root,"company.js"),"utf8");
+ assert.match(app,/\+\(isAdmin\?'<select id="companyProjectRole_/);
+ assert.match(app,/const userId=\$\("companyProjectMember_"\+projectId\)\?\.value,role=isAdmin\?/);
+ assert.match(app,/myshiftCompanyCanAssignProjectRole\(myshiftCompanyProjectMembership\(\),\{projectManagerAccess:isManager,requestedRole:role\}\)/);
+});
