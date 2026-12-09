@@ -613,3 +613,12 @@ test("owner capability controls are restored only while the originating workspac
  assert.match(body,/finally\{\s*if\(isCurrent\(\)&&target\)target\.querySelectorAll\("\.company-owner-capability input"\)\.forEach\(input=>input\.disabled=false\);\s*\}/);
 });
 
+
+test("CÉGES domain helpers are loaded before the workspace module and cached offline",()=>{
+ const helperTag=entry.indexOf('<script src="./company-domain-utils.js"></script>');
+ const bootstrapTag=entry.indexOf('<script src="./company-bootstrap.js"></script>');
+ assert.ok(helperTag>=0&&bootstrapTag>helperTag,"domain helpers must load before bootstrap injects company.js");
+ assert.match(moduleSource,/myshiftCompanyEntryMinutes\(/);
+ assert.doesNotMatch(moduleSource,/function myshiftCompanyCategoryToDb\(/);
+ assert.match(fs.readFileSync(path.join(root,"service-worker.js"),"utf8"),/"\.\/company-domain-utils\.js"/);
+});
