@@ -53,8 +53,8 @@ test("shared pagination treats non-array response data as an empty page",async()
 
 test("shared pagination rejects invalid factories and non-positive or unsafe page sizes",async()=>{
  const {context}=load();
- await assert.rejects(context.myshiftFetchAllRows(null),TypeError);
+ await assert.rejects(context.myshiftFetchAllRows(null),error=>error?.name==="TypeError");
  for(const size of [0,-1,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1]){
-  await assert.rejects(context.myshiftFetchAllRows(()=>({range:async()=>({data:[],error:null})}),size),RangeError);
+  await assert.rejects(context.myshiftFetchAllRows(()=>({range:async()=>({data:[],error:null})}),size),error=>error?.name==="RangeError");
  }
 });
