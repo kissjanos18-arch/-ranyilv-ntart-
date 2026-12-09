@@ -48,7 +48,7 @@
 
   function canApproveWorkEntry(membership,entry,context){
     const m=membership&&typeof membership==="object"?membership:{},e=entry&&typeof entry==="object"?entry:{},c=context&&typeof context==="object"?context:{};
-    const owner=m.role==="company_owner"||m.permissions?.company_owner===true,manager=["admin","company_admin"].includes(m.role),groupLeader=m.role==="group_leader";
+    const owner=m.role==="company_owner"||m.permissions?.company_owner===true,manager=["admin","company_admin"].includes(m.role),groupLeader=m.role==="group_leader"&&c.groupMember===true;
     return m.status==="active"&&m.role!=="office_admin"&&e.user_id!==c.userId&&e.approval_status==="pending"&&(owner||manager||groupLeader||(!!e.project_id&&typeof c.managerProjectIds?.has==="function"&&c.managerProjectIds.has(e.project_id)));
   }
   function canReadEditRequests(membership,context){
