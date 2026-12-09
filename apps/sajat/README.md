@@ -467,3 +467,10 @@ A `validateMigrationJournal(journal)` a későbbi migrációs folyamat műveleti
 A napló külön jelzi a részleges és a mindkét adattárra rögzített ellenőrzést. Egy `failed` esemény visszavonja az adott adattár korábbi naplóbeli ellenőrzött jelzését. A naplóban szereplő `verification-finished` esemény csak explicit `verified: true` értékkel fogadható el.
 
 Ez kizárólag memóriában végzett szerkezeti/policy-ellenőrzés: nem hoz létre tartós naplót, nem hitelesíti az események valódiságát, nem ír IndexedDB-t, nem másol, nem töröl és nem helyettesíti a tényleges adat-összehasonlítást. A későbbi végrehajtónak a naplót megbízhatóan és tartósan kell majd rögzítenie, és minden állapotot friss adatvizsgálathoz kell kötnie.
+
+
+## Napló és friss adatellenőrzés összekapcsolása (30.1.92)
+
+Az `isMigrationJournalConsistentWithVerification(journal, verification)` megköveteli a mindkét adattárra rögzített, szerkezetileg érvényes naplót, továbbá külön friss és teljes rekord-összehasonlítást, valamint célleltárt mindkét adattárhoz. Ellenőrzi a rekorddarabszámot, az egyedi azonosítók számát, a hiányzó/duplikált rekordokat és a Blob-leltár számszerű érvényességét.
+
+A napló önmagában soha nem bizonyítja az adatok meglétét vagy egyezését. A segéd csak a neki átadott eredmények konzisztenciáját ellenőrzi; nem olvassa újra az IndexedDB-t, nem hitelesíti a napló eredetét, és nem hajt végre írást, másolást vagy törlést. A hívó felelőssége, hogy a verification objektumot közvetlenül a friss, read-only adatbázis-vizsgálatokból állítsa elő.
