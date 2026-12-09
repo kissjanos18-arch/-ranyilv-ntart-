@@ -937,3 +937,22 @@ test("CÉGES éves, havi, statisztikai és bérjelentések a rögzített munkate
   assert.doesNotMatch(body,/\.eq\("user_id",myshiftCloudUser\.id\)/);
  }
 });
+
+test("CÉGES naptár- és projektválasztó-betöltések a rögzített szervezethez és felhasználóhoz kötöttek",()=>{
+ const cases=[
+  ["myshiftCompanyLoadCalendarMembers","function myshiftCompanyCalendarMemberChanged("],
+  ["myshiftCompanyLoadCalendar","function myshiftCompanyWorkLocationChanged("],
+  ["myshiftCompanyLoadWorkEntryProjects","async function myshiftCompanyLoadWorkEntries("]
+ ];
+ for(const [name,nextMarker] of cases){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const end=moduleSource.indexOf(nextMarker,start+10);
+  assert.ok(start>=0&&end>start,name+" function boundary");
+  const body=moduleSource.slice(start,end);
+  assert.match(body,/organizationId=myshiftCompanyOrganizationId/);
+  assert.match(body,/userId=myshiftCloudUser\?\.id/);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+  assert.doesNotMatch(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
+  assert.doesNotMatch(body,/\.eq\("user_id",myshiftCloudUser\.id\)/);
+ }
+});
