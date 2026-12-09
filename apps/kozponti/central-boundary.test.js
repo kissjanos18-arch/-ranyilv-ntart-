@@ -250,3 +250,24 @@ test("KÖZPONTI selector-list queries delegate to the shared DOM namespace",()=>
  assert.ok(worker.includes('"../shared/dom.js"'));
  assert.match(worker,/CACHE_VERSION = "v18"/);
 });
+
+
+test("platform account changes use the dedicated server-side Edge Function, never company membership writes",()=>{
+  const start=app.indexOf("async function changeUserAccount");
+  const end=app.indexOf("\\n      function updateRoleFilter",start);
+  assert.notEqual(start,-1,"central account mutation handler must exist");
+  assert.notEqual(end,-1,"central account mutation handler boundary must exist");
+  const body=app.slice(start,end);
+  assert.match(body,/functions\\.invoke\\("manage-platform-user-account"/);
+  assert.match(body,/body:\\{public_id:publicId,action\\}/);
+  assert.match(body,/isCurrentAdminContext\\(generation, userId, authRevision\\)/);
+  assert.doesNotMatch(body,/\\.from\\(\\s*["']organization_members["']/);
+  assert.doesNotMatch(body,/\\.from\\(\\s*["']organizations["']/);
+});
+
+test("central UI policy protects platform-admin and deleted accounts from suspend/restore actions",()=>{
+  assert.match(accessPolicy,/function getPlatformUserAccountAction\\(user\\)/);
+  assert.match(accessPolicy,/user\\.is_platform_admin===true/);
+  assert.match(accessPolicy,/user\\.account_status_key==="deleted"/);
+  assert.match(app,/getPlatformUserAccountAction\\(user\\)/);
+});
