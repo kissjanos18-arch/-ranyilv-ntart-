@@ -317,3 +317,29 @@ test("global account suspension blocks existing JWTs at PostgREST and independen
   assert.match(storageSuspensionGate,/ALTER POLICY "MYSHIFT JOB FILE: private object upload"[\s\S]*?myshift_storage_account_active/);
   assert.match(storageSuspensionGate,/ALTER POLICY "MYSHIFT JOB FILE: uploader or company admin delete object"[\s\S]*?myshift_storage_account_active/);
 });
+
+
+test("platform suspension and restoration remain separate from company membership state",()=>{
+  const actorCheck=platformAccountFunction.indexOf('rpc("myshift_is_platform_admin")');
+  const targetRead=platformAccountFunction.indexOf("admin.auth.admin.getUserById(targetUserId)");
+  const authMutation=platformAccountFunction.indexOf("admin.auth.admin.updateUserById(");
+  const auditWrite=platformAccountFunction.indexOf('from("myshift_platform_audit_log").insert');
+  assert.ok(actorCheck>=0&&targetRead>actorCheck&&authMutation>targetRead&&auditWrite>authMutation);
+  assert.match(platformAccountFunction,/const banDuration = action === "suspend" \? "876000h" : "none"/);
+  assert.doesNotMatch(platformAccountFunction,/from\(\s*["']organization_members["']\s*\)/);
+  assert.doesNotMatch(platformAccountFunction,/from\(\s*["']organization_invitations["']\s*\)/);
+  assert.match(platformAccountFunction,/action === "restore" && !platformSuspended && wasSuspended/);
+  assert.match(platformAccountFunction,/account_status: action === "suspend" \? "suspended" : "active"/);
+});
+
+test("company invitation reactivation is blocked while the global Auth account remains suspended",()=>{
+  const acceptanceStart=invitationAuthGate.indexOf("CREATE OR REPLACE FUNCTION public.myshift_accept_company_invitation");
+  const acceptanceEnd=invitationAuthGate.indexOf("$function$;",acceptanceStart);
+  const body=invitationAuthGate.slice(acceptanceStart,acceptanceEnd);
+  assert.match(body,/FROM auth\.users[\s\S]*?FOR UPDATE/);
+  assert.match(body,/v_auth_user\.banned_until IS NOT NULL AND v_auth_user\.banned_until > pg_catalog\.clock_timestamp\(\)/);
+  assert.ok(body.indexOf("v_auth_user.banned_until")<body.indexOf("UPDATE public.organization_members"));
+  assert.ok(body.indexOf("v_auth_user.banned_until")<body.indexOf("INSERT INTO public.organization_members"));
+  assert.match(body,/v_auth_user\.deleted_at IS NOT NULL/);
+  assert.match(apiSuspensionGate,/v_banned_until > pg_catalog\.now\(\)/);
+});
