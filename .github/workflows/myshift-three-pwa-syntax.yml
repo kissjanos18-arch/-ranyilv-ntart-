@@ -47,6 +47,7 @@ jobs:
           node --check apps/sajat/personal-dashboard-utils.js
           node --check apps/sajat/personal-dashboard-utils.test.js
           node --test apps/sajat/personal-dashboard-utils.test.js
+          # Heatmap tests cover leap years, categories, and escaped labels.
           node --check apps/sajat/personal-shell-boundary.test.js
           node --test apps/sajat/personal-shell-boundary.test.js
           node --check apps/sajat/cloud-sync-engine.js
