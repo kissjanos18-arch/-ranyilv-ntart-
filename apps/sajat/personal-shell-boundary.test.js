@@ -1,0 +1,33 @@
+"use strict";
+
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const test=require("node:test");
+
+const root=__dirname;
+const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const moduleSource=fs.readFileSync(path.join(root,"personal-shell.js"),"utf8");
+const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+
+test("SAJÁT entry loads the extracted desktop shell script at its original point",()=>{
+ const scriptPosition=entry.indexOf('<script src="./personal-shell.js"></script>');
+ const mainPosition=entry.indexOf("<main>");
+ assert.ok(scriptPosition>=0,"personal-shell.js must be loaded by the SAJÁT entry");
+ assert.ok(mainPosition>scriptPosition,"desktop shell script must run before main content");
+ assert.doesNotMatch(entry,/Desktop sidebar stays permanently expanded/);
+});
+
+test("desktop shell keeps its desktop-only and navigation-group behavior",()=>{
+ assert.match(moduleSource,/nav\.glass-nav/);
+ assert.match(moduleSource,/min-width:\\s*761px|761px/);
+ assert.match(moduleSource,/\.nav-group/);
+ assert.match(moduleSource,/is-collapsed/);
+ assert.match(moduleSource,/is-expanded/);
+ assert.match(moduleSource,/nav-group-label/);
+ assert.match(moduleSource,/removeAttribute\('aria-expanded'\)/);
+});
+
+test("SAJÁT service worker precaches the extracted shell module",()=>{
+ assert.match(serviceWorker,/\"\.\/personal-shell\.js\"/);
+});
