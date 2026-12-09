@@ -7,6 +7,10 @@ const test = require("node:test");
 
 const root = path.join(__dirname, "..");
 const apps = ["sajat", "ceges", "kozponti"];
+const personalCloudSync = fs.readFileSync(path.join(root, "sajat", "cloud-sync-engine.js"), "utf8");
+const companyApp = fs.readFileSync(path.join(root, "ceges", "company.js"), "utf8");
+const centralApp = fs.readFileSync(path.join(root, "kozponti", "central.js"), "utf8");
+const sharedRuntime = fs.readFileSync(path.join(__dirname, "runtime.js"), "utf8");
 const workers = Object.fromEntries(apps.map(app => [
   app,
   fs.readFileSync(path.join(root, app, "service-worker.js"), "utf8")
@@ -165,4 +169,16 @@ test("shared browser helpers load before every app module that consumes them",()
  before("kozponti","../shared/runtime.js","./central.js");
  before("kozponti","../shared/dom.js","./central.js");
  before("kozponti","../shared/date.js","./central.js");
+});
+
+
+test("personal cloud sync and company or central persistence boundaries stay isolated",()=>{
+ for(const companyTable of ["organization_members","organization_work_entries","organization_projects","organization_invitations"]){
+  assert.doesNotMatch(personalCloudSync,new RegExp(companyTable),"SAJÁT cloud sync must not access "+companyTable);
+  assert.doesNotMatch(sharedRuntime,new RegExp(companyTable),"shared Auth runtime must not access "+companyTable);
+ }
+ assert.match(personalCloudSync,/myshift_user_data/,"SAJÁT cloud sync owns its personal snapshot table");
+ assert.doesNotMatch(companyApp,/myshift_user_data/,"CÉGES persistence must not use the personal snapshot table");
+ assert.doesNotMatch(centralApp,/myshift_user_data|organization_members|organization_work_entries|organization_projects|organization_invitations/,"KÖZPONTI must use platform-scoped RPCs rather than app data tables");
+ assert.doesNotMatch(sharedRuntime,/myshift_user_data|organization_members|organization_work_entries|organization_projects|organization_invitations|myshift_platform_/,"shared Auth runtime must not own app persistence or platform authorization");
 });
