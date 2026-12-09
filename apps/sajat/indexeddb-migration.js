@@ -43,16 +43,31 @@
 
     const db = await new Promise((resolve, reject) => {
       let request;
+      let settled = false;
+      const fail = error => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
       try { request = factory.open(databaseName); }
-      catch (error) { reject(error); return; }
+      catch (error) { fail(error); return; }
       request.onupgradeneeded = event => {
         try {
           event.target.transaction.abort();
         } catch (_) {}
-        reject(new Error("Az adatbázis megnyitása verziófrissítést igényelne; a művelet biztonsági okból megszakadt."));
+        fail(new Error("Az adatbázis megnyitása verziófrissítést igényelne; a művelet biztonsági okból megszakadt."));
       };
-      request.onerror = () => reject(request.error || new Error("Az IndexedDB-adatbázis nem nyitható meg."));
-      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => fail(request.error || new Error("Az IndexedDB-adatbázis nem nyitható meg."));
+      request.onsuccess = () => {
+        const openedDatabase = request.result;
+        if (settled) {
+          // A késői success esemény nem hagyhat nyitva kapcsolatot egy már elutasított kérés után.
+          openedDatabase.close();
+          return;
+        }
+        settled = true;
+        resolve(openedDatabase);
+      };
     });
 
     db.onversionchange = () => db.close();
