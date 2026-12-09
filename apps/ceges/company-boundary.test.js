@@ -368,7 +368,8 @@ test("company work-entry create and edit writes remain bound to the captured org
   const saveStart=moduleSource.indexOf("async function myshiftCompanySaveWorkEntry(");
   const saveEnd=moduleSource.indexOf("\nasync function ",saveStart+10);
   const save=moduleSource.slice(saveStart,saveEnd);
-  assert.match(save,/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/);\n  assert.match(save,/const payload=\{organization_id:organizationId,user_id:sessionUserId,created_by:sessionUserId/);
+  assert.match(save,/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/);
+  assert.match(save,/const payload=\{organization_id:organizationId,user_id:sessionUserId,created_by:sessionUserId/);
   assert.match(save,/from\("organization_work_entries"\)\.insert\(payload\)/);
   assert.match(save,/\.eq\("organization_id",organizationId\)\.eq\("user_id",sessionUserId\)\.eq\("work_date",date\)/);
   const editStart=moduleSource.indexOf("async function myshiftCompanyEditWorkEntry(");
