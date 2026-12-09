@@ -805,7 +805,6 @@ async function myshiftCompanySaveWorkEntry(event){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
  if(!isCurrent())return;
- event?.preventDefault();
  if(!isCurrent())return;
  const status=$("companyWorkSaveStatus"),button=$("companyWorkSaveButton");
  if(!myshiftSupabase||!myshiftCloudUser||!organizationId){if(status)status.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
