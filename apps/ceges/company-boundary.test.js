@@ -1016,3 +1016,44 @@ test("CÉGES munkatárslista a betöltést indító felhasználóhoz és szervez
  assert.match(body,/const self=m\.user_id===userId/);
  assert.doesNotMatch(body,/myshiftCompanyCanManageMember\(callerMembership,m,\{userId:myshiftCloudUser/);
 });
+
+
+test("CÉGES munkacsoport-módosítások a rögzített szervezet azonosítóját küldik",()=>{
+ for(const name of ["myshiftCompanyCreateWorkGroup","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup"]){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  assert.match(body,/organizationId=myshiftCompanyOrganizationId/);
+  assert.match(body,/p_organization_id:organizationId/);
+  assert.doesNotMatch(body,/p_organization_id:myshiftCompanyOrganizationId/);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+ }
+});
+
+test("CÉGES jármű-, műszak- és vezetési módosítások nem szivárognak át munkaterületváltáskor",()=>{
+ const cases=[
+  ["myshiftCompanyToggleVehicle",/\.eq\("organization_id",organizationId\)/],
+  ["myshiftCompanyDeleteVehicle",/\.eq\("organization_id",organizationId\)/],
+  ["myshiftCompanyDeleteSchedule",/\.eq\("organization_id",organizationId\)/],
+  ["myshiftCompanySaveDrive",/organization_id:organizationId,user_id:sessionUserId,created_by:sessionUserId/],
+  ["myshiftCompanyDeleteDrive",/\.eq\("organization_id",organizationId\)\.eq\("user_id",sessionUserId\)/]
+ ];
+ for(const [name,pattern] of cases){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  assert.match(body,/workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
+  assert.match(body,pattern);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+ }
+});
+
+test("CÉGES műszaki lejárati panel rögzített szervezetből olvas és ellenőrzi a munkamenetet",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyLoadInspectionExpiryDashboard(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next<0?undefined:next);
+ assert.match(body,/organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser\?\.id/);
+ assert.match(body,/if\(!host\|\|!myshiftSupabase\|\|!organizationId\|\|!userId\|\|!isCurrent\(\)\)return/);
+ assert.match(body,/\.eq\("organization_id",organizationId\)/);
+ assert.match(body,/if\(!isCurrent\(\)\)return/);
+});
