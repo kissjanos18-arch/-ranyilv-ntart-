@@ -28,3 +28,4 @@ test("conflict resolution checks session identity before and after remote await"
 
 test("polling cannot be restarted after lifecycle quiesce",()=>{assert.match(source,/function myshiftCloudStartPolling\(\)\{if\(!myshiftCloudLifecycle\.snapshot\(\)\.syncAllowed\)return/);});
 test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(syncGeneration!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==syncUserId\)return/);});
+test("local archive readback must match before legacy keys are cleared",()=>{const write=source.indexOf("localStorage.setItem(localArchiveKey,localArchivePayload)");const verify=source.indexOf("localStorage.getItem(localArchiveKey)!==localArchivePayload",write);const clear=source.indexOf("myshiftCloudBaselineKey].forEach",verify);assert.ok(write>=0&&verify>write&&clear>verify);});
