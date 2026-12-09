@@ -1025,3 +1025,36 @@ test("migration verification must be newer than journal events and match recorde
   assert.equal(api.isMigrationVerificationFresh(journal, { ...verification, sourceRevision: "source-old" }), false);
   assert.equal(api.isMigrationVerificationFresh(journal, { ...verification, verificationId: "" }), false);
 });
+
+
+test("verification snapshots are immutable and detect changed evidence", () => {
+  const api = load();
+  const journal = {
+    schemaVersion: 1, attemptId: "attempt-snapshot",
+    events: [
+      { sequence: 1, eventId: "snap-v1", step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T10:00:00Z", sourceRevision: "src-1", targetRevision: "dst-1" },
+      { sequence: 2, eventId: "snap-v2", step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T10:00:01Z", sourceRevision: "src-1", targetRevision: "dst-1" }
+    ]
+  };
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const target = count => ({ exists: true, inspected: true, recordCount: count, uniqueIdCount: count, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 });
+  const verification = {
+    verificationId: "snapshot-1", inspectedAt: "2026-12-09T10:00:02Z",
+    sourceRevision: "src-1", targetRevision: "dst-1",
+    comparisons: { backups: exact(4), jobFiles: exact(5) },
+    targetInventories: { backups: target(4), jobFiles: target(5) }
+  };
+  const snapshot = api.createMigrationVerificationSnapshot(journal, verification);
+  assert.ok(snapshot);
+  assert.equal(Object.isFrozen(snapshot), true);
+  assert.equal(Object.isFrozen(snapshot.comparisons.backups), true);
+  assert.equal(api.isMigrationVerificationSnapshotUnchanged(snapshot, journal, verification), true);
+  const changed = {
+    ...verification,
+    targetInventories: { ...verification.targetInventories, jobFiles: target(6) },
+    comparisons: { ...verification.comparisons, jobFiles: exact(6) }
+  };
+  assert.equal(api.isMigrationVerificationSnapshotUnchanged(snapshot, journal, changed), false);
+  assert.equal(api.isMigrationVerificationSnapshotUnchanged(snapshot, { ...journal, attemptId: "other" }, verification), false);
+  assert.equal(api.createMigrationVerificationSnapshot(journal, { ...verification, targetRevision: "stale" }), null);
+});
