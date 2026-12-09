@@ -874,3 +874,27 @@ test("invitation acceptance locks and validates the canonical Auth account befor
   assert.ok(memberWrite>invitationLock&&memberInsert>invitationLock);
   assert.match(body,/v_now := pg_catalog\.clock_timestamp\(\)/);
 });
+
+test("company payroll CSV export stays bound to the workspace and auth session that started it",()=>{
+  const start=moduleSource.indexOf("async function myshiftCompanyExportPayrollCsv(");
+  const end=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,end<0?undefined:end);
+  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
+  assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
+  assert.match(body,/await myshiftCompanyLoadTimeline\(\);\s*if\(!isCurrent\(\)\)return;/);
+  assert.match(body,/\.eq\("organization_id",organizationId\)/);
+  assert.match(body,/await Promise\.all\([\s\S]*?if\(!isCurrent\(\)\)return;/);
+  assert.match(body,/await myshiftFetchAllRows|while\(true\)/);
+  assert.match(body,/if\(!isCurrent\(\)\)return;\s*const filename=/);
+  assert.match(body,/catch\(error\)\{\s*if\(!isCurrent\(\)\)return;/);
+});
+
+test("company project map work-entry results cannot overwrite a newly selected workspace",()=>{
+  const start=moduleSource.indexOf("async function myshiftCompanyProjectLoadWorkEntries(");
+  const end=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,end<0?undefined:end);
+  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId/);
+  assert.match(body,/project\?\.organization_id===organizationId/);
+  assert.match(body,/\.eq\("organization_id",organizationId\)/);
+  assert.match(body,/await myshiftFetchAllRows\([\s\S]*?if\(!isCurrent\(\)\)return;\s*if\(error\)throw error;/);
+});
