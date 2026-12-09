@@ -476,7 +476,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
-   assert.match(worker,/CACHE_VERSION\s*=\s*"v18"/);
+   assert.match(worker,/CACHE_VERSION\s*=\s*"v19"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
@@ -490,7 +490,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
-   assert.ok(worker.includes('const CACHE_VERSION = "v18"'));
+   assert.ok(worker.includes('const CACHE_VERSION = "v19"'));
 
 });
 
@@ -721,4 +721,11 @@ test("project map work-entry query is restricted to the RLS-visible project list
  assert.match(body,/if\(!accessibleProjectIds\.length\)\{myshiftCompanyProjectMapWorkEntries=\[\];return;\}/);
  assert.match(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)\.in\("project_id",accessibleProjectIds\)/);
  assert.match(body,/filter\(entry=>accessibleProjectIds\.includes\(entry\.project_id\)\)/);
+});
+
+
+test("company bootstrap uses the shared Auth revision guard for every stale membership response", () => {
+  assert.doesNotMatch(moduleSource, /window\\.MYSHIFT_RUNTIME\\?\\.revision!==bootstrapAuthRevision/);
+  assert.match(moduleSource, /!window\\.MYSHIFT_RUNTIME\\?\\.isCurrentRevision\\(bootstrapAuthRevision,bootstrapAuthRevision\\)/);
+  assert.match(bootstrap, /catch\\(error\\)\\{if\\(!window\\.MYSHIFT_RUNTIME\\.isCurrentRevision\\(authRevision,authRevision\\)\\)return;/);
 });
