@@ -3,28 +3,25 @@
  */
 (function(root){
   "use strict";
+  const membershipPolicy=root.MYSHIFT_COMPANY_MEMBERSHIP_POLICY;
+  if(!membershipPolicy)throw new Error("A közös céges tagsági jogosultságmodul nem töltődött be.");
   function resolveCompanyCapabilities(membership, context){
-    const m=membership&&typeof membership==="object"?membership:null;
     const c=context&&typeof context==="object"?context:{};
-    const active=!!m&&m.status==="active";
-    const role=active?String(m.role||""):"";
-    const owner=active&&(role==="company_owner"||m.permissions?.company_owner===true);
-    const admin=active&&["admin","company_admin"].includes(role);
-    const projectManager=active&&c.projectManagerAccess===true;
-    const manageWorkGroups=!!(owner||admin);
+    const projectManager=membershipPolicy.isActiveMembership(membership)&&c.projectManagerAccess===true;
+    const manageWorkGroups=membershipPolicy.canManageWorkGroups(membership);
     return Object.freeze({
       manageWorkGroups,
       viewWorkGroups:!!(c.isPlatformAdmin===true||manageWorkGroups),
-      manageVehicles:!!(owner||admin),
-      manageShiftSchedule:!!(owner||admin||role==="group_leader"),
-      viewInspectionDashboard:!!(owner||admin),
+      manageVehicles:manageWorkGroups,
+      manageShiftSchedule:membershipPolicy.canManageShiftSchedule(membership),
+      viewInspectionDashboard:manageWorkGroups,
       viewAudit:c.auditAccess===true,
-      viewWorkEntries:!!(active&&(["worker","admin","company_admin","office_admin","company_owner","group_leader"].includes(role)||m.permissions?.company_owner===true||projectManager)),
-      reviewWork:!!(active&&role!=="office_admin"&&(["admin","company_admin","company_owner"].includes(role)||m.permissions?.company_owner===true||role==="group_leader"||projectManager)),
-      manageApproval:!!owner,
-      manageMembers:!!(active&&(["admin","company_admin","company_owner"].includes(role)||m.permissions?.company_owner===true)),
-      managePayroll:!!owner,
-      viewPayroll:!!(active&&(owner||role==="office_admin"))
+      viewWorkEntries:membershipPolicy.canViewWorkEntries(membership,projectManager),
+      reviewWork:membershipPolicy.canReviewWork(membership,projectManager),
+      manageApproval:membershipPolicy.canManageApproval(membership),
+      manageMembers:membershipPolicy.canManageMembers(membership),
+      managePayroll:membershipPolicy.canManagePayroll(membership),
+      viewPayroll:membershipPolicy.canViewPayroll(membership)
     });
   }
 
