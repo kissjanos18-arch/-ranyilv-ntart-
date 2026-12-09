@@ -123,9 +123,9 @@ test("every app-local script and stylesheet referenced by an entry page is preca
   const shellStart=workers[app].indexOf("const APP_SHELL = [");
   const shellEnd=workers[app].indexOf("];",shellStart);
   const assets=new Set([...workers[app].slice(shellStart,shellEnd).matchAll(/"([^"]+)"/g)].map(match=>match[1]));
-  const references=[...entry.matchAll(/(?:src|href)=["']((?:\.\/|\.\.\/)[^"'#?]+)(?:[?#][^"']*)?["']/g)].map(match=>match[1]);
+  const references=[...entry.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match=>match[1].split(/[?#]/)[0]).filter(reference=>! /^[a-z][a-z0-9+.-]*:/i.test(reference)&&!reference.startsWith("//")&&!reference.startsWith("#")&&!reference.startsWith("/"));
   for(const reference of references){
-   if(/\.(?:js|css)$/.test(reference))assert.ok(assets.has(reference),app+" must precache "+reference);
+   if(reference.endsWith(".js")||reference.endsWith(".css")){const normalized=reference.startsWith("./")||reference.startsWith("../")?reference:"./"+reference;assert.ok(assets.has(normalized),app+" must precache "+reference);}
   }
  }
 });
