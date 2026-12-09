@@ -182,3 +182,18 @@ test("personal cloud sync and company or central persistence boundaries stay iso
  assert.doesNotMatch(centralApp,/myshift_user_data|organization_members|organization_work_entries|organization_projects|organization_invitations/,"KÖZPONTI must use platform-scoped RPCs rather than app data tables");
  assert.doesNotMatch(sharedRuntime,/myshift_user_data|organization_members|organization_work_entries|organization_projects|organization_invitations|myshift_platform_/,"shared Auth runtime must not own app persistence or platform authorization");
 });
+
+
+test("company role changes and central platform account administration use separate guarded paths",()=>{
+ const platformRoleBranch=companyApp.indexOf('if(field==="role"&&myshiftIsPlatformAdmin)');
+ const platformRoleRpc=companyApp.indexOf('myshift_platform_update_company_member_role_by_id');
+ const companyFallback=companyApp.indexOf('myshiftSupabase.from("organization_members").update',platformRoleBranch);
+ assert.ok(platformRoleBranch>=0,"platform-role override must have an explicit platform-admin branch");
+ assert.ok(platformRoleRpc>platformRoleBranch,"platform-role RPC must execute inside the guarded branch");
+ assert.ok(companyFallback>platformRoleRpc,"ordinary company membership updates must remain in the non-platform fallback");
+ assert.match(companyApp,/if\(!myshiftIsPlatformAdmin\|\|!myshiftCloudUser\|\|userId!==myshiftCloudUser\.id/,"owner-capability mutation must be restricted to the signed-in platform administrator");
+ assert.match(companyApp,/myshiftSupabase\.rpc\("myshift_set_org_owner_capability"/,"company owner capability uses its dedicated server operation");
+ assert.match(centralApp,/\.functions\.invoke\("manage-platform-user-account"/,"central account suspension/restoration uses the platform Edge Function");
+ assert.doesNotMatch(centralApp,/\.from\s*\(\s*["']organization_members["']\s*\)\s*\.update/,"central must not directly update company memberships");
+ assert.doesNotMatch(centralApp,/myshift_platform_update_company_member_role_by_id|myshift_set_org_owner_capability/,"central account administration must not reuse company UI mutation handlers");
+});
