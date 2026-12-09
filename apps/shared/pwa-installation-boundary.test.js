@@ -37,9 +37,9 @@ test("manifest IDs and start URLs resolve to distinct app paths", () => {
 
 test("each PWA references its own manifest and registers its own service worker", () => {
   for (const app of apps) {
-    assert.match(entries[app], /href=["']\\.\\/manifest\\.webmanifest["']/);
+    assert.ok(entries[app].includes('href="./manifest.webmanifest"'), app + " manifest link");
     const registrationSource = app === "ceges" ? bootstraps.ceges : entries[app];
-    assert.match(registrationSource, /serviceWorker\\.register\\(["']\\.\\/service-worker\\.js["']/);
+    assert.ok(registrationSource.includes('serviceWorker.register("./service-worker.js"'), app + " service worker registration");
   }
 });
 
