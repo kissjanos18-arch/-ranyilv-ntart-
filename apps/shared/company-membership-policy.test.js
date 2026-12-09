@@ -59,3 +59,13 @@ test("company audit and approval identity helpers retain existing non-active sem
  assert.equal(policy.canManageCompanyApproval({role:"company_owner",status:"suspended"}),true);
  assert.ok(Object.isFrozen(policy));
 });
+
+test("platform-admin identity is not treated as a company membership role",()=>{
+ const platformAdmin={role:"platform_admin",status:"active",permissions:{platform_admin:true}};
+ assert.equal(policy.isCompanyAdmin(platformAdmin),false);
+ assert.equal(policy.isCompanyOwner(platformAdmin),false);
+ assert.equal(policy.canManageMembers(platformAdmin),false);
+ assert.equal(policy.canManageWorkGroups(platformAdmin),false);
+ assert.equal(policy.canManagePayroll(platformAdmin),false);
+ assert.equal(policy.canManageApproval(platformAdmin),false);
+});
