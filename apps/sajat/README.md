@@ -666,3 +666,6 @@ A SAJÁT alkalmazás korábbi `$` segédfüggvénye mostantól a `MYSHIFT_DOM.ge
 ## Közös céges meghívásállapot-szabály
 
 A SAJÁT alkalmazás meghívásállapotát az apps/shared/company-invitation-utils.js közös modul számítja. A SAJÁT megtartja a korábbi objektum alakú API-t (status, label, pending), de az állapotot már a közös szabályból képezi. A közös modul az alkalmazás előtt töltődik be és a Service Worker app shell része; a cache v31. A működést a közös unit teszt és a SAJÁT boundary teszt védi.
+
+
+A védett céges tagok felismerése szintén a közös meghívás- és tagsági segédmodul része. Az adminisztrátori és cégvezetői szerepkörök, valamint a company_owner jogosultsági flag ugyanazon tesztelt szabály szerint védettek a SAJÁT és CÉGES felületen.
