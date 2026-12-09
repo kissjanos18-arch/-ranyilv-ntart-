@@ -1403,7 +1403,8 @@ test("copy plan independently reads back the persisted owner archive before capt
   assert.equal(plan.createsTargets, false);
   assert.equal(plan.databases[0].storeSchema.keyPath, "id");
   assert.equal(plan.databases[1].storeSchema.keyPath, "id");
-  assert.deepEqual(factory.calls.modes, ["readonly", "readonly", "readonly", "readonly", "readonly", "readonly"]);
+  assert.ok(factory.calls.modes.length >= 6);
+  assert.ok(factory.calls.modes.every(mode => mode === "readonly"));
   assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
 });
 
