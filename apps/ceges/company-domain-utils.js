@@ -19,9 +19,7 @@ function myshiftCompanyCategoryLabel(value){
  const map={work:"Munka",vacation:"Szabadság",sick_leave:"Betegszabadság",not_worked:"Nem dolgoztam"};
  return map[value]||value||"Munka";
 }
-function myshiftCompanyDateKey(date){
- return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
-}
+function myshiftCompanyDateKey(date){return window.MYSHIFT_DATE.toLocalDateKey(date);}
 function myshiftCompanyIsValidDateKey(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
  const [year,month,day]=value.split("-").map(Number);
