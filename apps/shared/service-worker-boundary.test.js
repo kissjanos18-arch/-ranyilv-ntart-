@@ -145,7 +145,7 @@ test("work-entry helper is cached only by PWAs that use it",()=>{
 test("shared browser helpers load before every app module that consumes them",()=>{
  const scripts=Object.fromEntries(apps.map(app=>[
   app,
-  [...fs.readFileSync(path.join(root,app,"index.html"),"utf8").matchAll(/<script\\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1])
+  [...fs.readFileSync(path.join(root,app,"index.html"),"utf8").matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1])
  ]));
  const index=(app,src)=>scripts[app].indexOf(src);
  const before=(app,dependency,consumer)=>{
