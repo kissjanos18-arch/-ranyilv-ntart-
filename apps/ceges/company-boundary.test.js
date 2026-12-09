@@ -1076,7 +1076,7 @@ test("CÉGES projektfájl-műveletek a rögzített szervezethez és felhasznál�
   const body=moduleSource.slice(start,next<0?undefined:next);
   assert.match(body,/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/);
   assert.match(body,/if\(!isCurrent\(\)\)return/);
-  assert.doesNotMatch(body,/myshiftCompanyOrganizationId/);
+  assert.equal((body.match(/myshiftCompanyOrganizationId/g)||[]).length,1);
   assert.doesNotMatch(body.slice(body.indexOf("await ")),/myshiftCloudUser\.id|myshiftCloudUser\?\.id/);
  }
 });
