@@ -1774,17 +1774,24 @@ function myshiftCompanyDriveDuration(a,b){if(!a||!b)return 0;const [ah,am]=a.spl
 function myshiftCompanyDriveMoveMonth(delta){myshiftCompanyDrivesMonth=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+delta,1);myshiftCompanyDrivesSelectedDate=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth);void myshiftCompanyLoadDrives();}
 async function myshiftCompanyLoadDrives(){
  const host=$("companyDrivingList");if(!host||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ const audit={generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser.id,authRevision:window.MYSHIFT_RUNTIME?.revision};
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision);
+ if(!isCurrent())return;
  const from=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth),last=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+1,0),to=myshiftCompanyDriveDateKey(last);
  const title=$("companyDriveMonthTitle");if(title)title.textContent=myshiftCompanyDrivesMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  host.innerHTML='<div class="company-audit-empty">Céges utak betöltése…</div>';
- const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,user_id,drive_date,km,departure_time,arrival_time,vehicle_name,project_id,project_name,route_note,created_at").eq("organization_id",myshiftCompanyOrganizationId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).order("id",{ascending:true}));
+ const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,user_id,drive_date,km,departure_time,arrival_time,vehicle_name,project_id,project_name,route_note,created_at").eq("organization_id",audit.organizationId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).order("id",{ascending:true}));
+ if(!isCurrent())return;
  if(error){host.innerHTML='<div class="company-audit-empty">A céges vezetési napló nem tölthető be: '+myshiftCompanyDriveEscape(error.message)+'</div>';return;}
  myshiftCompanyDrives=data||[];
  const km=myshiftCompanyDrives.reduce((n,x)=>n+Number(x.km||0),0),hours=myshiftCompanyDrives.reduce((n,x)=>n+myshiftCompanyDriveDuration(x.departure_time,x.arrival_time),0);
  $("companyDriveKm")&&( $("companyDriveKm").textContent=km.toLocaleString("hu-HU",{maximumFractionDigits:1})+" km");
  $("companyDriveTrips")&&($("companyDriveTrips").textContent=String(myshiftCompanyDrives.length));
  $("companyDriveHours")&&($("companyDriveHours").textContent=hours.toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra");
- const {data:projects}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",myshiftCompanyOrganizationId).order("name");["companyDriveProject","companyDriveGpsProject"].forEach(id=>{const project=$(id);if(!project)return;const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;});
+ const {data:projects,error:projectsError}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",audit.organizationId).order("name");
+ if(!isCurrent())return;
+ if(projectsError)throw projectsError;
+ ["companyDriveProject","companyDriveGpsProject"].forEach(id=>{const project=$(id);if(!project)return;const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;});
  myshiftCompanyRenderDriveCalendar();
  host.innerHTML="";
  if(!myshiftCompanyDrives.length){host.innerHTML='<div class="drive-empty"><strong>Még nincs út ebben a hónapban</strong>A naptárban válassz napot, majd rögzítsd az utat.</div>';}
