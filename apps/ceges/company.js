@@ -419,6 +419,9 @@ async function myshiftCompanyRevokeInvitation(invitationId){
  }
 }
 async function myshiftCompanySendInvite(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const email=$("companyInviteEmail")?.value.trim();
  const role=$("companyInviteRole")?.value||"worker";
  const button=$("companyInviteButton"),status=$("companyInviteStatus");
@@ -433,7 +436,7 @@ async function myshiftCompanySendInvite(){
   if($("companyInviteEmail"))$("companyInviteEmail").value="";
   if(status)status.textContent="A meghívó elküldve. Lejárat: "+new Date(data.expires_at).toLocaleString("hu-HU")+".";
   await myshiftCompanyLoadMembers();
- }catch(error){if(status)status.textContent="A meghívó küldése nem sikerült: "+(error.message||"Ismeretlen hiba");}
+ }catch(error){if(!isCurrent())return;if(status)status.textContent="A meghívó küldése nem sikerült: "+(error.message||"Ismeretlen hiba");}
  finally{if(button)button.disabled=false;}
 }
 let myshiftCompanyAcceptInFlight=false;
@@ -501,6 +504,9 @@ async function myshiftCompanySetOwnerCapability(userId,enabled){
  }
 }
 async function myshiftCompanyUpdateMember(id,field,value){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const orgId=myshiftCompanyOrganizationId,status=$("companyMembersStatus");
  if(!myshiftCompanyCanManageMembers()||!["role","status"].includes(field))return;
  if(!(field==="role"?["worker","group_leader","office_admin",...(myshiftIsPlatformAdmin?["company_admin","company_owner"]:[])]:["active","suspended"]).includes(value))return;
@@ -521,7 +527,7 @@ async function myshiftCompanyUpdateMember(id,field,value){
   if(status)status.textContent=field==="role"?"A munkatárs szerepköre sikeresen módosult.":"A tagság állapota sikeresen módosult.";
   await myshiftCompanyLoadMembers();
   await myshiftCompanyLoadAudit(orgId);
- }catch(error){
+ }catch(error){if(!isCurrent())return;
   if(status)status.textContent="A módosítás nem sikerült: "+(error.message||"Ismeretlen hiba");
   else alert("A módosítás nem sikerült: "+(error.message||"Ismeretlen hiba"));
   await myshiftCompanyLoadMembers();
@@ -1093,28 +1099,40 @@ function myshiftCompanyCanViewWorkGroups(){
  return myshiftIsPlatformAdmin||myshiftCompanyCanManageWorkGroups();
 }
 async function myshiftCompanyCreateWorkGroup(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const input=$("companyWorkGroupName"),status=$("companyWorkGroupStatus"),button=$("companyWorkGroupCreateButton"),name=input?.value.trim();
  if(!name||name.length<2){if(status)status.textContent="A csoport neve legalább 2 karakter legyen.";return;}
  if(!myshiftCompanyCanManageWorkGroups()){if(status)status.textContent="Nincs jogosultságod munkacsoport létrehozásához.";return;}
  if(button)button.disabled=true;
  try{const {error}=await myshiftSupabase.rpc("myshift_create_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_name:name});if(error)throw error;if(input)input.value="";if(status)status.textContent="A munkacsoport létrejött.";await myshiftCompanyLoadWorkGroups();}
- catch(error){if(status)status.textContent="Nem sikerült létrehozni: "+(error.message||"Ismeretlen hiba");}
+ catch(error){if(!isCurrent())return;if(status)status.textContent="Nem sikerült létrehozni: "+(error.message||"Ismeretlen hiba");}
  finally{if(button)button.disabled=false;}
 }
 async function myshiftCompanyAssignWorkGroup(userId,groupId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const status=$("companyWorkGroupStatus");
  try{const {error}=await myshiftSupabase.rpc("myshift_assign_member_to_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_user_id:userId,p_work_group_id:groupId||null});if(error)throw error;if(status)status.textContent="A dolgozó munkacsoport-hozzárendelése mentve.";await myshiftCompanyLoadWorkGroups();}
- catch(error){if(status)status.textContent="A hozzárendelés nem sikerült: "+(error.message||"Ismeretlen hiba");await myshiftCompanyLoadWorkGroups();}
+ catch(error){if(!isCurrent())return;if(status)status.textContent="A hozzárendelés nem sikerült: "+(error.message||"Ismeretlen hiba");await myshiftCompanyLoadWorkGroups();}
 }
 async function myshiftCompanyRenameWorkGroup(groupId,currentName){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const next=prompt("A munkacsoport új neve:",currentName);if(next===null)return;const status=$("companyWorkGroupStatus");
  try{const {error}=await myshiftSupabase.rpc("myshift_rename_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_work_group_id:groupId,p_name:next.trim()});if(error)throw error;if(status)status.textContent="A munkacsoport neve módosult.";await myshiftCompanyLoadWorkGroups();}
- catch(error){if(status)status.textContent="Az átnevezés nem sikerült: "+(error.message||"Ismeretlen hiba");}
+ catch(error){if(!isCurrent())return;if(status)status.textContent="Az átnevezés nem sikerült: "+(error.message||"Ismeretlen hiba");}
 }
 async function myshiftCompanyDeleteWorkGroup(groupId,name){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  if(!confirm('Biztosan törlöd a(z) "'+name+'" munkacsoportot? A dolgozók céges tagsága megmarad.'))return;const status=$("companyWorkGroupStatus");
  try{const {error}=await myshiftSupabase.rpc("myshift_delete_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_work_group_id:groupId});if(error)throw error;if(status)status.textContent="A munkacsoport törölve.";await myshiftCompanyLoadWorkGroups();}
- catch(error){if(status)status.textContent="A törlés nem sikerült: "+(error.message||"Ismeretlen hiba");}
+ catch(error){if(!isCurrent())return;if(status)status.textContent="A törlés nem sikerült: "+(error.message||"Ismeretlen hiba");}
 }
 let myshiftCompanyProjects=[];
 let myshiftCompanyProjectAssignments=[];
@@ -2535,6 +2553,9 @@ async function myshiftCompanyJobFileUpload(fileList){
 }
 
 async function myshiftCompanyJobFilePreview(fileId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId);if(!file||file.file_kind==="note")return;
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent"),title=$("companyJobFilePreviewTitle");if(!modal||!content)return;
  if(title)title.textContent=file.file_name||"Dokumentum";
@@ -2547,7 +2568,7 @@ async function myshiftCompanyJobFilePreview(fileId){
   if(file.mime_type?.startsWith("image/"))content.innerHTML='<img src="'+url+'" alt="'+myshiftCompanyJobFileEscape(file.file_name)+'">';
   else if(file.mime_type==="application/pdf")content.innerHTML='<iframe title="'+myshiftCompanyJobFileEscape(file.file_name)+'" src="'+url+'"></iframe>';
   else content.innerHTML='<div class="company-audit-empty">Ehhez a fájltípushoz nincs beépített előnézet.<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Fájl megnyitása új lapon</a></p></div>';
- }catch(error){content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
+ }catch(error){if(!isCurrent())return;content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
 }
 function myshiftCompanyJobFileClosePreview(){
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent");
@@ -2555,6 +2576,9 @@ function myshiftCompanyJobFileClosePreview(){
  if(content)content.innerHTML="";
 }
 async function myshiftCompanyJobFileDownload(fileId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId);if(!file||file.file_kind==="note")return;
  // A böngészők az await utáni window.open hívást gyakran blokkolják.
  // Az üres lapot ezért közvetlenül a felhasználói kattintáskor nyitjuk meg.
@@ -2566,7 +2590,7 @@ async function myshiftCompanyJobFileDownload(fileId){
   if(error)throw error;
   if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");
   popup.location.href=data.signedUrl;
- }catch(error){
+ }catch(error){if(!isCurrent())return;
   try{popup.close();}catch(_){}
   myshiftCompanyJobFileSetStatus("A fájl megnyitása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);
  }
@@ -2782,6 +2806,9 @@ async function myshiftCompanyVaultLoad(){
  }
 }
 async function myshiftCompanyVaultPreview(fileId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent"),title=$("companyJobFilePreviewTitle");if(!modal||!content)return;
  if(title)title.textContent=file.file_name||"Céges dokumentum";
@@ -2793,9 +2820,12 @@ async function myshiftCompanyVaultPreview(fileId){
   if(file.mime_type?.startsWith("image/"))content.innerHTML='<img src="'+url+'" alt="'+myshiftCompanyJobFileEscape(file.file_name)+'">';
   else if(file.mime_type==="application/pdf")content.innerHTML='<iframe title="'+myshiftCompanyJobFileEscape(file.file_name)+'" src="'+url+'"></iframe>';
   else content.innerHTML='<div class="company-audit-empty">Ehhez a fájltípushoz nincs beépített előnézet.<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Fájl megnyitása új lapon</a></p></div>';
- }catch(error){content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
+ }catch(error){if(!isCurrent())return;content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
 }
 async function myshiftCompanyVaultDownload(fileId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
  const popup=window.open("about:blank","_blank");
  if(!popup){if($("companyVaultStatus"))$("companyVaultStatus").textContent="A böngésző blokkolta a letöltési ablakot. Engedélyezd az előugró ablakokat ehhez az oldalhoz.";return;}
@@ -2804,7 +2834,7 @@ async function myshiftCompanyVaultDownload(fileId){
   const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
   if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");
   popup.location.href=data.signedUrl;
- }catch(error){try{popup.close();}catch(_){}if($("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
+ }catch(error){if(!isCurrent())return;try{popup.close();}catch(_){}if($("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
 }
 function myshiftCompanyShowPage(page){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
