@@ -159,3 +159,8 @@ Az aktív Supabase projektben ellenőrizve:
 - a `myshift-job-files` Storage bucket privát, 25 MB korláttal, és a fájl objektumútvonalát a projektmetaadathoz köti.
 
 A jelenlegi élő táblajogosultságok között a JOB FILE táblákon az `anon` és `authenticated` szerepkörnek a szükségesnél szélesebb jogosultságai is láthatók (köztük `TRUNCATE`, `TRIGGER`, `REFERENCES`). A 210-es migráció forrása már szűkíti ezeket, de a migrációt az élő adatbázison külön, jóváhagyott telepítési lépésben kell végrehajtani. Ebben a fejlesztési körben az élő adatbázist nem módosítottuk.
+
+
+### Projekt-térkép munkaidő-lekérdezésének további szűkítése
+
+A projekt-térkép a munkaidő-bejegyzéseket már nem pusztán szervezeti azonosító alapján kéri le. Előbb a szerver RLS-szabályaival szűrt, a felhasználó számára látható projektlistából állítja össze az engedélyezett projektazonosítókat, majd a munkaidő-lekérdezést ezekre a `project_id` értékekre korlátozza. Üres projektlista esetén nem indít széles lekérdezést, és az eredményeket kliensoldalon is ugyanennek a listának megfelelően szűri. Ez védelmi mélységet ad; a valódi hozzáférési határ továbbra is az adatbázis RLS.
