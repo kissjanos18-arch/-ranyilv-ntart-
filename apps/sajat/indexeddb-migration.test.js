@@ -1336,6 +1336,7 @@ function createTwoSourceArchiveFactory() {
   const calls = { modes: [], opened: [], closed: 0 };
   return {
     calls,
+    datasets,
     async databases() {
       return Object.keys(datasets).map(name => ({ name, version: 1 }));
     },
@@ -1475,4 +1476,78 @@ test("owner archive orchestration refuses persistence if the cloud owner changes
   assert.equal(result.code, "cloud-session-changed-before-archive-persist");
   assert.equal(result.persisted, false);
   assert.equal(snapshots, 6);
+});
+
+
+test("persisted owner archive verification checks live sources and verified journal state", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
+  };
+  const api = load();
+  const created = await api.archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-live", archiveId: "verify-archive-1",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(created.ok, true);
+  const verified = await api.verifyPersistedOwnerArchive(
+    archiveDB, factory, "owner-live", "verify-archive-1",
+    async () => protection
+  );
+  assert.equal(verified.ok, true);
+  assert.equal(verified.code, "persisted-owner-archive-verified");
+  assert.equal(verified.ownerArchive.journalStatus, "verified");
+  assert.equal(verified.ownerArchive.backupsRecordCount, 1);
+  assert.equal(verified.ownerArchive.jobFilesBlobCount, 1);
+  assert.equal(verified.ownerArchive.jobFilesBlobBytes, 9);
+});
+
+test("persisted owner archive verification rejects source changes after archive creation", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
+  };
+  const api = load();
+  const created = await api.archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-live", archiveId: "verify-archive-2",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(created.ok, true);
+  factory.datasets.myshift_job_file_v1.records[0].blob = new Blob(["changed-file"], { type: "application/pdf" });
+  const result = await api.verifyPersistedOwnerArchive(
+    archiveDB, factory, "owner-live", "verify-archive-2",
+    async () => protection
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "persisted-owner-archive-content-mismatch");
+});
+
+test("persisted owner archive verification refuses a journal that is not verified", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
+  };
+  const api = load();
+  const created = await api.archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-live", archiveId: "verify-archive-3",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(created.ok, true);
+  const key = "10:owner-liveverify-archive-3";
+  archiveDB.seed("myshift_sajat_owner_archives_v1", "journal", {
+    archiveKey: key, ownerUserId: "owner-live", archiveId: "verify-archive-3",
+    status: "stored", updatedAt: "2026-12-09T10:20:00.000Z", details: {}
+  });
+  const result = await api.verifyPersistedOwnerArchive(
+    archiveDB, factory, "owner-live", "verify-archive-3",
+    async () => protection
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "owner-archive-journal-not-verified");
 });
