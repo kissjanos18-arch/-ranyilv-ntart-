@@ -149,7 +149,7 @@ test("central user and invitation loaders reject out-of-order responses within t
     ["loadInvitations", "invitationListGeneration", "central-invitation-refresh"]
   ]) {
     const start = app.indexOf("async function " + name + "()");
-    const next = app.indexOf("\\n      async function ", start + 10);
+    const next = app.indexOf("\n      async function ", start + 10);
     const body = app.slice(start, next < 0 ? undefined : next);
     assert.match(body, new RegExp("generation = \\+\\+" + counter));
     assert.match(body, new RegExp("generation !== " + counter + " \\|\\| !isCurrentAdminContext"));
