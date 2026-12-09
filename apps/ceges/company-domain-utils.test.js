@@ -10,6 +10,8 @@ const window={};
 vm.runInNewContext(sharedDateSource,{window,Date,Number,String,Object,TypeError},{filename:"shared/date.js"});
 const context={Date,Math,Number,String,Object,Array,RegExp,window};
 vm.createContext(context);
+context.window=context;
+context.MYSHIFT_DATE=window.MYSHIFT_DATE;
 vm.runInContext(source,context);
 test("company categories normalize Hungarian and database values",()=>{
  assert.equal(context.myshiftCompanyCategoryToDb("Munka"),"work");
