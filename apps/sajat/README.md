@@ -656,3 +656,8 @@ A SAJÁT alkalmazás a `../shared/dom.js` modult a saját inline felületi kód 
 ## Közös PostgREST-lapozó használata
 
 A SAJÁT alkalmazás személyes adatsegédje megtartja a korábbi `myshiftFetchAllRows` és `MYSHIFT_PERSONAL_DATA_UTILS.fetchAllRows` kompatibilis API-kat, de a lapozást már a `MYSHIFT_DOM.fetchAllRows` közös implementáció végzi. A közös DOM modul betöltési sorrendjét és a delegálást külön SAJÁT boundary teszt ellenőrzi. Így a SAJÁT és a CÉGES PWA nem tart fenn két eltérő PostgREST-lapozó implementációt. A változtatás nem módosít jogosultságot, lekérdezési szűrőt vagy adatot.
+
+
+## SAJÁT DOM-elemlekérés közösítése
+
+A SAJÁT alkalmazás korábbi `$` segédfüggvénye mostantól a `MYSHIFT_DOM.getElementById` közös DOM API-ra delegál. A globális `$` alias és a meglévő hívási pontok megmaradnak, így a képernyők működéséhez nem kell átírni a meglévő kódot. A betöltési sorrendet és a delegálást boundary teszt ellenőrzi. Ez technikai DOM-segéd közösítés, nem jogosultsági vagy adatkezelési változtatás.
