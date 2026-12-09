@@ -83,7 +83,7 @@ test("central admin access requires the same Auth revision after the authorizati
   assert.match(app, /function isCurrentAuthRevision\(revision, userId\)/);
   assert.match(app, /window\.MYSHIFT_RUNTIME\.isCurrentRevision\(revision,lastSessionRevision\)/);
   assert.match(app, /window\.MYSHIFT_RUNTIME\.user\?\.id === userId/);
-  assert.match(accessPolicy, /runtimeUserId===userId/);
+  assert.doesNotMatch(accessPolicy, /function isCurrentAuthRevision/);
   assert.match(app, /generation !== checkGeneration \|\| activeUserId !== user\.id \|\| !isCurrentAuthRevision\(revision, user\.id\)/);
 });
 
