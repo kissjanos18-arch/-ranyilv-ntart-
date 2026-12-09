@@ -367,3 +367,12 @@ Az IndexedDB rekord-összehasonlító Map és Set illesztése előszűrő aláí
 A Map jelölteknél a kulcs és érték sekély aláírása, Set esetén az elem sekély aláírása készül. A tényleges összehasonlítási munkakeret, megszakításjelzés és kollekcióméret-korlát változatlanul érvényes. A Map/Set illesztés visszalépéses keresése továbbra is rekurzív; az előszűrés a tipikusan különböző alakú elemeknél csökkenti a jelöltpróbákat, de nem garantál polinomiális viselkedést minden ismétlődő vagy azonos alakú kollekciónál.
 
 A célzott tesztek fordított beszúrási sorrendű, eltérő szerkezetű 12 elemű Map és Set eseteket, valamint olyan azonos aláírású, de eltérő tartalmú elemeket vizsgálnak, amelyeknél a teljes összehasonlításnak továbbra is el kell utasítania az egyezést. Ez forráskódteszt; a böngészős és teljes regressziós ellenőrzés a fejlesztési csomag végén történik.
+
+
+## Map/Set referencia-topológiai stressztesztek (30.1.82)
+
+A célzott tesztcsomag kiegészült azonos sekély aláírású, de többféleképpen illeszthető Map/Set-elemekkel. A tesztek azt ellenőrzik, hogy a visszalépéses illesztés megtalálja a helyes alternatívát, miközben a megosztott objektumhivatkozások topológiáját is megőrzi. A szétválasztott, látszólag azonos objektumok nem minősülhetnek egyezőnek.
+
+Külön ciklikus Map–Set gráf teszteli az önhivatkozásokat és a kollekciók közötti kapcsolatokat. Egy ismétlődő szerkezetű Set pedig igazolja, hogy a jelöltkeresés a beállított összehasonlítási munkakeret elérésekor explicit `limit-exceeded` / `incomplete` eredményt ad.
+
+A Map/Set kollekcióméret-korlát továbbra is 64 elem, ezért a kollekcióillesztés rekurzív mélysége korlátozott. A legrosszabb esetű, azonos aláírású jelölteknél a keresés költséges lehet; a munkakeret ezt biztonságosan megszakítja. Ez nem teljesítménygarancia, hanem fail-closed védelem. A teljes regressziós és böngészős teszt továbbra is a fejlesztési csomag végén esedékes.
