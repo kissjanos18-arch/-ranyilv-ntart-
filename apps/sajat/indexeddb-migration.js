@@ -1402,6 +1402,90 @@
     };
   }
 
+  async function verifyPersistedOwnerArchive(indexedDBApi, sourceFactory, ownerUserId, archiveId, getProtectionSnapshot) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
+        typeof archiveId !== "string" || !archiveId.trim() ||
+        typeof getProtectionSnapshot !== "function") {
+      return { ok: false, code: "invalid-persisted-archive-verification-input", readOnly: true };
+    }
+    function validProtection(snapshot) {
+      return Boolean(snapshot && snapshot.status === "quiesced" &&
+        snapshot.pendingWrites === 0 && snapshot.pendingRetries === 0 &&
+        snapshot.pendingPulls === 0 && snapshot.sessionUserId === ownerUserId &&
+        snapshot.ownerUserId === ownerUserId &&
+        typeof snapshot.generation === "string" && snapshot.generation.trim());
+    }
+    function sameProtection(left, right) {
+      return validProtection(left) && validProtection(right) &&
+        left.generation === right.generation;
+    }
+    try {
+      const initialProtection = await getProtectionSnapshot();
+      if (!validProtection(initialProtection)) {
+        return { ok: false, code: "cloud-session-not-quiesced-for-archive-verification", readOnly: true };
+      }
+      const [journal, stored, inventory] = await Promise.all([
+        readOwnerArchiveJournal(indexedDBApi, ownerUserId, archiveId),
+        readOwnerArchiveEnvelope(indexedDBApi, ownerUserId, archiveId),
+        inspectMigrationReadiness(sourceFactory)
+      ]);
+      if (!journal.ok || journal.record.status !== "verified") {
+        return { ok: false, code: "owner-archive-journal-not-verified", journal, readOnly: true };
+      }
+      if (!stored.ok) return { ok: false, code: "owner-archive-record-not-found", stored, readOnly: true };
+      if (!inventory.ready || inventory.databases.length !== 2) {
+        return { ok: false, code: "live-source-inventory-not-ready", inventory, readOnly: true };
+      }
+      const [backups, jobFiles] = await Promise.all([
+        readDatabaseRecords(sourceFactory, "myshift_auto_backups_v1", "snapshots"),
+        readDatabaseRecords(sourceFactory, "myshift_job_file_v1", "files")
+      ]);
+      const sourceEntries = inventory.databases;
+      if (backups.databaseVersion !== sourceEntries[0].sourceVersion ||
+          jobFiles.databaseVersion !== sourceEntries[1].sourceVersion) {
+        return { ok: false, code: "live-source-version-changed-during-archive-verification", readOnly: true };
+      }
+      const verification = await verifyOwnerArchiveEnvelope(stored.envelope, {
+        ownerUserId,
+        archiveId,
+        sources: { backups: backups.records, jobFiles: jobFiles.records }
+      });
+      const finalProtection = await getProtectionSnapshot();
+      if (!sameProtection(initialProtection, finalProtection)) {
+        return { ok: false, code: "cloud-session-changed-during-persisted-archive-verification", readOnly: true };
+      }
+      if (!verification.ok) {
+        return { ok: false, code: "persisted-owner-archive-content-mismatch", verification, readOnly: true };
+      }
+      return {
+        ok: true,
+        code: "persisted-owner-archive-verified",
+        ownerArchive: {
+          verified: true,
+          persisted: true,
+          ownerUserId,
+          archiveId,
+          journalStatus: journal.record.status,
+          backupsRecordCount: backups.records.length,
+          jobFilesRecordCount: jobFiles.records.length,
+          jobFilesBlobCount: sourceEntries[1].blobCount,
+          jobFilesBlobBytes: sourceEntries[1].blobBytes
+        },
+        verification,
+        readOnly: true,
+        executesMigration: false,
+        deletesLegacyData: false
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        code: "persisted-owner-archive-verification-failed",
+        message: error && error.message ? error.message : "Persisted owner archive verification failed.",
+        readOnly: true
+      };
+    }
+  }
+
   async function readOwnerArchiveEnvelope(indexedDBApi, ownerUserId, archiveId) {
     if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
         typeof archiveId !== "string" || !archiveId.trim()) {
@@ -1428,5 +1512,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
