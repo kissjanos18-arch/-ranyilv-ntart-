@@ -2628,7 +2628,7 @@ async function myshiftCompanyJobFileAddFolder(){
  const project=myshiftCompanyJobFileCurrentProject();if(!project||!myshiftCompanyJobFileCanManage(project.id))return;
  const name=(prompt("Új projektmappa neve:")||"").trim();if(!name)return;
  if(name.length>120){alert("A mappanév legfeljebb 120 karakter lehet.");return;}
- try{const {error}=await myshiftSupabase.from("organization_job_folders").insert({organization_id:organizationId,project_id:project.id,name,created_by:myshiftCloudUser.id});if(error)throw error;
+ try{const {error}=await myshiftSupabase.from("organization_job_folders").insert({organization_id:organizationId,project_id:project.id,name,created_by:sessionUserId});if(error)throw error;
  if(!isCurrent())return;await myshiftCompanyJobFileLoadData();}
  catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A mappa létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
