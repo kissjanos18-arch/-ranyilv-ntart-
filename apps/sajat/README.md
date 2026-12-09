@@ -432,3 +432,17 @@ A `classifyMigrationTarget({ sourcePreflight, sourceName, targetInventory, compa
 - `invalid-target-report`: hibás vagy ellentmondásos célleltár.
 
 A cél megléte önmagában soha nem jelent sikert. A már létező céladatbázist nem szabad automatikusan felülírni vagy törölni akkor sem, ha üresnek látszik; az eltérő vagy részleges tartalom külön felülvizsgálatot igényel. A helper csak állapotot minősít, nem nyit adatbázist, nem másol és nem módosít adatot. A célleltárt és a rekord-összehasonlítást a tényleges folyamatnak kell frissen, közvetlenül a művelet előtt előállítania.
+
+
+## Megszakítás utáni friss helyreállítási döntés (30.1.89)
+
+A `classifyMigrationRecovery({ previous, current })` a korábbi állapotot nem tekinti automatikusan érvényesnek. Két külön célleltár- és összehasonlítási eredménycsomagot követel meg, és a jelenlegi céladatbázist ismét a forrás előellenőrzéséhez viszonyítja.
+
+Lehetséges döntések:
+- `safe-to-restart-from-empty`: a friss vizsgálat szerint a céladatbázis hiányzik; új, üres célból lehet újrakezdést tervezni.
+- `already-migrated-verified`: a cél teljesen egyezik a forrással; újramásolás nem indokolt.
+- `manual-recovery-review-required`: a cél eltér vagy részleges; automatikus folytatás tilos.
+- `fresh-recovery-inspection-required`: hiányzik vagy nem elég friss a célvizsgálat.
+- `previous-verification-stale`: korábbi ellenőrzésre nem lehet támaszkodni.
+
+A döntési segéd nem folytat és nem indít migrációt, nem töröl részleges céladatbázist, és nem ír böngészőadatot. A friss célleltárt és rekord-összehasonlítást a hívó ténylegesen újra kell, hogy előállítsa; a két külön objektum önmagában nem bizonyítja az újraolvasást. Bármilyen eltérés esetén emberi felülvizsgálat szükséges.
