@@ -253,3 +253,17 @@ for (const mutationName of ["myshiftCompanyJobFilePreview","myshiftCompanyJobFil
     assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
   });
 }
+
+for (const mutationName of ["myshiftCompanyProjectCreate","myshiftCompanyProjectSave","myshiftCompanyProjectSetStatus","myshiftCompanyProjectDelete","myshiftCompanyProjectAddMember","myshiftCompanyProjectRemoveMember","myshiftCompanySavePayrollMember","myshiftCompanyProjectSaveLocation"]) {
+  test(mutationName + " ignores stale company workspace responses", () => {
+    const start = moduleSource.indexOf("async function " + mutationName + "(");
+    assert.notEqual(start, -1, "company mutation must exist");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
+    assert.match(body, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
+    assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
+  });
+}
