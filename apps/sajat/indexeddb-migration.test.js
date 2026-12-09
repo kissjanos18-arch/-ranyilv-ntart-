@@ -72,6 +72,7 @@ function createFakeArchiveIndexedDB() {
     }
   };
 }
+function load(factory) {
   const window = {};
   vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Date, Map, Set, RegExp });
   return window.MYSHIFT_INDEXEDDB_MIGRATION;
