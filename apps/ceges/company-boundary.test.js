@@ -68,6 +68,19 @@ test("standalone company entry loads the shared runtime and its own module", () 
   assert.match(bootstrap, /MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)/);
 });
 
+test("company workspace creation cannot continue or report errors in a newer Auth session", () => {
+  const start = moduleSource.indexOf("async function myshiftCreateCompanyWorkspace(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /const userId=myshiftCloudUser\.id;/);
+  assert.match(body, /const authRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
+  assert.match(body, /const isCurrent=\(\)=>myshiftCloudUser\?\.id===userId&&window\.MYSHIFT_RUNTIME\?\.revision===authRevision;/);
+  assert.match(body, /if\(!isCurrent\(\)\)return;[\s\S]*?await myshiftSupabase\.rpc\("myshift_create_initial_organization"/);
+  assert.match(body, /await myshiftSupabase\.rpc\("myshift_create_initial_organization"[\s\S]*?if\(!isCurrent\(\)\)return;/);
+  assert.match(body, /catch\(error\)\{\s*if\(!isCurrent\(\)\)return;/);
+  assert.match(body, /finally\{\s*if\(isCurrent\(\)&&button\)/);
+});
+
 test("company selected organization uses its own namespace and preserves legacy fallback", () => {
   assert.match(moduleSource, /myshift_ceges_org_/);
   assert.match(moduleSource, /myshift_company_org_/);
