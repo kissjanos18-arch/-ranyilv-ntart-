@@ -155,3 +155,25 @@ for (const loaderName of [
     assert.match(body, /if\(!isCurrent\(\)\)return;/);
   });
 }
+
+for (const loaderName of [
+  "myshiftCompanyLoadDailyReport",
+  "myshiftCompanyLoadStatistics",
+  "myshiftCompanyLoadYearlyReport",
+  "myshiftCompanyLoadMonthlyReport",
+  "myshiftCompanyLoadPayrollReport",
+  "myshiftCompanyLoadMyPayroll",
+  "myshiftCompanyLoadNotifications",
+  "myshiftCompanyLoadInspectionExpiryDashboard"
+]) {
+  test(loaderName + " rejects stale workspace results after asynchronous reads", () => {
+    const start = moduleSource.indexOf("async function " + loaderName + "(");
+    assert.notEqual(start, -1, "loader must exist");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
+    assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
+  });
+}
