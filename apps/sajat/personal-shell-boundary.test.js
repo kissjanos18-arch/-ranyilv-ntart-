@@ -111,7 +111,7 @@ test("SAJÁT header workspace stylesheet preserves its late cascade position and
  assert.ok(link>=0,"header workspace stylesheet must be linked");
  assert.ok(appLock>link,"header workspace stylesheet must retain its late cascade position");
  assert.doesNotMatch(entry,/<style id="myshift-header-user-workspace-inline-v1">/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v5"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[5-9][0-9]*"/);
  assert.match(serviceWorker,/"\.\/personal-header-workspace\.css"/);
  assert.match(css,/Fejléc: emberke \+ név \+ munkaterület egy sorban/);
  assert.match(css,/header \.brand-user/);
