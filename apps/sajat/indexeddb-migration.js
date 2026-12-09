@@ -781,7 +781,11 @@
     const verifiedEvents = journal.events.filter(event =>
       event.type === "verification-finished" && event.verified === true
     );
-    if (verifiedEvents.length !== 2) return false;
+    if (verifiedEvents.length !== 2 ||
+        verifiedEvents.some(event =>
+          event.attemptId !== journal.attemptId ||
+          event.verificationId !== verification.verificationId
+        )) return false;
     const latestEventTime = Math.max(...verifiedEvents.map(event => Date.parse(event.timestamp)));
     if (Date.parse(verification.inspectedAt) < latestEventTime) return false;
     const sourceRevisions = new Set(verifiedEvents.map(event => event.sourceRevision));
