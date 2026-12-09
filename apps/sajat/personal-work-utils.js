@@ -30,8 +30,12 @@ function overtime(entry) {
   return Math.max(0, hours(entry) - (Number(entry?.planned) || 0));
 }
 
+function monthEntriesFor(entries, month) {
+  return entries.filter(entry => entry.date.startsWith(month));
+}
+
 window.fmt = fmt;
 window.money = money;
 window.hours = hours;
 window.overtime = overtime;
-window.MYSHIFT_PERSONAL_WORK_UTILS = Object.freeze({ fmt, money, hours, overtime });
+window.MYSHIFT_PERSONAL_WORK_UTILS = Object.freeze({ fmt, money, hours, overtime, monthEntriesFor });
