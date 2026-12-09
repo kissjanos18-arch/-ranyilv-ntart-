@@ -167,3 +167,6 @@ A projekt-térkép a munkaidő-bejegyzéseket már nem pusztán szervezeti azono
 
 
 A céges munkaterület-válaszok elfogadásakor a generáció- és szervezetazonosító mellett a közös runtime `isCurrentRevision` függvénye és az aktuális runtime-felhasználó azonosítója is ellenőrzésre kerül. Ez egységesíti a session-váltás utáni érvénytelenítést a SAJÁT és KÖZPONTI alkalmazással.
+
+
+A céges munkaterület létrehozásának aszinkron RPC-válasza is a közös runtime `isCurrentRevision` ellenőrzésével és a runtime felhasználóazonosítójával kerül elfogadásra. Fiókváltás vagy elavult válasz esetén a régi művelet nem módosíthatja az új munkamenet felületét.
