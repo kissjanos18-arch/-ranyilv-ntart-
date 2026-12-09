@@ -92,3 +92,8 @@ Az `apps/ceges/company-boundary.test.js` automatizált, Node beépített tesztfu
 A tesztek 5/5 eredménnyel lefutottak. A különálló JavaScript-fájlok és a CÉGES/KÖZPONTI HTML inline JavaScript-blokkjainak szintaktikai ellenőrzése szintén sikeres. A SAJÁT monolitikus HTML inline kódja továbbra sem része az egyszerű HTML-parseres ellenőrzésnek; ezt a workflow dokumentáltan kihagyja.
 
 Ez forráskód- és statikus DOM-határ teszt, nem helyettesíti a böngészős futásidejű, Auth-szerepkörös, céges adatbázis- vagy mobilnézet-tesztet. A teljes regressziós kör továbbra is a három alkalmazás leválasztásának végére marad.
+
+
+## Önálló céges bootstrap modul (30.1.29)
+
+A céges belépési pont indítási, Auth-session feliratkozási, bejelentkezési és workspace-betöltési logikája külön `company-bootstrap.js` fájlba került. Az `index.html` a közös runtime és DOM segéd után tölti be. A céges üzleti funkciók továbbra is a `company.js` modulban maradnak. A bootstrap szintaxisa a közös GitHub Actions ellenőrzésben külön fut.
