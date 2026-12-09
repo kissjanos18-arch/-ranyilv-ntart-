@@ -70,3 +70,15 @@ test("central PWA has its own service worker and does not import personal or com
   assert.ok(html.includes("service-worker.js"));
   assert.doesNotMatch(html + app, /apps\/(?:sajat|ceges)|company\.js|cloud-sync-engine\.js/);
 });
+
+test("central PWA service worker registration is isolated and precached",()=>{
+  const installer=fs.readFileSync(path.join(__dirname,"central-pwa-install.js"),"utf8");
+  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+  assert.ok(html.includes('<script src="./central-pwa-install.js"></script>'));
+  assert.doesNotMatch(html,/<script>\s*if\s*\(\s*"serviceWorker"\s+in\s+navigator\s*\)/);
+  assert.match(installer,/window\.addEventListener\("load"/);
+  assert.match(installer,/navigator\.serviceWorker\.register\("\.\/service-worker\.js",\s*\{scope:"\.\/"\}\)/);
+  assert.match(installer,/MYSHIFT KÖZPONTI Service Worker/);
+  assert.match(worker,/"\.\/central-pwa-install\.js"/);
+  assert.match(worker,/CACHE_VERSION\s*=\s*"v4"/);
+});
