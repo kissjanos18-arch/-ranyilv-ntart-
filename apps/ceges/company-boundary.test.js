@@ -69,6 +69,15 @@ test("company capability policy loads before the standalone bootstrap", () => {
   assert.ok(moduleSource.includes("myshiftCompanyGetCapabilities"));
 });
 
+test("company report calculations load before bootstrap and are reused by payroll UI and CSV", () => {
+  const reportUtils = fs.readFileSync(path.join(root, "company-report-utils.js"), "utf8");
+  assert.ok(entry.includes("./company-report-utils.js"));
+  assert.ok(entry.indexOf("./company-report-utils.js") < entry.indexOf("./company-bootstrap.js"));
+  assert.ok(reportUtils.includes("myshiftCompanyCalculatePayroll"));
+  assert.match(moduleSource, /myshiftCompanyCalculatePayroll\(\{/);
+  assert.match(moduleSource, /clampAdjustments:true,clampSettings:true/);
+});
+
 test("standalone company entry loads the shared runtime and its own module", () => {
   assert.match(entry, /\.\.\/shared\/runtime\.js/);
   assert.match(entry, /\.\.\/shared\/dom\.js/);
