@@ -1140,6 +1140,7 @@
     const sourceVerification = await verifyOwnerArchiveEnvelope(envelope, expected);
     if (!sourceVerification.ok) return { ok: false, code: "source-envelope-not-verified", verification: sourceVerification, readOnly: false };
     let db;
+    let archivePersisted = false;
     try {
       db = await openOwnerArchiveDatabase(indexedDBApi);
       const existingJournal = await readOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId);
@@ -1169,6 +1170,7 @@
       }
       await idbRequest(request);
       await done;
+      archivePersisted = true;
       const storedJournal = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "stored", { archivePersisted: true });
       if (!storedJournal.ok) return { ok: false, code: "archive-journal-store-failed", persisted: true, journal: storedJournal, readOnly: false };
       const readTx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
@@ -1194,7 +1196,7 @@
       if (envelope && envelope.ownerUserId && envelope.archiveId) {
         await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "recovery-required", { error: error && error.message ? error.message : "Archive storage failed." }).catch(() => {});
       }
-      return { ok: false, code: "archive-storage-failed", message: error && error.message ? error.message : "Archive storage failed.", persisted: false, readOnly: false };
+      return { ok: false, code: "archive-storage-failed", message: error && error.message ? error.message : "Archive storage failed.", persisted: archivePersisted, readOnly: false };
     } finally {
       if (db) db.close();
     }

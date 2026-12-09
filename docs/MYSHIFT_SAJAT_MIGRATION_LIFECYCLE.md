@@ -43,3 +43,16 @@ Az archívum-adatbázis 2-es verziójú sémája külön `journal` objektumtára
 Hiba esetén a folyamat `recovery-required` állapotot rögzíthet. Innen csak új írási kísérlet indítható; a már `verified` állapotú napló nem léptethető vissza. A naplóállapot átmenetét readwrite tranzakcióban, a korábbi állapot lekérdezésével és ellenőrzésével hajtja végre.
 
 A napló külön tulajdonos-ellenőrzött, readonly lekérdezéssel olvasható vissza. Ez jelenleg az archívum tárolási és visszaellenőrzési rétegének része, de még nem a fiókváltás vezérlőfolyamata. A forrásadatbázisok törlése, az automatikus migráció és a felhőszinkron quiesce továbbra sincs engedélyezve.
+
+
+## Tartós archívum-helyreállítási napló
+
+Az archívumtároló adatbázis 2-es verziója külön `journal` objektumtárat tartalmaz. A napló az archívum tulajdonosához és archívumazonosítójához kötött, és állapotátmenetei korlátozottak:
+
+`prepared → writing → stored → verified`
+
+Hiba esetén az állapot `recovery-required` lehet; innen csak új írási kísérlet indítható. A már ellenőrzött archívum állapotából nem lehet visszalépni. A tárolási folyamat a forráscsomag ellenőrzése után előkészíti a naplót, írás közben frissíti, majd a külön visszaolvasási ellenőrzés után jelöli `verified` állapotúnak.
+
+A tárolási eredmény `persisted` jelzője külön jelzi, ha az archívum már lemezre került, de egy későbbi naplózási/visszaellenőrzési lépés hibázott. Ez megakadályozza, hogy a hívó tévesen nem mentett állapotként kezeljen egy már tárolt archívumot.
+
+**Korlát:** a journal még nem jogosít fel forrásadatbázisok törlésére vagy fiókváltásra. A teljes forrásleltár, friss migrációs preflight, quiesce, visszaállítási útvonal és az összes érintett adattár végső ellenőrzése továbbra is szükséges.
