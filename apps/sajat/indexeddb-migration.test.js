@@ -1427,3 +1427,52 @@ test("source archive preparation fails closed when cloud sync is not quiesced", 
   assert.equal(result.code, "cloud-session-not-quiesced");
   assert.deepEqual(factory.calls.opened, []);
 });
+
+
+test("owner archive orchestration persists and verifies the live source snapshot for its cloud owner", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
+  };
+  const result = await load().archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-live",
+    archiveId: "live-archive-1",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.code, "owner-archive-persisted-and-verified");
+  assert.equal(result.persisted, true);
+  assert.equal(result.ownerUserId, "owner-live");
+  assert.equal(result.journalStatus, "verified");
+  const api = load();
+  const stored = await api.readOwnerArchiveEnvelope(archiveDB, "owner-live", "live-archive-1");
+  assert.equal(stored.ok, true);
+  assert.equal(stored.envelope.records.backups[0].id, "backup-1");
+  assert.equal(stored.envelope.records.jobFiles[0].id, "job-file-1");
+  assert.equal((await api.readOwnerArchiveJournal(archiveDB, "owner-live", "live-archive-1")).record.status, "verified");
+});
+
+test("owner archive orchestration refuses persistence if the cloud owner changes after source verification", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
+  let snapshots = 0;
+  const result = await load().archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-live",
+    archiveId: "live-archive-2",
+    getProtectionSnapshot: async () => {
+      snapshots += 1;
+      const owner = snapshots >= 6 ? "owner-switched" : "owner-live";
+      return {
+        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+        sessionUserId: owner, ownerUserId: owner,
+        generation: owner === "owner-live" ? "stable-generation" : "new-generation"
+      };
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "cloud-session-changed-before-archive-persist");
+  assert.equal(result.persisted, false);
+  assert.equal(snapshots, 6);
+});
