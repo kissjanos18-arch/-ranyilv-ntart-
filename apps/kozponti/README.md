@@ -129,3 +129,8 @@ A jelenlegi KÖZPONTI felületen auditnapló-számláló szerepel a dashboardon;
 
 
 A központi platform-admin RPC válaszának elfogadása a közös runtime `isCurrentRevision` ellenőrzését és az aktuális runtime-felhasználó azonosítóját használja. A külön központi revízió-validátor megszűnt, így az Auth-revízió szabálya a három PWA között egységes.
+
+
+## Közös DOM segédréteg
+
+A KÖZPONTI PWA a `../shared/dom.js` modult a saját alkalmazáskód előtt tölti be. A központi felület korábbi DOM-elemlekérő aliasa a `MYSHIFT_DOM.getElementById` közös segédfüggvényre delegál. A modul a KÖZPONTI Service Worker app shell-jében is szerepel; a cache v16-ra frissült. Ez kizárólag technikai DOM-segéd közösítés, nem változtat platform-admin jogosultságon vagy szerveroldali hozzáférésen.
