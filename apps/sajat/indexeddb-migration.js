@@ -187,6 +187,96 @@
     return report;
   }
 
+  async function inspectExistingMigrationTargets(factory) {
+    const inventory = await inspectIndexedDB(factory);
+    const report = {
+      supported: inventory.supported,
+      readOnly: true,
+      ready: inventory.supported,
+      databases: [],
+      createsDatabases: false,
+      overwritesTargets: false
+    };
+    if (!inventory.supported) {
+      report.ready = false;
+      report.reason = inventory.reason;
+      return report;
+    }
+    for (const item of inventory.databases) {
+      const entry = {
+        sourceName: item.sourceName,
+        targetName: item.targetName,
+        storeName: item.storeName,
+        sourceExists: item.sourceExists,
+        targetExists: item.targetExists,
+        targetVersion: item.targetVersion,
+        status: "inspection-required",
+        recordCount: null,
+        uniqueIdCount: null,
+        missingIdCount: null,
+        duplicateIds: [],
+        blobCount: null,
+        blobBytes: null,
+        comparison: null
+      };
+      if (!item.sourceExists) {
+        entry.status = "source-missing";
+        report.ready = false;
+        report.databases.push(entry);
+        continue;
+      }
+      if (!item.targetExists) {
+        entry.status = "target-missing";
+        report.databases.push(entry);
+        continue;
+      }
+      try {
+        const [source, target] = await Promise.all([
+          readDatabaseRecords(factory, item.sourceName, item.storeName),
+          readDatabaseRecords(factory, item.targetName, item.storeName)
+        ]);
+        if (source.databaseVersion !== item.sourceVersion ||
+            target.databaseVersion !== item.targetVersion) {
+          entry.status = "version-changed-during-inspection";
+          report.ready = false;
+          report.databases.push(entry);
+          continue;
+        }
+        const summary = inspectRecordSet(target.records);
+        Object.assign(entry, {
+          recordCount: summary.recordCount,
+          uniqueIdCount: summary.uniqueIdCount,
+          missingIdCount: summary.missingIdCount,
+          duplicateIds: summary.duplicateIds,
+          blobCount: summary.blobCount,
+          blobBytes: summary.blobBytes
+        });
+        if (!summary.ok) {
+          entry.status = "target-integrity-review-required";
+          report.ready = false;
+        } else {
+          const comparison = await compareRecords(source.records, target.records);
+          entry.comparison = {
+            ok: comparison.ok,
+            sourceCount: comparison.sourceCount,
+            targetCount: comparison.targetCount,
+            missingIds: comparison.missingIds,
+            extraIds: comparison.extraIds,
+            mismatchedIds: comparison.mismatchedIds
+          };
+          entry.status = comparison.ok ? "target-exact-match" : "target-conflict-review-required";
+          if (!comparison.ok) report.ready = false;
+        }
+      } catch (error) {
+        entry.status = "target-inspection-error";
+        entry.error = error && error.message ? error.message : String(error);
+        report.ready = false;
+      }
+      report.databases.push(entry);
+    }
+    return report;
+  }
+
   function equalBytes(left, right) {
     if (left.byteLength !== right.byteLength) return false;
     const a = new Uint8Array(left);
@@ -1533,5 +1623,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
