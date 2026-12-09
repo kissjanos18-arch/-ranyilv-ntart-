@@ -55,7 +55,7 @@
       if(state!=="verification-required"||!valid||active.size!==0)return result(false,"new-namespace-activation-blocked");
       state="new-namespace-active";generation+=1;return result(true,"new-namespace-activated");
     }
-    function requireRecovery(){if(state==="uninitialized"||state==="new-namespace-active")return result(false,"recovery-transition-not-allowed");state="recovery-required";generation+=1;return result(true,"manual-recovery-required");}
+    function requireRecovery(){if(state==="uninitialized"||state==="new-namespace-active")return result(false,"recovery-transition-not-allowed");if(active.size!==0)return result(false,"active-operations-remain");state="recovery-required";generation+=1;return result(true,"manual-recovery-required");}
     function bindSession(userId){
       if(typeof userId!=="string"||!userId)return result(false,"invalid-session-user");
       if(active.size!==0)return result(false,"active-operations-remain");
