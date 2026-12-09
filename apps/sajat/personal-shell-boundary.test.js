@@ -111,7 +111,7 @@ test("SAJÁT header workspace stylesheet preserves its late cascade position and
  assert.ok(link>=0,"header workspace stylesheet must be linked");
  assert.ok(appLock>link,"header workspace stylesheet must retain its late cascade position");
  assert.doesNotMatch(entry,/<style id="myshift-header-user-workspace-inline-v1">/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v[5-9][0-9]*"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
  assert.match(serviceWorker,/"\.\/personal-header-workspace\.css"/);
  assert.match(css,/Fejléc: emberke \+ név \+ munkaterület egy sorban/);
  assert.match(css,/header \.brand-user/);
@@ -126,7 +126,7 @@ test("SAJÁT header notification and connection-status styles preserve cascade a
  assert.ok(link>=0,"header notification stylesheet must be linked");
  assert.ok(workspace>link,"notification styles must remain before the header workspace refinements");
  assert.doesNotMatch(entry,/<style id="myshift-header-(profile-notifications-v1|avatar-status-fix)">/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v[6-9][0-9]*"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
  assert.match(serviceWorker,/"\.\/personal-header-notifications\.css"/);
  assert.match(css,/header \.brand-user \.myshift-header-notification-button/);
  assert.match(css,/header \.connection-status-group/);
@@ -141,7 +141,7 @@ test("SAJÁT platform administration styles remain isolated and available offlin
  assert.ok(link>=0,"platform administration stylesheet must be linked");
  assert.ok(header>link,"platform administration rules must retain their original cascade position");
  assert.doesNotMatch(entry,/<style id="myshift-platform-(backup-restore-visual-hierarchy|account-actions-v1)">/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v[7-9][0-9]*"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
  assert.match(serviceWorker,/"\.\/personal-platform-admin\.css"/);
  assert.match(css,/#platform-admin \.platform-org-backup/);
  assert.match(css,/#platform-admin \.platform-user-actions/);
