@@ -43,9 +43,10 @@ function myshiftCompanyResetSessionState(){
  window.myshiftCompanyUnreadNotificationCount=null;
 }
 async function myshiftCompanyBootstrap(preferredOrganizationId=""){
- if(myshiftCompanyBootstrapRunning)return;
- myshiftCompanyBootstrapRunning=true;
+ // Az új bootstrap mindig felülírja a korábbi generációt. A régi, még futó
+ // hálózati válaszok a generációellenőrzések miatt nem írhatják felül az újat.
  const sessionGeneration=++myshiftCompanySessionGeneration;
+ myshiftCompanyBootstrapRunning=true;
  const bootstrapUserId=myshiftCloudUser?.id||"";
  myshiftCompanyAccessRevoked=false;
  try{
@@ -956,8 +957,14 @@ async function myshiftCompanyReviewEditRequest(requestId,decision){
 
 async function myshiftCompanyLoadAudit(organizationId){
  const target=$("companyAuditList");if(!target)return;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration;
+ const userId=myshiftCloudUser?.id||"";
+ const authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
+ if(!isCurrent())return;
  target.innerHTML='<div class="company-audit-empty">A módosítási napló betöltése…</div>';
  const {data,error}=await myshiftSupabase.from("organization_audit_log").select("id,actor_user_id,table_name,record_id,operation,old_data,new_data,changed_at").eq("organization_id",organizationId).order("changed_at",{ascending:false}).limit(100);
+ if(!isCurrent())return;
  if(error){target.innerHTML='<div class="company-audit-empty">A napló betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
  if(!data?.length){target.innerHTML='<div class="company-audit-empty">Még nincs rögzített céges módosítás. Az új létrehozások, módosítások és törlések itt jelennek majd meg.</div>';return;}
  const labels={INSERT:"LÉTREHOZÁS",UPDATE:"MÓDOSÍTÁS",DELETE:"TÖRLÉS"};
