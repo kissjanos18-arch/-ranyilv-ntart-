@@ -91,3 +91,33 @@ A fájl nem szerepel az SAJÁT PWA HTML scriptjei között, nincs automatikus fu
 A segéd kizárólag localStorage szöveges értékekhez készült. Az IndexedDB automatikus mentések és JOB FILE Blob-adatok migrációját külön, adatbázis- és rekordellenőrzéssel kell megvalósítani. A névtér önmagában nem jelent biztonsági izolációt azonos originen.
 
 **30.1.20 alatt nem futott migráció, nem változott egyetlen meglévő adat sem, és a segéd még nem része az alkalmazás futásidejének.**
+
+
+## IndexedDB és JOB FILE migrációs terv (30.1.22)
+
+A SAJÁT PWA két, külön céllal használt IndexedDB-adatbázist nyit meg. Mindkettő 1-es verziójú, és egy-egy `id` kulcsú object store-t használ.
+
+| Régi adatbázis | Object store | Rekordtartalom | Megőrzési követelmény |
+|---|---|---|---|
+| `myshift_auto_backups_v1` | `snapshots` | `id`, `createdAt`, `data` (JSON-pillanatkép) | Legfeljebb 10 automatikus mentés, azonos sorrenddel és teljes adattartalommal |
+| `myshift_job_file_v1` | `files` | `id`, `projectName`, `name`, `type`, `size`, `folder`, `createdAt`, `blob` | Minden rekord, azonosító, projekt/mappa-metaadat és Blob bájtsorozat megőrzése |
+
+### Kötelező migrációs lépések
+
+1. **Forrásfelderítés:** a böngészőben ellenőrizni kell, hogy a régi adatbázis ténylegesen létezik. Nem szabad egy hiányzó forrás megnyitásával véletlenül üres adatbázist létrehozni.
+2. **Forrásolvasás:** a régi adatbázis nevét, verzióját, object store-jait és rekordjait csak olvasó tranzakcióval kell beolvasni.
+3. **Cél előellenőrzés:** a cél adatbázisban minden rekordütközést a másolás előtt kell felismerni. Eltérő azonosítójú vagy eltérő tartalmú rekord esetén a migráció álljon le.
+4. **Blob-ellenőrzés:** a JOB FILE rekordoknál a fájlnév, MIME-típus, méret és a Blob tényleges bájtjai is egyezzenek. A méret önmagában nem elegendő.
+5. **Másolás tranzakcióval:** egy adott object store rekordjait egy readwrite tranzakcióban kell átvinni. A rekordazonosítókat változatlanul kell tartani.
+6. **Visszaolvasás:** a cél store-ból újra ki kell olvasni a rekordokat és ellenőrizni a darabszámot, kulcsokat, mezőket, valamint a Blob-bájtokat.
+7. **Forrásmegőrzés:** a régi adatbázisok a migráció után is megmaradnak. Törlésük vagy átnevezésük nem része ennek a fejlesztési egységnek.
+
+### Különleges esetek
+
+- A JOB FILE mellékletek nem részei a normál JSON biztonsági mentésnek, ezért az automatikus mentés migrációja nem helyettesíti a Blob-adatok migrációját.
+- A 10 elemre korlátozott automatikus mentési szabályt csak a másolás és ellenőrzés után szabad alkalmazni; a migráció közben nem szabad a régi mentéseket ritkítani.
+- Ha a céladatbázis már tartalmaz rekordokat, azokat nem szabad felülírni vagy automatikusan összeolvasztani.
+- Ha az IndexedDB nem érhető el, a migráció nem indulhat el, és a régi adatokat érintetlenül kell hagyni.
+- A böngésző több lapja közötti versenyhelyzetet migrációs zárral vagy egyetlen koordinált migrációs futással kell kizárni.
+
+**30.1.22 alatt az IndexedDB-adatbázisokhoz és rekordokhoz nem nyúltunk.** Ez a tényleges migráció elfogadási feltételeinek dokumentálása; a migráció külön fejlesztési lépésben, tesztelt segédként készül majd el.
