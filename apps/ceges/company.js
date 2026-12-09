@@ -755,6 +755,7 @@ async function myshiftCompanyLoadWorkEntryProjects(){
   select.disabled=false;
   myshiftCompanyWorkLocationChanged();
  }catch(error){
+  if(!isCurrent())return;
   select.disabled=false;
   select.innerHTML="";
   const option=document.createElement("option");option.value="";option.textContent="Projektlista nem elérhető – projekt nélkül is menthető";select.appendChild(option);
