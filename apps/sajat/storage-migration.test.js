@@ -395,3 +395,22 @@ test("personal archive rollback preserves a concurrently changed destination", (
   assert.equal(values.get("myshift_sajat_local_archive_v1:owner-a:100"), "concurrent-A");
   assert.equal(caught.rollbackSkipped.length, 1);
 });
+
+
+test("personal archive helper rejects overlapping namespaces and oversized inventories", () => {
+  const migration = loadMigration();
+  const storage = createStorage({ "archive:one": "x" });
+  assert.equal(
+    migration.inspectPrefixedLocalStorage(storage, "archive:", "archive:new:").status,
+    "unsupported-storage-interface"
+  );
+  const oversized = {
+    get length() { return 10001; },
+    key() { throw new Error("must not enumerate oversized storage"); },
+    getItem() { throw new Error("must not read oversized storage"); }
+  };
+  assert.equal(
+    migration.inspectPrefixedLocalStorage(oversized, "archive:", "personal:").status,
+    "archive-entry-limit-exceeded"
+  );
+});
