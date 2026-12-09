@@ -747,3 +747,15 @@ test("shared DOM helpers are loaded before the company app, precached, and cover
  assert.match(worker,/CACHE_VERSION\s*=\s*"v21"/);
  assert.ok(workflow.includes("node --test apps/shared/dom.test.js"),"shared DOM unit tests must run in CI");
 });
+
+
+test("company invitation policy delegates to the shared module loaded before permissions",()=>{
+ const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
+ const sharedAt=entry.indexOf('<script src="../shared/company-invitation-utils.js"></script>');
+ const policyAt=entry.indexOf('<script src="./company-permissions.js"></script>');
+ assert.ok(sharedAt>=0&&policyAt>sharedAt);
+ assert.match(moduleSource,/root\.MYSHIFT_COMPANY_INVITATION_UTILS\.getInvitationStatus\(invitation,now\)/);
+ assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
+ assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
+ assert.match(worker,/CACHE_VERSION\\s*=\\s*"v22"/);
+});
