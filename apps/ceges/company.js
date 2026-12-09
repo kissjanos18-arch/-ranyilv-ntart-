@@ -2602,8 +2602,8 @@ async function myshiftCompanyJobFileDelete(fileId){
  }
   const {error}=await myshiftSupabase.from("organization_job_files").delete().eq("id",fileId).eq("organization_id",myshiftCompanyOrganizationId);if(error)throw error;
  if(!isCurrent())return;
-  await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("Az elem törölve.");
- }catch(error){if(!isCurrent())return;if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A törlés nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+  await myshiftCompanyJobFileLoadData();if(!isCurrent())return;myshiftCompanyJobFileSetStatus("Az elem törölve.");
+ }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A törlés nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 
 
