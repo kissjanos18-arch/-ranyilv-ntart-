@@ -943,7 +943,6 @@ async function myshiftCompanyLoadAudit(organizationId){
 }
 
 
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("workspaceSwitcherDialog")?.classList.contains("hidden"))myshiftCloseWorkspaceSwitcher();});
 async function myshiftCompanyLoadWorkGroups(){
  const target=$("companyWorkGroupsList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
