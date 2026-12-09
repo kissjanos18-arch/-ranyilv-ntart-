@@ -131,3 +131,17 @@ A retry darabszáma, a késleltetések, a retryable hibák kiválasztása, a fel
 Ez a lépés kizárólag a retry és a feltöltési zár várakozásait regisztrálja az adapterben. A teljes remote read/write/apply művelet még nincs lifecycle operation tokennel körülvéve; a polling callback, a 1200 ms-os mentési timer és a focus/visibility ellenőrzés sincs teljesen a coordinator alá rendelve. Emiatt a migrációs quiesce továbbra sem aktiválható biztonságosan, és tényleges adattárolási migráció nem indulhat.
 
 A közös Auth, a legacy localStorage kulcsok, a két IndexedDB adatbázis, a JOB FILE Blobok, a személyes felhőszinkron tartalma és az éles Supabase-adatbázis nem változott. Új célzott forrásszerződés-teszt ellenőrzi a scriptbetöltési sorrendet, a két várakozási útvonalat, a cancel bekötést és a retry-szabályok megőrzését.
+
+
+
+## 30.1.113 – SAJÁT felhőfeltöltés lifecycle-műveleti tokennel
+
+A tényleges feltöltési útvonal most a cloud-sync lifecycle adapter `run("write", userId, ...)` műveletén keresztül fut. Az eredeti feltöltési implementáció változatlan belső sorrenddel a `myshiftCloudUploadCore()` függvénybe került; a nyilvános `myshiftCloudUpload()` wrapper a művelet előtt ellenőrzi a fiókazonosítót, sessionhöz köti a lifecycle példányt, majd tokennel futtatja a teljes core útvonalat.
+
+A token hatókörébe tartozik a remote read, a remote verzió/ütközés vizsgálata, az esetleges háromutas merge és helyi apply, a remote write, a konfliktus utáni remote read, a baseline/owner frissítés és a sikeres mentés státuszfrissítése. A core belső generáció- és user-ellenőrzései változatlanul megmaradtak; a lifecycle wrapper további stale eredmény- és hibadobást végez.
+
+Az adapter sessionUserId értéke már nem egy mesterséges fix azonosító: az első feltöltés előtt a tényleges, bejelentkezett felhasználóhoz kötődik. Ha a lifecycle még aktív másik műveletet tart nyilván, a fiók újrakötése fail-closed módon nem történik meg, és a feltöltés nem indul el.
+
+Ez a módosítás még nem teszi teljesen migrációkésszé a PWA-t: a kezdeti sync/pull, a polling és az önálló remote ellenőrzés még nincs saját lifecycle tokennel védve; a 1200 ms mentési timer és a 20 másodperces polling timer nyilvántartása is külön következő lépés. Quiesce vagy tényleges adattárolási migráció továbbra sem aktiválódik. Helyi adatok, IndexedDB, JOB FILE Blobok, Auth-session és Supabase rekordok tartalma nem módosult.
+
+A célzott integrációs tesztek ellenőrzik a write token wrapper jelenlétét, a session bindinget és az eredeti generation/owner ellenőrzések megőrzését.

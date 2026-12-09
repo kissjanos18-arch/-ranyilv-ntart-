@@ -6150,7 +6150,7 @@ function myshiftCloudMergeWithBaseline(remote){
 }
 
 function myshiftCloudContent(){const d=myshiftCloudSnapshot();delete d.updatedAt;return JSON.stringify(myshiftCloudCanonical(d));}
-async function myshiftCloudUpload(force=false,retryContext=null){
+async function myshiftCloudUploadCore(force=false,retryContext=null){
  const uploadUserId=retryContext?.userId||myshiftCloudUser?.id;
  const uploadGeneration=retryContext?.generation??myshiftCloudRetryGeneration;
  const uploadIsCurrent=()=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
@@ -6200,6 +6200,8 @@ async function myshiftCloudUpload(force=false,retryContext=null){
   myshiftCloudStatus("Sikeres kétirányú felhőszinkron · "+new Date().toLocaleTimeString("hu-HU"));
  }finally{myshiftCloudUploading=false;}
 }
+function myshiftCloudEnsureLifecycleSession(userId){if(!userId)return false;const state=myshiftCloudLifecycle.snapshot();if(state.sessionUserId===userId)return state.activeOperations===0||state.sessionUserId===userId;if(state.activeOperations!==0)return false;const bound=myshiftCloudLifecycle.bindSession(userId);return bound.ok===true;}
+async function myshiftCloudUpload(force=false,retryContext=null){const userId=retryContext?.userId||myshiftCloudUser?.id;if(!userId)return;if(!myshiftCloudEnsureLifecycleSession(userId)){myshiftCloudStatus("A felhőművelet biztonságos fiók-összehangolásra vár.");return;}const result=await myshiftCloudLifecycle.run("write",userId,()=>myshiftCloudUploadCore(force,retryContext));if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;if(result.code!=="stale-operation-result-discarded"&&result.code!=="stale-operation-error-discarded")myshiftCloudStatus("A felhőművelet most nem indítható: "+result.code,true);}
 async function myshiftCloudSyncNow(){
  if(!myshiftSupabase||!myshiftCloudUser)return;
  if(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){myshiftCloudSyncAfterSave=true;myshiftCloudStatus("Mentés folyamatban. A felhőellenőrzés a mentés után folytatódik.");return;}
