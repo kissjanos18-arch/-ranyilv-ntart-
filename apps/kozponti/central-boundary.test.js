@@ -24,6 +24,11 @@ test("central PWA loads its isolated platform-admin policy before the app module
   assert.ok(accessPolicy.includes("isCurrentAuthRevision"));
 });
 
+test("central account cards use the isolated platform account action policy",()=>{
+  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.getPlatformUserAccountAction(user)"));
+  assert.ok(accessPolicy.includes("function getPlatformUserAccountAction(user)"));
+});
+
 test("central PWA loads its standalone module and shared runtime", () => {
   assert.ok(html.includes("../shared/runtime.js"));
   assert.ok(html.includes("./central.js"));
