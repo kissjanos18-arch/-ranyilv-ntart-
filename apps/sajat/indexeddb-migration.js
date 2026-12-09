@@ -100,6 +100,66 @@
     }
   }
 
+  async function inspectMigrationReadiness(factory) {
+    const inventory = await inspectIndexedDB(factory);
+    const report = {
+      supported: inventory.supported,
+      readOnly: true,
+      ready: inventory.supported,
+      databases: []
+    };
+    if (!inventory.supported) {
+      report.ready = false;
+      report.databases = inventory.databases;
+      return report;
+    }
+
+    for (const item of inventory.databases) {
+      const entry = {
+        sourceName: item.sourceName,
+        targetName: item.targetName,
+        storeName: item.storeName,
+        sourceExists: item.sourceExists,
+        targetExists: item.targetExists,
+        sourceVersion: item.sourceVersion,
+        targetVersion: item.targetVersion,
+        status: item.status,
+        recordCount: null,
+        uniqueIdCount: null,
+        missingIdCount: null,
+        duplicateIds: [],
+        blobCount: null,
+        blobBytes: null
+      };
+      if (!item.sourceExists || item.targetExists) {
+        report.ready = false;
+        report.databases.push(entry);
+        continue;
+      }
+      try {
+        const result = await readDatabaseRecords(factory, item.sourceName, item.storeName);
+        const summary = inspectRecordSet(result.records);
+        Object.assign(entry, {
+          sourceVersion: result.databaseVersion,
+          recordCount: summary.recordCount,
+          uniqueIdCount: summary.uniqueIdCount,
+          missingIdCount: summary.missingIdCount,
+          duplicateIds: summary.duplicateIds,
+          blobCount: summary.blobCount,
+          blobBytes: summary.blobBytes,
+          status: summary.ok ? "inspected-ready" : "record-integrity-review-required"
+        });
+        if (!summary.ok) report.ready = false;
+      } catch (error) {
+        entry.status = "inspection-error";
+        entry.error = error && error.message ? error.message : String(error);
+        report.ready = false;
+      }
+      report.databases.push(entry);
+    }
+    return report;
+  }
+
   function equalBytes(left, right) {
     if (left.byteLength !== right.byteLength) return false;
     const a = new Uint8Array(left);
@@ -221,5 +281,5 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, compareRecords });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords });
 })(window);
