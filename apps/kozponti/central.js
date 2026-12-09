@@ -10,7 +10,7 @@
       let dashboardRequestGeneration = 0;
       let companyRequestGeneration = 0;
       const numberFormat = new Intl.NumberFormat("hu-HU");
-      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const escapeHtml = window.MYSHIFT_DOM.escapeHtml;
       function setPane(name) {
         queryAll("[data-central-tab]").forEach(button => button.classList.toggle("is-active", button.dataset.centralTab === name));
         queryAll("[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
