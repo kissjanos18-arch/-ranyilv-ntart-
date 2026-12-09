@@ -52,3 +52,13 @@ test("organization overview normalizes untrusted RPC counts and labels",()=>{
   ]);
   assert.equal(policy.normalizeOrganizationOverview(null).length,0);
 });
+
+test("dashboard statistics normalize malformed and negative RPC values",()=>{
+ const value=policy.normalizeDashboardStats({registered_users:"12.8",registered_organizations:-4,active_memberships:"bad",pending_invitations:3.9,platform_admins:null,platform_audit_entries:7});
+ assert.deepEqual({...value},{registered_users:12,registered_organizations:0,active_memberships:0,pending_invitations:3,platform_admins:0,platform_audit_entries:7});
+ assert.equal(policy.normalizeDashboardStats(null).registered_users,0);
+});
+test("organization overview metadata exposes safe counts and activity state",()=>{
+ assert.deepEqual({...policy.getOrganizationOverviewMeta({total_memberships:"9",active_memberships:2,pending_invitations:-1})},{totalMemberships:9,activeMemberships:2,pendingInvitations:0,hasActiveMemberships:true});
+ assert.equal(policy.getOrganizationOverviewMeta({active_memberships:"bad"}).hasActiveMemberships,false);
+});
