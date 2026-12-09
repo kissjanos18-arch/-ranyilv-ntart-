@@ -96,6 +96,30 @@
         ownerArchive.jobFilesBlobBytes !== indexedDB.databases[1]?.blobBytes) {
       reasons.push("persisted-owner-archive-not-verified");
     }
+    const copyPlan = input.copyPlan;
+    if (!copyPlan || copyPlan.ok !== true ||
+        copyPlan.code !== "indexeddb-copy-plan-ready" ||
+        copyPlan.readOnly !== true || copyPlan.executesMigration !== false ||
+        copyPlan.createsTargets !== false || copyPlan.deletesLegacyData !== false ||
+        copyPlan.ownerUserId !== (sync && sync.sessionUserId) ||
+        copyPlan.archiveId !== (ownerArchive && ownerArchive.archiveId) ||
+        copyPlan.protectionGeneration !== (sync && sync.generation) ||
+        !Array.isArray(copyPlan.databases) || copyPlan.databases.length !== 2 ||
+        copyPlan.databases.some((entry, index) => {
+          const expected = [
+            ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
+            ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
+          ][index];
+          return !entry || entry.sourceName !== expected[0] ||
+            entry.targetName !== expected[1] || entry.storeName !== expected[2] ||
+            !Number.isSafeInteger(entry.sourceVersion) || entry.sourceVersion < 1 ||
+            entry.recordCount !== indexedDB?.databases?.[index]?.recordCount ||
+            !entry.storeSchema || entry.storeSchema.keyPath === null ||
+            !Array.isArray(entry.storeSchema.indexes);
+        })) {
+      reasons.push("indexeddb-copy-plan-not-verified");
+    }
+
     const ownership = input.ownerBaseline;
     if (!ownership || ownership.verified !== true ||
         ownership.ownerUserId !== (sync && sync.sessionUserId) ||
