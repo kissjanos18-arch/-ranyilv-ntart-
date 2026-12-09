@@ -94,3 +94,28 @@ test("signOut clears the shared session when auth provider emits no event", asyn
   assert.equal(harness.runtime.user, null);
   assert.equal(harness.runtime.session, null);
 });
+
+
+test("delayed signOut response cannot clear a newer signed-in session", async () => {
+  const pending = deferred();
+  const harness = createRuntimeHarness({
+    signOut: () => pending.promise
+  });
+  harness.runtime.getClient();
+  harness.window.authCallback("SIGNED_IN", { user: { id: "old-user" } });
+  const signOut = harness.runtime.signOut();
+  harness.window.authCallback("SIGNED_IN", { user: { id: "new-user" } });
+  pending.resolve({ error: null });
+  await signOut;
+  assert.equal(harness.runtime.user.id, "new-user");
+});
+
+test("unsubscribe prevents later shared runtime notifications", () => {
+  const harness = createRuntimeHarness({});
+  harness.runtime.getClient();
+  let calls = 0;
+  const unsubscribe = harness.runtime.subscribe(() => { calls++; });
+  unsubscribe();
+  harness.window.authCallback("SIGNED_IN", { user: { id: "user-1" } });
+  assert.equal(calls, 0);
+});
