@@ -239,3 +239,18 @@ Ez a szakasz végrehajtási sorrendet és leállási feltételeket rögzít. Nem
 Ilyenkor a régi olvasási/írási útvonal marad aktív, és semmilyen felhőfeltöltés nem indulhat az új névtérből.
 
 **30.1.49 alatt kizárólag dokumentáció készült. A migrációs segédek továbbra sincsenek a PWA-ba bekötve; helyi vagy felhőadat nem változott.**
+
+
+
+## Kiegészítő személyes állapotok a localStorage névtérben (30.1.70)
+
+A korábbi hétkulcsos tervet a tényleges tárolási leltár alapján két aktív személyes állapottal egészítettük ki:
+
+| Régi kulcs | Tervezett új kulcs | Megőrzendő tartalom |
+|---|---|---|
+| `myshift_drive_active_v1` | `myshift_sajat_drive_active_v1` | folyamatban lévő GPS-út állapota |
+| `mp_unlocked_workhour_milestones` | `myshift_sajat_unlocked_workhour_milestones` | feloldott munkaóra-mérföldkövek |
+
+A személyes localStorage leltár így kilenc kulcsot tartalmaz. A `myshift_sajat_last_workspace_v1` már eleve SAJÁT névterű, ezért nem igényel új kulcsot. A régi `mp_works`, `mp_settings` és `mp_last_reminder_date` kompatibilitási/archív kulcsok nem kerülnek automatikusan külön migrációs célba; használatukat a futó kódhoz kötött külön ellenőrzésnek kell lezárnia.
+
+A módosítás kizárólag a migrációs segéd explicit kulcslistáját és annak tesztjét érinti. A segéd továbbra sincs betöltve a PWA-ba, nem fut automatikusan, és egyetlen böngészőadatot sem olvasott vagy módosított a fejlesztés során. A tényleges migráció továbbra is tiltott, amíg a felhőszinkron leállításának és az owner/baseline átvezetésének teljes folyamata nincs véglegesítve.
