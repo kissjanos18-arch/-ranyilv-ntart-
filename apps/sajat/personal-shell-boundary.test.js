@@ -275,7 +275,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v30"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v31"/);
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
@@ -325,4 +325,19 @@ test("SAJÁT element lookup delegates to shared DOM namespace",()=>{
  assert.match(html,/const \$=id=>window\.MYSHIFT_DOM\.getElementById\(id\)/);
  assert.match(sharedDom,/function getElementById\(id\)/);
  assert.match(sharedDom,/global\.MYSHIFT_DOM=Object\.freeze\(\{getElementById,fetchAllRows\}\)/);
+});
+
+
+test("SAJÁT invitation state keeps its legacy shape while delegating to the shared policy",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
+ const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
+ const sharedAt=html.indexOf('<script src="../shared/company-invitation-utils.js"></script>');
+ const localAt=html.indexOf('<script src="./personal-company-utils.js"></script>');
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.ok(sharedAt>=0&&localAt>sharedAt);
+ assert.match(utils,/root\.MYSHIFT_COMPANY_INVITATION_UTILS\.getInvitationStatus\(invitation,now\)/);
+ assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
+ assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
+ assert.match(worker,/CACHE_VERSION = "v31"/);
 });
