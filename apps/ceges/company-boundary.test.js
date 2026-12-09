@@ -732,9 +732,9 @@ test("project map work-entry query is restricted to the RLS-visible project list
  const end=moduleSource.indexOf("\nlet myshiftCompanyLocationMap",start);
  const body=moduleSource.slice(start,end);
  assert.match(body,/accessibleProjectIds=\[\.\.\.new Set\(/);
- assert.match(body,/project\?\.organization_id===myshiftCompanyOrganizationId&&project\?\.id/);
+ assert.match(body,/project\?\.organization_id===organizationId&&project\?\.id/);
  assert.match(body,/if\(!accessibleProjectIds\.length\)\{myshiftCompanyProjectMapWorkEntries=\[\];return;\}/);
- assert.match(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)\.in\("project_id",accessibleProjectIds\)/);
+ assert.match(body,/\.eq\("organization_id",organizationId\)\.in\("project_id",accessibleProjectIds\)/);
  assert.match(body,/filter\(entry=>accessibleProjectIds\.includes\(entry\.project_id\)\)/);
 });
 
