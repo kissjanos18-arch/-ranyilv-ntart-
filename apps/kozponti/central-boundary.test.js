@@ -195,3 +195,13 @@ test("KÖZPONTI account cards use centralized account status metadata",()=>{
  assert.match(app,/getAccountStatusMeta\(key,fallback\)/);
  assert.match(app,/accountMeta\(user\.account_status_key,user\.account_status\)/);
 });
+
+
+test("KÖZPONTI user and invitation views share the normalized platform-user overview",()=>{
+ const policy=fs.readFileSync(path.join(__dirname,"central-access-policy.js"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"central.js"),"utf8");
+ assert.match(policy,/function normalizePlatformUserOverview\(data\)/);
+ assert.match(app,/const users = window\.MYSHIFT_CENTRAL_ACCESS\.normalizePlatformUserOverview\(data\)/);
+ assert.equal((app.match(/normalizePlatformUserOverview\(data\)/g)||[]).length,2);
+ assert.match(app,/const invitations = users\.flatMap\(user => user\.invitations\.map\(inv =>/);
+});
