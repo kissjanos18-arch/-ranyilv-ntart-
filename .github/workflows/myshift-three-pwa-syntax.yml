@@ -29,6 +29,8 @@ jobs:
           node --check apps/sajat/storage-migration.js
           node --check apps/sajat/storage-migration.test.js
           node --check apps/ceges/company.js
+          node --check apps/ceges/company-boundary.test.js
+          node --test apps/ceges/company-boundary.test.js
           node --check apps/shared/runtime.js
           node --check apps/shared/dom.js
       - name: Extract and check inline JavaScript in all PWA HTML files
