@@ -21,7 +21,7 @@ test("lists the two legacy databases without opening or creating databases", asy
   });
   assert.equal(result.supported, true);
   assert.equal(result.readOnly, true);
-  assert.deepEqual(result.databases.map(row => row.storeName), ["snapshots", "files"]);
+  assert.deepEqual(Array.from(result.databases, row => row.storeName), ["snapshots", "files"]);
   assert.ok(result.databases.every(row => row.sourceExists && !row.targetExists));
   assert.equal(opened, false);
 });
@@ -37,5 +37,5 @@ test("unsupported browsers fail closed without opening a database", async () => 
   const result = await load({ open() { throw new Error("must not open"); } });
   assert.equal(result.supported, false);
   assert.equal(result.readOnly, true);
-  assert.deepEqual(result.databases, []);
+  assert.equal(result.databases.length, 0);
 });
