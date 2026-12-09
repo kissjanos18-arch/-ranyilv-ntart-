@@ -100,6 +100,21 @@ test("central data loaders bind every response and error state to the current Au
   }
 });
 
+test("central dashboard and company loaders reject out-of-order responses within the same admin session", () => {
+  assert.match(app, /let dashboardRequestGeneration = 0;/);
+  assert.match(app, /let companyRequestGeneration = 0;/);
+  for (const [name, counter] of [["loadDashboard","dashboardRequestGeneration"],["loadCompanies","companyRequestGeneration"]]) {
+    const start = app.indexOf("async function " + name + "()");
+    const next = app.indexOf("\n      async function ", start + 10);
+    const body = app.slice(start, next < 0 ? undefined : next);
+    assert.match(body, new RegExp("requestGeneration = \\+\\+" + counter));
+    assert.match(body, new RegExp("requestGeneration === " + counter));
+    assert.match(body, /if \(!isCurrent\(\)\) return;/);
+    assert.match(body, /catch \(error\)/);
+    assert.match(body, /if \(isCurrent\(\)/);
+  }
+});
+
 test("central account mutations cannot render results into a replaced Auth session", () => {
   const start = app.indexOf("async function changeUserAccount");
   const end = app.indexOf("\n      function updateRoleFilter", start);
