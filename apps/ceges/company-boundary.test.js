@@ -80,3 +80,17 @@ test("company selected organization uses its own namespace and preserves legacy 
 test("personal app no longer writes the company organization preference", () => {
   assert.doesNotMatch(personal, /localStorage\.setItem\(\s*["']myshift_company_org_/);
 });
+
+test("company local storage is limited to the user-scoped organization preference", () => {
+  const storageKeys = [...moduleSource.matchAll(/localStorage\\.(?:getItem|setItem|removeItem)\\(\\s*(?:savedKey|legacySavedKey|["']([^"']+)["'])/g)]
+    .map(match => match[1] || "user-scoped organization preference");
+  assert.ok(storageKeys.length > 0);
+  assert.doesNotMatch(moduleSource, /localStorage\\.(?:getItem|setItem|removeItem)\\(\\s*["'](?:works|drives|projects|settings|myshift_garage_vehicles_v1|myshift_local_owner_v1|myshift_cloud_baseline_v1)["']/);
+  assert.doesNotMatch(moduleSource, /indexedDB\\.(?:open|deleteDatabase)\\s*\\(/);
+});
+
+test("saved company organization is a preference and is revalidated against active membership", () => {
+  assert.match(moduleSource, /myshiftCompanyMemberships\\.some\\(item=>item\\.organization_id===saved\\)/);
+  assert.match(moduleSource, /myshiftCompanyVerifyActiveAccess\\(\\)/);
+  assert.match(moduleSource, /organization_members/);
+});
