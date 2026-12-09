@@ -651,3 +651,8 @@ Két egységteszt ellenőrzi a nullát, másodperc/perchatárokat, egy órán t�
 ## Közös DOM segédréteg
 
 A SAJÁT alkalmazás a `../shared/dom.js` modult a saját inline felületi kód előtt tölti be. A modul egyetlen `window.MYSHIFT_DOM` névtérben biztosít DOM-lekérő és PostgREST-lapozó technikai segédeket; nem hoz létre globális `$` vagy `myshiftFetchAllRows` neveket, és nem tartalmaz jogosultsági logikát. A SAJÁT céges jelentési lekérdezései erre a közös lapozó API-ra delegálnak. A modul az offline app shell része, a betöltési sorrendet külön boundary teszt védi.
+
+
+## Közös PostgREST-lapozó használata
+
+A SAJÁT alkalmazás személyes adatsegédje megtartja a korábbi `myshiftFetchAllRows` és `MYSHIFT_PERSONAL_DATA_UTILS.fetchAllRows` kompatibilis API-kat, de a lapozást már a `MYSHIFT_DOM.fetchAllRows` közös implementáció végzi. A közös DOM modul betöltési sorrendjét és a delegálást külön SAJÁT boundary teszt ellenőrzi. Így a SAJÁT és a CÉGES PWA nem tart fenn két eltérő PostgREST-lapozó implementációt. A változtatás nem módosít jogosultságot, lekérdezési szűrőt vagy adatot.
