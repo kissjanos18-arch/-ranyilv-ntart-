@@ -266,3 +266,33 @@ test("aborted read transactions reject and close the database", async () => {
   await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /mock transaction abort/);
   assert.equal(calls.closed, 1);
 });
+
+
+test("late successful open after aborted upgrade closes the unexpected connection", async () => {
+  let closed = 0;
+  const db = {
+    version: 1,
+    objectStoreNames: ["snapshots"],
+    close() { closed += 1; }
+  };
+  const factory = {
+    async databases() { return [{ name: "myshift_auto_backups_v1", version: 1 }]; },
+    open() {
+      const request = {};
+      queueMicrotask(() => {
+        request.onupgradeneeded({ target: { transaction: { abort() {} } } });
+        queueMicrotask(() => {
+          request.result = db;
+          request.onsuccess();
+        });
+      });
+      return request;
+    }
+  };
+  await assert.rejects(
+    () => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"),
+    /verziófrissítést/
+  );
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(closed, 1);
+});
