@@ -8256,6 +8256,9 @@ let myshiftCompanyAuditAccess=false;
 let myshiftCompanyProjectManagerAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
+ myshiftCompanyJobFileLoadSequence++;myshiftCompanyJobFilePreviewSequence++;myshiftCompanyVaultLoadSequence++;myshiftCompanyVaultPreviewSequence++;
+ myshiftCompanyJobFileFiles=[];myshiftCompanyJobFileFolders=[];myshiftCompanyVaultFiles=[];
+ myshiftCompanyJobFileClosePreview();
  myshiftCompanyAuditAccess=false;
  myshiftCompanyProjectManagerAccess=false;
  myshiftCompanyOrganizationId=organizationId;
