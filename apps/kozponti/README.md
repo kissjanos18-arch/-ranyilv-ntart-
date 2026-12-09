@@ -5,6 +5,15 @@
 A platform-főadmin jogosultság külön marad a céges szerepköröktől, és minden érzékeny művelet szerveroldali ellenőrzést igényel. Ez a könyvtár addig nem tekinthető kiadható alkalmazásnak, amíg saját belépési pontot, manifestet, Service Workert és független betöltési ellenőrzést nem kap.
 
 Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI_TERV.md`.
+## Külön platform-admin hozzáférési szabályréteg
+
+A központi platform-admin felület kliensoldali belépési szabályai az `central-access-policy.js` fájlba kerültek. A `central.js` ezt használja:
+- csak az aktuális, egyező Auth-revízió és felhasználó esetén fogad el jogosultságellenőrzési választ;
+- a `myshift_is_platform_admin` RPC esetén kizárólag a pontos `true` eredményt tekinti engedélyezőnek;
+- a régi vagy elavult session eseményeket elutasítja.
+
+A policy külön tesztmátrixa a `central-access-policy.test.js` fájlban található, és a három-PWA CI workflow futtatja. Ez kizárólag a központi felület kliensoldali kapuja: a platform-admin RPC és minden érzékeny szerveroldali művelet saját jogosultság-ellenőrzése változatlanul kötelező. Jogosultság hiányában a központi felület lezár, de a közös Auth-session nem kerül kijelentkeztetésre.
+
 ## Elkészült központi vállalkozáslista
 
 - A vállalkozáskártyák külön megjelenítik a szervezeti azonosítót és az aktív tagsági állapotot.
