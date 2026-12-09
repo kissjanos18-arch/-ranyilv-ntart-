@@ -4432,6 +4432,7 @@ nav.glass-nav button:not(.active):hover{background:rgba(255,255,255,.065)!import
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/runtime.js"></script>
+<script src="../shared/dom.js"></script>
 <script src="migration-lifecycle.js"></script>
 <script src="cloud-sync-lifecycle.js"></script>
 <script src="cloud-sync-engine.js"></script>
@@ -5993,6 +5994,7 @@ header #saveStatus{
 
 <script>
 const $=id=>document.getElementById(id);
+const myshiftFetchAllRows=(...args)=>window.MYSHIFT_DOM.fetchAllRows(...args);
 
 // Supabase/PostgREST oldalankénti maximumát betartva minden találatot betöltünk.
 
