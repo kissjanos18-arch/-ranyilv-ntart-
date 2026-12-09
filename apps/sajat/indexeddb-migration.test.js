@@ -1111,7 +1111,7 @@ test("migration journal transition validator requires inspection, copy, and veri
   assert.equal(valid.ok, true);
   assert.equal(valid.status, "transitions-complete");
   assert.equal(valid.verifiedSteps.length, 2);
-  const skippedEvents = journal.events.filter(event => !(event.step === "backups" && ["copy-started", "copy-finished"].includes(event.type)));
+  const skippedEvents = journal.events.filter(event => !(event.step === "backups" && ["copy-started", "copy-finished"].includes(event.type))).map(event => ({ ...event }));
   skippedEvents.forEach((event, index) => {
     event.sequence = index + 1;
     event.timestamp = "2026-12-09T12:00:" + String(index + 1).padStart(2, "0") + "Z";
