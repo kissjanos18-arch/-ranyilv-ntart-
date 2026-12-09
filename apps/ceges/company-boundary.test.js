@@ -1057,3 +1057,36 @@ test("CÉGES műszaki lejárati panel rögzített szervezetből olvas és ellen�
  assert.match(body,/\.eq\("organization_id",organizationId\)/);
  assert.match(body,/if\(!isCurrent\(\)\)return/);
 });
+
+
+test("CÉGES projektműveletek a rögzített szervezeti és felhasználói azonosítót használják",()=>{
+ for(const name of ["myshiftCompanyProjectCreate","myshiftCompanyProjectSave","myshiftCompanyProjectSetStatus","myshiftCompanyProjectDelete","myshiftCompanyProjectAddMember","myshiftCompanyProjectRemoveMember"]){
+  const start=moduleSource.indexOf("async function "+name+"("),next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  assert.match(body,/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+  assert.doesNotMatch(body,/organization_id:myshiftCompanyOrganizationId|p_organization_id:myshiftCompanyOrganizationId|\.eq\("organization_id",myshiftCompanyOrganizationId\)|created_by:myshiftCloudUser\.id/);
+  assert.doesNotMatch(body.slice(body.indexOf("await ")),/myshiftCloudUser\.id|myshiftCloudUser\?\.id/);
+ }
+});
+
+test("CÉGES projektfájl-műveletek a rögzített szervezethez és felhasználóhoz kötöttek",()=>{
+ for(const name of ["myshiftCompanyJobFileAddFolder","myshiftCompanyJobFileDeleteFolder","myshiftCompanyJobFileAddNote","myshiftCompanyJobFileEditNote","myshiftCompanyJobFileDelete"]){
+  const start=moduleSource.indexOf("async function "+name+"("),next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  assert.match(body,/organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id/);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+  assert.doesNotMatch(body,/myshiftCompanyOrganizationId/);
+  assert.doesNotMatch(body.slice(body.indexOf("await ")),/myshiftCloudUser\.id|myshiftCloudUser\?\.id/);
+ }
+});
+
+test("CÉGES értesítések és munkatársi adatlap a rögzített felhasználóhoz kötöttek",()=>{
+ for(const name of ["myshiftCompanyMarkNotificationRead","myshiftCompanyMarkAllNotificationsRead","myshiftCompanyLoadEmployeeProfile"]){
+  const start=moduleSource.indexOf("async function "+name+"("),next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  assert.match(body,/sessionUserId=myshiftCloudUser\?\.id/);
+  assert.match(body,/if\(!isCurrent\(\)\)return/);
+  assert.doesNotMatch(body.slice(body.indexOf("await ")),/myshiftCloudUser\.id|myshiftCloudUser\?\.id/);
+ }
+});
