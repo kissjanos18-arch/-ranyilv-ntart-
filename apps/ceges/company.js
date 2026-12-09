@@ -450,6 +450,8 @@ function myshiftCompanyClearInviteToken(){
  history.replaceState({},document.title,cleanUrl);
 }
 async function myshiftCompanyAcceptPendingInvite(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
 if(window.MYSHIFT_APP_KIND==="sajat")return;
 
  if(myshiftCompanyAcceptInFlight)return;
@@ -462,13 +464,15 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
   const body={action:"accept"};
   if(inviteToken)body.token=inviteToken;else body.invitation_id=invitationId;
   const {data,error}=await myshiftSupabase.functions.invoke("manage-company-invitation",{body});
+  if(!isCurrent())return;
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
   myshiftCompanyClearInviteToken();
   if(data?.already_accepted){
    // A korábban elfogadott meghívás ne írja felül a felhasználó
    // által választott munkaterületet minden újranyitáskor.
-   if(inviteToken)await myshiftSelectWorkspace("company",{restore:true});
+   if(inviteToken){await myshiftSelectWorkspace("company",{restore:true});
+  if(!isCurrent())return;if(!isCurrent())return;}
    else{
     const {error:metadataError}=await myshiftSupabase.auth.updateUser({data:{myshift_company_invitation_id:null}});
     if(metadataError)console.warn("MYSHIFT: az elfogadott meghívás metaadatának törlése nem sikerült:",metadataError);
@@ -483,8 +487,8 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
   }
   alert("A céges meghívást elfogadtad. A munkaterület most betöltődik.");
   await myshiftSelectWorkspace("company",{restore:true});
- }catch(error){alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
- finally{myshiftCompanyAcceptInFlight=false;}
+ }catch(error){if(!isCurrent())return;alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
+ finally{if(isCurrent())myshiftCompanyAcceptInFlight=false;}
 }
 async function myshiftCompanySetOwnerCapability(userId,enabled){
  const orgId=myshiftCompanyOrganizationId;
@@ -2111,7 +2115,7 @@ async function myshiftCompanyLoadEmployeeProfile(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
  const host=$("companyEmployeeProfileContent"),select=$("companyEmployeeMemberSelect"),monthInput=$("companyEmployeeMonth");
- if(!host||!select||!monthInput||!myshiftCompanyOrganizationId||!myshiftSupabase||!myshiftCloudUser)return;
+ if(!isCurrent()||!host||!select||!monthInput||!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  host.innerHTML='<div class="company-audit-empty">Munkatársi adatok betöltése…</div>';
  await myshiftCompanyLoadCalendarMembers();
  if(!isCurrent())return;
@@ -2128,11 +2132,11 @@ async function myshiftCompanyLoadEmployeeProfile(){
  if(!member){host.innerHTML='<div class="company-audit-empty">Ehhez a munkatárshoz nincs megtekintési jogosultság.</div>';return;}
  myshiftCompanyEmployeeSelectedUserId=userId;
  const [workResult,driveResult]=await Promise.all([
-  myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries").select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,project_id").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",userId).gte("work_date",from).lte("work_date",to).order("work_date",{ascending:false}).order("id",{ascending:true})),
-  myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,drive_date,km,departure_time,arrival_time,project_id,project_name,route_note").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",userId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).order("id",{ascending:true}))
+  myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries").select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,project_id").eq("organization_id",organizationId).eq("user_id",userId).gte("work_date",from).lte("work_date",to).order("work_date",{ascending:false}).order("id",{ascending:true})),
+  myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,drive_date,km,departure_time,arrival_time,project_id,project_name,route_note").eq("organization_id",organizationId).eq("user_id",userId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).order("id",{ascending:true}))
  ]);
- if(workResult.error||driveResult.error)
- if(!isCurrent())return;{const message=workResult.error||driveResult.error;host.innerHTML='<div class="company-audit-empty">A munkatárs munkaidő- vagy vezetési adatai nem tölthetők be: '+myshiftCompanyEscape(message.message)+'</div>';return;}
+ if(!isCurrent())return;
+ if(workResult.error||driveResult.error){const message=workResult.error||driveResult.error;host.innerHTML='<div class="company-audit-empty">A munkatárs munkaidő- vagy vezetési adatai nem tölthetők be: '+myshiftCompanyEscape(message.message)+'</div>';return;}
  const entries=workResult.data||[],drives=driveResult.data||[];
  const category=e=>myshiftCompanyCategoryToDb(e.category)||String(e.category||"");
  const hours=e=>{
@@ -2152,6 +2156,7 @@ async function myshiftCompanyLoadEmployeeProfile(){
  const statusLabels={pending:"Jóváhagyásra vár",approved:"Jóváhagyva",rejected:"Elutasítva"};
  const categoryLabels={work:"Munka",vacation:"Szabadság",sick_leave:"Betegszabadság",not_worked:"Nem dolgozott"};
  const recent=entries.slice(0,12).map(entry=>'<article class="company-employee-entry"><div><strong>'+myshiftCompanyEscape(new Date(entry.work_date+"T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"short",day:"numeric"}))+'</strong><small>'+myshiftCompanyEscape(categoryLabels[category(entry)]||category(entry))+(entry.project_id?" · Projekthez kapcsolódó":"")+'</small></div><div class="company-employee-entry-meta"><strong>'+fmt(hours(entry))+' óra</strong><small>'+myshiftCompanyEscape(statusLabels[entry.approval_status]||"Rögzítve")+'</small></div></article>').join("");
+ if(!isCurrent())return;
  host.innerHTML='<section class="company-employee-identity"><div><span class="company-workspace-kicker">DOLGOZÓI ADATLAP</span><h3>'+myshiftCompanyEscape(name)+'</h3><p>'+myshiftCompanyEscape(role)+(member.email?" · "+myshiftCompanyEscape(member.email):"")+'</p></div><span class="company-employee-month">'+myshiftCompanyEscape(monthInput.value)+'</span></section><div class="company-employee-metrics">'+metrics.map(([label,value,icon])=>'<article class="company-employee-metric"><span>'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong></article>').join("")+'</div><section class="company-employee-history"><div class="timeline-section-head"><div><span class="timeline-eyebrow">MUNKAIDŐ-ELŐZMÉNYEK</span><h3>Legutóbbi bejegyzések</h3></div><span class="muted">'+entries.length+' bejegyzés ebben a hónapban</span></div>'+(recent||'<div class="company-audit-empty">Ebben a hónapban még nincs munkaidő-bejegyzés.</div>')+'</section>'+(driveResult.error?'<p class="muted">A vezetési adatok most nem érhetők el.</p>':"");
 }
 
