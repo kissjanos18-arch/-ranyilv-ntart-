@@ -173,5 +173,7 @@ test("personal cloud session subscriber rejects stale shared Auth revisions", ()
 
 test("personal cloud bootstrap discards initialization work after an Auth revision change", () => {
   assert.match(personal, /initialAuthRevision=initialState\?\.revision/);
-  assert.match(personal, /initialAuthRevision!==window\.MYSHIFT_RUNTIME\.revision\|\|initialAuthRevision!==myshiftCloudLastAuthRevision/);
+  assert.match(personal, /initialAuthRevision===window\.MYSHIFT_RUNTIME\.revision&&initialAuthRevision===myshiftCloudLastAuthRevision/);
+  assert.match(personal, /initialAuthRevision===window\.MYSHIFT_RUNTIME\.revision&&initialAuthRevision===myshiftCloudLastAuthRevision&&myshiftCloudUser\?\.id===session\.user\.id/);
+  assert.match(personal, /document\.addEventListener\("visibilitychange"/);
 });
