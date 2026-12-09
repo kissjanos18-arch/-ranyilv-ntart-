@@ -27,3 +27,14 @@ A SAJÁT PWA külön belépési pontja és telepítési csomagja ebben a könyvt
 A SAJÁT PWA jelenleg a közös alkalmazás eredeti Supabase projektjéhez és a meglévő személyes felhőadat-táblához kapcsolódik. A külön HTML/PWA önmagában nem jelent külön adatbázist vagy teljes szerveroldali izolációt. A külön domainre költözés a localStorage/IndexedDB tartalmat nem viszi át automatikusan; ehhez külön, ellenőrzött migráció szükséges.
 
 Ez a könyvtár fejlesztési állapotú, nem kiadásra kész. A `main` ágat és az éles PWA-t ez a munka nem módosítja.
+
+
+## Személyes adatok és fiókváltás – forráskód-audit (30.1.17)
+
+- A személyes felhőszinkron a `myshift_local_owner_v1` helyi tulajdonosjelzővel köti az eszközön lévő személyes adatkészletet egy felhasználói azonosítóhoz.
+- Ha másik felhasználó jelentkezik be, a szinkron ellenőrzi a helyi tulajdonost. Eltérő tulajdonos esetén nem tölti fel automatikusan a korábbi fiók helyi adatait; megerősítési/egyeztetési folyamatot kér.
+- A hálózati szinkronműveletek a felhasználói azonosítót és a szinkron-generációt is ellenőrzik a válasz feldolgozása előtt, így egy korábbi fiókhoz indított késői válasz nem folytathatja az új fiók szinkronját.
+- Kijelentkezéskor a függő mentési/újrapróbálkozási és polling feladatok leállnak, a felhőszinkron állapota ürül; a helyi személyes adatok szándékosan megmaradnak.
+- A jelenlegi modell egy helyi személyes adatkészletet tart fenn böngészőprofilonként, nem külön helyi adatkészletet minden bejelentkezési fiókhoz. Több fiók váltogatásakor ezért a felhasználó által megerősített adatátvételi/egyeztetési folyamat szükséges.
+
+**Ellenőrzési korlát:** ez forráskód-audit, nem böngészős többfiókos teszt. A fiókváltás, a megszakított hálózati kérés és a későn visszaérkező válasz tesztje a végső regressziós kör része.
