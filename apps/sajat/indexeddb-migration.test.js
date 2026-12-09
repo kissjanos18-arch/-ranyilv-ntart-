@@ -1007,8 +1007,8 @@ test("migration verification must be newer than journal events and match recorde
   const journal = {
     schemaVersion: 1, attemptId: "attempt-fresh",
     events: [
-      { sequence: 1, eventId: "v1", step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T09:00:00Z", sourceRevision: "source-a", targetRevision: "target-a" },
-      { sequence: 2, eventId: "v2", step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T09:00:01Z", sourceRevision: "source-a", targetRevision: "target-a" }
+      { sequence: 1, eventId: "v1", attemptId: "attempt-fresh", verificationId: "fresh-001", step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T09:00:00Z", sourceRevision: "source-a", targetRevision: "target-a" },
+      { sequence: 2, eventId: "v2", attemptId: "attempt-fresh", verificationId: "fresh-001", step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T09:00:01Z", sourceRevision: "source-a", targetRevision: "target-a" }
     ]
   };
   const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
@@ -1057,4 +1057,32 @@ test("verification snapshots are immutable and detect changed evidence", () => {
   assert.equal(api.isMigrationVerificationSnapshotUnchanged(snapshot, journal, changed), false);
   assert.equal(api.isMigrationVerificationSnapshotUnchanged(snapshot, { ...journal, attemptId: "other" }, verification), false);
   assert.equal(api.createMigrationVerificationSnapshot(journal, { ...verification, targetRevision: "stale" }), null);
+});
+
+
+test("verification evidence must belong to the same migration attempt and verification ID", () => {
+  const api = load();
+  const verificationId = "bound-verification";
+  const journal = {
+    schemaVersion: 1, attemptId: "attempt-bound",
+    events: [
+      { sequence: 1, eventId: "bound-1", attemptId: "attempt-bound", verificationId, step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T11:00:00Z", sourceRevision: "src-bound", targetRevision: "dst-bound" },
+      { sequence: 2, eventId: "bound-2", attemptId: "attempt-bound", verificationId, step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T11:00:01Z", sourceRevision: "src-bound", targetRevision: "dst-bound" }
+    ]
+  };
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const target = count => ({ exists: true, inspected: true, recordCount: count, uniqueIdCount: count, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 });
+  const verification = {
+    verificationId, inspectedAt: "2026-12-09T11:00:02Z",
+    sourceRevision: "src-bound", targetRevision: "dst-bound",
+    comparisons: { backups: exact(1), jobFiles: exact(1) },
+    targetInventories: { backups: target(1), jobFiles: target(1) }
+  };
+  assert.ok(api.createMigrationVerificationSnapshot(journal, verification));
+  const wrongAttempt = { ...journal, attemptId: "another-attempt" };
+  assert.equal(api.createMigrationVerificationSnapshot(wrongAttempt, verification), null);
+  const mixedVerification = { ...journal, events: journal.events.map((event, index) => index ? { ...event, verificationId: "old-verification" } : event) };
+  assert.equal(api.createMigrationVerificationSnapshot(mixedVerification, verification), null);
+  const missingAttempt = { ...journal, events: journal.events.map(event => ({ ...event, attemptId: undefined })) };
+  assert.equal(api.createMigrationVerificationSnapshot(missingAttempt, verification), null);
 });
