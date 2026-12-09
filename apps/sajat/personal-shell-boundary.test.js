@@ -88,3 +88,18 @@ test("SAJÁT typography stylesheet preserves the global type scale and offline l
  assert.match(css,/font-family:var\(--ms-font-family\)!important/);
  assert.match(css,/@media\(max-width:760px\)/);
 });
+
+test("SAJÁT navigation stylesheet keeps desktop-only personal navigation density",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-navigation.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-navigation.css">');
+ const boundary=entry.indexOf('<link rel="stylesheet" href="./personal-app-boundary.css">');
+ assert.ok(link>=0,"personal navigation stylesheet must be linked");
+ assert.ok(boundary>link,"navigation stylesheet must retain its cascade order before app boundary rules");
+ assert.doesNotMatch(entry,/<style id="myshift-personal-navigation-density-v2">/);
+ assert.match(serviceWorker,/"\.\/personal-navigation\.css"/);
+ assert.match(css,/@media\s*\(min-width:\s*761px\)/);
+ assert.match(css,/body:not\(\.myshift-company-active\):not\(\.myshift-platform-active\)/);
+ assert.match(css,/nav\.glass-nav \.nav-group/);
+ assert.match(css,/nav\.glass-nav button/);
+ assert.match(css,/Mobile submenu keeps the original popup panel rules/);
+});
