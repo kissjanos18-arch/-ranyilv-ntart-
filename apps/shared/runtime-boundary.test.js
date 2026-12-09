@@ -150,8 +150,11 @@ test("all three applications delegate authentication to the shared runtime", () 
   for (const method of ["signIn", "signUp", "signOut"]) {
     assert.ok(personal.includes("MYSHIFT_RUNTIME." + method));
     assert.ok(companyBootstrap.includes("MYSHIFT_RUNTIME." + method));
+  }
+  for (const method of ["signIn", "signOut"]) {
     assert.ok(central.includes("MYSHIFT_RUNTIME." + method));
   }
+  assert.doesNotMatch(central, /MYSHIFT_RUNTIME\\.signUp/);
 });
 
 test("each PWA declares a distinct application kind", () => {
