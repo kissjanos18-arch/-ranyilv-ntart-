@@ -1281,6 +1281,9 @@ function myshiftCompanyRenderProjects(){
  }).join("")+'</div>';
 }
 async function myshiftCompanyProjectCreate(event){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  event?.preventDefault();
  if(!myshiftCompanyProjectIsAdmin()){alert("Projekt létrehozásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  const name=$("companyProjectNewName")?.value.trim()||"",description=$("companyProjectNewDescription")?.value.trim()||"",address=$("companyProjectNewAddress")?.value.trim()||"",selectedLat=$("companyProjectNewLatitude")?.value,selectedLng=$("companyProjectNewLongitude")?.value,defaultHours=Number($("companyProjectNewHours")?.value||8),bonusPercent=Number($("companyProjectNewBonus")?.value||0),status=$("companyProjectCreateStatus"),button=$("companyProjectCreateButton");
@@ -1289,15 +1292,20 @@ async function myshiftCompanyProjectCreate(event){
  if(button){button.disabled=true;button.textContent="Létrehozás…";}
  try{
   const geo=selectedLat!==""&&selectedLng!==""?{lat:Number(selectedLat),lng:Number(selectedLng)}:(address?await myshiftCompanyProjectGeocodeAddress(address):null);
-  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:myshiftCompanyOrganizationId,name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,default_hours:defaultHours,bonus_percent:bonusPercent,created_by:myshiftCloudUser.id});
+  if(!isCurrent())return;
+  const {error}=await myshiftSupabase.from("organization_projects").insert({organization_id:organizationId,name,description,address:address||null,latitude:geo?.lat??null,longitude:geo?.lng??null,default_hours:defaultHours,bonus_percent:bonusPercent,created_by:myshiftCloudUser.id});
+  if(!isCurrent())return;
   if(error)throw error;
   if($("companyProjectCreateForm"))$("companyProjectCreateForm").reset();
   if(status)status.textContent=address&&!geo?"A projekt létrejött, de a címet nem sikerült térképi koordinátára váltani. A címet később módosíthatod.":"A céges projekt létrejött.";
-  await myshiftCompanyLoadProjects();
- }catch(error){if(status)status.textContent="A projekt létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");}
- finally{if(button){button.disabled=false;button.textContent="Projekt létrehozása";}}
+  await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;if(status)status.textContent="A projekt létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba");}
+ finally{if(isCurrent()&&button){button.disabled=false;button.textContent="Projekt létrehozása";}}
 }
 async function myshiftCompanyProjectSave(projectId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const project=myshiftCompanyProjects.find(x=>x.id===projectId),name=$("companyProjectName_"+projectId)?.value.trim()||"",description=$("companyProjectDescription_"+projectId)?.value.trim()||"",address=$("companyProjectAddress_"+projectId)?.value.trim()||"",defaultHours=Number($("companyProjectHours_"+projectId)?.value||8),bonusPercent=Number($("companyProjectBonus_"+projectId)?.value||0);
  if(!project)return;
  if(String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"&&name!=="Műhely"){alert("A Műhely alapprojekt neve nem módosítható.");return;}
@@ -1310,12 +1318,16 @@ async function myshiftCompanyProjectSave(projectId){
   const geo=address&&addressChanged?await myshiftCompanyProjectGeocodeAddress(address):null;
   const latitude=addressChanged?(geo?.lat??null):(project.latitude??null);
   const longitude=addressChanged?(geo?.lng??null):(project.longitude??null);
-  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude,longitude,default_hours:defaultHours,bonus_percent:bonusPercent,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
+  const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude,longitude,default_hours:defaultHours,bonus_percent:bonusPercent,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",organizationId);
+  if(!isCurrent())return;
   if(error)throw error;
-  await myshiftCompanyLoadProjects();
- }catch(error){alert("A projekt módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
+  await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;alert("A projekt módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectSetStatus(projectId,nextStatus){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  if(!myshiftCompanyProjectIsAdmin()){alert("Projekt lezárásához vagy újranyitásához Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  if(!["active","completed"].includes(nextStatus)){alert("Érvénytelen projektállapot.");return;}
  const project=myshiftCompanyProjects.find(x=>x.id===projectId);if(!project)return;
@@ -1323,43 +1335,56 @@ async function myshiftCompanyProjectSetStatus(projectId,nextStatus){
  const closing=nextStatus==="completed";
  if(!confirm(closing?'Lezárod a(z) "'+(project.name||"projekt")+'" projektet? A dolgozók ezután nem választhatják új munkanaphoz. A korábbi bejegyzések megmaradnak.':'Újranyitod a(z) "'+(project.name||"projekt")+'" projektet?'))return;
  try{
-  const {error}=await myshiftSupabase.from("organization_projects").update({status:nextStatus,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
-  if(error)throw error;await myshiftCompanyLoadProjects();
- }catch(error){alert("A projektállapot módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
+  const {error}=await myshiftSupabase.from("organization_projects").update({status:nextStatus,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",organizationId);
+  if(!isCurrent())return;
+  if(error)throw error;await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;alert("A projektállapot módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectDelete(projectId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  if(!myshiftCompanyProjectIsAdmin()){alert("Projekt törléséhez Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.");return;}
  const project=myshiftCompanyProjects.find(x=>x.id===projectId);
  if(project&&String(project.name||"").trim().toLocaleLowerCase("hu-HU")==="műhely"){alert("A Műhely alapprojekt nem törölhető.");return;}
  if(!project||!confirm('Biztosan törlöd a(z) "'+(project.name||"projekt")+'" projektet?'))return;
  try{
-  const {error}=await myshiftSupabase.from("organization_projects").delete().eq("id",projectId).eq("organization_id",myshiftCompanyOrganizationId);
+  const {error}=await myshiftSupabase.from("organization_projects").delete().eq("id",projectId).eq("organization_id",organizationId);
+  if(!isCurrent())return;
   if(error)throw error;
-  await myshiftCompanyLoadProjects();
- }catch(error){alert("A projekt törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
+  await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;alert("A projekt törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectAddMember(projectId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===projectId),isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager"),isAdmin=myshiftCompanyProjectIsAdmin();
  if(!isAdmin&&!isManager){alert("Dolgozó hozzárendeléséhez a saját projekted projektfelelősi jogosultsága szükséges.");return;}
  const userId=$("companyProjectMember_"+projectId)?.value,role=isAdmin?($("companyProjectRole_"+projectId)?.value||"worker"):"worker";
  if(!userId){alert("Válassz munkatársat.");return;}
  try{
-  const {error}=await myshiftSupabase.from("organization_project_members").insert({organization_id:myshiftCompanyOrganizationId,project_id:projectId,user_id:userId,project_role:role});
+  const {error}=await myshiftSupabase.from("organization_project_members").insert({organization_id:organizationId,project_id:projectId,user_id:userId,project_role:role});
+  if(!isCurrent())return;
   if(error)throw error;
-  await myshiftCompanyLoadProjects();
- }catch(error){alert("A hozzárendelés nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
+  await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;alert("A hozzárendelés nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 async function myshiftCompanyProjectRemoveMember(assignmentId){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const assignment=myshiftCompanyProjectAssignments.find(x=>x.id===assignmentId);
  if(!assignment)return;
  const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===assignment.project_id),isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
  if(!myshiftCompanyProjectIsAdmin()&&!(isManager&&assignment.project_role==="worker")){alert("Ehhez a hozzárendeléshez nincs törlési jogosultságod.");return;}
  if(!confirm("Biztosan eltávolítod a munkatársat a projektből?"))return;
  try{
-  const {error}=await myshiftSupabase.from("organization_project_members").delete().eq("id",assignmentId).eq("organization_id",myshiftCompanyOrganizationId);
+  const {error}=await myshiftSupabase.from("organization_project_members").delete().eq("id",assignmentId).eq("organization_id",organizationId);
+  if(!isCurrent())return;
   if(error)throw error;
-  await myshiftCompanyLoadProjects();
- }catch(error){alert("A hozzárendelés törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
+  await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;alert("A hozzárendelés törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"));}
 }
 let myshiftCompanyTimelineMembers=[];
 function myshiftCompanyTimelineMove(delta){const input=$("companyTimelineDate"),d=new Date((input?.value||myshiftCompanyDateKey(new Date()))+"T12:00:00");d.setDate(d.getDate()+delta);if(input)input.value=myshiftCompanyDateKey(d);void myshiftCompanyRenderTimeline();}
@@ -1637,6 +1662,9 @@ async function myshiftCompanyLoadMyPayroll(){
  '<p class="company-payroll-note">A bérbeállításokat a cég kezeli. Ezen az oldalon csak megtekinteni tudod a saját adataidat.</p>';
 }
 async function myshiftCompanySavePayrollMember(id,monthStart){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const status=$("pr_status_"+id);
  if(!myshiftCompanyCanManagePayroll()){if(status)status.textContent="Nincs jogosultság.";return;}
  const v=k=>Number($("pr_"+k+"_"+id)?.value),rate=v("rate"),ot=v("ot"),sick=v("sick"),holiday=v("holiday"),oth=v("oth"),hh=v("hh"),other=v("other"),basis=$("pr_basis_"+id)?.value;
@@ -1645,7 +1673,7 @@ async function myshiftCompanySavePayrollMember(id,monthStart){
  }
  if(status)status.textContent="Mentés…";
  const {data,error}=await myshiftSupabase.rpc("myshift_save_company_payroll_member",{
-  p_organization_id:myshiftCompanyOrganizationId,
+  p_organization_id:organizationId,
   p_user_id:id,
   p_payroll_month:monthStart,
   p_hourly_rate:rate,
@@ -1657,10 +1685,11 @@ async function myshiftCompanySavePayrollMember(id,monthStart){
   p_holiday_hours:hh,
   p_other_allowance:other
  });
+  if(!isCurrent())return;
  if(error){if(status)status.textContent="Mentési hiba: "+(error.message||"Ismeretlen hiba");return;}
  if(data?.success!==true){if(status)status.textContent="A szerver nem igazolta vissza a mentést.";return;}
  if(status)status.textContent="Mentve.";
- await myshiftCompanyLoadPayrollReport();
+ await myshiftCompanyLoadPayrollReport();if(!isCurrent())return;
 }
 
 let myshiftCompanyDrivesMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -2702,6 +2731,9 @@ function myshiftCompanyProjectUseCurrentLocation(){
  navigator.geolocation.getCurrentPosition(pos=>{const point={lat:pos.coords.latitude,lng:pos.coords.longitude};myshiftCompanyLocationMap.setView([point.lat,point.lng],17);myshiftCompanyProjectSetLocationPoint(point);},()=>{$("companyProjectLocationStatus").textContent="A helymeghatározás nem sikerült. Ellenőrizd a böngésző engedélyeit.";},{enableHighAccuracy:true,timeout:12000});
 }
 async function myshiftCompanyProjectSaveLocation(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  if(!myshiftCompanyLocationPoint){$("companyProjectLocationStatus").textContent="Először jelölj ki egy pontot.";return;}
  const point=myshiftCompanyLocationPoint,address=($("companyProjectLocationSearch")?.value||"").trim();
  if(myshiftCompanyLocationTarget==="new"){
@@ -2714,10 +2746,11 @@ async function myshiftCompanyProjectSaveLocation(){
  if(!project||!myshiftCompanyProjectIsAdmin()){alert("A projekt helyszínének módosításához céges adminisztrátori jogosultság szükséges.");return;}
  const input=$("companyProjectAddress_"+project.id),finalAddress=address||input?.value||project.address||null;
  try{
-  const {error}=await myshiftSupabase.from("organization_projects").update({address:finalAddress,latitude:point.lat,longitude:point.lng,updated_at:new Date().toISOString()}).eq("id",project.id).eq("organization_id",myshiftCompanyOrganizationId);
+  const {error}=await myshiftSupabase.from("organization_projects").update({address:finalAddress,latitude:point.lat,longitude:point.lng,updated_at:new Date().toISOString()}).eq("id",project.id).eq("organization_id",organizationId);
+  if(!isCurrent())return;
   if(error)throw error;
-  myshiftCompanyProjectCloseLocation();await myshiftCompanyLoadProjects();
- }catch(error){$("companyProjectLocationStatus").textContent="A helyszín mentése nem sikerült: "+(error?.message||"Ismeretlen hiba");}
+  myshiftCompanyProjectCloseLocation();await myshiftCompanyLoadProjects();if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;$("companyProjectLocationStatus").textContent="A helyszín mentése nem sikerült: "+(error?.message||"Ismeretlen hiba");}
 }
 function myshiftCompanyProjectCloseLocation(){
  const modal=$("companyProjectLocationModal");if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
