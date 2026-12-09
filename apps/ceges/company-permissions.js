@@ -29,11 +29,7 @@
   }
 
   function getInvitationState(invitation, now){
-    const invite=invitation&&typeof invitation==="object"?invitation:{};
-    if(invite.accepted_at)return "accepted";
-    if(invite.revoked_at)return "revoked";
-    const expires=Date.parse(invite.expires_at||"");
-    return Number.isFinite(expires)&&expires>(Number.isFinite(now)?now:Date.now())?"pending":"expired";
+    return root.MYSHIFT_COMPANY_INVITATION_UTILS.getInvitationStatus(invitation,now);
   }
   function canManageMember(callerMembership,targetMember,context){
     const c=context&&typeof context==="object"?context:{};
