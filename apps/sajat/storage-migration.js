@@ -74,6 +74,8 @@
     projects: "myshift_sajat_projects",
     settings: "myshift_sajat_settings",
     myshift_garage_vehicles_v1: "myshift_sajat_garage_vehicles_v1",
+    myshift_drive_active_v1: "myshift_sajat_drive_active_v1",
+    mp_unlocked_workhour_milestones: "myshift_sajat_unlocked_workhour_milestones",
     myshift_local_owner_v1: "myshift_sajat_local_owner_v1",
     myshift_cloud_baseline_v1: "myshift_sajat_cloud_baseline_v1"
   });
