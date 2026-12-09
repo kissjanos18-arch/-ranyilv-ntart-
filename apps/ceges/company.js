@@ -1389,6 +1389,7 @@ async function myshiftCompanyProjectSave(projectId){
  try{
   const addressChanged=address!==(project.address||"");
   const geo=address&&addressChanged?await myshiftCompanyProjectGeocodeAddress(address):null;
+  if(!isCurrent())return;
   const latitude=addressChanged?(geo?.lat??null):(project.latitude??null);
   const longitude=addressChanged?(geo?.lng??null):(project.longitude??null);
   const {error}=await myshiftSupabase.from("organization_projects").update({name,description,address:address||null,latitude,longitude,default_hours:defaultHours,bonus_percent:bonusPercent,updated_at:new Date().toISOString()}).eq("id",projectId).eq("organization_id",organizationId);
@@ -2777,8 +2778,12 @@ async function myshiftCompanyJobFileDelete(fileId){
  if(!myshiftCompanyJobFileCanAccessProject(project.id)||(!myshiftCompanyJobFileCanManage(project.id)&&file.uploaded_by!==myshiftCloudUser?.id))return;
  if(!confirm('Biztosan törlöd a(z) "'+file.file_name+'" elemet?'))return;
  try{
-  if(file.file_kind!=="note"){const {error:storageError}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([file.storage_path]);if(storageError)throw storageError;
- }
+  if(file.file_kind!=="note"){
+   const {error:storageError}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([file.storage_path]);
+   if(!isCurrent())return;
+   if(storageError)throw storageError;
+  }
+  if(!isCurrent())return;
   const {error}=await myshiftSupabase.from("organization_job_files").delete().eq("id",fileId).eq("organization_id",myshiftCompanyOrganizationId);if(error)throw error;
  if(!isCurrent())return;
   await myshiftCompanyJobFileLoadData();if(!isCurrent())return;myshiftCompanyJobFileSetStatus("Az elem törölve.");
