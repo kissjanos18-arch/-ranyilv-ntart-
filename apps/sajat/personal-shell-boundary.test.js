@@ -46,7 +46,7 @@ test("SAJÁT service worker precaches the extracted shell module",()=>{
 
 test("SAJÁT app lock is loaded at the original end-of-body execution point",()=>{
  const lockTag=entry.indexOf('<script src="./personal-app-lock.js"></script>');
- const bodyEnd=entry.indexOf("</body>");
+ const bodyEnd=entry.lastIndexOf("</body>");
  assert.ok(lockTag>=0,"personal app lock module must be loaded");
  assert.ok(bodyEnd>lockTag,"personal app lock must run after the page markup");
  assert.doesNotMatch(entry,/<script id="myshift-personal-app-lock">/);
