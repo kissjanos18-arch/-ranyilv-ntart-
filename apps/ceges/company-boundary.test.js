@@ -917,3 +917,23 @@ test("CÉGES napi jelentés második lekérdezése is az eredeti munkaterülethe
  assert.match(body,/\.eq\("organization_id",organizationId\)\.eq\("work_date",date\)/);
  assert.match(body,/\.eq\("organization_id",organizationId\)\.in\("id",pids\);if\(!isCurrent\(\)\)return;if\(p\.error\)/);
 });
+
+test("CÉGES éves, havi, statisztikai és bérjelentések a rögzített munkaterületet és munkamenetet használják",()=>{
+ const cases=[
+  ["myshiftCompanyLoadStatistics","async function myshiftCompanyLoadYearlyReport("],
+  ["myshiftCompanyLoadYearlyReport","function myshiftCompanyMonthlyReportMove("],
+  ["myshiftCompanyLoadMonthlyReport","function myshiftCompanyCanManagePayroll("],
+  ["myshiftCompanyLoadPayrollReport","function myshiftCompanyMyPayrollMove("],
+  ["myshiftCompanyLoadMyPayroll","async function myshiftCompanySavePayrollMember("]
+ ];
+ for(const [name,nextMarker] of cases){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const end=moduleSource.indexOf(nextMarker,start+10);
+  assert.ok(start>=0&&end>start,name+" function boundary");
+  const body=moduleSource.slice(start,end);
+  assert.match(body,/organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser\?\.id/);
+  assert.match(body,/if\(!isCurrent\(\)\|\|/);
+  assert.doesNotMatch(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
+  assert.doesNotMatch(body,/\.eq\("user_id",myshiftCloudUser\.id\)/);
+ }
+});
