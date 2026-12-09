@@ -191,3 +191,6 @@ A közös DOM modul névütközésmentes `window.MYSHIFT_DOM` névteret exportá
 ## Közös céges meghívásállapot-szabály
 
 A CÉGES alkalmazás meghívásállapotát az apps/shared/company-invitation-utils.js közös modul számítja. A myshiftCompanyGetInvitationState meglévő globális API változatlan maradt, csak a belső számítás delegál a közös modulra. A közös script a jogosultsági modul előtt töltődik be és a Service Worker app shell része; a cache v22. A működést közös unit teszt és CÉGES boundary teszt védi.
+
+
+A védett céges tagság felismerése a közös company-invitation-utils modulból történik. A céges adminisztrátorok, cégvezetők és company_owner jogosultsági flaggel rendelkező tagok védelmi szabálya közös, külön unit teszttel.
