@@ -12,13 +12,13 @@
   const sick=entries.filter(e=>kind(e)==="sick_leave");
   const other=entries.filter(e=>!["work","vacation","sick_leave"].includes(kind(e)));
   const sum=list=>list.reduce((n,e)=>n+minutes(e),0);
-  const byMonth=Array(12).fill(0),byMember=new Map(),byProject=new Map(),byMemberProject=new Map();
+  const byMonth=Array(12).fill(0),byMonthWork=Array(12).fill(0),byMember=new Map(),byProject=new Map(),byMemberProject=new Map();
   for(const entry of entries){
    const uid=entry.user_id||"";
    if(uid){if(!byMember.has(uid))byMember.set(uid,[]);byMember.get(uid).push(entry);}
    const date=String(entry.work_date||"");
    const month=Number(date.slice(5,7));
-   if(month>=1&&month<=12)byMonth[month-1]+=minutes(entry);
+   if(month>=1&&month<=12){byMonth[month-1]+=minutes(entry);if(kind(entry)==="work")byMonthWork[month-1]+=minutes(entry);}
    if(kind(entry)==="work"){
     const project=entry.project_id||"none";
     byProject.set(project,(byProject.get(project)||0)+minutes(entry));
@@ -32,7 +32,7 @@
    approved:entries.filter(e=>e.approval_status==="approved").length,
    pending:entries.filter(e=>e.approval_status==="pending").length,
    rejected:entries.filter(e=>e.approval_status==="rejected").length,
-   byMonth,byMember,byProject,byMemberProject,
+   byMonth,byMonthWork,byMember,byProject,byMemberProject,
    daily:Object.freeze({entryCount:entries.length,uniqueMembers:new Set(entries.map(e=>e.user_id).filter(Boolean)).size,
     totalMinutes:entries.reduce((n,e)=>n+minutes(e),0),
     breakMinutes:entries.reduce((n,e)=>n+Math.max(0,Number(e.break_minutes)||0),0),
