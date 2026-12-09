@@ -445,3 +445,21 @@ test("record inventory safely traverses cyclic Maps and Sets", () => {
   assert.equal(report.blobCount, 1);
   assert.equal(report.blobBytes, 5);
 });
+
+
+test("record inventory traverses deeply nested values without recursive stack growth", () => {
+  const api = load();
+  const blob = new Blob(["deep"], { type: "text/plain" });
+  const root = { id: "deep" };
+  let cursor = root;
+  for (let i = 0; i < 20000; i += 1) {
+    cursor.child = {};
+    cursor = cursor.child;
+  }
+  cursor.attachment = blob;
+  const report = api.inspectRecordSet([root]);
+  assert.equal(report.ok, true);
+  assert.equal(report.recordCount, 1);
+  assert.equal(report.blobCount, 1);
+  assert.equal(report.blobBytes, 4);
+});
