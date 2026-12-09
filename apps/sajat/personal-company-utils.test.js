@@ -50,3 +50,25 @@ test("protected company admin and owner memberships cannot be edited from person
  assert.equal(utils.isProtectedMember({role:"worker"}),false);
  assert.equal(utils.isProtectedMember({role:"worker",permissions:{company_owner:true}}),true);
 });
+
+test("company role identity and audit visibility preserve distinct admin and owner roles",()=>{
+ const m=role=>({status:"active",role});
+ assert.equal(utils.isCompanyAdmin(m("admin")),true);
+ assert.equal(utils.isCompanyAdmin(m("company_admin")),true);
+ assert.equal(utils.isCompanyAdmin(m("company_owner")),false);
+ assert.equal(utils.isCompanyOwner(m("company_owner")),true);
+ assert.equal(utils.isCompanyOwner({status:"active",role:"worker",permissions:{company_owner:true}}),true);
+ assert.equal(utils.isGroupLeader(m("group_leader")),true);
+ assert.equal(utils.canViewAudit(m("admin")),true);
+ assert.equal(utils.canViewAudit(m("company_owner")),true);
+ assert.equal(utils.canViewAudit(m("group_leader")),false);
+});
+test("company project administration is restricted to active admin or owner memberships",()=>{
+ const m=(role,status="active")=>({role,status});
+ assert.equal(utils.canManageCompanyProjects(m("admin")),true);
+ assert.equal(utils.canManageCompanyProjects(m("company_owner")),true);
+ assert.equal(utils.canManageCompanyProjects(m("worker")),false);
+ assert.equal(utils.canManageCompanyProjects(m("admin","suspended")),false);
+ assert.equal(utils.canManageCompanyApproval(m("company_owner")),true);
+ assert.equal(utils.canManageCompanyApproval(m("admin")),false);
+});
