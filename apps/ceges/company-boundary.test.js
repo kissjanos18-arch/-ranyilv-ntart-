@@ -898,3 +898,13 @@ test("company project map work-entry results cannot overwrite a newly selected w
   assert.match(body,/\.eq\("organization_id",organizationId\)/);
   assert.match(body,/await myshiftFetchAllRows\([\s\S]*?if\(!isCurrent\(\)\)return;\s*if\(error\)throw error;/);
 });
+
+test("company notification badge ignores responses from a previous workspace or Auth session",()=>{
+  const start=moduleSource.indexOf("async function myshiftCompanyRefreshNotificationBadge(");
+  const end=moduleSource.indexOf("\nfunction ",start+10);
+  const body=moduleSource.slice(start,end<0?undefined:end);
+  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
+  assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,userId,authRevision\)/);
+  assert.match(body,/\.eq\("organization_id",org\)\.eq\("recipient_user_id",user\)/);
+  assert.match(body,/await myshiftSupabase\.from\("organization_notifications"\)[\s\S]*?if\(!isCurrent\(\)\)return;/);
+});
