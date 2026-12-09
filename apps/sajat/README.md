@@ -576,3 +576,10 @@ A `migration-coordinator.js` korábbi, egyszerű logikai jelzői helyett a dönt
 - A tulajdonosjelző és baseline külön ellenőrzése, ugyanahhoz a bejelentkezett felhasználóhoz kötve.
 
 A kapu továbbra is tiszta policy-függvény: nem kérdez le adatbázist, nem állítja le a szinkront, nem másol, nem töröl és nem ír adatot. A bemeneti bizonyítékok hiteles előállítása a későbbi integráció feladata; a puszta objektum önmagában nem kriptográfiai bizonyíték. A tényleges migráció továbbra sincs bekötve a PWA indulásába.
+
+
+## Személyes időformázó segéd – óra:perc megjelenítés (30.1.50)
+
+A `timeText(date)` tiszta formázó függvény átkerült a már betöltött `personal-time-utils.js` modulba. A függvény a helyi idő szerinti órát és percet kétjegyű `HH:MM` alakban adja vissza. A régi inline deklaráció eltávolításra került; a globális kompatibilis `window.timeText` hivatkozás megmaradt, és a segéd a modul névterén keresztül is elérhető. A modul tesztje lefedi a kétjegyű formázást és a stabil globális/névtér hivatkozást. A Service Worker cache v11-re frissült, így az új modul offline induláskor is elérhető.
+
+Ez a változtatás kizárólag egy tiszta formázó segéd áthelyezése: a dátumok, munkaidő-adatok, bérszámítás, emlékeztető-logika és felhőszinkron működése nem változik. A teljes alkalmazás regressziós és böngészős tesztelése továbbra is hátravan.
