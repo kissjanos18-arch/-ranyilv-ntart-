@@ -121,3 +121,10 @@ A SAJÁT PWA két, külön céllal használt IndexedDB-adatbázist nyit meg. Min
 - A böngésző több lapja közötti versenyhelyzetet migrációs zárral vagy egyetlen koordinált migrációs futással kell kizárni.
 
 **30.1.22 alatt az IndexedDB-adatbázisokhoz és rekordokhoz nem nyúltunk.** Ez a tényleges migráció elfogadási feltételeinek dokumentálása; a migráció külön fejlesztési lépésben, tesztelt segédként készül majd el.
+
+
+## Három-PWA szintaktikai ellenőrzés – lefedettségi megjegyzés (30.1.24)
+
+A közös ellenőrző workflow lefuttatja a különálló céges és központi HTML belső JavaScript-blokkjainak szintaktikai vizsgálatát, valamint a különálló JavaScript-modulok `node --check` ellenőrzését. A SAJÁT monolitikus HTML inline kódját ez a módszer szándékosan kihagyja: a fájl futás közben generált, beágyazott nyomtatási HTML-t tartalmaz JavaScript-sztringekben, amelyet az egyszerű HTML-parser hibásan vágna szét. A SAJÁT különálló külső JavaScript-moduljai továbbra is ellenőrzöttek.
+
+Ez a workflow nem böngészős futásidejű, PWA telepítési, Service Worker/offline vagy adatbázis-regressziós teszt. Ezek a teljes, későbbi tesztkör részei.
