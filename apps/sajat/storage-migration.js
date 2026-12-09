@@ -94,18 +94,30 @@
         typeof storage.getItem !== "function" ||
         typeof sourcePrefix !== "string" || !sourcePrefix ||
         typeof targetPrefix !== "string" || !targetPrefix ||
-        sourcePrefix === targetPrefix) {
+        sourcePrefix === targetPrefix ||
+        sourcePrefix.startsWith(targetPrefix) ||
+        targetPrefix.startsWith(sourcePrefix)) {
       return { ok: false, readOnly: true, supported: false, entries: [], status: "unsupported-storage-interface" };
     }
     const entries = [];
-    for (let index = 0; index < storage.length; index += 1) {
+    const keys = [];
+    const initialLength = storage.length;
+    if (initialLength > 10000) {
+      return { ok: false, readOnly: true, supported: true, entries, status: "archive-entry-limit-exceeded" };
+    }
+    for (let index = 0; index < initialLength; index += 1) {
       const key = storage.key(index);
-      if (typeof key !== "string" || !key.startsWith(sourcePrefix)) continue;
+      if (typeof key === "string" && key.startsWith(sourcePrefix)) keys.push(key);
+    }
+    for (const key of keys) {
       const suffix = key.slice(sourcePrefix.length);
       if (!suffix) return { ok: false, readOnly: true, supported: true, entries, status: "invalid-archive-key" };
       const targetKey = targetPrefix + suffix;
       const sourceValue = storage.getItem(key);
       const targetValue = storage.getItem(targetKey);
+      if (sourceValue === null) {
+        return { ok: false, readOnly: true, supported: true, entries, status: "archive-changed-during-inspection" };
+      }
       entries.push({
         legacyKey: key,
         targetKey,
