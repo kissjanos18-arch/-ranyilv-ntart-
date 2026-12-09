@@ -476,7 +476,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
- assert.match(worker,/CACHE_VERSION\s*=\s*"v25"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v26"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
@@ -490,7 +490,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
-   assert.ok(worker.includes('const CACHE_VERSION = "v25"'));
+   assert.ok(worker.includes('const CACHE_VERSION = "v26"'));
 
 });
 
@@ -744,7 +744,7 @@ test("shared DOM helpers are loaded before the company app, precached, and cover
  assert.match(moduleSource,/const myshiftFetchAllRows=window\.MYSHIFT_DOM\.fetchAllRows/);
  assert.match(sharedDom,/!Number\.isSafeInteger\(pageSize\)\|\|pageSize<1/);
  assert.ok(worker.includes('"../shared/dom.js"'),"company service worker must precache shared DOM helpers");
- assert.match(worker,/CACHE_VERSION\s*=\s*"v25"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v26"/);
  assert.ok(workflow.includes("node --test apps/shared/dom.test.js"),"shared DOM unit tests must run in CI");
 });
 
@@ -759,7 +759,7 @@ test("company invitation policy delegates to the shared module loaded before per
  assert.match(permissions,/root\.MYSHIFT_COMPANY_INVITATION_UTILS\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION\s*=\s*"v25"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v26"/);
 });
 
 
@@ -779,5 +779,5 @@ test("CÉGES selector-list queries delegate to the shared DOM namespace",()=>{
  assert.doesNotMatch(app,/document\.querySelectorAll\(/);
  assert.ok(entry.includes('<script src="../shared/dom.js"></script>'));
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/CACHE_VERSION\s*=\s*"v25"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v26"/);
 });
