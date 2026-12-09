@@ -197,3 +197,24 @@ for (const loaderName of [
     assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
   });
 }
+
+for (const mutationName of [
+  "myshiftCompanySaveVehicle",
+  "myshiftCompanyToggleVehicle",
+  "myshiftCompanyDeleteVehicle",
+  "myshiftCompanySaveSchedule",
+  "myshiftCompanyDeleteSchedule",
+  "myshiftCompanySaveDrive",
+  "myshiftCompanyDeleteDrive"
+]) {
+  test(mutationName + " stops stale company workspace mutations", () => {
+    const start = moduleSource.indexOf("async function " + mutationName + "(");
+    assert.notEqual(start, -1, "mutation must exist");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
+    assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
+  });
+}
