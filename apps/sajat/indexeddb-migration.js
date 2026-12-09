@@ -168,9 +168,20 @@
     return true;
   }
 
-  async function equalValue(left, right) {
+  async function equalValue(left, right, seenPairs) {
     if (left === right) return true;
-    if (left instanceof Blob || right instanceof Blob) {
+    if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
+
+    const pairs = seenPairs || new WeakMap();
+    let matched = pairs.get(left);
+    if (matched && matched.has(right)) return true;
+    if (!matched) {
+      matched = new WeakSet();
+      pairs.set(left, matched);
+    }
+    matched.add(right);
+
+    if (typeof Blob !== "undefined" && (left instanceof Blob || right instanceof Blob)) {
       if (!(left instanceof Blob) || !(right instanceof Blob)) return false;
       if (left.size !== right.size || left.type !== right.type) return false;
       return equalBytes(await left.arrayBuffer(), await right.arrayBuffer());
@@ -185,19 +196,58 @@
     if (left instanceof Date || right instanceof Date) {
       return left instanceof Date && right instanceof Date && left.getTime() === right.getTime();
     }
+    if (left instanceof RegExp || right instanceof RegExp) {
+      return left instanceof RegExp && right instanceof RegExp && left.source === right.source && left.flags === right.flags && left.lastIndex === right.lastIndex;
+    }
+    if (left instanceof Map || right instanceof Map) {
+      if (!(left instanceof Map) || !(right instanceof Map) || left.size !== right.size) return false;
+      const rightEntries = Array.from(right.entries());
+      const used = new Set();
+      for (const [leftKey, leftValue] of left.entries()) {
+        let found = false;
+        for (let i = 0; i < rightEntries.length; i += 1) {
+          if (used.has(i)) continue;
+          const pairSnapshot = pairs;
+          if (await equalValue(leftKey, rightEntries[i][0], pairSnapshot) &&
+              await equalValue(leftValue, rightEntries[i][1], pairSnapshot)) {
+            used.add(i);
+            found = true;
+            break;
+          }
+        }
+        if (!found) return false;
+      }
+      return true;
+    }
+    if (left instanceof Set || right instanceof Set) {
+      if (!(left instanceof Set) || !(right instanceof Set) || left.size !== right.size) return false;
+      const rightValues = Array.from(right.values());
+      const used = new Set();
+      for (const leftValue of left.values()) {
+        let found = false;
+        for (let i = 0; i < rightValues.length; i += 1) {
+          if (used.has(i)) continue;
+          if (await equalValue(leftValue, rightValues[i], pairs)) {
+            used.add(i);
+            found = true;
+            break;
+          }
+        }
+        if (!found) return false;
+      }
+      return true;
+    }
     if (Array.isArray(left) || Array.isArray(right)) {
       if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-      for (let i = 0; i < left.length; i += 1) if (!(await equalValue(left[i], right[i]))) return false;
+      for (let i = 0; i < left.length; i += 1) if (!(await equalValue(left[i], right[i], pairs))) return false;
       return true;
     }
-    if (left && right && typeof left === "object" && typeof right === "object") {
-      const leftKeys = Object.keys(left).sort();
-      const rightKeys = Object.keys(right).sort();
-      if (leftKeys.length !== rightKeys.length || leftKeys.some((key, index) => key !== rightKeys[index])) return false;
-      for (const key of leftKeys) if (!(await equalValue(left[key], right[key]))) return false;
-      return true;
-    }
-    return false;
+    if (Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) return false;
+    const leftKeys = Object.keys(left).sort();
+    const rightKeys = Object.keys(right).sort();
+    if (leftKeys.length !== rightKeys.length || leftKeys.some((key, index) => key !== rightKeys[index])) return false;
+    for (const key of leftKeys) if (!(await equalValue(left[key], right[key], pairs))) return false;
+    return true;
   }
 
   function inspectRecordSet(records) {
@@ -254,11 +304,11 @@
     const sourceById = new Map();
     const targetById = new Map();
     for (const record of sourceRecords) {
-      if (!record || record.id === undefined || sourceById.has(record.id)) throw new Error("A forrásrekord hiányzó vagy duplikált id mezőt tartalmaz.");
+      if (!record || record.id === undefined || record.id === null || sourceById.has(record.id)) throw new Error("A forrásrekord hiányzó vagy duplikált id mezőt tartalmaz.");
       sourceById.set(record.id, record);
     }
     for (const record of targetRecords) {
-      if (!record || record.id === undefined || targetById.has(record.id)) throw new Error("A célrekord hiányzó vagy duplikált id mezőt tartalmaz.");
+      if (!record || record.id === undefined || record.id === null || targetById.has(record.id)) throw new Error("A célrekord hiányzó vagy duplikált id mezőt tartalmaz.");
       targetById.set(record.id, record);
     }
     const missingIds = [];
