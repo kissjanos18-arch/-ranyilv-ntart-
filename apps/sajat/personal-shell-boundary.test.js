@@ -277,3 +277,10 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
  assert.match(serviceWorker,/const CACHE_VERSION = "v26"/);
 });
+
+test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ for(const method of ["canManageMembers","isProtectedMember","canManageWorkGroups","canManagePayroll","canViewPayroll","canManageVehicles","canManageShiftSchedule","canViewInspectionDashboard","canViewWorkEntries","canReviewWork","canManageApproval"]) {
+  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
+ }
+});
