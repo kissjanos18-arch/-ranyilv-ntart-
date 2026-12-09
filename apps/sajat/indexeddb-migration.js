@@ -770,5 +770,26 @@
     });
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, isMigrationJournalConsistentWithVerification });
+
+  function isMigrationVerificationFresh(journal, verification) {
+    if (!isMigrationJournalConsistentWithVerification(journal, verification) ||
+        typeof verification.verificationId !== "string" || !verification.verificationId.trim() ||
+        typeof verification.inspectedAt !== "string" ||
+        !Number.isFinite(Date.parse(verification.inspectedAt)) ||
+        typeof verification.sourceRevision !== "string" || !verification.sourceRevision.trim() ||
+        typeof verification.targetRevision !== "string" || !verification.targetRevision.trim()) return false;
+    const verifiedEvents = journal.events.filter(event =>
+      event.type === "verification-finished" && event.verified === true
+    );
+    if (verifiedEvents.length !== 2) return false;
+    const latestEventTime = Math.max(...verifiedEvents.map(event => Date.parse(event.timestamp)));
+    if (Date.parse(verification.inspectedAt) < latestEventTime) return false;
+    const sourceRevisions = new Set(verifiedEvents.map(event => event.sourceRevision));
+    const targetRevisions = new Set(verifiedEvents.map(event => event.targetRevision));
+    return sourceRevisions.size === 1 && targetRevisions.size === 1 &&
+      sourceRevisions.has(verification.sourceRevision) &&
+      targetRevisions.has(verification.targetRevision);
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh });
 })(window);
