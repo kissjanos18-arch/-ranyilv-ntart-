@@ -90,7 +90,7 @@ test("company local storage is limited to the user-scoped organization preferenc
 });
 
 test("saved company organization is a preference and is revalidated against active membership", () => {
-  assert.match(moduleSource, /myshiftCompanyMemberships\\.some\\(item=>item\\.organization_id===preferredOrganizationId\\)/);
-  assert.match(moduleSource, /async function myshiftCompanyVerifyActiveAccess\\(\\)/);
+  assert.ok(moduleSource.includes("myshiftCompanyMemberships.some(item=>item.organization_id===preferredOrganizationId)"));
+  assert.ok(moduleSource.includes("async function myshiftCompanyVerifyActiveAccess()"));
   assert.match(moduleSource, /organization_members/);
 });
