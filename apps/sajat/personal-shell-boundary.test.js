@@ -74,3 +74,17 @@ test("SAJÁT app boundary stylesheet is loaded and precached",()=>{
  assert.match(css,/\[id\^="company"\]/);
  assert.match(css,/\[id\^="platform"\]/);
 });
+
+test("SAJÁT typography stylesheet preserves the global type scale and offline loading",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-typography.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-typography.css">');
+ const nextStyle=entry.indexOf('<style id="myshift-icon-button-polish">');
+ assert.ok(link>=0,"typography stylesheet must be linked");
+ assert.ok(nextStyle>link,"typography stylesheet must retain its cascade position");
+ assert.doesNotMatch(entry,/<style id="myshift-typography-system">/);
+ assert.match(serviceWorker,/"\.\/personal-typography\.css"/);
+ assert.match(css,/--ms-font-family/);
+ assert.match(css,/--ms-type-page-title/);
+ assert.match(css,/font-family:var\(--ms-font-family\)!important/);
+ assert.match(css,/@media\(max-width:760px\)/);
+});
