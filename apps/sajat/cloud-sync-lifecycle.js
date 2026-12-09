@@ -1,0 +1,34 @@
+/* MYSHIFT SAJÁT cloud-sync lifecycle adapter.
+ * Tracks sync operations and owned timers without starting migration or touching storage.
+ * Opt-in only: legacy timers must be routed through this adapter before PWA activation.
+ */
+(function(global){
+"use strict";
+function createPersonalCloudSyncLifecycle(options){
+ const config=options&&typeof options==="object"?options:{};
+ const factory=global.MYSHIFT_PERSONAL_MIGRATION_LIFECYCLE;
+ if(!factory||typeof factory.createPersonalMigrationLifecycle!=="function")throw new Error("personal-migration-lifecycle-unavailable");
+ const lifecycle=factory.createPersonalMigrationLifecycle({initialState:"legacy-active",sessionUserId:config.sessionUserId});
+ const timers=new Map();let timerSequence=0;
+ function snapshot(){const state=lifecycle.snapshot();return Object.freeze({...state,pendingTimers:timers.size,migrationAllowed:state.migrationAllowed&&timers.size===0,quiesceComplete:state.state==="quiesced"&&state.activeOperations===0&&timers.size===0});}
+ function run(kind,userId,operation){
+  if(typeof operation!=="function")return Promise.reject(new TypeError("operation-must-be-function"));
+  const started=lifecycle.startOperation(kind,userId);
+  if(!started.ok)return Promise.resolve(Object.freeze({ok:false,code:started.code,snapshot:snapshot()}));
+  const token=started.token,isCurrent=()=>{const current=lifecycle.snapshot();return current.generation===token.generation&&current.sessionUserId===token.userId&&(current.state==="legacy-active"||current.state==="new-namespace-active");};
+  return Promise.resolve().then(()=>operation(Object.freeze({token,isCurrent}))).then(
+   value=>Object.freeze({ok:true,code:"operation-completed",value,snapshot:snapshot()}),
+   error=>Object.freeze({ok:false,code:"operation-failed",error,snapshot:snapshot()})
+  ).finally(()=>{if(lifecycle.snapshot().state==="quiescing")lifecycle.finishQuiesceOperation(token);else lifecycle.finishOperation(token);});
+ }
+ function registerTimer(handle,cancel){
+  if(handle===null||handle===undefined||typeof cancel!=="function")return Object.freeze({ok:false,code:"invalid-timer-registration"});
+  const id=++timerSequence;timers.set(id,{handle,cancel});let active=true;
+  return Object.freeze({id,cancel(){if(!active)return false;active=false;const entry=timers.get(id);if(!entry)return false;timers.delete(id);try{entry.cancel(entry.handle);}catch(_){}return true;}});
+ }
+ function cancelAllTimers(){const entries=Array.from(timers.entries());timers.clear();for(const [,entry] of entries){try{entry.cancel(entry.handle);}catch(_){}}return entries.length;}
+ function requestQuiesce(){cancelAllTimers();const result=lifecycle.requestQuiesce();return Object.freeze({...result,snapshot:snapshot()});}
+ return Object.freeze({snapshot,run,registerTimer,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
+}
+global.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE=Object.freeze({createPersonalCloudSyncLifecycle});
+})(typeof window!=="undefined"?window:globalThis);
