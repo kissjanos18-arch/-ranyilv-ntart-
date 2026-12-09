@@ -40,3 +40,21 @@ test("project manager scope only adds work visibility and review",()=>{
   assert.equal(result.viewWorkEntries,true);assert.equal(result.reviewWork,true);
   assert.equal(result.manageMembers,false);assert.equal(result.managePayroll,false);
 });
+
+test("invitation state preserves accepted, revoked, pending and expired precedence",()=>{
+  const now=Date.parse("2026-12-09T12:00:00Z");
+  assert.equal(context.myshiftCompanyGetInvitationState({accepted_at:"2026-12-01",revoked_at:"2026-12-02",expires_at:"2026-12-20"},now),"accepted");
+  assert.equal(context.myshiftCompanyGetInvitationState({revoked_at:"2026-12-02",expires_at:"2026-12-20"},now),"revoked");
+  assert.equal(context.myshiftCompanyGetInvitationState({expires_at:"2026-12-20T12:00:00Z"},now),"pending");
+  assert.equal(context.myshiftCompanyGetInvitationState({expires_at:"2026-12-09T12:00:00Z"},now),"expired");
+  assert.equal(context.myshiftCompanyGetInvitationState({expires_at:"invalid"},now),"expired");
+});
+test("member management protects self and privileged members except for platform admins",()=>{
+ const admin={role:"admin",status:"active"}, worker={role:"worker",status:"active"};
+ assert.equal(context.myshiftCompanyCanManageMember(admin,{user_id:"other",role:"worker"},{userId:"me"}),true);
+ assert.equal(context.myshiftCompanyCanManageMember(admin,{user_id:"me",role:"admin"},{userId:"me"}),false);
+ assert.equal(context.myshiftCompanyCanManageMember(admin,{user_id:"other",role:"company_owner"},{userId:"me"}),false);
+ assert.equal(context.myshiftCompanyCanManageMember(admin,{user_id:"other",role:"company_owner"},{userId:"me",isPlatformAdmin:true}),true);
+ assert.equal(context.myshiftCompanyCanManageMember(worker,{user_id:"other",role:"worker"},{userId:"me"}),false);
+ assert.equal(context.myshiftCompanyCanManageMember({...admin,status:"suspended"},{user_id:"other",role:"worker"},{userId:"me"}),false);
+});
