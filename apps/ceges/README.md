@@ -24,6 +24,18 @@ A különálló céges PWA fejlesztési állapota és architektúrája.
 8. A hozzáférés-ellenőrzés hibája vagy visszavont tagság esetén a céges adatnézet biztonsági okból lezárul.
 9. A céges navigáció a különálló shell saját `.company-shell-nav` elemeit használja; a jogosultságfüggő jármű- és műszaki menüpontok is ehhez a navigációhoz kapcsolódnak.
 
+## Külön céges jogosultsági szabályréteg
+
+A szerepkör- és capability-döntések az `apps/ceges/company-permissions.js` fájlban találhatók. A modul tiszta, DOM- és Supabase-független szabályréteg; a `company.js` meglévő jogosultsági belépési pontjai ezt hívják, így a jelentések, jóváhagyások, munkatársak, munkacsoportok, műszakok és járművek nem tartanak fenn egymástól eltérő kliensoldali szerepkör-logikát.
+
+- A havi bérkimutatás megtekintése és szerkesztése külön capability (`viewPayroll`, `managePayroll`).
+- A Cégvezetői képesség nem következik a platform-főadmin állapotból.
+- A platform-főadmin külön kontextusként csak a korábban is engedélyezett munkacsoport-áttekintést egészíti ki; nem ad céges adatkezelési vagy bérmódosítási jogot.
+- A projektvezetői hozzáférés csak a munkaidő megtekintését és ellenőrzését bővíti.
+- A felfüggesztett vagy hiányzó tagság minden céges capability-t letilt.
+
+A mátrixtesztek a `company-permissions.test.js` fájlban vannak, és a három-PWA CI workflow külön futtatja őket. Ez kliensoldali felületvezérlés; az adatbiztonságot továbbra is az adatbázis RLS, a védett RPC-k és Edge Functionök adják.
+
 ## Közös runtime szerződés
 
 - `apps/shared/runtime.js`: Supabase kliens, hitelesített session, feliratkozás, bejelentkezés és kijelentkezés.
