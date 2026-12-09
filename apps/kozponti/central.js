@@ -33,7 +33,7 @@
           if (!isCurrent()) return;
           if (error) throw error;
           const stats = window.MYSHIFT_CENTRAL_ACCESS.normalizeDashboardStats(data);
-          const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
+          const fields = window.MYSHIFT_CENTRAL_ACCESS.getDashboardStatDefinitions();
           fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(stats[key]); });
           if (node) node.textContent = "A statisztikák sikeresen frissültek.";
         } catch (error) {
@@ -96,7 +96,7 @@
           list.innerHTML = users.length ? users.map(user => {
             const account = accountMeta(user.account_status_key,user.account_status);
             const memberships = Array.isArray(user.memberships) ? user.memberships : [];
-            const roleValues = [...new Set(memberships.map(m => String(m.role || "").trim()).filter(Boolean))];
+            const roleValues = window.MYSHIFT_CENTRAL_ACCESS.getPlatformUserMembershipRoles(memberships);
             const invitations = Array.isArray(user.invitations) ? user.invitations : [];
             const membershipHtml = memberships.length ? memberships.map(m => {
               const isActive = String(m.status||"").toLowerCase() === "aktív";
