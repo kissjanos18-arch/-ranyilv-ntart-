@@ -1761,9 +1761,9 @@ function myshiftCompanyDriveEscape(v){return window.MYSHIFT_DOM.escapeHtml(v);}
 function myshiftCompanyDriveDuration(a,b){if(!a||!b)return 0;const [ah,am]=a.split(":").map(Number),[bh,bm]=b.split(":").map(Number);let n=bh*60+bm-(ah*60+am);if(n<=0)n+=1440;return n/60;}
 function myshiftCompanyDriveMoveMonth(delta){myshiftCompanyDrivesMonth=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+delta,1);myshiftCompanyDrivesSelectedDate=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth);void myshiftCompanyLoadDrives();}
 async function myshiftCompanyLoadDrives(){
- const host=$("companyDrivingList");if(!host||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
- const audit={generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser.id,authRevision:window.MYSHIFT_RUNTIME?.revision};
+ const audit={generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser?.id,authRevision:window.MYSHIFT_RUNTIME?.revision};
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(audit.generation,audit.organizationId,audit.userId,audit.authRevision);
+ const host=$("companyDrivingList");if(!host||!myshiftSupabase||!audit.userId||!audit.organizationId||!isCurrent())return;
  if(!isCurrent())return;
  const from=myshiftCompanyDriveDateKey(myshiftCompanyDrivesMonth),last=new Date(myshiftCompanyDrivesMonth.getFullYear(),myshiftCompanyDrivesMonth.getMonth()+1,0),to=myshiftCompanyDriveDateKey(last);
  const title=$("companyDriveMonthTitle");if(title)title.textContent=myshiftCompanyDrivesMonth.toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
@@ -1792,7 +1792,7 @@ async function myshiftCompanyLoadDrives(){
   const times=document.createElement("span");times.textContent=(x.departure_time||"—")+" → "+(x.arrival_time||"—");
   const duration=document.createElement("span");duration.textContent=myshiftCompanyDriveDuration(x.departure_time,x.arrival_time).toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra";meta.append(times,duration);card.appendChild(meta);
   [["Jármű: ",x.vehicle_name],["Projekt: ",x.project_name],["",x.route_note]].forEach(([label,value])=>{if(value){const note=document.createElement("p");note.className="drive-record-note";note.textContent=label+value;card.appendChild(note);}});
-  if(x.user_id===myshiftCloudUser.id){const actions=document.createElement("div");actions.className="drive-record-actions";const button=document.createElement("button");button.type="button";button.className="danger";button.textContent="Bejegyzés törlése";button.addEventListener("click",()=>void myshiftCompanyDeleteDrive(x.id));actions.appendChild(button);card.appendChild(actions);}
+  if(x.user_id===audit.userId){const actions=document.createElement("div");actions.className="drive-record-actions";const button=document.createElement("button");button.type="button";button.className="danger";button.textContent="Bejegyzés törlése";button.addEventListener("click",()=>void myshiftCompanyDeleteDrive(x.id));actions.appendChild(button);card.appendChild(actions);}
   host.appendChild(card);
  });
 }
@@ -2092,14 +2092,14 @@ function myshiftCompanyInspectionWarning(v){const days=myshiftCompanyInspectionD
 async function myshiftCompanyLoadVehicles(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- const host=$("companyVehicleList");if(!host||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ const host=$("companyVehicleList");if(!host||!myshiftSupabase||!organizationId||!sessionUserId||!isCurrent())return;
  host.innerHTML='<div class="company-audit-empty">Járművek betöltése…</div>';
- const {data:membership,error:membershipError}=await myshiftSupabase.from("organization_members").select("role,permissions,status").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","active").maybeSingle();
+ const {data:membership,error:membershipError}=await myshiftSupabase.from("organization_members").select("role,permissions,status").eq("organization_id",organizationId).eq("user_id",sessionUserId).eq("status","active").maybeSingle();
  if(!isCurrent())return;
  if(membershipError||!membership){host.textContent="Nincs aktív céges tagság.";return;}
  const canManage=membership.status==="active"&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
  const canReceiveInspectionAlert=canManage;
- let query=myshiftSupabase.from("organization_vehicles").select("id,plate,make,model,display_name,note,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date,created_at").eq("organization_id",myshiftCompanyOrganizationId).order("plate",{ascending:true});
+ let query=myshiftSupabase.from("organization_vehicles").select("id,plate,make,model,display_name,note,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date,created_at").eq("organization_id",organizationId).order("plate",{ascending:true});
  if(!canManage)query=query.eq("is_active",true);
  const {data,error}=await query;
  if(!isCurrent())return;
@@ -2153,21 +2153,21 @@ async function myshiftCompanyLoadVehicleHistory(vehicle,host){
  host.replaceChildren();host.dataset.loaded="loading";
  const loading=document.createElement("p");loading.className="drive-record-note";loading.textContent="A jármű előzményeinek betöltése…";host.appendChild(loading);
  try{
-  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,user_id,drive_date,km,departure_time,arrival_time,vehicle_name,project_name,route_note").eq("organization_id",myshiftCompanyOrganizationId).eq("vehicle_id",vehicle.id).order("drive_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:true}));
+  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,user_id,drive_date,km,departure_time,arrival_time,vehicle_name,project_name,route_note").eq("organization_id",organizationId).eq("vehicle_id",vehicle.id).order("drive_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:true}));
  if(!isCurrent())return;
   if(error)throw error;
-  let members=myshiftCompanyCalendarMembersOrganizationId===myshiftCompanyOrganizationId?myshiftCompanyCalendarMembers:[];
+  let members=myshiftCompanyCalendarMembersOrganizationId===organizationId?myshiftCompanyCalendarMembers:[];
   if(!members.length){
    // A jogosultsági kör RPC a csoportvezetőnek kizárólag a saját csoportját adja vissza.
    // Nem használjuk a teljes munkacsoport-listázót, amely vezetői/adminisztrációs célú.
-   const result=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:myshiftCompanyOrganizationId});
+   const result=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:organizationId});
  if(!isCurrent())return;
    if(!result.error&&Array.isArray(result.data?.members)){
     members=result.data.members.map(x=>({...x,name:x.name||"Munkatárs"}));
    }
   }
   const names=new Map(members.map(x=>[x.user_id,(x.name||"Munkatárs")+(x.status&&x.status!=="active"?" (korábbi munkatárs)":"")]));
-  if(myshiftCloudUser?.id&&!names.has(myshiftCloudUser.id))names.set(myshiftCloudUser.id,myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját bejegyzés");
+  if(sessionUserId&&!names.has(sessionUserId))names.set(sessionUserId,"Saját bejegyzés");
   host.replaceChildren();host.dataset.loaded="true";
   const heading=document.createElement("strong");heading.textContent="Vezetési előzmények";host.appendChild(heading);
   const rows=data||[],total=rows.reduce((sum,row)=>sum+Number(row.km||0),0);
