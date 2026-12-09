@@ -639,3 +639,10 @@ A Service Worker cache v18-ra frissült. A naptár besorolási szabályai nem v�
 A projektfájlok nézetének tiszta `myshiftJobFileSize` megjelenítési segédje külön `personal-file-utils.js` modulba került. A korábbi globális függvénynév változatlanul elérhető, a modul fagyasztott `MYSHIFT_PERSONAL_FILE_UTILS` névteret is biztosít. Az új script az indexben és az offline Service Worker shellben is szerepel.
 
 Új egységtesztek fedik le a KB/MB határértékeket, a kerekítést, valamint a nullish és hibás bemenetek korábbi kezelését. A Service Worker cache v19-re frissült. A fájlok mentése, feltöltése, letöltése, a tárhely és a felhőszinkron nem változott; csak a méret feliratait előállító függvény került át.
+
+
+## GPS-időmérő kijelzési segédjének közösítése (30.1.59)
+
+A SAJÁT alkalmazás GPS-út rögzítőjének eltelt időt `HH:MM:SS` formában megjelenítő `driveGpsClock` függvénye átkerült a már betöltött `personal-time-utils.js` modulba. A korábbi globális függvénynév megmaradt, így a GPS-rögzítő hívásai változatlanok. A működéshez nem kellett új scriptet betölteni.
+
+Két egységteszt ellenőrzi a nullát, másodperc/perchatárokat, egy órán túli időt, a 24 órát meghaladó kijelzést, a negatív érték kezelését és a globális kompatibilitást. A Service Worker cache v20-ra frissült. A GPS-helyadatok, útvonalrögzítés, mentett munkamenetek és felhasználói adatok kezelése nem változott.
