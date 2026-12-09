@@ -30,3 +30,35 @@ test("calendar utility keeps the legacy global function reference", () => {
   assert.equal(window.getHungarianEasterSunday, window.MYSHIFT_PERSONAL_CALENDAR_UTILS.getHungarianEasterSunday);
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_CALENDAR_UTILS));
 });
+
+test("Hungarian calendar day info labels fixed and movable public holidays", () => {
+  const { getHungarianCalendarDayInfo } = loadModule().MYSHIFT_PERSONAL_CALENDAR_UTILS;
+  assert.deepEqual(JSON.parse(JSON.stringify(getHungarianCalendarDayInfo("2026-01-01"))), {
+    className: "public-holiday", label: "Újév"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(getHungarianCalendarDayInfo("2026-04-03"))), {
+    className: "public-holiday", label: "Nagypéntek"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(getHungarianCalendarDayInfo("2026-04-06"))), {
+    className: "public-holiday", label: "Húsvéthétfő"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(getHungarianCalendarDayInfo("2026-05-25"))), {
+    className: "public-holiday", label: "Pünkösdhétfő"
+  });
+});
+
+test("Hungarian calendar day info preserves the currently configured 2026 makeup workdays", () => {
+  const { getHungarianCalendarDayInfo } = loadModule().MYSHIFT_PERSONAL_CALENDAR_UTILS;
+  assert.deepEqual(JSON.parse(JSON.stringify(getHungarianCalendarDayInfo("2026-01-10"))), {
+    className: "makeup-workday", label: "Áthelyezett munkanap"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(getHungarianCalendarDayInfo("2026-08-08"))), {
+    className: "makeup-workday", label: "Áthelyezett munkanap"
+  });
+  assert.equal(getHungarianCalendarDayInfo("2026-12-12"), null);
+});
+
+test("calendar utility exposes day info through the legacy global", () => {
+  const window = loadModule();
+  assert.equal(window.getHungarianCalendarDayInfo, window.MYSHIFT_PERSONAL_CALENDAR_UTILS.getHungarianCalendarDayInfo);
+});
