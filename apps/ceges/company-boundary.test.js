@@ -510,7 +510,7 @@ test("job-file upload binds storage and compensating cleanup to the originating 
  const body=moduleSource.slice(start,next<0?undefined:next);
  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
  assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\);/);
- assert.match(body,/const id=myshiftCompanyJobFileUuid\(\),path=organizationId\+"\/"+project\.id\+"\/"+id;/);
+ assert.ok(body.includes('const id=myshiftCompanyJobFileUuid(),path=organizationId+"/"+project.id+"/"+id;'));
  assert.match(body,/await myshiftSupabase\.from\("organization_job_files"\)\.insert\([\s\S]*?if\(!isCurrent\(\)\)\{await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)\.eq\("id",id\)\.eq\("organization_id",organizationId\);return;\}/);
  assert.match(body,/await myshiftSupabase\.storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.upload\(path,file,[\s\S]*?if\(!isCurrent\(\)\)\{await myshiftSupabase\.storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.remove\(\[path\]\);await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)\.eq\("id",id\)\.eq\("organization_id",organizationId\);return;\}/);
 });
