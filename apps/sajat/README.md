@@ -458,3 +458,12 @@ Az `isMigrationCompletionVerified({ preflight, steps })` csak akkor ad `true` er
 - ha célleltár is szerepel, annak rekord- és Blob-adatai egyeznek a forrásleltárral.
 
 A segéd nem hajt végre migrációt, nem állítja át a lépések állapotát, és nem bizonyítja önmagában, hogy a hívó valóban friss adatbázis-olvasást végzett. A tényleges migrációs folyamatnak kell garantálnia a friss célleltárat, a két adatbázis külön ellenőrzését és a tartós állapotnaplózást. Hiányzó lépés, részleges eredmény vagy eltérés esetén a teljes folyamat nem tekinthető befejezettnek.
+
+
+## Migrációs műveleti napló szerkezeti ellenőrzése (30.1.91)
+
+A `validateMigrationJournal(journal)` a későbbi migrációs folyamat műveleti előzményeinek szerkezetét ellenőrzi. Az elfogadott napló verziózott, azonosított próbálkozáshoz tartozik, legfeljebb 1000 eseményt tartalmaz, folytonos és egyedi sorszámozású eseményazonosítókat használ, kizárólag a két ismert adattárat és az engedélyezett eseménytípusokat rögzíti, valamint időrendben nem csökkenő, értelmezhető időbélyegeket követel.
+
+A napló külön jelzi a részleges és a mindkét adattárra rögzített ellenőrzést. Egy `failed` esemény visszavonja az adott adattár korábbi naplóbeli ellenőrzött jelzését. A naplóban szereplő `verification-finished` esemény csak explicit `verified: true` értékkel fogadható el.
+
+Ez kizárólag memóriában végzett szerkezeti/policy-ellenőrzés: nem hoz létre tartós naplót, nem hitelesíti az események valódiságát, nem ír IndexedDB-t, nem másol, nem töröl és nem helyettesíti a tényleges adat-összehasonlítást. A későbbi végrehajtónak a naplót megbízhatóan és tartósan kell majd rögzítenie, és minden állapotot friss adatvizsgálathoz kell kötnie.
