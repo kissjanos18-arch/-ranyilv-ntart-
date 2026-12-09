@@ -472,9 +472,10 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
    // A korábban elfogadott meghívás ne írja felül a felhasználó
    // által választott munkaterületet minden újranyitáskor.
    if(inviteToken){await myshiftSelectWorkspace("company",{restore:true});
-  if(!isCurrent())return;if(!isCurrent())return;}
+  if(!isCurrent())return;}
    else{
     const {error:metadataError}=await myshiftSupabase.auth.updateUser({data:{myshift_company_invitation_id:null}});
+    if(!isCurrent())return;
     if(metadataError)console.warn("MYSHIFT: az elfogadott meghívás metaadatának törlése nem sikerült:",metadataError);
    }
    return;
@@ -483,12 +484,14 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
   // majd eltávolítjuk az egyszer használatos meghívásazonosítót.
   if(!inviteToken){
    const {error:metadataError}=await myshiftSupabase.auth.updateUser({data:{myshift_company_invitation_id:null}});
+   if(!isCurrent())return;
    if(metadataError)console.warn("MYSHIFT: a meghívás metaadatának törlése nem sikerült:",metadataError);
   }
   alert("A céges meghívást elfogadtad. A munkaterület most betöltődik.");
   await myshiftSelectWorkspace("company",{restore:true});
+  if(!isCurrent())return;
  }catch(error){if(!isCurrent())return;alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
- finally{if(isCurrent())myshiftCompanyAcceptInFlight=false;}
+ finally{myshiftCompanyAcceptInFlight=false;}
 }
 async function myshiftCompanySetOwnerCapability(userId,enabled){
  const orgId=myshiftCompanyOrganizationId;
