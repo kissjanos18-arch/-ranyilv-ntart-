@@ -140,3 +140,29 @@ test("work-entry helper is cached only by PWAs that use it",()=>{
  assert.ok(workers.ceges.includes('"../shared/work-entry-utils.js"'));
  assert.ok(!workers.kozponti.includes('"../shared/work-entry-utils.js"'));
 });
+
+
+test("shared browser helpers load before every app module that consumes them",()=>{
+ const scripts=Object.fromEntries(apps.map(app=>[
+  app,
+  [...fs.readFileSync(path.join(root,app,"index.html"),"utf8").matchAll(/<script\\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(match=>match[1])
+ ]));
+ const index=(app,src)=>scripts[app].indexOf(src);
+ const before=(app,dependency,consumer)=>{
+  assert.notEqual(index(app,dependency),-1,app+" includes "+dependency);
+  assert.notEqual(index(app,consumer),-1,app+" includes "+consumer);
+  assert.ok(index(app,dependency)<index(app,consumer),app+" loads "+dependency+" before "+consumer);
+ };
+ before("sajat","../shared/dom.js","./personal-data-utils.js");
+ before("sajat","../shared/company-invitation-utils.js","./personal-company-utils.js");
+ before("sajat","../shared/date.js","./personal-time-utils.js");
+ before("sajat","../shared/date.js","./personal-calendar-utils.js");
+ before("sajat","../shared/work-entry-utils.js","./personal-work-utils.js");
+ before("ceges","../shared/runtime.js","./company-bootstrap.js");
+ before("ceges","../shared/date.js","./company-domain-utils.js");
+ before("ceges","../shared/work-entry-utils.js","./company-domain-utils.js");
+ before("ceges","../shared/company-invitation-utils.js","./company-permissions.js");
+ before("kozponti","../shared/runtime.js","./central.js");
+ before("kozponti","../shared/dom.js","./central.js");
+ before("kozponti","../shared/date.js","./central.js");
+});
