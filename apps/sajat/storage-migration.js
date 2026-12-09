@@ -77,8 +77,96 @@
     myshift_drive_active_v1: "myshift_sajat_drive_active_v1",
     mp_unlocked_workhour_milestones: "myshift_sajat_unlocked_workhour_milestones",
     myshift_local_owner_v1: "myshift_sajat_local_owner_v1",
-    myshift_cloud_baseline_v1: "myshift_sajat_cloud_baseline_v1"
+    myshift_cloud_baseline_v1: "myshift_sajat_cloud_baseline_v1",
+    mp_works: "myshift_sajat_legacy_mp_works",
+    mp_settings: "myshift_sajat_legacy_mp_settings",
+    mp_last_reminder_date: "myshift_sajat_last_reminder_date"
   });
+
+  const PERSONAL_ARCHIVE_PREFIX = Object.freeze({
+    legacy: "myshift_local_archive_v1:",
+    target: "myshift_sajat_local_archive_v1:"
+  });
+
+  function inspectPrefixedLocalStorage(storage, sourcePrefix, targetPrefix) {
+    if (!storage || !Number.isSafeInteger(storage.length) ||
+        typeof storage.key !== "function" ||
+        typeof storage.getItem !== "function" ||
+        typeof sourcePrefix !== "string" || !sourcePrefix ||
+        typeof targetPrefix !== "string" || !targetPrefix ||
+        sourcePrefix === targetPrefix) {
+      return { ok: false, readOnly: true, supported: false, entries: [], status: "unsupported-storage-interface" };
+    }
+    const entries = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (typeof key !== "string" || !key.startsWith(sourcePrefix)) continue;
+      const suffix = key.slice(sourcePrefix.length);
+      if (!suffix) return { ok: false, readOnly: true, supported: true, entries, status: "invalid-archive-key" };
+      const targetKey = targetPrefix + suffix;
+      const sourceValue = storage.getItem(key);
+      const targetValue = storage.getItem(targetKey);
+      entries.push({
+        legacyKey: key,
+        targetKey,
+        legacyLength: sourceValue === null ? 0 : sourceValue.length,
+        targetLength: targetValue === null ? 0 : targetValue.length,
+        status: sourceValue === null ? "legacy-missing" :
+          targetValue === null ? "ready-to-copy" :
+          targetValue === sourceValue ? "already-migrated" : "target-conflict"
+      });
+    }
+    return {
+      ok: entries.every(entry => entry.status !== "target-conflict" && entry.status !== "legacy-missing"),
+      readOnly: true,
+      supported: true,
+      entries,
+      status: entries.some(entry => entry.status === "target-conflict") ? "target-conflict" : "ready"
+    };
+  }
+
+  function copyPrefixedLocalStorage(storage, sourcePrefix, targetPrefix) {
+    const inspection = inspectPrefixedLocalStorage(storage, sourcePrefix, targetPrefix);
+    if (!inspection.supported || !inspection.ok) {
+      throw new Error("Az archívum-migráció előellenőrzése nem biztonságos: " + inspection.status);
+    }
+    const created = [];
+    const copied = [];
+    try {
+      for (const entry of inspection.entries) {
+        const sourceValue = storage.getItem(entry.legacyKey);
+        const currentTarget = storage.getItem(entry.targetKey);
+        if (currentTarget === sourceValue) {
+          copied.push({ ...entry, status: "already-migrated" });
+          continue;
+        }
+        if (sourceValue === null || currentTarget !== null) {
+          throw new Error("Az archívum célkulcsa időközben megváltozott: " + entry.targetKey);
+        }
+        storage.setItem(entry.targetKey, sourceValue);
+        created.push({ targetKey: entry.targetKey, expectedValue: sourceValue });
+        if (storage.getItem(entry.targetKey) !== sourceValue) {
+          throw new Error("Az archívum célkulcsának visszaellenőrzése sikertelen: " + entry.targetKey);
+        }
+        copied.push({ ...entry, status: "copied" });
+      }
+    } catch (error) {
+      for (const item of created.reverse()) {
+        try {
+          if (storage.getItem(item.targetKey) === item.expectedValue) storage.removeItem(item.targetKey);
+          else {
+            if (!error.rollbackSkipped) error.rollbackSkipped = [];
+            error.rollbackSkipped.push({ targetKey: item.targetKey, reason: "A célérték időközben megváltozott." });
+          }
+        } catch (rollbackError) {
+          if (!error.rollbackErrors) error.rollbackErrors = [];
+          error.rollbackErrors.push({ targetKey: item.targetKey, message: String(rollbackError && rollbackError.message || rollbackError) });
+        }
+      }
+      throw error;
+    }
+    return { ok: true, copied, legacyKeysPreserved: true, legacyKeysDeleted: 0 };
+  }
 
   function inspectPersonalStorageReadiness(storage) {
     const inspection = inspectLocalStorage(storage, PERSONAL_KEY_MAPPING);
@@ -93,11 +181,15 @@
         })()
       };
     });
+    const archives = inspectPrefixedLocalStorage(
+      storage, PERSONAL_ARCHIVE_PREFIX.legacy, PERSONAL_ARCHIVE_PREFIX.target
+    );
     return {
-      ok: inspection.ok,
+      ok: inspection.ok && archives.ok,
       readOnly: true,
       contentExposed: false,
-      rows
+      rows,
+      archives
     };
   }
 
@@ -182,6 +274,8 @@
   global.MYSHIFT_STORAGE_MIGRATION = Object.freeze({
     inspectLocalStorage,
     inspectPersonalStorageReadiness,
+    inspectPrefixedLocalStorage,
+    copyPrefixedLocalStorage,
     copyLocalStorage
   });
 })(window);
