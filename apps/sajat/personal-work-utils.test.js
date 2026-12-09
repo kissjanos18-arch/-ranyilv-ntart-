@@ -42,9 +42,21 @@ test("Hungarian number and money formatting retain the existing output contract"
   assert.equal(money(-12.4), Math.round(-12.4).toLocaleString("hu-HU") + " Ft");
 });
 
+test("monthEntriesFor preserves the existing month-prefix filtering behavior", () => {
+  const { monthEntriesFor } = loadModule().MYSHIFT_PERSONAL_WORK_UTILS;
+  const entries = [
+    { date: "2026-12-01", id: 1 },
+    { date: "2026-12-31", id: 2 },
+    { date: "2027-01-01", id: 3 }
+  ];
+  assert.deepEqual(monthEntriesFor(entries, "2026-12").map(entry => entry.id), [1, 2]);
+  assert.deepEqual(monthEntriesFor(entries, "2027-01").map(entry => entry.id), [3]);
+  assert.deepEqual(monthEntriesFor(entries, "2025-01"), []);
+});
+
 test("work utility module exposes legacy globals and a frozen namespace", () => {
   const window = loadModule();
-  for (const name of ["fmt", "money", "hours", "overtime"]) {
+  for (const name of ["fmt", "money", "hours", "overtime", "monthEntriesFor"]) {
     assert.equal(window[name], window.MYSHIFT_PERSONAL_WORK_UTILS[name]);
   }
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_WORK_UTILS));
