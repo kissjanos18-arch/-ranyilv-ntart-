@@ -45,15 +45,19 @@
     }
 
     const indexedDB = input.indexedDB;
+    const expectedDatabases = [
+      ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
+      ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
+    ];
+    const indexedEntries = Array.isArray(indexedDB && indexedDB.databases) ? indexedDB.databases : [];
+    const indexedBySource = new Map(indexedEntries.map(entry => [entry && entry.sourceName, entry]));
+    const indexedInventoryValid = indexedEntries.length === 2 && indexedBySource.size === 2 &&
+      expectedDatabases.every(([sourceName]) => indexedBySource.has(sourceName));
     if (!indexedDB || indexedDB.safe !== true || indexedDB.revalidated !== true ||
-        !Array.isArray(indexedDB.databases) || indexedDB.databases.length !== 2 ||
-        indexedDB.databases.some((entry, index) => {
-          const expected = [
-            ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
-            ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
-          ][index];
-          return !entry || entry.sourceName !== expected[0] ||
-            entry.targetName !== expected[1] || entry.storeName !== expected[2] ||
+        !indexedInventoryValid ||
+        expectedDatabases.some(([sourceName, targetName, storeName]) => {
+          const entry = indexedBySource.get(sourceName);
+          return !entry || entry.targetName !== targetName || entry.storeName !== storeName ||
             entry.sourceExists !== true || entry.targetExists !== false ||
             entry.status !== "inspected-ready" ||
             !Number.isSafeInteger(entry.recordCount) || entry.recordCount < 0 ||
@@ -70,9 +74,9 @@
     if (!indexedDB || indexedDB.jobFilesBlobVerified !== true ||
         !Number.isSafeInteger(indexedDB.verifiedBlobCount) ||
         !Number.isSafeInteger(indexedDB.verifiedBlobBytes) ||
-        !indexedDB.databases || !indexedDB.databases[1] ||
-        indexedDB.verifiedBlobCount !== indexedDB.databases[1].blobCount ||
-        indexedDB.verifiedBlobBytes !== indexedDB.databases[1].blobBytes) {
+        !indexedBySource.get("myshift_job_file_v1") ||
+        indexedDB.verifiedBlobCount !== indexedBySource.get("myshift_job_file_v1").blobCount ||
+        indexedDB.verifiedBlobBytes !== indexedBySource.get("myshift_job_file_v1").blobBytes) {
       reasons.push("job-file-blob-verification-missing");
     }
     const sync = input.cloudSync;
@@ -90,10 +94,10 @@
         ownerArchive.ownerUserId !== (sync && sync.sessionUserId) ||
         typeof ownerArchive.archiveId !== "string" || !ownerArchive.archiveId.trim() ||
         !indexedDB || !Array.isArray(indexedDB.databases) ||
-        ownerArchive.backupsRecordCount !== indexedDB.databases[0]?.recordCount ||
-        ownerArchive.jobFilesRecordCount !== indexedDB.databases[1]?.recordCount ||
-        ownerArchive.jobFilesBlobCount !== indexedDB.databases[1]?.blobCount ||
-        ownerArchive.jobFilesBlobBytes !== indexedDB.databases[1]?.blobBytes) {
+        ownerArchive.backupsRecordCount !== indexedBySource.get("myshift_auto_backups_v1")?.recordCount ||
+        ownerArchive.jobFilesRecordCount !== indexedBySource.get("myshift_job_file_v1")?.recordCount ||
+        ownerArchive.jobFilesBlobCount !== indexedBySource.get("myshift_job_file_v1")?.blobCount ||
+        ownerArchive.jobFilesBlobBytes !== indexedBySource.get("myshift_job_file_v1")?.blobBytes) {
       reasons.push("persisted-owner-archive-not-verified");
     }
     const copyPlan = input.copyPlan;
@@ -105,15 +109,12 @@
         copyPlan.archiveId !== (ownerArchive && ownerArchive.archiveId) ||
         copyPlan.protectionGeneration !== (sync && sync.generation) ||
         !Array.isArray(copyPlan.databases) || copyPlan.databases.length !== 2 ||
-        copyPlan.databases.some((entry, index) => {
-          const expected = [
-            ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
-            ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
-          ][index];
-          return !entry || entry.sourceName !== expected[0] ||
-            entry.targetName !== expected[1] || entry.storeName !== expected[2] ||
+        new Map(copyPlan.databases.map(entry => [entry && entry.sourceName, entry])).size !== 2 ||
+        expectedDatabases.some(([sourceName, targetName, storeName]) => {
+          const entry = copyPlan.databases.find(candidate => candidate && candidate.sourceName === sourceName);
+          return !entry || entry.targetName !== targetName || entry.storeName !== storeName ||
             !Number.isSafeInteger(entry.sourceVersion) || entry.sourceVersion < 1 ||
-            entry.recordCount !== indexedDB?.databases?.[index]?.recordCount ||
+            entry.recordCount !== indexedBySource.get(sourceName)?.recordCount ||
             !entry.storeSchema || entry.storeSchema.keyPath === null ||
             !Array.isArray(entry.storeSchema.indexes);
         })) {
