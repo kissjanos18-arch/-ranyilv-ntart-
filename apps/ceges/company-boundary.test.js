@@ -308,3 +308,32 @@ test("company work-entry form prevents native submit before checking workspace g
   const body = moduleSource.slice(start, next < 0 ? undefined : next);
   assert.ok(body.indexOf("event?.preventDefault();") < body.indexOf("if(!isCurrent())return;"));
 });
+
+for (const guardedAction of ["myshiftCompanySetWorkApprovalRequired","myshiftCompanyRevokeInvitation","myshiftCompanySetOwnerCapability","myshiftCompanySaveWorkEntry","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyMarkNotificationRead","myshiftCompanyMarkAllNotificationsRead","myshiftCompanyDeleteNotification","myshiftCompanyDeleteReadNotifications"]) {
+  test(guardedAction + " rejects stale company workspace responses", () => {
+    const start = moduleSource.indexOf("async function " + guardedAction + "(");
+    assert.notEqual(start, -1, "company action must exist");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
+    assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
+    if (/catch\(error\)/.test(body)) assert.match(body, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
+  });
+}
+test("company work-entry form prevents native submit before checking workspace generation", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanySaveWorkEntry(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.ok(body.indexOf("event?.preventDefault();") < body.indexOf("if(!isCurrent())return;"));
+});
+test("company work-entry and edit responses are checked before handling server errors", () => {
+  for (const action of ["myshiftCompanySaveWorkEntry", "myshiftCompanyEditWorkEntry"]) {
+    const start = moduleSource.indexOf("async function " + action + "(");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const \{error\}=await myshiftSupabase\.from\("organization_work_entries"\)\.(?:insert|update)/);
+    assert.match(body, /const \{error\}=await myshiftSupabase\.from\("organization_work_entries"\)[\s\S]*?if\(!isCurrent\(\)\)return;\s*if\(error\)/);
+  }
+});
