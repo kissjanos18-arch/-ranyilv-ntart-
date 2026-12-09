@@ -13,6 +13,7 @@ const personalBootstrap = fs.readFileSync(path.join(root, "..", "sajat", "person
 const company = fs.readFileSync(path.join(root, "..", "ceges", "index.html"), "utf8");
 const centralHtml = fs.readFileSync(path.join(root, "..", "kozponti", "index.html"), "utf8");
 const companyBootstrap = fs.readFileSync(path.join(root, "..", "ceges", "company-bootstrap.js"), "utf8");
+const companyWorker = fs.readFileSync(path.join(root, "..", "ceges", "service-worker.js"), "utf8");
 const central = fs.readFileSync(path.join(root, "..", "kozponti", "central.js"), "utf8");
 
 test("shared runtime exposes authentication infrastructure only", () => {
@@ -243,4 +244,17 @@ test("shared runtime revision helper accepts only the current safe and non-stale
   assert.equal(harness.runtime.isCurrentRevision(revision + 1, revision - 1), false);
   assert.equal(harness.runtime.isCurrentRevision(String(revision), revision - 1), false);
   assert.equal(harness.runtime.isCurrentRevision(NaN, revision - 1), false);
+});
+
+
+test("company lazy-loaded workspace and application script remain available offline",()=>{
+ assert.match(companyBootstrap,/fetch\("\.\/company-workspace\.html",\{cache:"no-cache"\}\)/);
+ assert.match(companyBootstrap,/script\.src="\.\/company\.js"/);
+ assert.match(companyBootstrap,/script\.onload=async\(\)=>\{[\s\S]*?MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)[\s\S]*?MYSHIFT_RUNTIME\.initialize\(\)/);
+ assert.match(companyBootstrap,/script\.onerror=/);
+ const shellStart=companyWorker.indexOf("const APP_SHELL");
+ const shellEnd=companyWorker.indexOf("];",shellStart);
+ const assets=new Set([...companyWorker.slice(shellStart,shellEnd).matchAll(/"([^"]+)"/g)].map(match=>match[1]));
+ assert.ok(assets.has("./company-workspace.html"),"company workspace fragment must be precached");
+ assert.ok(assets.has("./company.js"),"dynamically loaded company application must be precached");
 });
