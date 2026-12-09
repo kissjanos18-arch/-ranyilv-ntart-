@@ -203,7 +203,7 @@ test("KÖZPONTI user and invitation views share the normalized platform-user ove
  assert.match(policy,/function normalizePlatformUserOverview\(data\)/);
  assert.match(app,/const users = window\.MYSHIFT_CENTRAL_ACCESS\.normalizePlatformUserOverview\(data\)/);
  assert.equal((app.match(/normalizePlatformUserOverview\(data\)/g)||[]).length,2);
- assert.match(app,/const invitations = users\.flatMap\(user => user\.invitations\.map\(inv =>/);
+ assert.match(app,/normalizePlatformInvitationOverview\(users\)/);
 });
 
 
