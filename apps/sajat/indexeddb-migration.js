@@ -1344,6 +1344,64 @@
     }
   }
 
+  async function archiveOwnerSources(indexedDBFactory, archiveIndexedDBApi, input) {
+    const settings = input || {};
+    const protectionProvider = settings.getProtectionSnapshot;
+    if (typeof protectionProvider !== "function") {
+      return { ok: false, code: "cloud-protection-provider-required", persisted: false, readOnly: true };
+    }
+    const prepared = await createOwnerArchiveEnvelopeFromSources(indexedDBFactory, settings);
+    if (!prepared.ok) return Object.assign({ persisted: false }, prepared);
+
+    const beforePersist = await protectionProvider();
+    const expectedGeneration = prepared.cloudProtection.generation;
+    if (!beforePersist || beforePersist.status !== "quiesced" ||
+        beforePersist.pendingWrites !== 0 || beforePersist.pendingRetries !== 0 ||
+        beforePersist.pendingPulls !== 0 ||
+        beforePersist.sessionUserId !== prepared.envelope.ownerUserId ||
+        beforePersist.ownerUserId !== prepared.envelope.ownerUserId ||
+        beforePersist.generation !== expectedGeneration) {
+      return { ok: false, code: "cloud-session-changed-before-archive-persist", persisted: false, readOnly: true };
+    }
+
+    const expected = {
+      ownerUserId: prepared.envelope.ownerUserId,
+      archiveId: prepared.envelope.archiveId,
+      sources: {
+        backups: prepared.envelope.records.backups,
+        jobFiles: prepared.envelope.records.jobFiles
+      }
+    };
+    const stored = await storeOwnerArchiveEnvelope(
+      archiveIndexedDBApi,
+      prepared.envelope,
+      expected
+    );
+    if (!stored.ok) return Object.assign({ prepared: true, persisted: !!stored.persisted }, stored);
+
+    const afterPersist = await protectionProvider();
+    const sessionStillOwned = Boolean(afterPersist &&
+      afterPersist.status === "quiesced" &&
+      afterPersist.pendingWrites === 0 &&
+      afterPersist.pendingRetries === 0 &&
+      afterPersist.pendingPulls === 0 &&
+      afterPersist.sessionUserId === prepared.envelope.ownerUserId &&
+      afterPersist.ownerUserId === prepared.envelope.ownerUserId &&
+      afterPersist.generation === expectedGeneration);
+    return {
+      ok: sessionStillOwned,
+      code: sessionStillOwned ? "owner-archive-persisted-and-verified" : "archive-persisted-session-changed-after-write",
+      archiveId: prepared.envelope.archiveId,
+      ownerUserId: prepared.envelope.ownerUserId,
+      persisted: true,
+      verification: stored.verification,
+      journalStatus: sessionStillOwned ? "verified" : "verified-owner-bound-session-review-required",
+      readOnly: false,
+      executesMigration: false,
+      deletesLegacyData: false
+    };
+  }
+
   async function readOwnerArchiveEnvelope(indexedDBApi, ownerUserId, archiveId) {
     if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
         typeof archiveId !== "string" || !archiveId.trim()) {
@@ -1370,5 +1428,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
