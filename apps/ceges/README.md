@@ -77,3 +77,18 @@ Javasolt jövőbeli névtér: `myshift_ceges_org_<auth-user-id>`. Átálláskor 
 A KÖZPONTI PWA vizsgált `index.html` belépési fájljában nem találtunk közvetlen localStorage-, sessionStorage- vagy IndexedDB-használatot. Ez a vizsgált fájlra vonatkozó leltár, nem állítás minden később betöltött központi modulról.
 
 A CÉGES és KÖZPONTI tárhelyprefixek önmagukban nem biztonsági határok. Azonos origin esetén az alkalmazások továbbra is hozzáférhetnek egymás böngészőtárhelyéhez; a valódi hozzáférési határt a szerveroldali RLS/RPC és külön origin adja.
+
+
+## Önálló CÉGES DOM- és függvényhatár teszt (30.1.26)
+
+Az `apps/ceges/company-boundary.test.js` automatizált, Node beépített tesztfuttatóval futó ellenőrzéseket tartalmaz:
+
+1. A különálló céges munkaterület HTML inline eseménykezelőihez létezik céges modulfüggvény.
+2. A céges JavaScript statikus `$("id")` hivatkozásai mind megtalálhatók a különálló céges belépési és munkaterület HTML-ben.
+3. A SAJÁT monolitikus példányában még meglévő `myshiftCompany...` függvényeknek van megfelelőjük a különálló céges modulban.
+4. A céges modul nem hivatkozik a már eltávolított személyes workspace switcherre.
+5. A céges belépési oldal betölti a közös runtime-ot, a DOM segédet, a saját céges modult és feliratkozik a céges session-kezelőre.
+
+A tesztek 5/5 eredménnyel lefutottak. A különálló JavaScript-fájlok és a CÉGES/KÖZPONTI HTML inline JavaScript-blokkjainak szintaktikai ellenőrzése szintén sikeres. A SAJÁT monolitikus HTML inline kódja továbbra sem része az egyszerű HTML-parseres ellenőrzésnek; ezt a workflow dokumentáltan kihagyja.
+
+Ez forráskód- és statikus DOM-határ teszt, nem helyettesíti a böngészős futásidejű, Auth-szerepkörös, céges adatbázis- vagy mobilnézet-tesztet. A teljes regressziós kör továbbra is a három alkalmazás leválasztásának végére marad.
