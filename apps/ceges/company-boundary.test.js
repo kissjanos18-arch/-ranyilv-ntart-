@@ -574,3 +574,16 @@ test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot
   }
  }
 });
+
+test("notification read mutations discard stale workspace errors before showing alerts",()=>{
+ for(const name of ["myshiftCompanyMarkNotificationRead","myshiftCompanyMarkAllNotificationsRead"]){
+  const start=moduleSource.indexOf("async function "+name+"(");
+  const next=moduleSource.indexOf("\nasync function ",start+10);
+  const body=moduleSource.slice(start,next<0?undefined:next);
+  const awaitAt=body.indexOf("await myshiftSupabase.from(\"organization_notifications\").update");
+  const guardAt=body.indexOf("if(!isCurrent())return;",awaitAt);
+  const errorAt=body.indexOf("if(error){alert(error.message);return;}",awaitAt);
+  assert.ok(awaitAt>=0&&guardAt>awaitAt&&errorAt>guardAt,name+" must reject stale workspace responses before rendering errors");
+ }
+});
+
