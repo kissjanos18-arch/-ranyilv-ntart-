@@ -33,3 +33,15 @@ test("waitForIdle fails closed on timeout",async()=>{const gate=create();let fin
 test("waitForQuiescence waits for in-flight operations after quiesce",async()=>{const gate=create();let finish;const running=gate.run("poll","user-1",()=>new Promise(resolve=>{finish=resolve;}));await Promise.resolve();gate.requestQuiesce();let settled=false;const waiting=gate.waitForQuiescence(100).then(value=>{settled=true;return value;});await new Promise(resolve=>setTimeout(resolve,5));assert.equal(settled,false);finish();await running;assert.equal(await waiting,true);});
 
 test("quiescing blocks new timer registrations",()=>{const gate=create();gate.requestQuiesce();assert.equal(gate.registerTimer("late",()=>{}).code,"timer-registration-blocked-by-lifecycle");assert.equal(gate.snapshot().pendingTimers,0);});
+
+test("delay resolves safely when lifecycle blocks its timer registration",async()=>{
+ const window={};let gate;
+ vm.runInNewContext(lifecycleSource,{window,globalThis:window,setTimeout,clearTimeout});
+ vm.runInNewContext(adapterSource,{window,globalThis:window,setTimeout:(callback,delay)=>{if(gate)gate.requestQuiesce();return setTimeout(callback,delay);},clearTimeout});
+ gate=window.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE.createPersonalCloudSyncLifecycle({sessionUserId:"user-1"});
+ const wait=gate.createDelay(10000);
+ assert.equal(await wait.promise,false);
+ assert.equal(gate.snapshot().pendingTimers,0);
+ assert.equal(gate.snapshot().quiesceComplete,true);
+});
+
