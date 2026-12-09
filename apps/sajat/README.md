@@ -564,3 +564,15 @@ A `buildPersonalMigrationReadiness()` csak akkor ad `ready-for-explicit-migratio
 - a helyi tulajdonosjelző és szinkron-alapállapot átvezetése igazolt.
 
 Ez kizárólag policy-összesítő: nem olvas böngészőtárhelyet, nem indít másolást, nem töröl régi adatot, és nem tekinthető önmagában felhasználói migrációs engedélynek. A hívó kötelessége a bizonyítékokat tényleges, friss leltárból és összehasonlításból átadni. A teljes tesztkör a storage workflow-ba került.
+
+
+## Egyesített személyes migrációs döntési kapu – strukturált bizonyítékok (30.1.101)
+
+A `migration-coordinator.js` korábbi, egyszerű logikai jelzői helyett a döntési kapu most strukturált leltárakat követel meg:
+- Mindkét IndexedDB forrás/cél/store pontos neve és állapota, rekord- és egyedi azonosítószáma, hiányzó/duplikált ID-k, Blob darabszám és bájtméret.
+- Újraellenőrzött forrás- és cél-revízióazonosító.
+- JOB FILE Blob-ellenőrzés darabszáma és bájtmérete, amelynek egyeznie kell az IndexedDB leltárral.
+- A felhőszinkron quiesced állapota, nulla függő írás/újrapróbálkozás/lehúzás, session user, helyi owner és generációazonosító.
+- A tulajdonosjelző és baseline külön ellenőrzése, ugyanahhoz a bejelentkezett felhasználóhoz kötve.
+
+A kapu továbbra is tiszta policy-függvény: nem kérdez le adatbázist, nem állítja le a szinkront, nem másol, nem töröl és nem ír adatot. A bemeneti bizonyítékok hiteles előállítása a későbbi integráció feladata; a puszta objektum önmagában nem kriptográfiai bizonyíték. A tényleges migráció továbbra sincs bekötve a PWA indulásába.
