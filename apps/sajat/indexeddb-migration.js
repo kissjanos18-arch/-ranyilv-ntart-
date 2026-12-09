@@ -140,6 +140,53 @@
     return false;
   }
 
+  function inspectRecordSet(records) {
+    if (!Array.isArray(records)) throw new TypeError("A rekordleltárhoz rekordtömb szükséges.");
+    const seen = new Set();
+    const missingIds = [];
+    const duplicateIds = [];
+    let blobCount = 0;
+    let blobBytes = 0;
+    const visited = new WeakSet();
+
+    function inspectValue(value) {
+      if (!value || typeof value !== "object" || visited.has(value)) return;
+      if (typeof Blob !== "undefined" && value instanceof Blob) {
+        blobCount += 1;
+        blobBytes += value.size;
+        return;
+      }
+      visited.add(value);
+      if (Array.isArray(value)) {
+        value.forEach(inspectValue);
+      } else {
+        Object.keys(value).forEach(key => inspectValue(value[key]));
+      }
+    }
+
+    records.forEach(record => {
+      if (!record || record.id === undefined || record.id === null) {
+        missingIds.push(null);
+      } else if (seen.has(record.id)) {
+        duplicateIds.push(record.id);
+      } else {
+        seen.add(record.id);
+      }
+      inspectValue(record);
+    });
+
+    return {
+      ok: missingIds.length === 0 && duplicateIds.length === 0,
+      recordCount: records.length,
+      uniqueIdCount: seen.size,
+      missingIdCount: missingIds.length,
+      duplicateIds,
+      blobCount,
+      blobBytes,
+      readOnly: true
+    };
+  }
+
   async function compareRecords(sourceRecords, targetRecords) {
     if (!Array.isArray(sourceRecords) || !Array.isArray(targetRecords)) {
       throw new TypeError("A rekord-összehasonlításhoz két rekordtömb szükséges.");
@@ -174,5 +221,5 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, compareRecords });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, compareRecords });
 })(window);
