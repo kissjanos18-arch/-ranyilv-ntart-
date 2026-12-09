@@ -853,3 +853,29 @@ test("migration attempt classifier never treats partial or failed work as comple
   assert.equal(classify({ backups: "unknown", jobFiles: "not-started" }), "invalid-attempt");
   assert.equal(api.classifyMigrationAttempt({ preflight: {}, steps: { backups: "verified", jobFiles: "verified" } }), "blocked-preflight");
 });
+
+
+test("migration target classifier distinguishes absent, exact, partial, and conflicting targets", () => {
+  const api = load();
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const sourcePreflight = {
+    inventory: {
+      supported: true, readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }
+      ]
+    },
+    comparisons: { backups: exact(2), jobFiles: exact(1) }
+  };
+  const baseTarget = { exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 };
+  const classify = (targetInventory, comparison = exact(1)) =>
+    api.classifyMigrationTarget({ sourcePreflight, sourceName: "myshift_job_file_v1", targetInventory, comparison });
+  assert.equal(classify({ exists: false }, null), "target-missing");
+  assert.equal(classify(baseTarget), "target-exact-match");
+  assert.equal(classify({ ...baseTarget, inspected: false }), "target-inspection-required");
+  assert.equal(classify({ ...baseTarget, recordCount: 2, uniqueIdCount: 2 }, exact(2)), "target-conflict-review-required");
+  assert.equal(classify({ ...baseTarget, blobBytes: 65 }), "target-conflict-review-required");
+  assert.equal(classify(baseTarget, { ...exact(1), incomplete: true, status: "aborted", ok: false }), "target-conflict-review-required");
+  assert.equal(api.classifyMigrationTarget({ sourcePreflight: {}, sourceName: "myshift_job_file_v1", targetInventory: baseTarget, comparison: exact(1) }), "blocked-source-preflight");
+});
