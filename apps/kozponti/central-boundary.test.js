@@ -24,6 +24,15 @@ test("central PWA loads its isolated platform-admin policy before the app module
   assert.ok(app.includes("MYSHIFT_RUNTIME.isCurrentRevision"));
 });
 
+test("central dashboard consumes the object-shaped stat definitions from its shared policy",()=>{
+  const start=app.indexOf("async function loadDashboard()");
+  const end=app.indexOf("async function loadCompanies()",start);
+  const body=app.slice(start,end);
+  assert.match(body,/fields\.forEach\(\(\{id,key\}\)\s*=>/);
+  assert.doesNotMatch(body,/fields\.forEach\(\(\[id,key\]\)/);
+  assert.match(accessPolicy,/return \[\s*\{id:"central-stat-users",key:"registered_users"\}/);
+});
+
 test("organization and invitation presentation data are normalized by the central policy",()=>{
   assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.normalizeOrganizationOverview(data.organizations)"));
   assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.getInvitationStatusMeta(value)"));
