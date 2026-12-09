@@ -97,8 +97,16 @@
           copied.push({ legacyKey, targetKey, status: "already-migrated" });
           continue;
         }
+        // Re-check immediately before writing: another tab may have populated
+        // the destination after the initial full preflight inspection.
+        if (existingTarget !== null) {
+          throw new Error(
+            "A migráció megszakadt: az új kulcs időközben eltérő adatot kapott: " +
+            targetKey
+          );
+        }
 
-        // All conflicts were checked before the first write.
+        // All destinations are still empty at the last available check.
         storage.setItem(targetKey, legacyValue);
         createdTargets.push(targetKey);
 
