@@ -205,3 +205,16 @@ test("KÖZPONTI user and invitation views share the normalized platform-user ove
  assert.equal((app.match(/normalizePlatformUserOverview\(data\)/g)||[]).length,2);
  assert.match(app,/const invitations = users\.flatMap\(user => user\.invitations\.map\(inv =>/);
 });
+
+
+test("KÖZPONTI role options and invitation ordering are delegated to the access policy",()=>{
+ const policy=fs.readFileSync(path.join(__dirname,"central-access-policy.js"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"central.js"),"utf8");
+ assert.match(policy,/function getPlatformUserRoleOptions\(users\)/);
+ assert.match(policy,/function normalizePlatformInvitationOverview\(users\)/);
+ assert.match(policy,/function getInvitationStatusKey\(value\)/);
+ assert.match(app,/getPlatformUserRoleOptions\(users\)/);
+ assert.match(app,/normalizePlatformInvitationOverview\(users\)/);
+ assert.match(app,/getInvitationStatusKey\(rawStatus\)/);
+ assert.doesNotMatch(app,/const rank = \{pending:0,accepted:1,expired:2,revoked:3\}/);
+});
