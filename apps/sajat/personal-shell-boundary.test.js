@@ -360,15 +360,16 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
 });
 
 
-test("SAJÁT cloud sync has no legacy company workspace access dependency",()=>{
+test("SAJÁT cloud sync keeps lifecycle authorization guard without persisting a company workspace",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const syncStart=html.indexOf("async function myshiftCloudCheckRemoteCore(context)");
- const syncEnd=html.indexOf("\n}",syncStart)+2;
+ const syncEnd=html.indexOf("\\n}",syncStart)+2;
  const syncSource=html.slice(syncStart,syncEnd);
- assert.ok(!syncSource.includes("myshiftCompanyVerifyActiveAccess"));
- assert.ok(!syncSource.includes("myshiftCurrentWorkspace"));
- assert.ok(!html.includes("function myshiftCurrentWorkspace"));
+ assert.ok(syncSource.includes('if(myshiftCurrentWorkspace()==="company")'));
+ assert.ok(syncSource.includes("myshiftCompanyVerifyActiveAccess"));
+ assert.match(html,/function myshiftCurrentWorkspace\\(\\)\\{return "personal";\\}/);
  assert.ok(!html.includes("MYSHIFT_WORKSPACE_KEY"));
+ assert.match(html,/async function myshiftCompanyVerifyActiveAccess\\(\\)\\{return true;\\}/);
 });
 
 test("SAJÁT company notification entry opens the standalone CÉGES PWA",()=>{
