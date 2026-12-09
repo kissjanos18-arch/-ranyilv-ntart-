@@ -72,7 +72,14 @@ test("personal storage readiness includes the approved seven-key mapping", () =>
   const migration = loadMigration();
   const storage = createStorage({});
   const report = migration.inspectPersonalStorageReadiness(storage);
-  assert.equal(report.rows.length, 7);
+  assert.equal(report.rows.length, 9);
+  assert.deepEqual(
+    Array.from(report.rows, row => [row.legacyKey, row.targetKey]).filter(([key]) => key.includes("drive_active") || key.includes("milestones")),
+    [
+      ["myshift_drive_active_v1", "myshift_sajat_drive_active_v1"],
+      ["mp_unlocked_workhour_milestones", "myshift_sajat_unlocked_workhour_milestones"]
+    ]
+  );
   assert.ok(report.rows.every(row => row.status === "legacy-missing"));
   assert.equal(report.readOnly, true);
 });
