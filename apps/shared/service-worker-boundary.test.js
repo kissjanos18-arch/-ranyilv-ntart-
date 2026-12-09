@@ -96,9 +96,11 @@ test("cache version changes cannot collide across application namespaces", () =>
 test("each PWA precache contains only app-local files and explicitly approved shared runtime assets", () => {
   for (const app of apps) {
     const source = workers[app];
-    const shellMatch = source.match(/const APP_SHELL = \\[(.*?)\\];/s);
-    assert.ok(shellMatch, app + " app shell exists");
-    const assets = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+    const shellStart = source.indexOf("const APP_SHELL = [");
+    const shellEnd = source.indexOf("];", shellStart);
+    assert.notEqual(shellStart, -1, app + " app shell exists");
+    assert.ok(shellEnd > shellStart, app + " app shell closes");
+    const assets = [...source.slice(shellStart, shellEnd).matchAll(/"([^"]+)"/g)].map(match => match[1]);
     assert.ok(assets.includes("./index.html"), app + " caches its own entry point");
     for (const asset of assets) {
       assert.ok(asset.startsWith("./") || asset.startsWith("../shared/"), app + " asset uses an allowed path: " + asset);
