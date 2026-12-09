@@ -607,28 +607,28 @@ async function myshiftCompanyLoadCalendarMembers(){
  const authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  if(!isCurrent())return; const select=$("companyCalendarMemberSelect"),scope=$("companyCalendarScope");
- if(!select||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
- if(myshiftCompanyCalendarMembersOrganizationId===myshiftCompanyOrganizationId&&myshiftCompanyCalendarMembers.length){
-  if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===myshiftCompanyCalendarSelectedUserId))myshiftCompanyCalendarSelectedUserId=myshiftCloudUser.id;
-  select.innerHTML=myshiftCompanyCalendarMembers.map(x=>'<option value="'+myshiftCompanyEscape(x.user_id)+'">'+myshiftCompanyEscape(x.name||"Munkatárs")+(x.status&&x.status!=="active"?" · korábbi munkatárs":"")+(x.user_id===myshiftCloudUser.id?" · Saját naptár":"")+'</option>').join("");
+ if(!select||!myshiftCloudUser||!organizationId)return;
+ if(myshiftCompanyCalendarMembersOrganizationId===organizationId&&myshiftCompanyCalendarMembers.length){
+  if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===myshiftCompanyCalendarSelectedUserId))myshiftCompanyCalendarSelectedUserId=userId;
+  select.innerHTML=myshiftCompanyCalendarMembers.map(x=>'<option value="'+myshiftCompanyEscape(x.user_id)+'">'+myshiftCompanyEscape(x.name||"Munkatárs")+(x.status&&x.status!=="active"?" · korábbi munkatárs":"")+(x.user_id===userId?" · Saját naptár":"")+'</option>').join("");
   select.value=myshiftCompanyCalendarSelectedUserId;select.classList.toggle("hidden",myshiftCompanyCalendarMembers.length<2);
   return;
  }
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active"),role=membership?.role||"worker";
- const self={user_id:myshiftCloudUser.id,name:myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját naptár"};
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===organizationId&&x.status==="active"),role=membership?.role||"worker";
+ const self={user_id:userId,name:myshiftCloudUser.user_metadata?.full_name||myshiftCloudUser.user_metadata?.name||myshiftCloudUser.email||"Saját naptár"};
  let members=[self];
  try{
-  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:myshiftCompanyOrganizationId});
+  const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:organizationId});
  if(!isCurrent())return;
   if(error)throw error;
   const rows=Array.isArray(data?.members)?data.members:[];
   if(rows.length)members=rows.map(x=>({...x,name:x.name||x.email||"Munkatárs"}));
  }catch(error){console.warn("MYSHIFT: munkatársi naptárkör betöltése nem sikerült:",error?.message||error);}
- if(!members.some(x=>x.user_id===myshiftCloudUser.id))members.unshift(self);
+ if(!members.some(x=>x.user_id===userId))members.unshift(self);
  const unique=new Map();members.forEach(x=>{if(x.user_id&&!unique.has(x.user_id))unique.set(x.user_id,x);});
- myshiftCompanyCalendarMembers=[...unique.values()];myshiftCompanyCalendarMembersOrganizationId=myshiftCompanyOrganizationId;
- if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===myshiftCompanyCalendarSelectedUserId))myshiftCompanyCalendarSelectedUserId=myshiftCloudUser.id;
- select.innerHTML=myshiftCompanyCalendarMembers.map(x=>'<option value="'+myshiftCompanyEscape(x.user_id)+'">'+myshiftCompanyEscape(x.name||"Munkatárs")+(x.user_id===myshiftCloudUser.id?" · Saját naptár":"")+'</option>').join("");
+ myshiftCompanyCalendarMembers=[...unique.values()];myshiftCompanyCalendarMembersOrganizationId=organizationId;
+ if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===myshiftCompanyCalendarSelectedUserId))myshiftCompanyCalendarSelectedUserId=userId;
+ select.innerHTML=myshiftCompanyCalendarMembers.map(x=>'<option value="'+myshiftCompanyEscape(x.user_id)+'">'+myshiftCompanyEscape(x.name||"Munkatárs")+(x.user_id===userId?" · Saját naptár":"")+'</option>').join("");
  select.value=myshiftCompanyCalendarSelectedUserId;select.classList.toggle("hidden",myshiftCompanyCalendarMembers.length<2);
  const wide=["admin","company_admin","company_owner","office_admin"].includes(role)||membership?.permissions?.company_owner===true;
  if(scope)scope.textContent=wide?"Céges dolgozók – külön naptárak":role==="group_leader"?"Saját munkacsoport – külön naptárak":myshiftCompanyProjectManagerAccess?"Saját projektek – munkatársak":"Saját céges naptár";
@@ -728,10 +728,10 @@ async function myshiftCompanyLoadCalendar(){
  const authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  if(!isCurrent())return; const grid=$("companyCalendarGrid");
- if(!myshiftCompanyOrganizationId||!myshiftSupabase||!myshiftCloudUser){if(grid)grid.innerHTML='<div class="company-audit-empty">Jelentkezz be a céges naptár megnyitásához.</div>';return;}
+ if(!organizationId||!myshiftSupabase||!myshiftCloudUser){if(grid)grid.innerHTML='<div class="company-audit-empty">Jelentkezz be a céges naptár megnyitásához.</div>';return;}
  await myshiftCompanyLoadCalendarMembers();
  if(!isCurrent())return;
- const selectedUserId=myshiftCompanyCalendarSelectedUserId||myshiftCloudUser.id;
+ const selectedUserId=myshiftCompanyCalendarSelectedUserId||userId;
  if(!myshiftCompanyCalendarMembers.some(x=>x.user_id===selectedUserId)){if(grid)grid.innerHTML='<div class="company-audit-empty">Ehhez a naptárhoz nincs megtekintési jogosultság.</div>';return;}
  const year=myshiftCompanyCalendarMonth.getFullYear(),month=myshiftCompanyCalendarMonth.getMonth();
  const from=myshiftCompanyDateKey(new Date(year,month,1));
@@ -739,7 +739,7 @@ async function myshiftCompanyLoadCalendar(){
  if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">Naptár betöltése…</div>';
  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries")
   .select("id,user_id,created_by,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status")
-  .eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",selectedUserId).gte("work_date",from).lte("work_date",to)
+  .eq("organization_id",organizationId).eq("user_id",selectedUserId).gte("work_date",from).lte("work_date",to)
   .order("work_date",{ascending:true}).order("id",{ascending:true}));
  if(!isCurrent())return;
  if(error){if(grid)grid.innerHTML='<div class="company-audit-empty" style="grid-column:1/-1">A céges naptár betöltése nem sikerült: '+myshiftCompanyEscape(error.message)+'</div>';return;}
@@ -767,12 +767,12 @@ async function myshiftCompanyLoadWorkEntryProjects(){
  const authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  if(!isCurrent())return; const select=$("companyWorkProject");
- if(!select||!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser)return;
+ if(!select||!myshiftSupabase||!organizationId||!myshiftCloudUser)return;
  select.innerHTML="";select.disabled=true;select.required=false;
  try{
   // A projekt minden munkavégzési helyen opcionális; csak a dolgozóhoz rendelt aktív projektek jelennek meg.
   const {data:assignments,error:assignmentError}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_project_members")
-   .select("project_id").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id));
+   .select("project_id").eq("organization_id",organizationId).eq("user_id",userId));
  if(!isCurrent())return;
   if(assignmentError)throw assignmentError;
   const assignedIds=[...new Set((assignments||[]).map(item=>item.project_id).filter(Boolean))];
@@ -780,7 +780,7 @@ async function myshiftCompanyLoadWorkEntryProjects(){
   select.appendChild(placeholder);
   if(!assignedIds.length){select.disabled=false;myshiftCompanyWorkLocationChanged();return;}
   const {data:projects,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_projects")
-   .select("id,name,status").eq("organization_id",myshiftCompanyOrganizationId).eq("status","active")
+   .select("id,name,status").eq("organization_id",organizationId).eq("status","active")
    .in("id",assignedIds).order("name",{ascending:true}).order("id",{ascending:true}));
  if(!isCurrent())return;
   if(error)throw error;
@@ -802,7 +802,7 @@ async function myshiftCompanyLoadWorkEntryProjects(){
 
 async function myshiftCompanySaveWorkEntry(event){
  event?.preventDefault();
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
  if(!isCurrent())return;
  const status=$("companyWorkSaveStatus"),button=$("companyWorkSaveButton");
@@ -830,12 +830,12 @@ async function myshiftCompanySaveWorkEntry(event){
  const hasAssignedActiveProject=isWork&&workLocation==="workshop"&&!!projectSelect&&[...projectSelect.options].some(option=>!!option.value);
  const selectedProjectId=isWork?(projectSelect?.value||null):null;
  if(hasAssignedActiveProject&&!selectedProjectId){if(status)status.textContent="Műhelymunka esetén válassz a hozzád rendelt aktív projektek közül, ha van ilyen projekt.";return;}
- const payload={organization_id:organizationId,user_id:myshiftCloudUser.id,created_by:myshiftCloudUser.id,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:selectedProjectId,work_location:workLocation||null};
+ const payload={organization_id:organizationId,user_id:userId,created_by:userId,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:selectedProjectId,work_location:workLocation||null};
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
  try{
   const {data:existingEntries,error:existingError}=await myshiftSupabase.from("organization_work_entries").select("id,approval_status")
-   .eq("organization_id",organizationId).eq("user_id",myshiftCloudUser.id).eq("work_date",date).limit(2);
+   .eq("organization_id",organizationId).eq("user_id",userId).eq("work_date",date).limit(2);
   if(existingError)throw existingError;
   if(!isCurrent())return;
   if(existingEntries?.length)throw new Error(existingEntries.length>1
