@@ -1031,5 +1031,117 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, verifyOwnerArchiveEnvelope, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  const OWNER_ARCHIVE_DATABASE = "myshift_sajat_owner_archives_v1";
+  const OWNER_ARCHIVE_STORE = "archives";
+
+  function idbRequest(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
+    });
+  }
+
+  function idbTransactionDone(transaction) {
+    return new Promise((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error || new Error("IndexedDB transaction aborted."));
+      transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed."));
+    });
+  }
+
+  async function openOwnerArchiveDatabase(indexedDBApi) {
+    if (!indexedDBApi || typeof indexedDBApi.open !== "function") {
+      throw new Error("IndexedDB is unavailable.");
+    }
+    const request = indexedDBApi.open(OWNER_ARCHIVE_DATABASE, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(OWNER_ARCHIVE_STORE)) {
+        db.createObjectStore(OWNER_ARCHIVE_STORE, { keyPath: "archiveKey" });
+      }
+    };
+    const db = await idbRequest(request);
+    if (!db.objectStoreNames.contains(OWNER_ARCHIVE_STORE)) {
+      db.close();
+      throw new Error("Archive database schema is incompatible.");
+    }
+    return db;
+  }
+
+  function archiveKeyFor(envelope) {
+    return envelope.ownerUserId + "\\u0000" + envelope.archiveId;
+  }
+
+  async function storeOwnerArchiveEnvelope(indexedDBApi, envelope, expected) {
+    const sourceVerification = await verifyOwnerArchiveEnvelope(envelope, expected);
+    if (!sourceVerification.ok) return { ok: false, code: "source-envelope-not-verified", verification: sourceVerification, readOnly: false };
+    let db;
+    try {
+      db = await openOwnerArchiveDatabase(indexedDBApi);
+      const tx = db.transaction(OWNER_ARCHIVE_STORE, "readwrite");
+      const done = idbTransactionDone(tx);
+      const store = tx.objectStore(OWNER_ARCHIVE_STORE);
+      const record = Object.assign({}, envelope, { archiveKey: archiveKeyFor(envelope), storedAt: new Date().toISOString() });
+      let request;
+      try {
+        request = store.add(record);
+      } catch (error) {
+        try { tx.abort(); } catch (_) {}
+        await done.catch(() => {});
+        throw error;
+      }
+      await idbRequest(request);
+      await done;
+      const readTx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
+      const readDone = idbTransactionDone(readTx);
+      const stored = await idbRequest(readTx.objectStore(OWNER_ARCHIVE_STORE).get(record.archiveKey));
+      await readDone;
+      if (!stored) return { ok: false, code: "archive-readback-missing", persisted: true, readOnly: false };
+      const storedEnvelope = Object.assign({}, stored);
+      delete storedEnvelope.archiveKey;
+      delete storedEnvelope.storedAt;
+      const readback = await verifyOwnerArchiveEnvelope(storedEnvelope, expected);
+      return {
+        ok: readback.ok,
+        code: readback.ok ? "archive-stored-and-verified" : "archive-readback-verification-failed",
+        archiveId: envelope.archiveId,
+        ownerUserId: envelope.ownerUserId,
+        persisted: true,
+        verification: readback,
+        readOnly: false
+      };
+    } catch (error) {
+      return { ok: false, code: "archive-storage-failed", message: error && error.message ? error.message : "Archive storage failed.", persisted: false, readOnly: false };
+    } finally {
+      if (db) db.close();
+    }
+  }
+
+  async function readOwnerArchiveEnvelope(indexedDBApi, ownerUserId, archiveId) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
+        typeof archiveId !== "string" || !archiveId.trim()) {
+      return { ok: false, code: "invalid-archive-identity", readOnly: true };
+    }
+    let db;
+    try {
+      db = await openOwnerArchiveDatabase(indexedDBApi);
+      const tx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
+      const done = idbTransactionDone(tx);
+      const record = await idbRequest(tx.objectStore(OWNER_ARCHIVE_STORE).get(ownerUserId + "\\u0000" + archiveId));
+      await done;
+      if (!record || record.ownerUserId !== ownerUserId || record.archiveId !== archiveId) {
+        return { ok: false, code: "archive-not-found", readOnly: true };
+      }
+      const envelope = Object.assign({}, record);
+      delete envelope.archiveKey;
+      delete envelope.storedAt;
+      return { ok: true, envelope, storedAt: record.storedAt, readOnly: true };
+    } catch (error) {
+      return { ok: false, code: "archive-read-failed", message: error && error.message ? error.message : "Archive read failed.", readOnly: true };
+    } finally {
+      if (db) db.close();
+    }
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
