@@ -76,4 +76,5 @@ test("shared HTML escaping handles all HTML-sensitive characters",()=>{
  assert.equal(escapeHtml(undefined),"");
  assert.equal(escapeHtml(42),"42");
  assert.equal(escapeHtml("plain text"),"plain text");
+ assert.equal(escapeHtml("C:\\MYSHIFT\\data"),"C:\\MYSHIFT\\data");
 });
