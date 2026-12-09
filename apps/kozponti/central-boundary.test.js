@@ -19,7 +19,7 @@ test("all literal central DOM references resolve in the standalone HTML", () => 
 
 test("central PWA loads its isolated platform-admin policy before the app module", () => {
   assert.ok(html.includes("./central-access-policy.js"));
-  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.isFreshSessionRevision"));
+  assert.ok(app.includes("MYSHIFT_RUNTIME.isCurrentRevision"));
   assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.isAcceptedPlatformAdminResult"));
   assert.ok(accessPolicy.includes("isCurrentAuthRevision"));
 });
@@ -70,13 +70,13 @@ test("denied platform-admin access does not sign out the shared MYSHIFT session"
 
 test("central authorization ignores stale shared Auth revisions", () => {
   assert.match(app, /let lastSessionRevision = -1;/);
-  assert.match(app, /MYSHIFT_CENTRAL_ACCESS\.isFreshSessionRevision\(revision,lastSessionRevision,window\.MYSHIFT_RUNTIME\.revision\)/);
+  assert.match(app, /MYSHIFT_RUNTIME\.isCurrentRevision\(revision,lastSessionRevision\)/);
   assert.match(app, /lastSessionRevision = revision;/);
 });
 
-test("central session handler delegates stale revision checks to the access policy", () => {
-  assert.match(app, /if \(!window\.MYSHIFT_CENTRAL_ACCESS\.isFreshSessionRevision\(revision,lastSessionRevision,window\.MYSHIFT_RUNTIME\.revision\)\) return;/);
-  assert.match(accessPolicy, /revision>=lastRevision/);
+test("central session handler delegates stale revision checks to the shared runtime", () => {
+  assert.match(app, /if \(!window\.MYSHIFT_RUNTIME\.isCurrentRevision\(revision,lastSessionRevision\)\) return;/);
+  assert.match(runtime, /function isCurrentRevision\(revision,lastRevision\)/);
 });
 
 test("central admin access requires the same Auth revision after the authorization RPC", () => {
