@@ -155,7 +155,7 @@ test("SAJÁT paginated data helper loads before the legacy application script an
  const mainPosition=entry.indexOf("<script>");
  assert.ok(modulePosition>=0,"personal data utility module must be loaded");
  assert.ok(mainPosition>modulePosition,"data utility must load before its legacy consumers");
- assert.doesNotMatch(entry,/async function myshiftFetchAllRows\\(/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v8"/);
- assert.match(serviceWorker,/"\\.\\/personal-data-utils\\.js"/);
+ assert.equal(entry.includes("async function myshiftFetchAllRows("),false);
+ assert.ok(serviceWorker.includes('const CACHE_VERSION = "v8"'));
+ assert.ok(serviceWorker.includes('"./personal-data-utils.js"'));
 });
