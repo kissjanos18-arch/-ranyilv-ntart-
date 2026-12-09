@@ -20,7 +20,7 @@ test("SAJÁT entry loads the extracted desktop shell script at its original poin
 
 test("desktop shell keeps its desktop-only and navigation-group behavior",()=>{
  assert.match(moduleSource,/nav\.glass-nav/);
- assert.match(moduleSource,/min-width:\\s*761px|761px/);
+ assert.match(moduleSource,/min-width: 761px/);
  assert.match(moduleSource,/\.nav-group/);
  assert.match(moduleSource,/is-collapsed/);
  assert.match(moduleSource,/is-expanded/);
