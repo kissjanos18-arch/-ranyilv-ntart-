@@ -1922,15 +1922,19 @@ function myshiftCompanyDismissInspectionAlerts(){myshiftCompanyPendingInspection
 function myshiftCompanyInspectionDaysLeft(v){if(!v.inspection_expiry_date)return null;const parts=String(v.inspection_expiry_date).split("-").map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;const expiry=Date.UTC(parts[0],parts[1]-1,parts[2]);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((expiry-today)/86400000);}
 function myshiftCompanyInspectionWarning(v){const days=myshiftCompanyInspectionDaysLeft(v);return days!==null&&days<=14;}
 async function myshiftCompanyLoadVehicles(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const host=$("companyVehicleList");if(!host||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
  host.innerHTML='<div class="company-audit-empty">Járművek betöltése…</div>';
  const {data:membership,error:membershipError}=await myshiftSupabase.from("organization_members").select("role,permissions,status").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",myshiftCloudUser.id).eq("status","active").maybeSingle();
+ if(!isCurrent())return;
  if(membershipError||!membership){host.textContent="Nincs aktív céges tagság.";return;}
  const canManage=membership.status==="active"&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
  const canReceiveInspectionAlert=canManage;
  let query=myshiftSupabase.from("organization_vehicles").select("id,plate,make,model,display_name,note,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date,created_at").eq("organization_id",myshiftCompanyOrganizationId).order("plate",{ascending:true});
  if(!canManage)query=query.eq("is_active",true);
  const {data,error}=await query;
+ if(!isCurrent())return;
  if(error){host.textContent="A járműpark nem tölthető be: "+error.message;return;}
  myshiftCompanyVehicles=data||[];
  const inspectionWarnings=myshiftCompanyVehicles.filter(myshiftCompanyInspectionWarning);
@@ -1972,16 +1976,20 @@ function myshiftCompanyEditVehicle(id){const v=myshiftCompanyVehicles.find(x=>x.
 async function myshiftCompanySaveVehicle(event){event.preventDefault();const status=$("companyVehicleStatus");if(!myshiftCompanyCanManageVehicles()){status.textContent="A járműpark kezeléséhez cégvezetői vagy céges rendszergazdai jogosultság szükséges.";return;}const id=$("companyVehicleId").value,plate=$("companyVehiclePlate").value.trim().toUpperCase(),make=$("companyVehicleMake").value.trim(),model=$("companyVehicleModel").value.trim(),display_name=$("companyVehicleName").value.trim(),note=$("companyVehicleNote").value.trim(),is_active=$("companyVehicleIsActive").checked,odometerRaw=$("companyVehicleOdometer").value,nextServiceKmRaw=$("companyVehicleNextServiceKm").value,inspectionExpiryDate=$("companyVehicleInspectionExpiryDate").value;if(!plate||!make){status.textContent="A rendszám és a márka megadása kötelező.";return;}const current_odometer_km=odometerRaw===""?null:Number(odometerRaw),next_service_odometer_km=nextServiceKmRaw===""?null:Number(nextServiceKmRaw);if((current_odometer_km!==null&&(!Number.isSafeInteger(current_odometer_km)||current_odometer_km<0))||(next_service_odometer_km!==null&&(!Number.isSafeInteger(next_service_odometer_km)||next_service_odometer_km<0))){status.textContent="A kilométeróra-állásokat nulla vagy pozitív egész kilométerben add meg.";return;}const payload={organization_id:myshiftCompanyOrganizationId,plate,make,model:model||null,display_name:display_name||null,note:note||null,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date:inspectionExpiryDate||null};const q=id?myshiftSupabase.from("organization_vehicles").update(payload).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId):myshiftSupabase.from("organization_vehicles").insert({...payload,created_by:myshiftCloudUser.id});const {error}=await q;if(error){status.textContent="Mentési hiba: "+error.message;return;}myshiftCompanyResetVehicleForm();status.textContent="A céges jármű mentése sikerült.";await myshiftCompanyLoadVehicles();}
 
 async function myshiftCompanyLoadVehicleHistory(vehicle,host){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  host.replaceChildren();host.dataset.loaded="loading";
  const loading=document.createElement("p");loading.className="drive-record-note";loading.textContent="A jármű előzményeinek betöltése…";host.appendChild(loading);
  try{
   const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,user_id,drive_date,km,departure_time,arrival_time,vehicle_name,project_name,route_note").eq("organization_id",myshiftCompanyOrganizationId).eq("vehicle_id",vehicle.id).order("drive_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:true}));
+ if(!isCurrent())return;
   if(error)throw error;
   let members=myshiftCompanyCalendarMembersOrganizationId===myshiftCompanyOrganizationId?myshiftCompanyCalendarMembers:[];
   if(!members.length){
    // A jogosultsági kör RPC a csoportvezetőnek kizárólag a saját csoportját adja vissza.
    // Nem használjuk a teljes munkacsoport-listázót, amely vezetői/adminisztrációs célú.
    const result=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:myshiftCompanyOrganizationId});
+ if(!isCurrent())return;
    if(!result.error&&Array.isArray(result.data?.members)){
     members=result.data.members.map(x=>({...x,name:x.name||"Munkatárs"}));
    }
@@ -2004,7 +2012,7 @@ async function myshiftCompanyLoadVehicleHistory(vehicle,host){
    if(row.route_note){const note=document.createElement("p");note.className="drive-record-note";note.textContent=row.route_note;item.appendChild(note);}
    host.appendChild(item);
   });
- }catch(error){host.replaceChildren();host.dataset.loaded="";const message=document.createElement("p");message.className="drive-record-note";message.textContent="Az előzmények betöltése nem sikerült: "+(error.message||"Ismeretlen hiba");host.appendChild(message);}
+ }catch(error){if(!isCurrent())return;host.replaceChildren();host.dataset.loaded="";const message=document.createElement("p");message.className="drive-record-note";message.textContent="Az előzmények betöltése nem sikerült: "+(error.message||"Ismeretlen hiba");host.appendChild(message);}
 }
 async function myshiftCompanyToggleVehicle(id,is_active){if(!myshiftCompanyCanManageVehicles())return;const {error}=await myshiftSupabase.from("organization_vehicles").update({is_active}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);if(error){$("companyVehicleStatus").textContent="Állapotmódosítási hiba: "+error.message;return;}await myshiftCompanyLoadVehicles();}
 async function myshiftCompanyDeleteVehicle(id){
@@ -2025,10 +2033,13 @@ async function myshiftCompanyDeleteVehicle(id){
 
 let myshiftCompanyEmployeeSelectedUserId="";
 async function myshiftCompanyLoadEmployeeProfile(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const host=$("companyEmployeeProfileContent"),select=$("companyEmployeeMemberSelect"),monthInput=$("companyEmployeeMonth");
  if(!host||!select||!monthInput||!myshiftCompanyOrganizationId||!myshiftSupabase||!myshiftCloudUser)return;
  host.innerHTML='<div class="company-audit-empty">Munkatársi adatok betöltése…</div>';
  await myshiftCompanyLoadCalendarMembers();
+ if(!isCurrent())return;
  const members=Array.isArray(myshiftCompanyCalendarMembers)?myshiftCompanyCalendarMembers:[];
  if(!members.length){host.innerHTML='<div class="company-audit-empty">Nincs megjeleníthető munkatárs.</div>';return;}
  select.innerHTML=members.map(member=>'<option value="'+myshiftCompanyEscape(member.user_id)+'">'+myshiftCompanyEscape(member.name||member.email||"Munkatárs")+(member.user_id===myshiftCloudUser.id?" · Saját adatlap":"")+'</option>').join("");
@@ -2045,7 +2056,8 @@ async function myshiftCompanyLoadEmployeeProfile(){
   myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries").select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,project_id").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",userId).gte("work_date",from).lte("work_date",to).order("work_date",{ascending:false}).order("id",{ascending:true})),
   myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drives").select("id,drive_date,km,departure_time,arrival_time,project_id,project_name,route_note").eq("organization_id",myshiftCompanyOrganizationId).eq("user_id",userId).gte("drive_date",from).lte("drive_date",to).order("drive_date",{ascending:false}).order("id",{ascending:true}))
  ]);
- if(workResult.error||driveResult.error){const message=workResult.error||driveResult.error;host.innerHTML='<div class="company-audit-empty">A munkatárs munkaidő- vagy vezetési adatai nem tölthetők be: '+myshiftCompanyEscape(message.message)+'</div>';return;}
+ if(workResult.error||driveResult.error)
+ if(!isCurrent())return;{const message=workResult.error||driveResult.error;host.innerHTML='<div class="company-audit-empty">A munkatárs munkaidő- vagy vezetési adatai nem tölthetők be: '+myshiftCompanyEscape(message.message)+'</div>';return;}
  const entries=workResult.data||[],drives=driveResult.data||[];
  const category=e=>myshiftCompanyCategoryToDb(e.category)||String(e.category||"");
  const hours=e=>{
@@ -2149,6 +2161,8 @@ function myshiftCompanyUpdateScheduleAbsenceWarning(){
  }else warning.textContent="";
 }
 async function myshiftCompanyLoadSchedule(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const host=$("companyScheduleList"),status=$("companyScheduleStatus"),orgId=myshiftCompanyOrganizationId;
  if(!host||!myshiftSupabase||!myshiftCloudUser||!orgId){if(host)host.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
  myshiftCompanyScheduleDefaultRange();
@@ -2167,10 +2181,11 @@ async function myshiftCompanyLoadSchedule(){
  let members=[];
  try{
   const {data,error}=await myshiftSupabase.rpc("myshift_company_work_scope_members",{p_organization_id:orgId});
+ if(!isCurrent())return;
   if(error)throw error;
   if(!Array.isArray(data?.members))throw new Error("A munkatársi jogosultsági lista nem megfelelő formátumú.");
   members=data.members;
- }catch(error){
+ }catch(error){if(!isCurrent())return;
   console.warn("MYSHIFT schedule member scope:",error?.message||error);
   host.textContent="A munkatársak jogosultság szerinti listája nem tölthető be. A műszakbeosztás emiatt nem jeleníthető meg.";
   if(status)status.textContent="A jogosultság ellenőrzése sikertelen.";
@@ -2187,6 +2202,7 @@ async function myshiftCompanyLoadSchedule(){
   .select("id,user_id,shift_date,start_time,end_time,break_minutes,note")
   .eq("organization_id",orgId).gte("shift_date",from).lte("shift_date",to)
   .order("shift_date",{ascending:true}).order("start_time",{ascending:true});
+ if(!isCurrent())return;
  if(error){host.textContent=error.message?.includes("organization_shift_assignments")?"A beosztás adatbázis-frissítése még nincs telepítve. A kapcsolódó SQL-t a PR-ben találod.":"A beosztások betöltése nem sikerült: "+(error.message||"Ismeretlen hiba");if(status)status.textContent="";return;}
  const nameById=new Map(uniqueMembers.map(m=>[m.user_id,m.name||m.email||"Munkatárs"]));
  myshiftCompanyScheduleMemberNames=nameById;
@@ -2200,6 +2216,7 @@ async function myshiftCompanyLoadSchedule(){
    .gte("work_date",from).lte("work_date",to)
    .in("category",["vacation","sick_leave"]).in("approval_status",["pending","approved"])
    .order("work_date",{ascending:true}).order("id",{ascending:true}));
+ if(!isCurrent())return;
   absenceError=absenceResult.error;
   if(!absenceError)myshiftCompanyScheduleAbsences=Array.isArray(absenceResult.data)?absenceResult.data:[];
  }
@@ -2369,11 +2386,14 @@ function myshiftCompanyJobFileSelectProject(projectId){
  void myshiftCompanyJobFileLoadData();
 }
 async function myshiftCompanyJobFileLoad(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const host=$("companyJobFileProject");if(!host||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const orgId=myshiftCompanyOrganizationId;
  if(myshiftCompanyJobFileOrganizationId!==orgId){myshiftCompanyJobFileOrganizationId=orgId;myshiftCompanyJobFileProjectId="";myshiftCompanyJobFileFolderId="";}
  try{
   if(!Array.isArray(myshiftCompanyProjects)||!myshiftCompanyProjects.length)await myshiftCompanyLoadProjects();
+ if(!isCurrent())return;
   const projects=(myshiftCompanyProjects||[]).filter(p=>p.organization_id===orgId);
   const previous=myshiftCompanyJobFileProjectId;
   host.innerHTML='<option value="">Válassz céges projektet</option>'+projects.map(p=>'<option value="'+myshiftCompanyJobFileEscape(p.id)+'">'+myshiftCompanyJobFileEscape(p.name)+'</option>').join("");
@@ -2381,9 +2401,12 @@ async function myshiftCompanyJobFileLoad(){
   host.value=myshiftCompanyJobFileProjectId;
   if(!projects.length){$("companyJobFileFolderList").innerHTML='<div class="company-audit-empty">Ehhez a céges fiókhoz jelenleg nem érhető el projekt. A projektfelelős vagy a céges admin tud projekt-hozzárendelést beállítani.</div>';$("companyJobFileList").innerHTML="";$("companyJobFileCount").textContent="0 elem";myshiftCompanyJobFileSetStatus("Nincs megjeleníthető projekt.");return;}
   await myshiftCompanyJobFileLoadData();
- }catch(error){myshiftCompanyJobFileSetStatus("A JOB FILE betöltése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+ if(!isCurrent())return;
+ }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A JOB FILE betöltése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileLoadData(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const project=myshiftCompanyJobFileCurrentProject(),orgId=myshiftCompanyOrganizationId;
  const foldersHost=$("companyJobFileFolderList"),filesHost=$("companyJobFileList");
  if(!project||!orgId||!myshiftSupabase){if(foldersHost)foldersHost.innerHTML='<div class="company-audit-empty">Válassz projektet.</div>';if(filesHost)filesHost.innerHTML="";return;}
@@ -2393,12 +2416,13 @@ async function myshiftCompanyJobFileLoadData(){
    myshiftSupabase.from("organization_job_folders").select("id,organization_id,project_id,parent_folder_id,name,created_by,created_at").eq("organization_id",orgId).eq("project_id",project.id).order("name",{ascending:true}),
    myshiftSupabase.from("organization_job_files").select("id,organization_id,project_id,folder_id,uploaded_by,storage_path,file_name,mime_type,size_bytes,file_kind,note_text,created_at,updated_at").eq("organization_id",orgId).eq("project_id",project.id).order("created_at",{ascending:false})
   ]);
+ if(!isCurrent())return;
   if(folderResult.error)throw folderResult.error;if(fileResult.error)throw fileResult.error;
   myshiftCompanyJobFileFolders=folderResult.data||[];myshiftCompanyJobFileFiles=fileResult.data||[];
   if(!myshiftCompanyJobFileFolders.some(f=>f.id===myshiftCompanyJobFileFolderId))myshiftCompanyJobFileFolderId="";
   myshiftCompanyJobFileRender();
   myshiftCompanyJobFileSetStatus("A projekt fájljai naprakészek.");
- }catch(error){myshiftCompanyJobFileSetStatus("A projektfájlok nem tölthetők be: "+(error?.message||"Ismeretlen hiba"),true);if(filesHost)filesHost.innerHTML='<div class="company-audit-empty">A fájllista betöltése sikertelen.</div>';}
+ }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A projektfájlok nem tölthetők be: "+(error?.message||"Ismeretlen hiba"),true);if(filesHost)filesHost.innerHTML='<div class="company-audit-empty">A fájllista betöltése sikertelen.</div>';}
 }
 function myshiftCompanyJobFileRender(){
  const project=myshiftCompanyJobFileCurrentProject(),folderHost=$("companyJobFileFolderList"),fileHost=$("companyJobFileList"),noteHost=$("companyJobFileNotes"),count=$("companyJobFileCount"),addFolder=$("companyJobFileAddFolder"),folderFilter=$("companyJobFileFolderFilter");
@@ -2679,6 +2703,8 @@ function myshiftCompanyVaultRender(){
  }).join("");
 }
 async function myshiftCompanyVaultLoad(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  const host=$("companyVaultList"),status=$("companyVaultStatus");
  if(!host)return;
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId){host.innerHTML='<div class="company-vault-empty">A céges dokumentumtárhoz aktív céges munkamenet szükséges.</div>';return;}
@@ -2686,13 +2712,15 @@ async function myshiftCompanyVaultLoad(){
  host.innerHTML='<div class="company-vault-empty">Dokumentumok betöltése…</div>';
  try{
   if(!Array.isArray(myshiftCompanyProjects)||!myshiftCompanyProjects.length)await myshiftCompanyLoadProjects();
+ if(!isCurrent())return;
   const {data,error}=await myshiftSupabase.from("organization_job_files").select("id,organization_id,project_id,folder_id,uploaded_by,storage_path,file_name,mime_type,size_bytes,file_kind,note_text,created_at,updated_at").eq("organization_id",myshiftCompanyOrganizationId).order("created_at",{ascending:false});
+ if(!isCurrent())return;
   if(error)throw error;
   const accessibleProjectIds=new Set((myshiftCompanyProjects||[]).filter(project=>project.organization_id===myshiftCompanyOrganizationId&&myshiftCompanyJobFileCanAccessProject(project.id)).map(project=>project.id));
   myshiftCompanyVaultFiles=(data||[]).filter(file=>file.organization_id===myshiftCompanyOrganizationId&&accessibleProjectIds.has(file.project_id));
   myshiftCompanyVaultRender();
   if(status)status.textContent="A Vault naprakész · a szerveroldali céges hozzáférési szabályok érvényesülnek.";
- }catch(error){
+ }catch(error){if(!isCurrent())return;
   myshiftCompanyVaultFiles=[];
   host.innerHTML='<div class="company-vault-empty">A céges Vault nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';
   if(status)status.textContent="Betöltési hiba";
