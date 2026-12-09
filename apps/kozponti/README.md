@@ -8,7 +8,7 @@ Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI
 ## Külön platform-admin hozzáférési szabályréteg
 
 A központi platform-admin felület kliensoldali belépési szabályai az `central-access-policy.js` fájlba kerültek. A `central.js` ezt használja:
-- csak az aktuális, egyező Auth-revízió és felhasználó esetén fogad el jogosultságellenőrzési választ;
+- a közös runtime aktuális Auth-revíziója és felhasználóazonosítója alapján fogadja el a jogosultságellenőrzési választ;
 - a `myshift_is_platform_admin` RPC esetén kizárólag a pontos `true` eredményt tekinti engedélyezőnek;
 - a régi vagy elavult session eseményeket elutasítja.
 
