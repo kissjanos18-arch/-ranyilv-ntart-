@@ -19,7 +19,7 @@ test("cloud upload core checks lifecycle ownership after every remote wait befor
  assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.writeRemote\([\s\S]*?if\(!uploadIsCurrent\(\)\)return;/);
  assert.match(source,/myshiftCloudLifecycle\.run\("write",userId,context=>myshiftCloudUploadCore\(force,retryContext,context\)\)/);
 });
-test("upload core retains generation and owner checks",()=>{assert.match(source,/const uploadIsCurrent=\(\)=>!!uploadUserId&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===uploadUserId/);assert.match(source,/const owner=localStorage\.getItem\(myshiftCloudOwnerKey\);/);});
+test("upload core retains generation and owner checks",()=>{assert.match(source,/const uploadIsCurrent=\(\)=>!!uploadUserId&&!!lifecycleContext\?\.isCurrent\(\)&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===uploadUserId/);assert.match(source,/const owner=localStorage\.getItem\(myshiftCloudOwnerKey\);/);});
 
 test("initial cloud sync is lifecycle pull operation",()=>{assert.match(source,/async function myshiftCloudSyncNowCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,context=>myshiftCloudSyncNowCore\(context\)\)/);});
 test("remote polling is lifecycle poll operation",()=>{assert.match(source,/async function myshiftCloudCheckRemoteCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("poll",userId,context=>myshiftCloudCheckRemoteCore\(context\)\)/);});
