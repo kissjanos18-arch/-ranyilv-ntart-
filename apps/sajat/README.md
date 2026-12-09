@@ -495,3 +495,10 @@ A pillanatfelvétel csak az adott JavaScript-futási környezetben véd a vélet
 A frissességi kapu most már mindkét sikeres ellenőrzési naplóeseménytől megköveteli az aktuális napló `attemptId` értékét és az ellenőrzési csomag `verificationId` értékét. Így egy másik migrációs kísérletből vagy egy korábbi ellenőrzésből származó esemény nem használható fel az aktuális pillanatfelvételhez.
 
 A napló szerkezeti validátora továbbra is csak formátumot és sorrendet ellenőriz; a frissességi kapu szigorúbb összerendelést végez. A napló hitelességét, a revision értékek valódi adatbázishoz kötését és az események eredetét ez sem bizonyítja. Továbbra sincs tényleges migráció vagy IndexedDB-írás.
+
+
+## Migrációs napló állapotátmenet-ellenőrzése (30.1.96)
+
+A `validateMigrationJournalTransitions(journal)` a meglévő szerkezeti naplóellenőrzés fölött szigorú műveleti sorrendet követel meg mindkét adattárnál: `inspection-started` → `inspection-finished` → `copy-started` → `copy-finished` → `verification-finished`. A kihagyott, felcserélt vagy ismételt lépés `invalid-transition`; a megszakított folyamat `recovery-required` állapotot ad.
+
+A korábbi `validateMigrationJournal` változatlanul megmarad általános szerkezeti ellenőrzésként. Az új átmenetellenőrzés sem hajt végre adatbázis-műveletet, és nem tesz naplóeseményt önmagában hitelessé.
