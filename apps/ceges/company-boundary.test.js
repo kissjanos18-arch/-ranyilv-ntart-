@@ -47,7 +47,7 @@ test("company module DOM references exist in the standalone shell", () => {
   const missing = [...referenced].filter(id => !ids.has(id));
   // These are legacy-only controls and are expected to be absent in the
   // standalone workspace. They must not be used by active company code.
-  const allowedLegacy = new Set(["workspaceSwitcherDialog"]);
+  const allowedLegacy = new Set();
   assert.deepEqual(missing.filter(id => !allowedLegacy.has(id)), []);
 });
 
