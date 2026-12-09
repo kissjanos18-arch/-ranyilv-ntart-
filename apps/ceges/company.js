@@ -34,7 +34,7 @@ function myshiftCompanyGetCapabilities(){
  });
 }
 function myshiftCompanyIsCurrentWorkspace(generation,organizationId,userId,authRevision){
- return generation===myshiftCompanyWorkspaceGeneration&&myshiftCompanyOrganizationId===organizationId&&myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.revision===authRevision;
+ return generation===myshiftCompanyWorkspaceGeneration&&myshiftCompanyOrganizationId===organizationId&&myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.user?.id===userId&&window.MYSHIFT_RUNTIME?.isCurrentRevision(authRevision,authRevision)===true;
 }
 function myshiftCompanyResetSessionState(){
  myshiftCompanySessionGeneration++;
