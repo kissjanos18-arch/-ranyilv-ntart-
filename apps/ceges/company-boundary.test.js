@@ -690,3 +690,10 @@ test("project assignment UI exposes project-manager role selection only to compa
  assert.match(app,/const userId=\$\("companyProjectMember_"\+projectId\)\?\.value,role=isAdmin\?/);
  assert.match(app,/myshiftCompanyCanAssignProjectRole\(myshiftCompanyProjectMembership\(\),\{projectManagerAccess:isManager,requestedRole:role\}\)/);
 });
+
+test("JOB FILE tables revoke broad default SQL privileges while preserving authenticated DML",()=>{
+ const migration=fs.readFileSync(path.join(root,"..","..","supabase","migrations","20261208000000_myshift_210_job_file_table_privilege_lockdown.sql"),"utf8");
+ assert.match(migration,/REVOKE ALL PRIVILEGES ON TABLE[\s\S]*organization_job_folders,[\s\S]*organization_job_files[\s\S]*FROM PUBLIC, anon, authenticated/);
+ assert.match(migration,/GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE[\s\S]*organization_job_folders,[\s\S]*organization_job_files[\s\S]*TO authenticated/);
+ assert.doesNotMatch(migration,/GRANT[^;]*(?:TRUNCATE|TRIGGER|REFERENCES)/i);
+});
