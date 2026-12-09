@@ -68,3 +68,21 @@ test("account status metadata is centralized with safe unknown fallback",()=>{
  assert.deepEqual({...policy.getAccountStatusMeta("SUSPENDED")},{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."});
  assert.deepEqual({...policy.getAccountStatusMeta("unexpected","Egyedi állapot")},{label:"Egyedi állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."});
 });
+
+
+test("platform user overview normalizes malformed rows and nested collections",()=>{
+ const users=policy.normalizePlatformUserOverview({users:[
+  {public_id:"MY-1",name:"János",memberships:[{role:"worker"},null,"bad"],invitations:[{status:"pending"},null]},
+  null,[],{public_id:7,name:42,memberships:"bad",invitations:null}
+ ]});
+ assert.equal(users.length,2);
+ assert.equal(users[0].name,"János");
+ assert.deepEqual(users[0].memberships.map(x=>({...x})),[{role:"worker"}]);
+ assert.deepEqual(users[0].invitations.map(x=>({...x})),[{status:"pending"}]);
+ assert.equal(users[1].public_id,"");
+ assert.equal(users[1].name,"");
+ assert.deepEqual(users[1].memberships,[]);
+ assert.deepEqual(users[1].invitations,[]);
+ assert.deepEqual(policy.normalizePlatformUserOverview(null),[]);
+ assert.deepEqual(policy.normalizePlatformUserOverview({users:"invalid"}),[]);
+});
