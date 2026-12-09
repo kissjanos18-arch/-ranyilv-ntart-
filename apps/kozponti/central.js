@@ -275,9 +275,8 @@
         if (message) status(message);
       }
       function isCurrentAuthRevision(revision, userId) {
-        return window.MYSHIFT_CENTRAL_ACCESS.isCurrentAuthRevision(
-          revision,lastSessionRevision,window.MYSHIFT_RUNTIME.revision,window.MYSHIFT_RUNTIME.user?.id,userId
-        );
+        return !!userId && window.MYSHIFT_RUNTIME.isCurrentRevision(revision,lastSessionRevision) &&
+          window.MYSHIFT_RUNTIME.user?.id === userId;
       }
       async function applySession(state) {
         const revision = Number(state?.revision);
