@@ -544,3 +544,8 @@ A személyes localStorage-leltár kiegészült a korábban kimaradt kulcsokkal:
 A `myshift_local_archive_v1:` dinamikus, tulajdonos- és időbélyeg-részt tartalmazó archívumkulcsait külön prefix-leltár vizsgálja, és a suffix változatlan megőrzésével a `myshift_sajat_local_archive_v1:` névtérbe tudja másolni. Az ellenőrzés nem teszi láthatóvá az archívum tartalmát, csak kulcsokat, állapotot és értékhosszakat jelent.
 
 Az új `inspectPrefixedLocalStorage()` csak olvas; a `copyPrefixedLocalStorage()` előbb az összes archívumütközést ellenőrzi, csak utána másol, visszaellenőrzi az értékeket, hiba esetén pedig kizárólag a saját, változatlanul maradt célbejegyzéseit próbálja visszagörgetni. A régi archívumkulcsokat nem törli. Ezek a segédek továbbra sincsenek a PWA indulásához kötve; tényleges migráció nem indult.
+
+
+### Archívum-leltár további korlátai
+
+A dinamikus archívumkulcsok vizsgálata először rögzíti a kulcsnevek pillanatnyi listáját, majd a hozzájuk tartozó értékeket olvassa. Ha egy bejegyzés a leltár közben eltűnik, a vizsgálat elutasított; 10 000-nél több archívumkulcs esetén nem kezdi meg a bejárást. Az egymásba ágyazott forrás- és célprefixek tiltottak, hogy az ismételt futás ne járhassa be újra a cél-névteret. Ezek az ellenőrzések is csak olvasási segédek.
