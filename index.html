@@ -10385,11 +10385,17 @@ async function myshiftCompanyJobFileUpload(fileList){
    if(!myshiftCompanyJobFileContextMatches(context))throw new Error("A munkaterület vagy a projekt időközben megváltozott; a feltöltést megszakítottuk.");
    completed++;
   }catch(error){
-   const cleanup=[];
-   if(objectUploaded)cleanup.push(context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([path]));
-   if(metadataCreated)cleanup.push(context.client.from("organization_job_files").delete().eq("id",id).eq("organization_id",context.organizationId).eq("project_id",context.projectId));
-   const cleanupResults=await Promise.allSettled(cleanup);
-   const cleanupFailed=cleanupResults.some(result=>result.status==="rejected"||(result.status==="fulfilled"&&result.value?.error));
+   let cleanupFailed=false;
+   if(metadataCreated){
+    try{
+     const {error:storageCleanupError}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([path]);
+     if(storageCleanupError)throw storageCleanupError;
+     const {error:metadataCleanupError}=await context.client.from("organization_job_files").delete().eq("id",id).eq("organization_id",context.organizationId).eq("project_id",context.projectId);
+     if(metadataCleanupError)throw metadataCleanupError;
+    }catch(cleanupError){cleanupFailed=true;}
+   }else if(objectUploaded){
+    cleanupFailed=true;
+   }
    if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A feltöltés megszakadt ("+completed+"/"+files.length+"): "+(error?.message||"Ismeretlen hiba")+(cleanupFailed?" · A félbemaradt fájl takarítását külön ellenőrizni kell.":""),true);
    if(input)input.value="";
    if(myshiftCompanyJobFileContextMatches(context))await myshiftCompanyJobFileLoadData();
