@@ -115,3 +115,52 @@ test("JOB FILE management is limited to the assigned project's manager or active
  assert.equal(context.myshiftCompanyCanManageProjectFiles({...manager,status:"suspended"},"project-b",assignments,ctx),false);
  assert.equal(context.myshiftCompanyCanManageProjectFiles(admin,"project-a",assignments,ctx),true);
 });
+
+
+test("company role capability matrix keeps owner-only and administrator-only operations distinct",()=>{
+ const cases=[
+  ["admin",{manageMembers:true,manageWorkGroups:true,manageVehicles:true,manageApproval:false,managePayroll:false,viewPayroll:false}],
+  ["company_admin",{manageMembers:true,manageWorkGroups:true,manageVehicles:true,manageApproval:false,managePayroll:false,viewPayroll:false}],
+  ["company_owner",{manageMembers:true,manageWorkGroups:true,manageVehicles:true,manageApproval:true,managePayroll:true,viewPayroll:true}],
+  ["office_admin",{manageMembers:false,manageWorkGroups:false,manageVehicles:false,manageApproval:false,managePayroll:false,viewPayroll:true}],
+  ["group_leader",{manageMembers:false,manageWorkGroups:false,manageVehicles:false,manageApproval:false,managePayroll:false,viewPayroll:false}],
+  ["worker",{manageMembers:false,manageWorkGroups:false,manageVehicles:false,manageApproval:false,managePayroll:false,viewPayroll:false}]
+ ];
+ for(const [role,expected] of cases){
+  const actual=resolve({role,status:"active"},{});
+  for(const [capability,value] of Object.entries(expected))assert.equal(actual[capability],value,role+"."+capability);
+ }
+});
+
+test("protected owner capability is additive only to the explicitly delegated company capabilities",()=>{
+ const membership={role:"worker",status:"active",permissions:{company_owner:true}};
+ const actual=resolve(membership,{});
+ for(const key of ["manageMembers","manageApproval","managePayroll","viewPayroll","manageWorkGroups","manageVehicles"])assert.equal(actual[key],true,key);
+ assert.equal(actual.manageShiftSchedule,true);
+ assert.equal(resolve({...membership,status:"suspended"},{}).managePayroll,false);
+ assert.equal(resolve({...membership,permissions:{company_owner:false}},{}).managePayroll,false);
+});
+
+test("platform administrator context never grants company membership mutation by itself",()=>{
+ const worker={role:"worker",status:"active"};
+ const caps=resolve(worker,{isPlatformAdmin:true,auditAccess:true});
+ assert.equal(caps.viewWorkGroups,true);
+ assert.equal(caps.viewAudit,true);
+ for(const key of ["manageMembers","manageWorkGroups","manageVehicles","manageApproval","managePayroll"])assert.equal(caps[key],false,key);
+ assert.equal(context.myshiftCompanyCanManageMember(worker,{user_id:"other",role:"worker"},{userId:"admin-user",isPlatformAdmin:true}),false);
+});
+
+test("member management cannot change own membership and only platform admins may override protected targets",()=>{
+ const companyAdmin={role:"company_admin",status:"active"};
+ const targets=[
+  {user_id:"target",role:"admin"},
+  {user_id:"target",role:"company_admin"},
+  {user_id:"target",role:"company_owner"},
+  {user_id:"target",role:"worker",permissions:{company_owner:true}}
+ ];
+ for(const target of targets){
+  assert.equal(context.myshiftCompanyCanManageMember(companyAdmin,target,{userId:"actor"}),false);
+  assert.equal(context.myshiftCompanyCanManageMember(companyAdmin,target,{userId:"actor",isPlatformAdmin:true}),true);
+ }
+ assert.equal(context.myshiftCompanyCanManageMember(companyAdmin,{user_id:"actor",role:"worker"},{userId:"actor",isPlatformAdmin:true}),false);
+});
