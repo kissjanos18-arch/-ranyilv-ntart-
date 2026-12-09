@@ -9,43 +9,26 @@ const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "personal-data-utils.js"), "utf8");
 
 function loadModule() {
-  const window = {};
+  const calls = [];
+  const sharedFetchAllRows = async (...args) => { calls.push(args); return { data: ["shared"], error: null }; };
+  const window = { MYSHIFT_DOM: { fetchAllRows: sharedFetchAllRows } };
   vm.runInNewContext(source, { window, Promise, TypeError, RangeError, Number, Array }, {
     filename: "personal-data-utils.js"
   });
   return window;
 }
 
-test("fetchAllRows loads every page and preserves row order", async () => {
+test("fetchAllRows delegates to the shared DOM implementation", async () => {
   const window = loadModule();
-  const calls = [];
-  const result = await window.myshiftFetchAllRows(() => ({
-    range: async (from, to) => {
-      calls.push([from, to]);
-      return { data: from < 5 ? Array.from({ length: Math.min(2, 5 - from) }, (_, i) => from + i) : [], error: null };
-    }
-  }), 2);
-  assert.deepEqual(JSON.parse(JSON.stringify(result)), { data: [0, 1, 2, 3, 4], error: null });
-  assert.deepEqual(calls, [[0, 1], [2, 3], [4, 5]]);
+  const factory = () => ({ range: async () => ({ data: [], error: null }) });
+  const result = await window.myshiftFetchAllRows(factory, 25);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { data: ["shared"], error: null });
 });
 
-test("fetchAllRows stops immediately and returns the original query error", async () => {
+test("personal pagination aliases share one stable delegated function", () => {
   const window = loadModule();
-  const error = { message: "permission denied" };
-  let calls = 0;
-  const result = await window.MYSHIFT_PERSONAL_DATA_UTILS.fetchAllRows(() => ({
-    range: async () => { calls++; return { data: null, error }; }
-  }), 10);
-  assert.equal(result.data, null);
-  assert.equal(result.error, error);
-  assert.equal(calls, 1);
-});
-
-test("fetchAllRows validates page size and query factories", async () => {
-  const window = loadModule();
-  await assert.rejects(window.myshiftFetchAllRows(() => ({ range: async () => ({ data: [], error: null }) }), 0), RangeError);
-  await assert.rejects(window.myshiftFetchAllRows(null), TypeError);
-  await assert.rejects(window.myshiftFetchAllRows(() => ({})), TypeError);
+  assert.equal(window.myshiftFetchAllRows, window.MYSHIFT_PERSONAL_DATA_UTILS.fetchAllRows);
+  assert.equal(window.MYSHIFT_PERSONAL_DATA_UTILS.fetchAllRows.toString().includes("MYSHIFT_DOM.fetchAllRows"), true);
 });
 
 test("escapeHtml safely encodes HTML-sensitive characters and preserves plain text", () => {
