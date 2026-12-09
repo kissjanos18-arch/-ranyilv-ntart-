@@ -362,3 +362,20 @@ test("vehicle inspection notifications stay within the captured company workspac
   assert.match(body, /await myshiftSupabase\.rpc\("myshift_company_create_notifications"/);
   assert.match(body, /if\(!isCurrent\(\)\)return;await myshiftCompanyRefreshNotificationBadge\(\)/);
 });
+
+test("CÉGES shell stylesheets preserve both original cascade positions and offline availability",()=>{
+ const baseLink=entry.indexOf('<link rel="stylesheet" href="./company-base.css">');
+ const shellLink=entry.indexOf('<link rel="stylesheet" href="./company-shell.css">');
+ assert.ok(baseLink>=0&&shellLink>baseLink,"both stylesheets must preserve source order");
+ assert.doesNotMatch(entry,/<style\s*>/i);
+ const base=fs.readFileSync(path.join(root,"company-base.css"),"utf8");
+ const shell=fs.readFileSync(path.join(root,"company-shell.css"),"utf8");
+ const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+ assert.match(base,/:root\s*\{/);
+ assert.match(shell,/:root\s*\{/);
+ assert.match(base,/company-app-header/);
+ assert.match(shell,/company-shell-main/);
+ assert.match(worker,/"\.\/company-base\.css"/);
+ assert.match(worker,/"\.\/company-shell\.css"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v4"/);
+});
