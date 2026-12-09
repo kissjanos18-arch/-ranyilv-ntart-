@@ -59,6 +59,31 @@ function readyInput() {
   };
 }
 
+test("combined readiness matches IndexedDB inventories and copy plans by database name, not array order", () => {
+  const input = readyInput();
+  input.indexedDB.databases.reverse();
+  input.copyPlan.databases.reverse();
+  input.ownerArchive.backupsRecordCount = 2;
+  input.ownerArchive.jobFilesRecordCount = 3;
+  const result = load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready, true);
+  assert.deepEqual(Array.from(result.reasons), []);
+});
+
+test("combined readiness rejects duplicate or unknown IndexedDB database identities", () => {
+  const cases = [
+    input => { input.indexedDB.databases[1].sourceName = input.indexedDB.databases[0].sourceName; },
+    input => { input.indexedDB.databases[1].sourceName = "unexpected_database"; }
+  ];
+  for (const mutate of cases) {
+    const input = readyInput();
+    mutate(input);
+    const result = load().buildPersonalMigrationReadiness(input);
+    assert.equal(result.ready, false);
+    assert.ok(Array.from(result.reasons).includes("indexeddb-preflight-incomplete-or-stale"));
+  }
+});
+
 test("combined readiness opens only when every independent safety gate is satisfied", () => {
   const result = load().buildPersonalMigrationReadiness(readyInput());
   assert.equal(result.ready, true);
