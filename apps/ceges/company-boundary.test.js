@@ -69,12 +69,12 @@ test("standalone company entry loads the shared runtime and its own module", () 
 test("company selected organization uses its own namespace and preserves legacy fallback", () => {
   assert.match(moduleSource, /myshift_ceges_org_/);
   assert.match(moduleSource, /myshift_company_org_/);
-  assert.match(moduleSource, /localStorage\\.getItem\\(legacySavedKey\\)/);
-  assert.match(moduleSource, /localStorage\\.setItem\\(savedKey,legacySaved\\)/);
-  assert.match(moduleSource, /localStorage\\.setItem\\("myshift_ceges_org_"/);
-  assert.doesNotMatch(moduleSource, /localStorage\\.removeItem\\(legacySavedKey\\)/);
+  assert.ok(moduleSource.includes("localStorage.getItem(legacySavedKey)"));
+  assert.ok(moduleSource.includes("localStorage.setItem(savedKey,legacySaved)"));
+  assert.ok(moduleSource.includes('localStorage.setItem("myshift_ceges_org_"+myshiftCloudUser.id,organizationId)'));
+  assert.ok(!moduleSource.includes("localStorage.removeItem(legacySavedKey)"));
 });
 
 test("personal app no longer writes the company organization preference", () => {
-  assert.doesNotMatch(personal, /localStorage\\.setItem\\(\\s*["']myshift_company_org_/);
+  assert.doesNotMatch(personal, /localStorage\.setItem\(\s*["']myshift_company_org_/);
 });
