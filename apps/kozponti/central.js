@@ -15,29 +15,34 @@
         if (name === "users") loadUsers();
         if (name === "invitations") loadInvitations();
       }
+      function isCurrentAdminContext(generation, userId, revision) {
+        return generation === adminDataGeneration &&
+          !!userId && userId === activeUserId &&
+          isCurrentAuthRevision(revision, userId);
+      }
       async function loadDashboard() {
-        const generation = adminDataGeneration, userId = activeUserId;
+        const generation = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
         const node = $("central-dashboard-status");
         $("central-refresh").disabled = true;
         if (node) node.textContent = "Statisztikák lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_dashboard_stats");
-          if (generation !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
           if (error) throw error;
           const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
           fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
           if (node) node.textContent = "A statisztikák sikeresen frissültek.";
         } catch (error) {
-          if (generation === adminDataGeneration && userId === activeUserId && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
-        } finally { if (generation === adminDataGeneration && userId === activeUserId) $("central-refresh").disabled = false; }
+          if (isCurrentAdminContext(generation, userId, authRevision) && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally { if (isCurrentAdminContext(generation, userId, authRevision)) $("central-refresh").disabled = false; }
       }
       async function loadCompanies() {
-        const generation = adminDataGeneration, userId = activeUserId;
+        const generation = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
         const list = $("central-company-list"), statusNode = $("central-company-status");
         if (statusNode) statusNode.textContent = "Vállalkozások lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_organizations_overview");
-          if (generation !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
           if (error) throw error;
           if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
           const organizations = data.organizations;
@@ -63,7 +68,7 @@
           filterCentralCards("central-company-search","central-company-list",".central-company");
           if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
         } catch (error) {
-          if (generation === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+          if (isCurrentAdminContext(generation, userId, authRevision) && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
         }
       }
       let userListGeneration = 0;
@@ -84,13 +89,13 @@
       }[String(value||"").toLowerCase()] || {label:"Meghívás állapota ismeretlen",kind:"neutral"});
       async function loadUsers() {
         const generation = ++userListGeneration;
-        const sessionGeneration = adminDataGeneration, userId = activeUserId;
+        const sessionGeneration = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
         const list = $("central-user-list"), statusNode = $("central-user-status");
         $("central-user-refresh").disabled = true;
         if (statusNode) statusNode.textContent = "Felhasználói adatok lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
-          if (generation !== userListGeneration || sessionGeneration !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (generation !== userListGeneration || !isCurrentAdminContext(sessionGeneration, userId, authRevision)) return;
           if (error) throw error;
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
           const users = data.users;
@@ -118,9 +123,9 @@
           filterCentralCards("central-user-search","central-user-list",".central-user-card");
           if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
         } catch (error) {
-          if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
+          if (generation === userListGeneration && isCurrentAdminContext(sessionGeneration, userId, authRevision) && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
         } finally {
-          if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-user-refresh").disabled = false;
+          if (generation === userListGeneration && isCurrentAdminContext(sessionGeneration, userId, authRevision)) $("central-user-refresh").disabled = false;
         }
       }
       let invitationListGeneration = 0;
@@ -151,13 +156,13 @@
       }
       async function loadInvitations() {
         const generation = ++invitationListGeneration;
-        const sessionGeneration = adminDataGeneration, userId = activeUserId;
+        const sessionGeneration = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
         const list = $("central-invitation-list"), statusNode = $("central-invitation-status");
         $("central-invitation-refresh").disabled = true;
         if (statusNode) statusNode.textContent = "Meghívások lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
-          if (generation !== invitationListGeneration || sessionGeneration !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (generation !== invitationListGeneration || !isCurrentAdminContext(sessionGeneration, userId, authRevision)) return;
           if (error) throw error;
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
           const invitations = data.users.flatMap(user => (Array.isArray(user.invitations) ? user.invitations : []).map(inv => ({
@@ -174,13 +179,14 @@
           filterInvitationCards();
           if (statusNode) statusNode.textContent = invitations.length + " meghívás betöltve.";
         } catch (error) {
-          if (generation === invitationListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A meghívások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+          if (generation === invitationListGeneration && isCurrentAdminContext(sessionGeneration, userId, authRevision) && statusNode) statusNode.textContent = "A meghívások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
         } finally {
-          if (generation === invitationListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-invitation-refresh").disabled = false;
+          if (generation === invitationListGeneration && isCurrentAdminContext(sessionGeneration, userId, authRevision)) $("central-invitation-refresh").disabled = false;
         }
       }
       async function changeUserAccount(button) {
         const publicId = button.dataset.publicId || "", action = button.dataset.action || "";
+        const userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision, generation = adminDataGeneration;
         const card = button.closest(".central-user-card"), statusNode = card?.querySelector('[role="status"]');
         if (!publicId || !["suspend","restore"].includes(action)) return;
         const suspend = action === "suspend";
@@ -192,11 +198,14 @@
         if (statusNode) statusNode.textContent = suspend ? "Felfüggesztés…" : "Visszaállítás…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().functions.invoke("manage-platform-user-account",{body:{public_id:publicId,action}});
+          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
           if (error) throw error;
           if (!data?.success) throw new Error(data?.error||"A szerver nem erősítette meg a műveletet.");
-          if (statusNode) statusNode.textContent = suspend ? "A fiók felfüggesztve." : "A fiók visszaállítva.";
+          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
+          if (statusNode) statusNode.textContent = suspend ? "A fiók felfüggesztve." : "A fiók visszaállítva."
           await loadUsers();
         } catch (error) {
+          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
           if (statusNode) statusNode.textContent = "Nem sikerült: " + (error?.message||"Ismeretlen hiba");
           button.disabled = false;
         }
