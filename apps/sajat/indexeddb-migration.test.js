@@ -1170,3 +1170,64 @@ test("migration journal transitions reject mixed attempts and verification sessi
   const mixedVerification = { ...journal, events: journal.events.map((event, index) => index === 5 ? { ...event, verificationId: "old-session" } : event) };
   assert.equal(api.validateMigrationJournalTransitions(mixedVerification).status, "invalid-transition");
 });
+
+
+test("recovery attempt policy requires a new attempt, revalidated preflight, and both target inspections", () => {
+  const api = load();
+  const exact = count => ({
+    ok: true, incomplete: false, status: "complete",
+    sourceCount: count, targetCount: count,
+    missingIds: [], mismatchedIds: [], extraIds: []
+  });
+  const makePreflight = () => ({
+    inventory: {
+      supported: true, readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }
+      ]
+    },
+    comparisons: { backups: exact(2), jobFiles: exact(1) }
+  });
+  const previousPreflight = makePreflight();
+  const currentPreflight = makePreflight();
+  const previousJournal = {
+    schemaVersion: 1, attemptId: "old-attempt",
+    events: [
+      { sequence: 1, eventId: "old-start", attemptId: "old-attempt", verificationId: "old-verification", step: "backups", type: "inspection-started", timestamp: "2026-12-09T14:00:00Z" },
+      { sequence: 2, eventId: "old-fail", attemptId: "old-attempt", verificationId: "old-verification", step: "backups", type: "failed", timestamp: "2026-12-09T14:00:01Z" }
+    ]
+  };
+  const currentJournal = { schemaVersion: 1, attemptId: "new-attempt", events: [] };
+  const missingTargets = {
+    backups: { exists: false },
+    jobFiles: { exists: false }
+  };
+  const exactTargets = {
+    backups: { exists: true, inspected: true, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+    jobFiles: { exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }
+  };
+  const input = { previousJournal, currentJournal, previousPreflight, currentPreflight, currentTargets: missingTargets };
+  assert.equal(api.classifyMigrationRecoveryAttempt(input), "safe-to-restart-from-empty");
+  assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, currentTargets: exactTargets }), "already-migrated-verified");
+  assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, currentJournal: { ...currentJournal, attemptId: "old-attempt" } }), "attempt-reuse-blocked");
+  assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, currentJournal: { ...currentJournal, events: [{ sequence: 1, eventId: "new-start", attemptId: "new-attempt", verificationId: "new-verification", step: "backups", type: "inspection-started", timestamp: "2026-12-09T14:01:00Z" }] } }), "current-attempt-already-started");
+  assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, currentPreflight: previousPreflight }), "fresh-preflight-required");
+  assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, currentTargets: { ...missingTargets, jobFiles: { exists: true, inspected: true, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 } } }), "manual-recovery-review-required");
+  const completedPrevious = {
+    schemaVersion: 1, attemptId: "completed-attempt",
+    events: [
+      { sequence: 1, eventId: "c1", attemptId: "completed-attempt", verificationId: "v", step: "backups", type: "inspection-started", timestamp: "2026-12-09T15:00:00Z" },
+      { sequence: 2, eventId: "c2", attemptId: "completed-attempt", verificationId: "v", step: "backups", type: "inspection-finished", timestamp: "2026-12-09T15:00:01Z" },
+      { sequence: 3, eventId: "c3", attemptId: "completed-attempt", verificationId: "v", step: "backups", type: "copy-started", timestamp: "2026-12-09T15:00:02Z" },
+      { sequence: 4, eventId: "c4", attemptId: "completed-attempt", verificationId: "v", step: "backups", type: "copy-finished", timestamp: "2026-12-09T15:00:03Z" },
+      { sequence: 5, eventId: "c5", attemptId: "completed-attempt", verificationId: "v", step: "backups", type: "verification-finished", verified: true, sourceRevision: "s", targetRevision: "t", timestamp: "2026-12-09T15:00:04Z" },
+      { sequence: 6, eventId: "c6", attemptId: "completed-attempt", verificationId: "v", step: "jobFiles", type: "inspection-started", timestamp: "2026-12-09T15:00:05Z" },
+      { sequence: 7, eventId: "c7", attemptId: "completed-attempt", verificationId: "v", step: "jobFiles", type: "inspection-finished", timestamp: "2026-12-09T15:00:06Z" },
+      { sequence: 8, eventId: "c8", attemptId: "completed-attempt", verificationId: "v", step: "jobFiles", type: "copy-started", timestamp: "2026-12-09T15:00:07Z" },
+      { sequence: 9, eventId: "c9", attemptId: "completed-attempt", verificationId: "v", step: "jobFiles", type: "copy-finished", timestamp: "2026-12-09T15:00:08Z" },
+      { sequence: 10, eventId: "c10", attemptId: "completed-attempt", verificationId: "v", step: "jobFiles", type: "verification-finished", verified: true, sourceRevision: "s", targetRevision: "t", timestamp: "2026-12-09T15:00:09Z" }
+    ]
+  };
+  assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, previousJournal: completedPrevious }), "previous-attempt-already-complete");
+});
