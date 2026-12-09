@@ -21,3 +21,13 @@ test("session revisions must be safe integers and current",()=>{
   assert.equal(policy.isFreshSessionRevision(8,7,9),false);
   assert.equal(policy.isFreshSessionRevision(NaN,7,8),false);
 });
+
+test("platform account actions protect platform admins and deleted accounts",()=>{
+  const action=policy.getPlatformUserAccountAction;
+  assert.equal(action({is_platform_admin:true,account_status_key:"active"}),null);
+  assert.equal(action({is_platform_admin:false,account_status_key:"deleted"}),null);
+  assert.equal(action({is_platform_admin:false,account_status_key:"suspended"}),"restore");
+  assert.equal(action({is_platform_admin:false,account_status_key:"active"}),"suspend");
+  assert.equal(action({is_platform_admin:false,account_status_key:"unknown"}),"suspend");
+  assert.equal(action(null),null);
+});
