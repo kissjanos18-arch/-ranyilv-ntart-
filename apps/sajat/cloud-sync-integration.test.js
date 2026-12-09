@@ -95,3 +95,25 @@ test("delayed polling authorization cannot continue under a replacement account"
  assert.ok(capture>=0&&access>capture&&guard>access&&remote>guard);
  assert.match(body,/catch\(error\)\{if\(isCurrent\(\)&&myshiftCloudReady\)/);
 });
+
+test("initial cloud pull checks lifecycle ownership after every remote wait before applying or saving data",()=>{
+ const start=source.indexOf("async function myshiftCloudSyncNowCore(context)");
+ const end=source.indexOf("\nasync function myshiftCloudSyncNow()",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/const syncIsCurrent=\(\)=>!!syncUserId&&!!context\?\.isCurrent\(\)&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===syncUserId/);
+ assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.readRemote\(myshiftSupabase,syncUserId\);[\s\S]*?if\(!syncIsCurrent\(\)\|\|myshiftCloudSavePending/);
+ assert.match(body,/if\(!syncIsCurrent\(\)\)return;[\s\S]*?myshiftCloudApply\(remote\)/);
+ assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,context=>myshiftCloudSyncNowCore\(context\)\)/);
+ assert.match(body,/catch\(error\)\{if\(syncIsCurrent\(\)\)myshiftCloudStatus/);
+});
+test("initial pull cannot continue after lifecycle quiesce even when account id and retry generation are unchanged",()=>{
+ const start=source.indexOf("async function myshiftCloudSyncNowCore(context)");
+ const end=source.indexOf("\nasync function myshiftCloudSyncNow()",start);
+ const body=source.slice(start,end);
+ const read=body.indexOf("await window.MYSHIFT_SYNC_ENGINE.readRemote");
+ const guard=body.indexOf("if(!syncIsCurrent()||myshiftCloudSavePending",read);
+ const apply=body.indexOf("myshiftCloudApply(remote)");
+ assert.ok(read>=0&&guard>read&&apply>guard);
+ assert.match(body,/context\?\.isCurrent\(\)/);
+});
