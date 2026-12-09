@@ -5995,7 +5995,7 @@ header #saveStatus{
 
 <script>
 const $=id=>window.MYSHIFT_DOM.getElementById(id);
-const $=selector=>window.MYSHIFT_DOM.querySelectorAll(selector);
+const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll(selector);
 const myshiftFetchAllRows=(...args)=>window.MYSHIFT_DOM.fetchAllRows(...args);
 
 // Supabase/PostgREST oldalankénti maximumát betartva minden találatot betöltünk.
@@ -7947,7 +7947,7 @@ function myshiftCompanyNotificationCategory(x){
 }
 function myshiftCompanySetNotificationFilter(filter){
  window.myshiftCompanyNotificationFilter=["all","vehicle","work","approval"].includes(filter)?filter:"all";
- $(""[data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===window.myshiftCompanyNotificationFilter));
+ queryAll("[data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===window.myshiftCompanyNotificationFilter));
  void myshiftCompanyLoadNotifications();
 }
 async function myshiftCompanyLoadNotifications(){
@@ -7957,7 +7957,7 @@ async function myshiftCompanyLoadNotifications(){
  const {data,error}=await myshiftSupabase.from("organization_notifications").select("id,title,body,notification_type,entity_type,entity_id,metadata,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user).order("created_at",{ascending:false}).limit(100);
  if(error){host.textContent="Betöltési hiba: "+error.message;return;}
  const items=data||[],filter=window.myshiftCompanyNotificationFilter||"all",visible=filter==="all"?items:items.filter(x=>myshiftCompanyNotificationCategory(x)===filter),unread=visible.filter(x=>!x.read_at).length;
- $(""[data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===filter));
+ queryAll("[data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===filter));
  if(sum)sum.textContent=visible.length+" értesítés ebben a nézetben · "+unread+" olvasatlan";
  const all=$("companyNotificationMarkAll");if(all)all.disabled=!items.some(x=>!x.read_at);
  if(!items.length){host.innerHTML='<div class="company-audit-empty">Még nincs céges értesítés.</div>';await myshiftCompanyRefreshNotificationBadge();return;}
@@ -8661,7 +8661,7 @@ function myshiftCompanyProjectCloseLocation(){
 function myshiftCompanyProjectMapSetPeriod(period){
  if(!["all","month","year"].includes(period))return;
  myshiftCompanyProjectMapPeriod=period;
- $(""[data-company-period]").forEach(b=>b.classList.toggle("active",b.dataset.companyPeriod===period));
+ queryAll("[data-company-period]").forEach(b=>b.classList.toggle("active",b.dataset.companyPeriod===period));
  myshiftCompanyRenderProjectMap();
 }
 async function myshiftCompanyProjectMapSearch(){
@@ -8800,7 +8800,7 @@ function myshiftCompanyShowPage(page){
  if(!routes[page])page="home";
  const pageTitle=$("companyWorkspacePageTitle");
  if(pageTitle)pageTitle.textContent=routes[page].title;
- $("".page").forEach(section=>{
+ queryAll(".page").forEach(section=>{
   section.classList.add("hidden");
   section.style.setProperty("display","none","important");
   section.setAttribute("aria-hidden","true");
@@ -8899,7 +8899,7 @@ function myshiftCompanyShowPage(page){
   if($("companyRouteDescription"))$("companyRouteDescription").textContent=route.description;
   $("companyRoutePlaceholder")?.classList.remove("hidden");
  }
- $(""nav button[data-page]").forEach(button=>{
+ queryAll("nav button[data-page]").forEach(button=>{
   if(["garage","inspection-expiries"].includes(button.dataset.page)){const group=button.closest(".garage-nav-group");if(group)group.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());}
   if(button.dataset.page==="inspection-expiries")button.classList.toggle("hidden",!myshiftCompanyCanViewInspectionDashboard());
   const active=button.dataset.page===page;
@@ -8933,7 +8933,7 @@ function myshiftCompanyCanViewWorkEntries(){
 
  // Hide every page with an explicit priority so layout-specific grid/flex
  // rules can never expose another section at the same time.
- $("".page").forEach(page=>{
+ queryAll(".page").forEach(page=>{
   page.classList.add("hidden");
   page.style.setProperty("display","none","important");
   page.setAttribute("aria-hidden","true");
@@ -8950,7 +8950,7 @@ function myshiftCompanyCanViewWorkEntries(){
  const mainContent=document.querySelector("main");
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 
- $(""nav button[data-page]").forEach(button=>{
+ queryAll("nav button[data-page]").forEach(button=>{
   const active=button.dataset.page===p;
   button.classList.toggle("active",active);
   button.setAttribute("aria-current",active?"page":"false");
@@ -10550,7 +10550,7 @@ function focusProjectOnMap(index){const p=projects[index];if(!p)return;if(!Numbe
 let projectMapPeriod="all";
 function setProjectMapPeriod(mode){
  projectMapPeriod=mode;
- $("".project-map-period-modes button").forEach(button=>button.classList.toggle("active",button.dataset.period===mode));
+ queryAll(".project-map-period-modes button").forEach(button=>button.classList.toggle("active",button.dataset.period===mode));
  const month=$("projectMapMonth"),year=$("projectMapYear");
  if(month)month.style.display=mode==="month"?"block":"none";
  if(year)year.style.display=mode==="all"?"none":"block";
