@@ -58,10 +58,14 @@ test("all service workers provide an offline navigation fallback", () => {
 test("new app shell is cached before the worker activates", () => {
   for (const app of apps) {
     const source = workers[app];
-    const install = source.match(/self\\.addEventListener\\(["']install["'],\\s*event\\s*=>\\s*([\\s\\S]*?)\\n\\s*\\}\\);/);
-    assert.ok(install, app + " install handler exists");
-    assert.ok(install[1].includes("event.waitUntil("), app + " install waits for setup");
-    assert.ok(install[1].indexOf("cache.addAll(APP_SHELL)") < install[1].indexOf("self.skipWaiting()"), app + " caches shell before skipWaiting");
+    const installStart = source.indexOf('self.addEventListener("install"');
+    const activateStart = source.indexOf('self.addEventListener("activate"');
+    assert.notEqual(installStart, -1, app + " install handler exists");
+    assert.ok(activateStart > installStart, app + " activation follows installation");
+    const install = source.slice(installStart, activateStart);
+    assert.ok(install.includes("event.waitUntil("), app + " install waits for setup");
+    assert.ok(install.includes("cache.addAll(APP_SHELL)"), app + " preloads the app shell");
+    assert.ok(install.indexOf("cache.addAll(APP_SHELL)") < install.indexOf("self.skipWaiting()"), app + " caches shell before skipWaiting");
   }
 });
 
