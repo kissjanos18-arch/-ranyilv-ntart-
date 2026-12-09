@@ -9,18 +9,27 @@
     async function myshiftCompanySignIn(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}
+      const authRevision=window.MYSHIFT_RUNTIME.revision;
       try{myshiftCloudStatus("Bejelentkezés…");await window.MYSHIFT_RUNTIME.signIn(email,password);}
-      catch(error){myshiftCloudStatus(error?.message||"A bejelentkezés nem sikerült.",true);}
+      catch(error){if(window.MYSHIFT_RUNTIME.revision!==authRevision)return;myshiftCloudStatus(error?.message||"A bejelentkezés nem sikerült.",true);}
     }
     async function myshiftCompanySignUp(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}
-      try{myshiftCloudStatus("Fiók létrehozása…");const {data,error}=await window.MYSHIFT_RUNTIME.signUp(email,password,{emailRedirectTo:location.origin+location.pathname});if(error)throw error;if(data.session){await window.MYSHIFT_RUNTIME.initialize();}else myshiftCloudStatus("Fiók létrejött. Erősítsd meg az e-mail-címedet, majd jelentkezz be.");}
-      catch(error){myshiftCloudStatus(error?.message||"A fiók létrehozása nem sikerült.",true);}
+      const authRevision=window.MYSHIFT_RUNTIME.revision;
+      try{myshiftCloudStatus("Fiók létrehozása…");const {data,error}=await window.MYSHIFT_RUNTIME.signUp(email,password,{emailRedirectTo:location.origin+location.pathname});if(error)throw error;if(data.session){await window.MYSHIFT_RUNTIME.initialize();}else if(window.MYSHIFT_RUNTIME.revision===authRevision)myshiftCloudStatus("Fiók létrejött. Erősítsd meg az e-mail-címedet, majd jelentkezz be.");}
+      catch(error){if(window.MYSHIFT_RUNTIME.revision!==authRevision)return;myshiftCloudStatus(error?.message||"A fiók létrehozása nem sikerült.",true);}
     }
     async function myshiftCompanySignOut(){
-      try{await window.MYSHIFT_RUNTIME.signOut();document.getElementById("companyAppShell").hidden=true;document.getElementById("companyOrganizationSetup").hidden=true;document.getElementById("companyAuthPanel").classList.remove("hidden");document.getElementById("companySignOutButton").hidden=true;document.getElementById("companySignedInEmail").textContent="Nincs bejelentkezve";if(typeof myshiftCompanyResetSessionState==="function")myshiftCompanyResetSessionState();myshiftCloudStatus("Kiléptél. A helyi személyes adatokhoz nem nyúltunk.");}
-      catch(error){myshiftCloudStatus(error?.message||"A kijelentkezés nem sikerült.",true);}
+      const userId=myshiftCloudUser?.id||"",authRevision=window.MYSHIFT_RUNTIME.revision;
+      try{
+        await window.MYSHIFT_RUNTIME.signOut();
+        // Csak a ténylegesen kijelentkeztetett sessiont takarítjuk.
+        // Egy közben belépett másik fiók felületét a régi válasz nem zárhatja le.
+        if(!window.MYSHIFT_RUNTIME.user&&window.MYSHIFT_RUNTIME.revision>authRevision){
+          document.getElementById("companyAppShell").hidden=true;document.getElementById("companyOrganizationSetup").hidden=true;document.getElementById("companyAuthPanel").classList.remove("hidden");document.getElementById("companySignOutButton").hidden=true;document.getElementById("companySignedInEmail").textContent="Nincs bejelentkezve";if(typeof myshiftCompanyResetSessionState==="function")myshiftCompanyResetSessionState();myshiftCloudStatus("Kiléptél. A helyi személyes adatokhoz nem nyúltunk.");
+        }
+      }catch(error){if(window.MYSHIFT_RUNTIME.revision===authRevision&&window.MYSHIFT_RUNTIME.user?.id===userId)myshiftCloudStatus(error?.message||"A kijelentkezés nem sikerült.",true);}
     }
     function myshiftCompanyApplySession(state){
       const revision=Number(state?.revision);
