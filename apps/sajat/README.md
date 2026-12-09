@@ -677,3 +677,6 @@ A SAJÁT PWA nem jelenít meg beágyazott céges munkaterületet. Ha a régi mun
 
 
 A SAJÁT felhőszinkron már nem ellenőrzi a korábbi beágyazott céges munkaterület állapotát: a személyes PWA saját adatszinkronja nem függ a céges tagságellenőrző UI-kódtól. A régi céges értesítési belépési pont a külön CÉGES PWA-ra irányít. A régi SAJÁT workspace localStorage-kulcs megszűnt; a leválasztást boundary tesztek védik, a shell cache v35.
+
+
+A SAJÁT alkalmazásban a korábbi céges szervezetválasztó és a céges jóváhagyási beállítás módosító belépési pontja explicit `MYSHIFT_APP_KIND === "sajat"` korai visszatérést kapott. Így régi vagy később visszakerülő eseménykezelő sem indíthat céges szervezetbetöltést vagy módosítást a személyes PWA-ból. A boundary tesztek és a shell cache v36 ezt a határt védik.
