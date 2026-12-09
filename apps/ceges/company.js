@@ -208,7 +208,7 @@ async function myshiftCreateCompanyWorkspace(){
  }
  const userId=myshiftCloudUser.id;
  const authRevision=window.MYSHIFT_RUNTIME?.revision;
- const isCurrent=()=>myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.revision===authRevision;
+ const isCurrent=()=>myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.user?.id===userId&&window.MYSHIFT_RUNTIME?.isCurrentRevision(authRevision,authRevision)===true;
  const input=$("companyWorkspaceNameInput");
  const name=(input?.value||"").trim();
  if(!name){if(input)input.focus();if(message)message.textContent="Add meg a céges munkaterület nevét.";return;}
