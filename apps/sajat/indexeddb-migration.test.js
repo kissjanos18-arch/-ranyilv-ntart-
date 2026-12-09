@@ -1352,15 +1352,20 @@ function createTwoSourceArchiveFactory() {
           transaction(storeName, mode) {
             calls.modes.push(mode);
             const tx = {};
-            tx.objectStore = () => ({ getAll() {
-              const read = {};
-              queueMicrotask(() => {
-                read.result = dataset.records;
-                read.onsuccess && read.onsuccess();
-                queueMicrotask(() => tx.oncomplete && tx.oncomplete());
-              });
-              return read;
-            } });
+            tx.objectStore = () => ({
+              keyPath: "id",
+              autoIncrement: false,
+              indexNames: [],
+              getAll() {
+                const read = {};
+                queueMicrotask(() => {
+                  read.result = dataset.records;
+                  read.onsuccess && read.onsuccess();
+                  queueMicrotask(() => tx.oncomplete && tx.oncomplete());
+                });
+                return read;
+              }
+            });
             return tx;
           }
         };
@@ -1370,6 +1375,70 @@ function createTwoSourceArchiveFactory() {
     }
   };
 }
+
+test("copy plan captures source schemas only after verified archive and stable owner session", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const snapshots = [{
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-plan", ownerUserId: "owner-plan", generation: "generation-plan"
+  }];
+  const api = load();
+  const plan = await api.buildIndexedDBCopyPlan(factory, {
+    ownerUserId: "owner-plan",
+    ownerArchive: {
+      verified: true, persisted: true, journalStatus: "verified",
+      ownerUserId: "owner-plan", archiveId: "archive-plan",
+      backupsRecordCount: 1, jobFilesRecordCount: 1,
+      jobFilesBlobCount: 1, jobFilesBlobBytes: 9
+    },
+    getProtectionSnapshot: async () => snapshots[0]
+  });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.code, "indexeddb-copy-plan-ready");
+  assert.equal(plan.readOnly, true);
+  assert.equal(plan.executesMigration, false);
+  assert.equal(plan.createsTargets, false);
+  assert.equal(plan.databases[0].storeSchema.keyPath, "id");
+  assert.equal(plan.databases[1].storeSchema.keyPath, "id");
+  assert.deepEqual(factory.calls.modes, ["readonly", "readonly"]);
+  assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
+});
+
+test("copy plan blocks missing archive proof, existing targets and changed cloud sessions", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-plan", ownerUserId: "owner-plan", generation: "generation-plan"
+  };
+  const api = load();
+  const base = {
+    ownerUserId: "owner-plan",
+    ownerArchive: {
+      verified: true, persisted: true, journalStatus: "verified",
+      ownerUserId: "owner-plan", archiveId: "archive-plan",
+      backupsRecordCount: 1, jobFilesRecordCount: 1,
+      jobFilesBlobCount: 1, jobFilesBlobBytes: 9
+    },
+    getProtectionSnapshot: async () => protection
+  };
+  const noArchive = await api.buildIndexedDBCopyPlan(factory, { ...base, ownerArchive: null });
+  assert.equal(noArchive.code, "persisted-owner-archive-required");
+
+  factory.datasets.myshift_sajat_auto_backups_v1 = { store: "snapshots", records: [] };
+  const targetExists = await api.buildIndexedDBCopyPlan(factory, base);
+  assert.equal(targetExists.code, "migration-target-already-exists");
+
+  delete factory.datasets.myshift_sajat_auto_backups_v1;
+  let calls = 0;
+  const switched = await api.buildIndexedDBCopyPlan(factory, {
+    ...base,
+    getProtectionSnapshot: async () => {
+      calls += 1;
+      return calls === 1 ? protection : { ...protection, generation: "changed-generation" };
+    }
+  });
+  assert.equal(switched.code, "cloud-session-changed-during-copy-plan");
+});
 
 test("existing target inspection never opens or creates missing target databases", async () => {
   const factory = createTwoSourceArchiveFactory();
