@@ -80,4 +80,19 @@
   root.myshiftCompanyCanAssignProjectRole=canAssignProjectRole;
   root.myshiftCompanyCanRemoveProjectAssignment=canRemoveProjectAssignment;
 
+  function canAccessProjectFiles(membership,projectId,assignments,context){
+    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},rows=Array.isArray(assignments)?assignments:[];
+    if(m.status!=="active"||!projectId||!c.userId)return false;
+    const admin=["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true;
+    return !!(admin||rows.some(a=>a&&a.project_id===projectId&&a.user_id===c.userId));
+  }
+  function canManageProjectFiles(membership,projectId,assignments,context){
+    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},rows=Array.isArray(assignments)?assignments:[];
+    if(m.status!=="active"||!projectId||!c.userId)return false;
+    const admin=["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true;
+    return !!(admin||rows.some(a=>a&&a.project_id===projectId&&a.user_id===c.userId&&a.project_role==="manager"));
+  }
+  root.myshiftCompanyCanAccessProjectFiles=canAccessProjectFiles;
+  root.myshiftCompanyCanManageProjectFiles=canManageProjectFiles;
+
 })(typeof window!=="undefined"?window:globalThis);
