@@ -6429,7 +6429,7 @@ function persist(){
   status.style.color="#55d982";
  }
 }
-function monthEntries(m){return works.filter(e=>e.date.startsWith(m))}
+function monthEntries(m){return window.MYSHIFT_PERSONAL_WORK_UTILS.monthEntriesFor(works,m)}
 function currentMonth(){return selectedDate.slice(0,7)}
 function changeTimelineDate(delta){
  let input=$("timelineDate");
