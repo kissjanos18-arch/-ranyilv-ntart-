@@ -18,7 +18,7 @@ const ids = new Set(
     .map(match => match[1])
 );
 const declaredFunctions = new Set(
-  [...moduleSource.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
+  [...(moduleSource + "\n" + domainUtils).matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
     .map(match => match[1])
 );
 const globalFunctions = new Set(
