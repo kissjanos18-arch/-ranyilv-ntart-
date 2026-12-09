@@ -291,13 +291,20 @@
 
     function inspectValue(value) {
       if (!value || typeof value !== "object" || visited.has(value)) return;
+      visited.add(value);
       if (typeof Blob !== "undefined" && value instanceof Blob) {
         blobCount += 1;
         blobBytes += value.size;
         return;
       }
-      visited.add(value);
       if (Array.isArray(value)) {
+        value.forEach(inspectValue);
+      } else if (value instanceof Map) {
+        value.forEach((entryValue, entryKey) => {
+          inspectValue(entryKey);
+          inspectValue(entryValue);
+        });
+      } else if (value instanceof Set) {
         value.forEach(inspectValue);
       } else {
         Object.keys(value).forEach(key => inspectValue(value[key]));
