@@ -40,6 +40,32 @@ test("unsupported browsers fail closed without opening a database", async () => 
   assert.equal(result.databases.length, 0);
 });
 
+test("record inventory counts records, missing and duplicate IDs, and nested Blob data", () => {
+  const api = load();
+  const report = api.inspectRecordSet([
+    { id: "a", file: new Blob(["abc"], { type: "text/plain" }) },
+    { id: "a", nested: { file: new Blob(["12345"], { type: "application/pdf" }) } },
+    { value: "missing id" }
+  ]);
+  assert.equal(report.ok, false);
+  assert.equal(report.recordCount, 3);
+  assert.equal(report.uniqueIdCount, 1);
+  assert.equal(report.missingIdCount, 1);
+  assert.deepEqual(Array.from(report.duplicateIds), ["a"]);
+  assert.equal(report.blobCount, 2);
+  assert.equal(report.blobBytes, 8);
+  assert.equal(report.readOnly, true);
+});
+
+test("record inventory handles empty record sets and rejects invalid input", () => {
+  const api = load();
+  const empty = api.inspectRecordSet([]);
+  assert.equal(empty.ok, true);
+  assert.equal(empty.recordCount, 0);
+  assert.equal(empty.blobBytes, 0);
+  assert.throws(() => api.inspectRecordSet(null), /rekordtömb/);
+});
+
 test("record comparison detects missing, extra and changed records", async () => {
   const compare = load();
   const result = await compare.compareRecords(
