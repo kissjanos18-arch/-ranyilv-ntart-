@@ -354,6 +354,8 @@
       async function applySession(state) {
         const user = state.user;
         if (!user) {
+          // A közös session hiánya esetén csak a központi felület állapotát
+          // takarítjuk; a runtime sessionjéhez nem nyúlunk.
           showSignedOut("Nincs bejelentkezve.");
           return;
         }
