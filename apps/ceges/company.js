@@ -1237,7 +1237,7 @@ async function myshiftCompanyLoadProjects(){
    const {data:overview,error:overviewError}=await myshiftSupabase.rpc("myshift_company_members_overview",{p_organization_id:orgId});
    if(!isCurrent())return;
    if(!overviewError)myshiftCompanyProjectMembers=overview?.members||[];
-  }else if(myshiftCompanyProjectAssignments.some(a=>a.user_id===myshiftCloudUser.id&&a.project_role==="manager")){
+  }else if(myshiftCompanyProjectAssignments.some(a=>a.user_id===userId&&a.project_role==="manager")){
    const {data:options,error:optionsError}=await myshiftSupabase.rpc("myshift_company_project_member_options",{p_organization_id:orgId});
    if(!isCurrent())return;
    if(optionsError)throw optionsError;
@@ -2050,7 +2050,7 @@ async function myshiftCompanyLoadNotifications(){
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
 
  if(window.MYSHIFT_APP_KIND==="sajat")return;
- const host=$("companyNotificationList"),sum=$("companyNotificationSummary"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;if(!host||!org||!user||!myshiftSupabase)return;
+ const host=$("companyNotificationList"),sum=$("companyNotificationSummary"),org=organizationId,user=userId;if(!host||!org||!user||!myshiftSupabase||!isCurrent())return;
  host.innerHTML='<div class="company-audit-empty">Értesítések betöltése…</div>';
  const {data,error}=await myshiftSupabase.from("organization_notifications").select("id,title,body,notification_type,entity_type,entity_id,metadata,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user).order("created_at",{ascending:false}).limit(100);if(!isCurrent())return;
  if(error){host.textContent="Betöltési hiba: "+error.message;return;}
@@ -2565,8 +2565,8 @@ function myshiftCompanyJobFileSelectProject(projectId){
 async function myshiftCompanyJobFileLoad(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- const host=$("companyJobFileProject");if(!host||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
- const orgId=myshiftCompanyOrganizationId;
+ const host=$("companyJobFileProject");if(!host||!myshiftSupabase||!sessionUserId||!organizationId||!isCurrent())return;
+ const orgId=organizationId;
  if(myshiftCompanyJobFileOrganizationId!==orgId){myshiftCompanyJobFileOrganizationId=orgId;myshiftCompanyJobFileProjectId="";myshiftCompanyJobFileFolderId="";}
  try{
   if(!Array.isArray(myshiftCompanyProjects)||!myshiftCompanyProjects.length)await myshiftCompanyLoadProjects();
@@ -2584,9 +2584,9 @@ async function myshiftCompanyJobFileLoad(){
 async function myshiftCompanyJobFileLoadData(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- const project=myshiftCompanyJobFileCurrentProject(),orgId=myshiftCompanyOrganizationId;
+ const project=myshiftCompanyJobFileCurrentProject(),orgId=organizationId;
  const foldersHost=$("companyJobFileFolderList"),filesHost=$("companyJobFileList");
- if(!project||!orgId||!myshiftSupabase){if(foldersHost)foldersHost.innerHTML='<div class="company-audit-empty">Válassz projektet.</div>';if(filesHost)filesHost.innerHTML="";return;}
+ if(!project||project.organization_id!==orgId||!orgId||!sessionUserId||!myshiftSupabase||!isCurrent()){if(foldersHost)foldersHost.innerHTML='<div class="company-audit-empty">Válassz projektet.</div>';if(filesHost)filesHost.innerHTML="";return;}
  myshiftCompanyJobFileSetStatus("Projektmappák és fájlok betöltése…");
  try{
   const [folderResult,fileResult]=await Promise.all([
