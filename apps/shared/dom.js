@@ -5,6 +5,8 @@
  */
 const $=id=>document.getElementById(id);
 async function myshiftFetchAllRows(queryFactory,pageSize=1000){
+ if(typeof queryFactory!=="function")throw new TypeError("A lapozott lekérdezéshez függvény szükséges.");
+ if(!Number.isSafeInteger(pageSize)||pageSize<1)throw new RangeError("Az oldalméret pozitív egész szám kell legyen.");
  const rows=[];
  for(let from=0;;from+=pageSize){
   const {data,error}=await queryFactory().range(from,from+pageSize-1);
