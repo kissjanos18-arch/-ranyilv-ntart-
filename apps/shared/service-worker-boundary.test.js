@@ -134,3 +134,9 @@ test("every app-local script and stylesheet referenced by an entry page is preca
 test("all three PWA shells precache the shared date-key helper",()=>{
  for(const app of apps)assert.ok(workers[app].includes('"../shared/date.js"'),app+" must precache the shared date module");
 });
+
+test("work-entry helper is cached only by PWAs that use it",()=>{
+ assert.ok(workers.sajat.includes('"../shared/work-entry-utils.js"'));
+ assert.ok(workers.ceges.includes('"../shared/work-entry-utils.js"'));
+ assert.ok(!workers.kozponti.includes('"../shared/work-entry-utils.js"'));
+});
