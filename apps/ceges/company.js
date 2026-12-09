@@ -2699,7 +2699,7 @@ async function myshiftCompanyJobFileUpload(fileList){
    if(!isCurrent()){await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",organizationId);return;}
    const {error:uploadError}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"60",upsert:false});
    if(!isCurrent()){await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([path]);await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",organizationId);return;}
-   if(uploadError){const {error:cleanupError}=await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",organizationId);if(cleanupError)throw new Error("A fájl feltöltése nem sikerült, és az adatbázisrekord takarítása is hibára futott: +(cleanupError.message||"ismeretlen hiba"));throw uploadError;}
+   if(uploadError){const {error:cleanupError}=await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",organizationId);if(cleanupError)throw new Error("A fájl feltöltése nem sikerült, és az adatbázisrekord takarítása is hibára futott: "+(cleanupError.message||"ismeretlen hiba"));throw uploadError;}
    completed++;
   }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A feltöltés megszakadt ("+completed+"/"+files.length+"): "+(error?.message||"Ismeretlen hiba"),true);if(input)input.value="";await myshiftCompanyJobFileLoadData();if(!isCurrent())return;return;}
  }
