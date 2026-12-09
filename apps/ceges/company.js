@@ -1790,7 +1790,7 @@ async function myshiftCompanyLoadDrives(){
  $("companyDriveHours")&&($("companyDriveHours").textContent=hours.toLocaleString("hu-HU",{maximumFractionDigits:1})+" óra");
  const {data:projects,error:projectsError}=await myshiftSupabase.from("organization_projects").select("id,name").eq("organization_id",audit.organizationId).order("name");
  if(!isCurrent())return;
- if(projectsError)throw projectsError;
+ if(projectsError){console.warn("A céges projektek nem tölthetők be:",projectsError);return;}
  ["companyDriveProject","companyDriveGpsProject"].forEach(id=>{const project=$(id);if(!project)return;const prev=project.value;project.innerHTML='<option value="">Nincs projekthez rendelve</option>';(projects||[]).forEach(p=>{const op=document.createElement("option");op.value=p.id;op.textContent=p.name;project.appendChild(op);});project.value=prev;});
  myshiftCompanyRenderDriveCalendar();
  host.innerHTML="";
