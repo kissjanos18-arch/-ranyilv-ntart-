@@ -738,7 +738,10 @@ test("shared DOM helpers are loaded before the company app, precached, and cover
  const domScriptAt=entry.indexOf('<script src="../shared/dom.js"></script>');
  const bootstrapAt=entry.indexOf('<script src="./company-bootstrap.js"></script>');
  assert.ok(domScriptAt>=0&&domScriptAt<bootstrapAt,"shared DOM helpers must load before the company bootstrap");
- assert.match(sharedDom,/function myshiftFetchAllRows\(queryFactory,pageSize=1000\)/);
+ assert.match(sharedDom,/async function fetchAllRows\(queryFactory,pageSize=1000\)/);
+ assert.match(sharedDom,/global\.MYSHIFT_DOM=Object\.freeze\(\{getElementById,fetchAllRows\}\)/);
+ assert.match(moduleSource,/const \$=window\.MYSHIFT_DOM\.getElementById/);
+ assert.match(moduleSource,/const myshiftFetchAllRows=window\.MYSHIFT_DOM\.fetchAllRows/);
  assert.match(sharedDom,/!Number\.isSafeInteger\(pageSize\)\|\|pageSize<1/);
  assert.ok(worker.includes('"../shared/dom.js"'),"company service worker must precache shared DOM helpers");
  assert.match(worker,/CACHE_VERSION\s*=\s*"v20"/);
