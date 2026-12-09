@@ -275,7 +275,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v29"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v30"/);
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
@@ -316,4 +316,13 @@ test("SAJÁT pagination delegates to shared DOM loaded before personal data util
  assert.match(dataUtils,/window\.MYSHIFT_PERSONAL_DATA_UTILS = Object\.freeze\(\{ fetchAllRows, escapeHtml \}\)/);
  assert.match(sharedDom,/async function fetchAllRows\(queryFactory,pageSize=1000\)/);
  assert.doesNotMatch(dataUtils,/for\s*\(let from\s*=\s*0/);
+});
+
+
+test("SAJÁT element lookup delegates to shared DOM namespace",()=>{
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const sharedDom=fs.readFileSync(path.join(root,"..","shared","dom.js"),"utf8");
+ assert.match(html,/const \$=id=>window\.MYSHIFT_DOM\.getElementById\(id\)/);
+ assert.match(sharedDom,/function getElementById\(id\)/);
+ assert.match(sharedDom,/global\.MYSHIFT_DOM=Object\.freeze\(\{getElementById,fetchAllRows\}\)/);
 });
