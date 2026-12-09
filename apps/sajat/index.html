@@ -10376,7 +10376,7 @@ function saveDrive(){
  showSaveFeedback("Vezetési bejegyzés elmentve");
 }
 
-function garageSafe(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function garageSafe(v){return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(v);}
 function garageCurrentKm(v){return Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);}
 function garageServiceState(v){return (Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))||(!!v.serviceDate&&v.serviceDate<=today());}
 function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
@@ -10528,7 +10528,7 @@ function myshiftJobFileOpen(){
  });
 }
 function myshiftJobFileEscape(value){
- return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(value);
 }
 function myshiftJobFileId(){
  return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
@@ -11027,9 +11027,7 @@ function downloadReportHTML(html,filename){
 }
 
 function reportEscape(value){
- return String(value??"").replace(/[&<>"']/g,ch=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- })[ch]);
+ return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(value);
 }
 
 function buildReportPage(title,m,body){
