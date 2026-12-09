@@ -1,0 +1,85 @@
+name: MYSHIFT three PWA syntax checks
+
+on:
+  pull_request:
+    paths:
+      - "apps/sajat/**"
+      - "apps/ceges/**"
+      - "apps/kozponti/**"
+      - "apps/shared/**"
+      - ".github/workflows/myshift-three-pwa-syntax.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check standalone JavaScript files
+        run: |
+          node --check apps/sajat/cloud-sync-engine.js
+          node --check apps/sajat/storage-migration.js
+          node --check apps/sajat/storage-migration.test.js
+          node --check apps/ceges/company.js
+          node --check apps/shared/runtime.js
+          node --check apps/shared/dom.js
+      - name: Extract and check inline JavaScript in all PWA HTML files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          files = [
+              "apps/sajat/index.html",
+              "apps/ceges/index.html",
+              "apps/ceges/company-workspace.html",
+              "apps/kozponti/index.html",
+          ]
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.blocks = []
+                  self.current = None
+                  self.is_js = False
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  script_type = (attrs.get("type") or "").lower()
+                  self.is_js = not script_type or script_type in (
+                      "text/javascript", "application/javascript", "module"
+                  )
+                  self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None and self.is_js:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      if self.is_js and "".join(self.current).strip():
+                          self.blocks.append("".join(self.current))
+                      self.current = None
+                      self.is_js = False
+
+          for index, filename in enumerate(files):
+              parser = Scripts()
+              parser.feed(Path(filename).read_text(encoding="utf-8"))
+              output = Path(f"/tmp/myshift-inline-{index}.js")
+              output.write_text("\n;\n".join(parser.blocks), encoding="utf-8")
+              print(f"{filename}: {len(parser.blocks)} inline JavaScript block(s)")
+              if parser.blocks:
+                  import subprocess
+                  subprocess.run(["node", "--check", str(output)], check=True)
+          PY
