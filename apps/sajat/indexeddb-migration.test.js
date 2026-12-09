@@ -599,3 +599,72 @@ test("candidate signatures remain a filter and never replace full Map or Set equ
   );
   assert.equal(mapResult.ok, false);
 });
+
+
+test("Map and Set backtracking preserves topology with repeated shallow signatures", async () => {
+  const api = load();
+  const leftShared = { payload: { value: 7 } };
+  const rightShared = { payload: { value: 7 } };
+  const rightSplit = { payload: { value: 7 } };
+  const leftMap = new Map([
+    [{ group: "same" }, leftShared],
+    [{ group: "same" }, { link: leftShared }]
+  ]);
+  const matchingMap = new Map([
+    [{ group: "same" }, { link: rightShared }],
+    [{ group: "same" }, rightShared]
+  ]);
+  const mismatchingMap = new Map([
+    [{ group: "same" }, { link: rightShared }],
+    [{ group: "same" }, rightSplit]
+  ]);
+  assert.equal((await api.compareRecords([{ id: "ambiguous-map", value: leftMap }], [{ id: "ambiguous-map", value: matchingMap }])).ok, true);
+  assert.equal((await api.compareRecords([{ id: "ambiguous-map", value: leftMap }], [{ id: "ambiguous-map", value: mismatchingMap }])).ok, false);
+
+  const leftSetShared = { payload: { value: 9 } };
+  const rightSetShared = { payload: { value: 9 } };
+  const rightSetSplit = { payload: { value: 9 } };
+  const leftSet = new Set([leftSetShared, { link: leftSetShared }]);
+  const matchingSet = new Set([{ link: rightSetShared }, rightSetShared]);
+  const mismatchingSet = new Set([{ link: rightSetShared }, rightSetSplit]);
+  assert.equal((await api.compareRecords([{ id: "ambiguous-set", value: leftSet }], [{ id: "ambiguous-set", value: matchingSet }])).ok, true);
+  assert.equal((await api.compareRecords([{ id: "ambiguous-set", value: leftSet }], [{ id: "ambiguous-set", value: mismatchingSet }])).ok, false);
+});
+
+test("cyclic Maps and Sets with repeated signatures compare without losing topology", async () => {
+  const api = load();
+  const leftMap = new Map();
+  const leftSet = new Set();
+  leftMap.set("self", leftMap);
+  leftMap.set("set", leftSet);
+  leftSet.add(leftMap);
+  leftSet.add({ marker: "same" });
+
+  const rightMap = new Map();
+  const rightSet = new Set();
+  rightMap.set("set", rightSet);
+  rightMap.set("self", rightMap);
+  rightSet.add({ marker: "same" });
+  rightSet.add(rightMap);
+
+  const result = await api.compareRecords(
+    [{ id: "cyclic-collections", value: leftMap }],
+    [{ id: "cyclic-collections", value: rightMap }]
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "complete");
+});
+
+test("Map and Set candidate indexing respects the work budget", async () => {
+  const api = load();
+  const left = new Set(Array.from({ length: 20 }, () => ({ repeated: true, nested: { value: 1 } })));
+  const right = new Set(Array.from({ length: 20 }, () => ({ repeated: true, nested: { value: 1 } })));
+  const result = await api.compareRecords(
+    [{ id: "ambiguous-budget", value: left }],
+    [{ id: "ambiguous-budget", value: right }],
+    { maxComparisons: 100 }
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.incomplete, true);
+  assert.equal(result.status, "limit-exceeded");
+});
