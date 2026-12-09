@@ -33,7 +33,7 @@ test("late initial-sync and polling errors cannot overwrite a newer account stat
  const syncEnd=source.indexOf("\nasync function myshiftCloudSyncNow()",syncStart);
  const syncBody=source.slice(syncStart,syncEnd);
  assert.match(syncBody,/catch\(error\)\{if\(syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===syncUserId\)myshiftCloudStatus/);
- const pollStart=source.indexOf("async function myshiftCloudCheckRemoteCore()");
+ const pollStart=source.indexOf("async function myshiftCloudCheckRemoteCore(context)");
  const pollEnd=source.indexOf("\nasync function myshiftCloudCheckRemote()",pollStart);
  const pollBody=source.slice(pollStart,pollEnd);
  assert.match(pollBody,/catch\(error\)\{if\(isCurrent\(\)&&myshiftCloudReady\)myshiftCloudStatus/);
