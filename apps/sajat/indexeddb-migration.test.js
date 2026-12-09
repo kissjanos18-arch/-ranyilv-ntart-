@@ -416,3 +416,32 @@ test("Map and Set comparisons preserve shared references across entries", async 
     [{ id: "set", data: new Set([{ ref: rightSetObject }, rightSetSplit]) }]
   )).ok, false);
 });
+
+
+test("record inventory counts unique Blobs nested in Maps and Sets", () => {
+  const api = load();
+  const sharedBlob = new Blob(["shared"], { type: "text/plain" });
+  const secondBlob = new Blob(["pdf-data"], { type: "application/pdf" });
+  const nestedMap = new Map([
+    [sharedBlob, new Set([sharedBlob, { attachment: secondBlob }])]
+  ]);
+  const report = api.inspectRecordSet([{ id: "nested-blobs", attachments: nestedMap }]);
+  assert.equal(report.ok, true);
+  assert.equal(report.blobCount, 2);
+  assert.equal(report.blobBytes, "shared".length + "pdf-data".length);
+});
+
+test("record inventory safely traverses cyclic Maps and Sets", () => {
+  const api = load();
+  const blob = new Blob(["cycle"], { type: "text/plain" });
+  const map = new Map();
+  const set = new Set();
+  map.set("self", map);
+  map.set("set", set);
+  set.add(map);
+  set.add(blob);
+  const report = api.inspectRecordSet([{ id: "cyclic", value: map }]);
+  assert.equal(report.ok, true);
+  assert.equal(report.blobCount, 1);
+  assert.equal(report.blobBytes, 5);
+});
