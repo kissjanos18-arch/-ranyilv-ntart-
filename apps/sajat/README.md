@@ -324,3 +324,10 @@ Az új bejárás:
 - továbbra is csak leltároz, nem módosít rekordot vagy adatbázist.
 
 A teszt egy 20 000 szint mély objektumstruktúrában ellenőrzi a Blob darabszámát és bájtméretét. A migrációs segéd továbbra sincs a PWA indításába bekötve.
+
+
+## IndexedDB-leltár lekérdezési hibák biztonságos kezelése (30.1.77)
+
+Az IndexedDB-adatbázislista lekérdezése nem minden böngészőben vagy környezetben érhető el, és a böngésző a lekérdezést el is utasíthatja. Az `inspectIndexedDB` ezt most kezelten jelzi: `supported: false`, `readOnly: true`, üres adatbázislista és diagnosztikai indoklás.
+
+Az `inspectMigrationReadiness` ilyen esetben `ready: false` állapottal tér vissza. Nem próbál adatbázist megnyitni, létrehozni vagy módosítani. A tesztek külön ellenőrzik a lekérdezési hiba és a readiness-vizsgálat fail-closed viselkedését.
