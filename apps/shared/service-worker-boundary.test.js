@@ -53,3 +53,37 @@ test("all service workers provide an offline navigation fallback", () => {
     assert.match(workers[app], /cache\.match\(new URL\("\.\/index\.html"/);
   }
 });
+
+
+test("new app shell is cached before the worker activates", () => {
+  for (const app of apps) {
+    const source = workers[app];
+    const install = source.match(/self\\.addEventListener\\(["']install["'],\\s*event\\s*=>\\s*([\\s\\S]*?)\\n\\s*\\}\\);/);
+    assert.ok(install, app + " install handler exists");
+    assert.ok(install[1].includes("event.waitUntil("), app + " install waits for setup");
+    assert.ok(install[1].indexOf("cache.addAll(APP_SHELL)") < install[1].indexOf("self.skipWaiting()"), app + " caches shell before skipWaiting");
+  }
+});
+
+test("activation completes scoped cache cleanup before claiming clients", () => {
+  for (const app of apps) {
+    const source = workers[app];
+    const activateStart = source.indexOf('self.addEventListener("activate"');
+    const fetchStart = source.indexOf('self.addEventListener("fetch"', activateStart);
+    assert.notEqual(activateStart, -1, app + " activation handler exists");
+    assert.notEqual(fetchStart, -1, app + " fetch handler follows activation");
+    const activate = source.slice(activateStart, fetchStart);
+    assert.ok(activate.includes("event.waitUntil("), app + " activation waits for cleanup");
+    assert.ok(activate.includes("key.startsWith(CACHE_PREFIX)"), app + " cleanup is namespace-scoped");
+    assert.ok(activate.indexOf("caches.delete(key)") < activate.indexOf("self.clients.claim()"), app + " claims clients after cleanup");
+  }
+});
+
+test("cache version changes cannot collide across application namespaces", () => {
+  const names = apps.map(app => {
+    const prefix = workers[app].match(/const CACHE_PREFIX = "([^"]+)"/)[1];
+    const version = workers[app].match(/const CACHE_VERSION = "([^"]+)"/)[1];
+    return prefix + version;
+  });
+  assert.equal(new Set(names).size, apps.length);
+});
