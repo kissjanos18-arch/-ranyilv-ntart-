@@ -56,6 +56,9 @@ jobs:
           test -s apps/ceges/company-base.css
           test -s apps/ceges/company-shell.css
           node --check apps/ceges/company-domain-utils.js
+          node --check apps/ceges/company-permissions.js
+          node --check apps/ceges/company-permissions.test.js
+          node --test apps/ceges/company-permissions.test.js
           node --check apps/ceges/company-domain-utils.test.js
           node --test apps/ceges/company-domain-utils.test.js
           node --check apps/ceges/company.js
