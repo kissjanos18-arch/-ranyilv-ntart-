@@ -14,6 +14,12 @@ A központi platform-admin felület kliensoldali belépési szabályai az `centr
 
 A policy külön tesztmátrixa a `central-access-policy.test.js` fájlban található, és a három-PWA CI workflow futtatja. Ez kizárólag a központi felület kliensoldali kapuja: a platform-admin RPC és minden érzékeny szerveroldali művelet saját jogosultság-ellenőrzése változatlanul kötelező. Jogosultság hiányában a központi felület lezár, de a közös Auth-session nem kerül kijelentkeztetésre.
 
+## Központi fiókkezelési szabályréteg
+
+A platform-felhasználói kártyák felfüggesztés/visszaállítás műveletének megjelenítési döntése a `central-access-policy.js` modulba került. A platform-admin fiókok és a törölt fiókok nem kapnak kliensoldali műveleti gombot; a felfüggesztett fiók visszaállítási, az egyéb kezelhető fiók felfüggesztési műveletet kap.
+
+Ez kizárólag a központi felület következetes megjelenítési szabálya. A `manage-platform-user-account` Edge Functionnek továbbra is önállóan kell ellenőriznie a hívó platform-admin jogosultságát, a célfiók állapotát és a tiltott célfiókokat; a kliensoldali gomb elrejtése nem biztonsági határ.
+
 ## Elkészült központi vállalkozáslista
 
 - A vállalkozáskártyák külön megjelenítik a szervezeti azonosítót és az aktív tagsági állapotot.
