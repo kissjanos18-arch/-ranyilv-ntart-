@@ -5584,6 +5584,7 @@ header #saveStatus{
 <script src="./personal-shell.js"></script>
 <script src="./personal-data-utils.js"></script>
 <script src="./personal-time-utils.js"></script>
+<script src="./personal-work-utils.js"></script>
 
 <main>
 <section id="home" class="page">
@@ -6428,26 +6429,6 @@ function persist(){
   status.style.color="#55d982";
  }
 }
-  function fmt(n){return Number(n||0).toLocaleString("hu-HU",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function money(n){return Math.round(n||0).toLocaleString("hu-HU")+" Ft"}
-function hours(e){
- if(!e || e.category!=="Munka")return 0;
- if(!e.start || !e.end)return 0;
-
- let [sh,sm]=e.start.split(":").map(Number);
- let [eh,em]=e.end.split(":").map(Number);
-
- if(!Number.isFinite(sh)||!Number.isFinite(sm)||
-    !Number.isFinite(eh)||!Number.isFinite(em))return 0;
-
- let a=sh*60+sm;
- let b=eh*60+em;
-
- if(b<a)b+=1440;
-
- return Math.max(0,(b-a-(Number(e.breakMinutes)||0))/60);
-}
-function overtime(e){return Math.max(0,hours(e)-(Number(e.planned)||0))}
 function monthEntries(m){return works.filter(e=>e.date.startsWith(m))}
 function currentMonth(){return selectedDate.slice(0,7)}
 function changeTimelineDate(delta){
