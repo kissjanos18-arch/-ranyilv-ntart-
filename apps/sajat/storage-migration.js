@@ -141,7 +141,7 @@
 
         // All destinations are still empty at the last available check.
         storage.setItem(targetKey, legacyValue);
-        createdTargets.push(targetKey);
+        createdTargets.push({ targetKey, expectedValue: legacyValue });
 
         if (storage.getItem(targetKey) !== legacyValue) {
           throw new Error("Az új kulcs ellenőrzése sikertelen: " + targetKey);
@@ -149,9 +149,16 @@
         copied.push({ legacyKey, targetKey, status: "copied" });
       }
     } catch (error) {
-      for (const targetKey of createdTargets.reverse()) {
+      for (const created of createdTargets.reverse()) {
+        const { targetKey, expectedValue } = created;
         try {
-          storage.removeItem(targetKey);
+          // Never remove a destination that another tab changed after our write.
+          if (storage.getItem(targetKey) === expectedValue) {
+            storage.removeItem(targetKey);
+          } else {
+            if (!error.rollbackSkipped) error.rollbackSkipped = [];
+            error.rollbackSkipped.push({ targetKey, reason: "A célérték időközben megváltozott; kézi ellenőrzés szükséges." });
+          }
         } catch (rollbackError) {
           // Keep the original error; report rollback failures for manual recovery.
           if (!error.rollbackErrors) error.rollbackErrors = [];
