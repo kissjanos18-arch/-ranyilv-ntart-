@@ -1,13 +1,9 @@
 (function(root){
   "use strict";
   function getInvitationState(invitation,now){
-    const row=invitation&&typeof invitation==="object"?invitation:{};
-    const current=Number.isFinite(Number(now))?Number(now):Date.now();
-    if(row.accepted_at)return {status:"accepted",label:"Elfogadva",pending:false};
-    if(row.revoked_at)return {status:"revoked",label:"Visszavonva",pending:false};
-    const expires=Date.parse(row.expires_at||"");
-    if(Number.isFinite(expires)&&expires>current)return {status:"pending",label:"Függőben",pending:true};
-    return {status:"expired",label:"Lejárt",pending:false};
+    const status=root.MYSHIFT_COMPANY_INVITATION_UTILS.getInvitationStatus(invitation,now);
+    const labels={accepted:"Elfogadva",revoked:"Visszavonva",pending:"Függőben",expired:"Lejárt"};
+    return {status,label:labels[status],pending:status==="pending"};
   }
   function isActiveMembership(membership){return !!membership&&membership.status==="active";}
   function isProtectedMember(member){return !!member&&(["admin","company_admin","company_owner"].includes(member.role)||member.permissions?.company_owner===true);}
