@@ -632,3 +632,10 @@ A SAJÁT alkalmazás magyar ünnepnaptárának Meeus/Jones/Butcher algoritmust h
 A `getHungarianCalendarDayInfo` tiszta naptársegéd is átkerült a `personal-calendar-utils.js` modulba a húsvétdátum-számítás mellé. A régi globális függvénynév megmaradt, ezért a naptárrenderelő változatlanul hívhatja. Az egységtesztek ellenőrzik a 2026-os újévet, nagypénteket, húsvéthétfőt, pünkösdhétfőt, valamint a jelenlegi 2026-os áthelyezett munkanapokat és a visszavont decemberi nap kihagyását.
 
 A Service Worker cache v18-ra frissült. A naptár besorolási szabályai nem változtak, csak a kód helye; a munkaidő/bérszámítás, adatmentés és felhőszinkron érintetlen. A teljes tesztkör továbbra is a fejlesztések végére marad.
+
+
+## Személyes csatolmány-méretformázó külön modulba emelése (30.1.58)
+
+A projektfájlok nézetének tiszta `myshiftJobFileSize` megjelenítési segédje külön `personal-file-utils.js` modulba került. A korábbi globális függvénynév változatlanul elérhető, a modul fagyasztott `MYSHIFT_PERSONAL_FILE_UTILS` névteret is biztosít. Az új script az indexben és az offline Service Worker shellben is szerepel.
+
+Új egységtesztek fedik le a KB/MB határértékeket, a kerekítést, valamint a nullish és hibás bemenetek korábbi kezelését. A Service Worker cache v19-re frissült. A fájlok mentése, feltöltése, letöltése, a tárhely és a felhőszinkron nem változott; csak a méret feliratait előállító függvény került át.
