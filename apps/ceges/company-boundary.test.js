@@ -475,7 +475,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
- assert.match(worker,/CACHE_VERSION\s*=\s*"v12"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v13"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
@@ -489,7 +489,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
- assert.ok(worker.includes('const CACHE_VERSION = "v12"'));
+ assert.ok(worker.includes('const CACHE_VERSION = "v13"'));
 });
 
 
@@ -696,4 +696,14 @@ test("JOB FILE tables revoke broad default SQL privileges while preserving authe
  assert.match(migration,/REVOKE ALL PRIVILEGES ON TABLE[\s\S]*organization_job_folders,[\s\S]*organization_job_files[\s\S]*FROM PUBLIC, anon, authenticated/);
  assert.match(migration,/GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE[\s\S]*organization_job_folders,[\s\S]*organization_job_files[\s\S]*TO authenticated/);
  assert.doesNotMatch(migration,/GRANT[^;]*(?:TRUNCATE|TRIGGER|REFERENCES)/i);
+});
+
+
+test("JOB FILE UI delegates project access and management to the isolated permission policy",()=>{
+ const policy=fs.readFileSync(path.join(__dirname,"company-permissions.js"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"company.js"),"utf8");
+ for(const api of ["myshiftCompanyCanAccessProjectFiles","myshiftCompanyCanManageProjectFiles"])assert.ok(policy.includes(api),api+" must be exported by the policy module");
+ assert.match(app,/myshiftCompanyCanAccessProjectFiles\(myshiftCompanyProjectMembership\(\),projectId,myshiftCompanyProjectAssignments/);
+ assert.match(app,/myshiftCompanyCanManageProjectFiles\(myshiftCompanyProjectMembership\(\),projectId,myshiftCompanyProjectAssignments/);
+ assert.match(app,/\.eq\("organization_id",orgId\)\.eq\("project_id",project\.id\)/);
 });
