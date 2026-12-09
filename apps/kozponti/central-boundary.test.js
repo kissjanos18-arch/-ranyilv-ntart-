@@ -24,6 +24,13 @@ test("central PWA loads its isolated platform-admin policy before the app module
   assert.ok(accessPolicy.includes("isCurrentAuthRevision"));
 });
 
+test("organization and invitation presentation data are normalized by the central policy",()=>{
+  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.normalizeOrganizationOverview(data.organizations)"));
+  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.getInvitationStatusMeta(value)"));
+  assert.ok(accessPolicy.includes("function normalizeOrganizationOverview(rows)"));
+  assert.ok(accessPolicy.includes("function getInvitationStatusMeta(value)"));
+});
+
 test("central account cards use the isolated platform account action policy",()=>{
   assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.getPlatformUserAccountAction(user)"));
   assert.ok(accessPolicy.includes("function getPlatformUserAccountAction(user)"));
