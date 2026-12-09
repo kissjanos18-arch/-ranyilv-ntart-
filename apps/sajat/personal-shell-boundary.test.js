@@ -302,7 +302,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.ok(runtimeAt>=0&&domAt>runtimeAt&&domAt<inlineAt);
  assert.match(html,/const myshiftFetchAllRows=\(\.\.\.args\)=>window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v31"/);
+ assert.match(worker,/const CACHE_VERSION = "v32"/);
 });
 
 
