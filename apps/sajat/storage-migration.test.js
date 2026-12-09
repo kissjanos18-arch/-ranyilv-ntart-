@@ -175,3 +175,44 @@ test("rolls back a newly created target if a concurrent change is detected", () 
   assert.equal(values.has("myshift_sajat_works"), false);
   assert.equal(values.get("works"), "legacy");
 });
+
+
+test("importing the helper performs no storage access or migration", () => {
+  const window = {};
+  let touched = false;
+  const guardedStorage = {
+    getItem() { touched = true; throw new Error("unexpected read"); },
+    setItem() { touched = true; throw new Error("unexpected write"); },
+    removeItem() { touched = true; throw new Error("unexpected delete"); }
+  };
+  vm.runInNewContext(source, { window, localStorage: guardedStorage });
+  assert.equal(touched, false);
+  assert.equal(typeof window.MYSHIFT_STORAGE_MIGRATION.copyLocalStorage, "function");
+});
+
+test("reports rollback failures without hiding the original write error", () => {
+  const migration = loadMigration();
+  const storage = createStorage(
+    { works: "work-data", settings: "settings-data" },
+    {
+      failSetKey: "myshift_sajat_settings",
+      failRemoveKey: "myshift_sajat_works"
+    }
+  );
+
+  let caught;
+  try {
+    migration.copyLocalStorage(storage, {
+      works: "myshift_sajat_works",
+      settings: "myshift_sajat_settings"
+    });
+  } catch (error) {
+    caught = error;
+  }
+
+  assert.match(caught.message, /quota\/write failure/);
+  assert.equal(caught.rollbackErrors.length, 1);
+  assert.equal(caught.rollbackErrors[0].targetKey, "myshift_sajat_works");
+  assert.equal(storage.getItem("works"), "work-data");
+  assert.equal(storage.getItem("settings"), "settings-data");
+});
