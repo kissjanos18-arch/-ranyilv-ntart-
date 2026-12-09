@@ -66,6 +66,9 @@ jobs:
           node --check apps/ceges/company-pwa-install.js
           test -s apps/kozponti/central-pwa-install.js
           node --check apps/kozponti/central-pwa-install.js
+          node --check apps/kozponti/central-access-policy.js
+          node --check apps/kozponti/central-access-policy.test.js
+          node --test apps/kozponti/central-access-policy.test.js
           node --check apps/kozponti/central.js
           node --check apps/ceges/company-boundary.test.js
           node --test apps/ceges/company-boundary.test.js
