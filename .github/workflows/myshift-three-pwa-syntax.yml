@@ -40,6 +40,7 @@ jobs:
           test -s apps/ceges/company-shell.css
           node --check apps/ceges/company.js
           node --check apps/ceges/company-bootstrap.js
+          node --check apps/ceges/company-pwa-install.js
           test -s apps/kozponti/central-pwa-install.js
           node --check apps/kozponti/central-pwa-install.js
           node --check apps/kozponti/central.js
