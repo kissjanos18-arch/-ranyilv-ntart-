@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "myshift-sajat-pwa-";
-const CACHE_VERSION = "v9";
+const CACHE_VERSION = "v10";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "./migration-lifecycle.js", "./cloud-sync-lifecycle.js", "./cloud-sync-engine.js", "./indexeddb-migration.js", "./personal-shell.js", "./personal-app-boundary.css", "./personal-typography.css", "./personal-navigation.css", "./personal-header-workspace.css", "./personal-header-notifications.css", "./personal-platform-admin.css", "./personal-data-utils.js", "./personal-time-utils.js", "./personal-bootstrap.js", "./personal-app-lock.js"];
+const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "./migration-lifecycle.js", "./cloud-sync-lifecycle.js", "./cloud-sync-engine.js", "./indexeddb-migration.js", "./personal-shell.js", "./personal-app-boundary.css", "./personal-typography.css", "./personal-navigation.css", "./personal-header-workspace.css", "./personal-header-notifications.css", "./personal-platform-admin.css", "./personal-data-utils.js", "./personal-time-utils.js", "./personal-work-utils.js", "./personal-bootstrap.js", "./personal-app-lock.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(APP_CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
