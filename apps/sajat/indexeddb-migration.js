@@ -693,5 +693,56 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified });
+
+  function validateMigrationJournal(journal) {
+    if (!journal || typeof journal !== "object" ||
+        journal.schemaVersion !== 1 ||
+        typeof journal.attemptId !== "string" || !journal.attemptId.trim() ||
+        !Array.isArray(journal.events) || journal.events.length > 1000) {
+      return { ok: false, status: "invalid-journal", eventCount: 0, verifiedSteps: [] };
+    }
+    const allowedSteps = new Set(["backups", "jobFiles"]);
+    const allowedTypes = new Set([
+      "inspection-started", "inspection-finished",
+      "copy-started", "copy-finished", "verification-finished", "failed"
+    ]);
+    const seenIds = new Set();
+    const verified = new Set();
+    let expectedSequence = 1;
+    let previousTime = -Infinity;
+    for (const event of journal.events) {
+      if (!event || !Number.isSafeInteger(event.sequence) ||
+          event.sequence !== expectedSequence ||
+          typeof event.eventId !== "string" || !event.eventId.trim() ||
+          seenIds.has(event.eventId) ||
+          !allowedSteps.has(event.step) || !allowedTypes.has(event.type) ||
+          typeof event.timestamp !== "string" ||
+          !Number.isFinite(Date.parse(event.timestamp)) ||
+          Date.parse(event.timestamp) < previousTime) {
+        return { ok: false, status: "invalid-journal", eventCount: journal.events.length, verifiedSteps: [] };
+      }
+      if (event.type === "verification-finished") {
+        if (event.verified !== true) {
+          return { ok: false, status: "invalid-journal", eventCount: journal.events.length, verifiedSteps: [] };
+        }
+        verified.add(event.step);
+      }
+      if (event.type === "failed") verified.delete(event.step);
+      seenIds.add(event.eventId);
+      previousTime = Date.parse(event.timestamp);
+      expectedSequence += 1;
+    }
+    const verifiedSteps = ["backups", "jobFiles"].filter(step => verified.has(step));
+    return {
+      ok: true,
+      status: verifiedSteps.length === 2 ? "journal-recorded-both-verified" :
+        verifiedSteps.length ? "journal-recorded-partial" :
+        journal.events.length ? "journal-recorded-incomplete" : "journal-empty",
+      eventCount: journal.events.length,
+      verifiedSteps,
+      lastSequence: journal.events.length
+    };
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal });
 })(window);
