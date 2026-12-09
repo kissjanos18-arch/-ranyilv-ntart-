@@ -34,7 +34,7 @@
   function canManageMember(callerMembership,targetMember,context){
     const c=context&&typeof context==="object"?context:{};
     const target=targetMember&&typeof targetMember==="object"?targetMember:{};
-    const protectedMember=["admin","company_admin","company_owner"].includes(target.role)||target.permissions?.company_owner===true;
+    const protectedMember=root.MYSHIFT_COMPANY_INVITATION_UTILS.isProtectedMember(target);
     const self=!!c.userId&&target.user_id===c.userId;
     return !!(resolveCompanyCapabilities(callerMembership,{}).manageMembers&&!self&&(c.isPlatformAdmin===true||!protectedMember));
   }
