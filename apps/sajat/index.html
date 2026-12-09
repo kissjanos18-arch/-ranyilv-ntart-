@@ -6299,7 +6299,7 @@ async function myshiftCloudSignOut(){const userId=myshiftCloudUser?.id||"";let a
 async function myshiftCloudDeleteAccount(){
  if(!myshiftSupabase||!myshiftCloudUser){myshiftCloudStatus("A fiók törléséhez előbb jelentkezz be.",true);return;}
  const deletingUserId=myshiftCloudUser.id,email=myshiftCloudUser.email||"a fiók";
- if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható viss."))return;
+ if(!confirm("Biztosan véglegesen törlöd a MYSHIFT-fiókot ("+email+") és az összes hozzá tartozó felhőadatot? Ez nem vonható vissza."))return;
  const confirmation=prompt("A végleges törlés megerősítéséhez írd be pontosan: TÖRLÉS");
  if(confirmation!=="TÖRLÉS"){myshiftCloudStatus("A törlés megszakítva. A fiókod és az adataid változatlanok.",true);return;}
  const deleteLocal=$("deleteLocalData")?.checked===true,button=$("deleteAccountButton");
