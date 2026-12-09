@@ -126,3 +126,6 @@ Ezek kizárólag megjelenítési és adatnormalizálási szabályok. A meghívá
 A `central-access-policy.js` tartalmazza a felhasználói tagságok egyedi, rendezett szerepköreinek előállítását (`getPlatformUserMembershipRoles`), valamint a dashboard számlálócsempéi és RPC mezői közötti egységes megfeleltetést (`getDashboardStatDefinitions`). A felület ezekre a helper-ekre delegál, így a szerepkörlista és a dashboard mezők külön unit tesztekkel ellenőrizhetők.
 
 A jelenlegi KÖZPONTI felületen auditnapló-számláló szerepel a dashboardon; külön auditnapló-lista/szűrő UI jelenleg nincs. Ezért ebben a körben nem készült nem létező auditlista-funkciót feltételező refaktor. Az auditadatok tényleges elérésének szerveroldali jogosultsági határa változatlanul RPC/RLS feladat.
+
+
+A központi platform-admin RPC válaszának elfogadása a közös runtime `isCurrentRevision` ellenőrzését és az aktuális runtime-felhasználó azonosítóját használja. A külön központi revízió-validátor megszűnt, így az Auth-revízió szabálya a három PWA között egységes.
