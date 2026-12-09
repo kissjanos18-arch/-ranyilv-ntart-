@@ -31,6 +31,9 @@ jobs:
           test -s apps/sajat/personal-typography.css
           test -s apps/sajat/personal-navigation.css
           node --check apps/sajat/personal-shell.js
+          node --check apps/sajat/personal-data-utils.js
+          node --check apps/sajat/personal-data-utils.test.js
+          node --test apps/sajat/personal-data-utils.test.js
           node --check apps/sajat/personal-shell-boundary.test.js
           node --test apps/sajat/personal-shell-boundary.test.js
           node --check apps/sajat/cloud-sync-engine.js
