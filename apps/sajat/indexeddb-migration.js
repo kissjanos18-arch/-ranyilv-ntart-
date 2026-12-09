@@ -745,6 +745,33 @@
   }
 
 
+
+  function validateMigrationJournalTransitions(journal) {
+    const base = validateMigrationJournal(journal);
+    if (!base.ok) return { ok: false, status: "invalid-journal", verifiedSteps: [] };
+    const states = { backups: "new", jobFiles: "new" };
+    for (const event of journal.events) {
+      const state = states[event.step];
+      let next = null;
+      if (event.type === "inspection-started" && state === "new") next = "inspecting";
+      else if (event.type === "inspection-finished" && state === "inspecting") next = "inspected";
+      else if (event.type === "copy-started" && state === "inspected") next = "copying";
+      else if (event.type === "copy-finished" && state === "copying") next = "copied";
+      else if (event.type === "verification-finished" && state === "copied" && event.verified === true) next = "verified";
+      else if (event.type === "failed" && state !== "new" && state !== "verified") next = "failed";
+      if (!next) return { ok: false, status: "invalid-transition", step: event.step, sequence: event.sequence, verifiedSteps: [] };
+      states[event.step] = next;
+    }
+    const verifiedSteps = ["backups", "jobFiles"].filter(step => states[step] === "verified");
+    return {
+      ok: true,
+      status: verifiedSteps.length === 2 ? "transitions-complete" :
+        Object.values(states).includes("failed") ? "recovery-required" : "transitions-incomplete",
+      verifiedSteps,
+      stepStates: { ...states }
+    };
+  }
+
   function isMigrationJournalConsistentWithVerification(journal, verification) {
     const journalResult = validateMigrationJournal(journal);
     if (!journalResult.ok || journalResult.status !== "journal-recorded-both-verified" ||
@@ -860,5 +887,5 @@
     return stable(snapshot) === stable(current);
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
