@@ -103,3 +103,5 @@ A központi felület üzleti és munkamenet-kezelő JavaScriptje külön `centra
 Ez kliensoldali elavult-válasz elleni védelem. A platform-admin RPC-k és minden érzékeny művelet szerveroldali jogosultság-ellenőrzése továbbra is kötelező.
 
 A KÖZPONTI dashboard és vállalkozáslista RPC-válaszainak kliensoldali normalizálása a `central-access-policy.js` modulba került. A statisztikai számlálók nemnegatív egész értékként jelennek meg; hibás vagy hiányzó értékek nullára normalizálódnak. Ez megjelenítési adatvédelem és robusztusság, nem helyettesíti a platform RPC-k szerveroldali jogosultság-ellenőrzését.
+
+A platformfiókok státuszfeliratai, vizuális kategóriái és magyarázatai is a központi policy-modulból érkeznek. Az ismeretlen állapot semleges megjelenítést kap; a felület nem próbál belőle jogosultságot vagy fiókállapotot kikövetkeztetni.
