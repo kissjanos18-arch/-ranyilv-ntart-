@@ -358,3 +358,12 @@ A `compareRecords(sourceRecords, targetRecords, options)` opcionális harmadik p
 - Új tesztek ellenőrzik a Map/Set méretkorlátot, a munkakeretet, az előzetes megszakítást és a korábbi API-hívás kompatibilitását.
 
 A segéd továbbra is csak összehasonlít; nem ír IndexedDB-adatbázist, nem végez tényleges migrációt, és nincs PWA-indításba bekötve.
+
+
+## Map/Set jelölt-előszűrés (30.1.81)
+
+Az IndexedDB rekord-összehasonlító Map és Set illesztése előszűrő aláírásokat használ a nyilvánvalóan eltérő jelöltek kihagyására. Az aláírás csak jelöltindexelésre szolgál: minden megmaradó párt továbbra is a teljes, referencia-topológiát ellenőrző összehasonlító vizsgál meg. Az aláírásütközés ezért legfeljebb többletmunkát okozhat, egyezést nem igazol.
+
+A Map jelölteknél a kulcs és érték sekély aláírása, Set esetén az elem sekély aláírása készül. A tényleges összehasonlítási munkakeret, megszakításjelzés és kollekcióméret-korlát változatlanul érvényes. A Map/Set illesztés visszalépéses keresése továbbra is rekurzív; az előszűrés a tipikusan különböző alakú elemeknél csökkenti a jelöltpróbákat, de nem garantál polinomiális viselkedést minden ismétlődő vagy azonos alakú kollekciónál.
+
+A célzott tesztek fordított beszúrási sorrendű, eltérő szerkezetű 12 elemű Map és Set eseteket, valamint olyan azonos aláírású, de eltérő tartalmú elemeket vizsgálnak, amelyeknél a teljes összehasonlításnak továbbra is el kell utasítania az egyezést. Ez forráskódteszt; a böngészős és teljes regressziós ellenőrzés a fejlesztési csomag végén történik.
