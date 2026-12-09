@@ -25,3 +25,6 @@ test("sign-out waits for active cloud operations to drain",()=>{assert.match(sou
 test("auth identity changes cancel pending work and rebind after draining",()=>{assert.match(source,/identityChanged=previousUserId!==nextUserId/);assert.match(source,/if\(identityChanged&&nextUser\)\{void myshiftCloudPrepareLifecycleSession\(nextUserId\)/);});
 
 test("conflict resolution checks session identity before and after remote await",()=>{assert.match(source,/async function myshiftCloudResolveCore\(choice,context,userId\)[\s\S]*?myshiftCloudUser\?\.id!==userId\|\|!context\?\.isCurrent\(\)[\s\S]*?if\(!context\.isCurrent\(\)\|\|myshiftCloudUser\?\.id!==userId\)return/);assert.match(source,/myshiftCloudLifecycle\.run\("apply",userId,context=>myshiftCloudResolveCore\(choice,context,userId\)\)/);});
+
+test("polling cannot be restarted after lifecycle quiesce",()=>{assert.match(source,/function myshiftCloudStartPolling\(\)\{if\(!myshiftCloudLifecycle\.snapshot\(\)\.syncAllowed\)return/);});
+test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(syncGeneration!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==syncUserId\)return/);});

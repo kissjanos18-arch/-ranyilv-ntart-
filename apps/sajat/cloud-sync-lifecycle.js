@@ -28,6 +28,7 @@ function createPersonalCloudSyncLifecycle(options){
  }
  function registerTimer(handle,cancel){
   if(handle===null||handle===undefined||typeof cancel!=="function")return Object.freeze({ok:false,code:"invalid-timer-registration"});
+  if(!lifecycle.snapshot().syncAllowed)return Object.freeze({ok:false,code:"timer-registration-blocked-by-lifecycle"});
   const id=++timerSequence;timers.set(id,{handle,cancel});let active=true;
   return Object.freeze({ok:true,id,release(){if(!active)return false;active=false;return timers.delete(id);},cancel(){if(!active)return false;active=false;const entry=timers.get(id);if(!entry)return false;timers.delete(id);try{entry.cancel(entry.handle);}catch(_){}return true;}});
  }
