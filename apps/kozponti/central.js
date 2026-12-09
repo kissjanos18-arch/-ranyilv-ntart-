@@ -1,0 +1,366 @@
+    (() => {
+      "use strict";
+      window.MYSHIFT_APP_KIND = "central";
+      const $ = id => document.getElementById(id);
+      let activeUserId = "";
+      let checkGeneration = 0;
+      let adminDataGeneration = 0;
+      const numberFormat = new Intl.NumberFormat("hu-HU");
+      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      function setPane(name) {
+        document.querySelectorAll("[data-central-tab]").forEach(button => button.classList.toggle("is-active", button.dataset.centralTab === name));
+        document.querySelectorAll("[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
+        if (name === "companies") loadCompanies();
+        if (name === "users") loadUsers();
+        if (name === "invitations") loadInvitations();
+      }
+      async function loadDashboard() {
+        const generation = adminDataGeneration, userId = activeUserId;
+        const node = $("central-dashboard-status");
+        $("central-refresh").disabled = true;
+        if (node) node.textContent = "Statisztikák lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_dashboard_stats");
+          if (generation !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (error) throw error;
+          const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
+          fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
+          if (node) node.textContent = "A statisztikák sikeresen frissültek.";
+        } catch (error) {
+          if (generation === adminDataGeneration && userId === activeUserId && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally { if (generation === adminDataGeneration && userId === activeUserId) $("central-refresh").disabled = false; }
+      }
+      async function loadCompanies() {
+        const generation = adminDataGeneration, userId = activeUserId;
+        const list = $("central-company-list"), statusNode = $("central-company-status");
+        if (statusNode) statusNode.textContent = "Vállalkozások lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_organizations_overview");
+          if (generation !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (error) throw error;
+          if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
+          const organizations = data.organizations;
+          $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
+          list.innerHTML = organizations.length ? organizations.map(org => `
+            <article class="central-company" data-active-memberships="${Number(org.active_memberships)||0}" data-pending-invitations="${Number(org.pending_invitations)||0}">
+              <div class="central-company-head"><div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>Szervezeti azonosító: ${escapeHtml(org.id || "–")}</span></div><span class="central-company-state ${Number(org.active_memberships)>0?"is-active":"is-inactive"}">${Number(org.active_memberships)>0?"Aktív tagság":"Nincs aktív tagság"}</span></div>
+              <div class="central-company-metrics">
+                <span>Összes tagság <strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
+                <span>Aktív <strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
+                <span>Meghívás <strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
+              </div>
+              <details class="central-company-details">
+                <summary>Összesítő részletei</summary>
+                <div class="central-company-detail-grid">
+                  <span>Összes tagsági rekord<strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
+                  <span>Aktív tagság<strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
+                  <span>Függő meghívás<strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
+                </div>
+                <p class="central-muted">Ez az adatlap a központi összesítő RPC által visszaadott adatokat mutatja. Egyéni tagsági adatok és szerepkörök a felhasználói listában tekinthetők át.</p>
+              </details>
+            </article>`).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
+          filterCentralCards("central-company-search","central-company-list",".central-company");
+          if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
+        } catch (error) {
+          if (generation === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        }
+      }
+      let userListGeneration = 0;
+      const dateLabel = value => { if (!value) return "–"; const d = new Date(value); return Number.isNaN(d.getTime()) ? "–" : d.toLocaleDateString("hu-HU"); };
+      const accountMeta = {
+        active:{label:"Aktív fiók",kind:"active",detail:"A fiók használható."},
+        invited:{label:"Meghívott",kind:"pending",detail:"A meghívás elfogadása vagy a belépés még függőben lehet."},
+        pending_email:{label:"E-mail-megerősítésre vár",kind:"pending",detail:"Az e-mail-cím megerősítése még nem történt meg."},
+        suspended:{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."},
+        deleted:{label:"Törölt",kind:"danger",detail:"A fiók töröltként szerepel."},
+        anonymous:{label:"Anonim fiók",kind:"neutral",detail:"Anonim hitelesítési fiók."}
+      };
+      const invitationMeta = value => ({
+        pending:{label:"Meghívás függőben",kind:"pending"},
+        accepted:{label:"Meghívás elfogadva",kind:"active"},
+        expired:{label:"Meghívás lejárt",kind:"danger"},
+        revoked:{label:"Meghívás visszavonva",kind:"danger"}
+      }[String(value||"").toLowerCase()] || {label:"Meghívás állapota ismeretlen",kind:"neutral"});
+      async function loadUsers() {
+        const generation = ++userListGeneration;
+        const sessionGeneration = adminDataGeneration, userId = activeUserId;
+        const list = $("central-user-list"), statusNode = $("central-user-status");
+        $("central-user-refresh").disabled = true;
+        if (statusNode) statusNode.textContent = "Felhasználói adatok lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
+          if (generation !== userListGeneration || sessionGeneration !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (error) throw error;
+          if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
+          const users = data.users;
+          $("central-user-count").textContent = numberFormat.format(users.length) + " felhasználó";
+          list.innerHTML = users.length ? users.map(user => {
+            const account = accountMeta[user.account_status_key] || {label:user.account_status||"Ismeretlen állapot",kind:"neutral",detail:"Az állapot nem állapítható meg."};
+            const memberships = Array.isArray(user.memberships) ? user.memberships : [];
+            const roleValues = [...new Set(memberships.map(m => String(m.role || "").trim()).filter(Boolean))];
+            const invitations = Array.isArray(user.invitations) ? user.invitations : [];
+            const membershipHtml = memberships.length ? memberships.map(m => {
+              const isActive = String(m.status||"").toLowerCase() === "aktív";
+              return '<div class="central-user-subrow"><span>'+escapeHtml(m.organization||"Ismeretlen cég")+'</span><span class="central-user-tag">'+escapeHtml(m.role||"Ismeretlen szerepkör")+'</span><span class="central-user-tag '+(isActive?"is-active":"")+'">'+escapeHtml(m.status||"Ismeretlen státusz")+'</span></div>';
+            }).join("") : '<p class="central-muted">Nincs céges tagság</p>';
+            const invitationHtml = invitations.length ? '<div class="central-user-invites"><span class="central-user-section-label">Meghívások</span>'+invitations.map(inv => {
+              const meta = invitationMeta(inv.status);
+              return '<div class="central-user-subrow"><span>'+escapeHtml(inv.organization||"Ismeretlen cég")+'</span><span>'+escapeHtml(inv.email||"E-mail nincs megadva")+'</span><span class="central-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="central-muted">Lejár: '+escapeHtml(dateLabel(inv.expires_at))+'</span></div>';
+            }).join("")+'</div>' : "";
+            const canManage = !user.is_platform_admin && user.account_status_key !== "deleted";
+            const action = canManage
+              ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+(user.account_status_key==="suspended"?"restore":"suspend")+'">'+(user.account_status_key==="suspended"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
+              : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
+            return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'" data-membership-roles="'+escapeHtml(JSON.stringify(roleValues))+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
+          }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
+          updateRoleFilter(users);
+          filterCentralCards("central-user-search","central-user-list",".central-user-card");
+          if (statusNode) statusNode.textContent = "A felhasználói fiók- és tagsági állapotok frissültek.";
+        } catch (error) {
+          if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "Nem sikerült betölteni: " + (error?.message||"Ismeretlen hiba");
+        } finally {
+          if (generation === userListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-user-refresh").disabled = false;
+        }
+      }
+      let invitationListGeneration = 0;
+      function filterInvitationCards() {
+        const query = $("central-invitation-search").value.trim().toLocaleLowerCase("hu-HU");
+        const filter = $("central-invitation-filter").value;
+        const list = $("central-invitation-list");
+        const cards = [...list.querySelectorAll(".central-invitation-card")];
+        let visible = 0;
+        cards.forEach(card => {
+          const matchesText = !query || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
+          const matchesStatus = !filter || card.dataset.invitationStatus === filter;
+          card.hidden = !(matchesText && matchesStatus);
+          if (!card.hidden) visible++;
+        });
+        $("central-invitation-count").textContent = visible === cards.length
+          ? numberFormat.format(cards.length) + " meghívás"
+          : numberFormat.format(visible) + " / " + numberFormat.format(cards.length) + " meghívás";
+        let empty = list.querySelector(".central-filter-empty");
+        if (cards.length && !visible) {
+          if (!empty) {
+            empty = document.createElement("p");
+            empty.className = "central-muted central-filter-empty";
+            empty.textContent = "Nincs a keresési feltételeknek megfelelő meghívás.";
+            list.appendChild(empty);
+          }
+        } else if (empty) empty.remove();
+      }
+      async function loadInvitations() {
+        const generation = ++invitationListGeneration;
+        const sessionGeneration = adminDataGeneration, userId = activeUserId;
+        const list = $("central-invitation-list"), statusNode = $("central-invitation-status");
+        $("central-invitation-refresh").disabled = true;
+        if (statusNode) statusNode.textContent = "Meghívások lekérése…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_users_overview");
+          if (generation !== invitationListGeneration || sessionGeneration !== adminDataGeneration || !userId || userId !== activeUserId) return;
+          if (error) throw error;
+          if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
+          const invitations = data.users.flatMap(user => (Array.isArray(user.invitations) ? user.invitations : []).map(inv => ({
+            ...inv, invitedUser: user.name || user.email || user.public_id || "Ismeretlen felhasználó"
+          })));
+          const rank = {pending:0,accepted:1,expired:2,revoked:3};
+          invitations.sort((a,b) => (rank[String(a.status||"").toLowerCase()] ?? 4) - (rank[String(b.status||"").toLowerCase()] ?? 4));
+          list.innerHTML = invitations.length ? invitations.map(inv => {
+            const rawStatus = String(inv.status || "").toLowerCase();
+            const meta = invitationMeta(rawStatus);
+            const stateKey = ["pending","accepted","expired","revoked"].includes(rawStatus) ? rawStatus : "unknown";
+            return '<article class="central-invitation-card" data-invitation-status="'+stateKey+'"><div class="central-invitation-head"><div><h3>'+escapeHtml(inv.organization || "Ismeretlen vállalkozás")+'</h3><p>'+escapeHtml(inv.email || "E-mail nincs megadva")+'</p></div><span class="central-user-tag is-'+meta.kind+'">'+escapeHtml(meta.label)+'</span></div><div class="central-invitation-meta"><span>Kapcsolódó fiók <strong>'+escapeHtml(inv.invitedUser)+'</strong></span><span>Lejárat <strong>'+escapeHtml(dateLabel(inv.expires_at))+'</strong></span></div></article>';
+          }).join("") : '<p class="central-muted">Jelenleg nincs megjeleníthető meghívás.</p>';
+          filterInvitationCards();
+          if (statusNode) statusNode.textContent = invitations.length + " meghívás betöltve.";
+        } catch (error) {
+          if (generation === invitationListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId && statusNode) statusNode.textContent = "A meghívások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally {
+          if (generation === invitationListGeneration && sessionGeneration === adminDataGeneration && userId === activeUserId) $("central-invitation-refresh").disabled = false;
+        }
+      }
+      async function changeUserAccount(button) {
+        const publicId = button.dataset.publicId || "", action = button.dataset.action || "";
+        const card = button.closest(".central-user-card"), statusNode = card?.querySelector('[role="status"]');
+        if (!publicId || !["suspend","restore"].includes(action)) return;
+        const suspend = action === "suspend";
+        const prompt = suspend
+          ? "Biztosan felfüggeszted ezt a MYSHIFT-fiókot? A hozzáférés minden eszközön letiltásra kerül."
+          : "Visszaállítod ezt a MYSHIFT-fiókot? A felhasználó újra bejelentkezhet.";
+        if (!window.confirm(prompt)) return;
+        button.disabled = true;
+        if (statusNode) statusNode.textContent = suspend ? "Felfüggesztés…" : "Visszaállítás…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().functions.invoke("manage-platform-user-account",{body:{public_id:publicId,action}});
+          if (error) throw error;
+          if (!data?.success) throw new Error(data?.error||"A szerver nem erősítette meg a műveletet.");
+          if (statusNode) statusNode.textContent = suspend ? "A fiók felfüggesztve." : "A fiók visszaállítva.";
+          await loadUsers();
+        } catch (error) {
+          if (statusNode) statusNode.textContent = "Nem sikerült: " + (error?.message||"Ismeretlen hiba");
+          button.disabled = false;
+        }
+      }
+      function updateRoleFilter(users) {
+        const select = $("central-user-role-filter");
+        if (!select) return;
+        const previous = select.value;
+        const roles = [...new Set((Array.isArray(users) ? users : [])
+          .flatMap(user => Array.isArray(user.memberships) ? user.memberships.map(m => String(m.role || "").trim()) : [])
+          .filter(Boolean))].sort((a,b) => a.localeCompare(b,"hu"));
+        select.innerHTML = '<option value="">Minden céges szerepkör</option>' +
+          roles.map(role => '<option value="'+escapeHtml(role)+'">'+escapeHtml(role)+'</option>').join("");
+        select.value = roles.includes(previous) ? previous : "";
+      }
+      function filterCentralCards(inputId, listId, cardSelector) {
+        const input = $(inputId), list = $(listId);
+        if (!input || !list) return;
+        const query = input.value.trim().toLocaleLowerCase("hu-HU");
+        const statusFilter = inputId === "central-user-search" ? $("central-user-status-filter")?.value || "" : "";
+        const roleFilter = inputId === "central-user-search" ? $("central-user-role-filter")?.value || "" : "";
+        const companyFilter = inputId === "central-company-search" ? $("central-company-filter")?.value || "" : "";
+        const cards = [...list.querySelectorAll(cardSelector)];
+        let visibleCount = 0;
+        cards.forEach(card => {
+          const matchesText = query === "" || card.textContent.toLocaleLowerCase("hu-HU").includes(query);
+          const matchesStatus = !statusFilter || card.dataset.accountStatus === statusFilter;
+          let cardRoles = [];
+          try { cardRoles = JSON.parse(card.dataset.membershipRoles || "[]"); } catch (_) {}
+          const matchesRole = !roleFilter || cardRoles.includes(roleFilter);
+          const activeMembers = Number(card.dataset.activeMemberships || 0);
+          const pendingInvites = Number(card.dataset.pendingInvitations || 0);
+          const matchesCompany = !companyFilter ||
+            (companyFilter === "active" && activeMembers > 0) ||
+            (companyFilter === "inactive" && activeMembers === 0) ||
+            (companyFilter === "invites" && pendingInvites > 0);
+          card.hidden = !(matchesText && matchesStatus && matchesRole && matchesCompany);
+          if (!card.hidden) visibleCount++;
+        });
+        const countNode = $(inputId === "central-user-search" ? "central-user-count" : "central-company-count");
+        if (countNode) {
+          const total = cards.length;
+          const noun = inputId === "central-user-search" ? "felhasználó" : "vállalkozás";
+          countNode.textContent = visibleCount === total
+            ? numberFormat.format(total) + " " + noun
+            : numberFormat.format(visibleCount) + " / " + numberFormat.format(total) + " " + noun;
+        }
+        let empty = list.querySelector(".central-filter-empty");
+        if (visibleCount === 0 && cards.length > 0) {
+          if (!empty) {
+            empty = document.createElement("p");
+            empty.className = "central-muted central-filter-empty";
+            empty.textContent = "Nincs a keresési feltételeknek megfelelő találat.";
+            list.appendChild(empty);
+          }
+        } else if (empty) empty.remove();
+      }
+      function status(message, error = false) {
+        const node = $("central-status");
+        node.textContent = message;
+        node.style.color = error ? "#ff8b99" : "";
+      }
+      function showSignedOut(message) {
+        checkGeneration++;
+        adminDataGeneration++;
+        userListGeneration++;
+        invitationListGeneration++;
+        $("central-invitation-list").innerHTML = '<p class="central-muted">A meghívások betöltésre várnak.</p>';
+        $("central-invitation-count").textContent = "–";
+        $("central-company-list").innerHTML = '<p class="central-muted">A lista betöltésre vár.</p>';
+        $("central-user-list").innerHTML = '<p class="central-muted">A felhasználói lista betöltésre vár.</p>';
+        $("central-company-count").textContent = "–";
+        $("central-user-count").textContent = "–";
+        ["central-stat-users","central-stat-orgs","central-stat-members","central-stat-invites","central-stat-admins","central-stat-audit"].forEach(id => $(id).textContent = "–");
+        activeUserId = "";
+        $("central-admin-panel").hidden = true;
+        $("central-auth-panel").hidden = false;
+        $("central-login-button").disabled = false;
+        if (message) status(message);
+      }
+      async function applySession(state) {
+        const user = state.user;
+        if (!user) {
+          // A közös session hiánya esetén csak a központi felület állapotát
+          // takarítjuk; a runtime sessionjéhez nem nyúlunk.
+          showSignedOut("Nincs bejelentkezve.");
+          return;
+        }
+        const refreshEvents = new Set(["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"]);
+        if (activeUserId === user.id && !refreshEvents.has(state.event)) return;
+        // Hitelesitesi esemenyeknel ujra ellenorizzuk a platformjogosultsagot.
+        // A korabbi ellenorzes es a regi adatlekeresek eredmenye ervenytelenedik.
+        adminDataGeneration++;
+        userListGeneration++;
+        activeUserId = user.id;
+        const generation = ++checkGeneration;
+        $("central-admin-panel").hidden = true;
+        $("central-auth-panel").hidden = false;
+        $("central-login-button").disabled = true;
+        status("Platform-főadmin jogosultság ellenőrzése…");
+        try {
+          const { data, error } = await state.client.rpc("myshift_is_platform_admin");
+          if (generation !== checkGeneration || activeUserId !== user.id) return;
+          if (error) throw error;
+          if (data !== true) {
+            // A közös Auth-sessiont a SAJÁT és CÉGES PWA is használja.
+            // A központi jogosultság hiánya csak ezt az alkalmazást zárja le;
+            // nem jelenthet globális kijelentkeztetést a többi MYSHIFT-ből.
+            showSignedOut("Ehhez a fiókhoz nincs központi platform-főadmin jogosultság. A központi felület zárolva maradt; a közös MYSHIFT-munkamenet nem szakadt meg.");
+            return;
+          }
+          $("central-user-email").textContent = user.email || "Bejelentkezett főadmin";
+          $("central-auth-panel").hidden = true;
+          $("central-admin-panel").hidden = false;
+          setPane("overview");
+          loadDashboard();
+        } catch (error) {
+          if (generation !== checkGeneration || activeUserId !== user.id) return;
+          showSignedOut("A jogosultság nem ellenőrizhető. A központi felület zárolva maradt.");
+          console.error("MYSHIFT központi jogosultságellenőrzés:", error);
+        }
+      }
+      document.querySelectorAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
+      $("central-refresh").addEventListener("click", loadDashboard);
+      $("central-user-refresh").addEventListener("click", loadUsers);
+      $("central-invitation-refresh").addEventListener("click", loadInvitations);
+      $("central-invitation-search").addEventListener("input", filterInvitationCards);
+      $("central-invitation-filter").addEventListener("change", filterInvitationCards);
+      $("central-company-search").addEventListener("input", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
+      $("central-company-filter").addEventListener("change", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
+      $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
+      $("central-user-status-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
+      $("central-user-role-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
+      $("central-user-list").addEventListener("click", event => {
+        const button = event.target.closest(".central-account-action");
+        if (button) changeUserAccount(button);
+      });
+      $("central-login-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const email = $("central-email").value.trim();
+        const password = $("central-password").value;
+        if (!email || !password) return;
+        $("central-login-button").disabled = true;
+        status("Bejelentkezés…");
+        try {
+          await window.MYSHIFT_RUNTIME.signIn(email, password);
+        } catch (error) {
+          $("central-login-button").disabled = false;
+          status(error?.message || "A bejelentkezés nem sikerült.", true);
+        }
+      });
+      $("central-signout-button").addEventListener("click", async () => {
+        $("central-signout-button").disabled = true;
+        try {
+          await window.MYSHIFT_RUNTIME.signOut();
+          showSignedOut("Sikeres kijelentkezés.");
+        } catch (error) {
+          status(error?.message || "A kijelentkezés nem sikerült.", true);
+        } finally {
+          $("central-signout-button").disabled = false;
+        }
+      });
+      window.MYSHIFT_RUNTIME.subscribe(applySession);
+      window.MYSHIFT_RUNTIME.initialize().catch(error => {
+        showSignedOut("A biztonságos kapcsolat nem érhető el.");
+        console.error("MYSHIFT központi indítás:", error);
+      });
+    })();
