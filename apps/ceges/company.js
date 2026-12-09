@@ -1428,7 +1428,7 @@ async function myshiftCompanyProjectRemoveMember(assignmentId){
  const assignment=myshiftCompanyProjectAssignments.find(x=>x.id===assignmentId);
  if(!assignment)return;
  const assignments=myshiftCompanyProjectAssignments.filter(x=>x.project_id===assignment.project_id),isManager=!!myshiftCompanyProjectMembership()&&assignments.some(x=>x.user_id===myshiftCloudUser?.id&&x.project_role==="manager");
- if(!myshiftCompanyProjectIsAdmin()&&!(isManager&&assignment.project_role==="worker")){alert("Ehhez a hozzárendeléshez nincs törlési jogosultságod.");return;}
+ if(!window.myshiftCompanyCanRemoveProjectAssignment(myshiftCompanyProjectMembership(),assignment.project_role,{projectManagerAccess:isManager})){alert("Ehhez a hozzárendeléshez nincs törlési jogosultságod.");return;}
  if(!confirm("Biztosan eltávolítod a munkatársat a projektből?"))return;
  try{
   const {error}=await myshiftSupabase.from("organization_project_members").delete().eq("id",assignmentId).eq("organization_id",organizationId);
