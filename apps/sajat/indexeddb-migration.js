@@ -744,5 +744,31 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal });
+
+  function isMigrationJournalConsistentWithVerification(journal, verification) {
+    const journalResult = validateMigrationJournal(journal);
+    if (!journalResult.ok || journalResult.status !== "journal-recorded-both-verified" ||
+        !verification || !verification.comparisons ||
+        !verification.targetInventories) return false;
+    const stores = [
+      { step: "backups", target: verification.targetInventories.backups, comparison: verification.comparisons.backups },
+      { step: "jobFiles", target: verification.targetInventories.jobFiles, comparison: verification.comparisons.jobFiles }
+    ];
+    return stores.every(({ step, target, comparison }) => {
+      if (!journalResult.verifiedSteps.includes(step) ||
+          !isComparisonSafeForMigration(comparison) ||
+          !target || target.exists !== true || target.inspected !== true ||
+          !Number.isSafeInteger(target.recordCount) ||
+          target.recordCount !== comparison.sourceCount ||
+          !Number.isSafeInteger(target.uniqueIdCount) ||
+          target.uniqueIdCount !== target.recordCount ||
+          target.missingIdCount !== 0 ||
+          !Array.isArray(target.duplicateIds) || target.duplicateIds.length !== 0 ||
+          !Number.isSafeInteger(target.blobCount) || target.blobCount < 0 ||
+          !Number.isSafeInteger(target.blobBytes) || target.blobBytes < 0) return false;
+      return true;
+    });
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, isMigrationJournalConsistentWithVerification });
 })(window);
