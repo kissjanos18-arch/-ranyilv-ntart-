@@ -8,11 +8,11 @@ const source = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "
 function load(factory) {
   const window = {};
   vm.runInNewContext(source, { window });
-  return window.MYSHIFT_INDEXEDDB_MIGRATION.inspectIndexedDB(factory);
+  return window.MYSHIFT_INDEXEDDB_MIGRATION;
 }
 test("lists the two legacy databases without opening or creating databases", async () => {
   let opened = false;
-  const result = await load({
+  const result = await load().inspectIndexedDB({
     async databases() { return [
       { name: "myshift_auto_backups_v1", version: 1 },
       { name: "myshift_job_file_v1", version: 1 }
@@ -41,7 +41,7 @@ test("unsupported browsers fail closed without opening a database", async () => 
 });
 
 test("record comparison detects missing, extra and changed records", async () => {
-  const compare = load({ async databases() { return []; } });
+  const compare = load();
   const result = await compare.compareRecords(
     [{ id: "a", createdAt: 1, data: { hours: 8 } }, { id: "b", createdAt: 2, data: { hours: 4 } }],
     [{ id: "a", createdAt: 1, data: { hours: 8 } }, { id: "c", createdAt: 3, data: { hours: 2 } }]
