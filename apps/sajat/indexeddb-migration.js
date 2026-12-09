@@ -988,6 +988,132 @@
     };
   }
 
+  async function createOwnerArchiveEnvelopeFromSources(factory, input) {
+    const settings = input || {};
+    const protectionProvider = settings.getProtectionSnapshot;
+    if (typeof protectionProvider !== "function") {
+      return { ok: false, code: "cloud-protection-provider-required", readOnly: true };
+    }
+    const initialProtection = await protectionProvider();
+    function validProtection(snapshot) {
+      return Boolean(snapshot &&
+        snapshot.status === "quiesced" &&
+        snapshot.pendingWrites === 0 &&
+        snapshot.pendingRetries === 0 &&
+        snapshot.pendingPulls === 0 &&
+        typeof snapshot.sessionUserId === "string" && snapshot.sessionUserId.trim() &&
+        snapshot.ownerUserId === snapshot.sessionUserId &&
+        typeof snapshot.generation === "string" && snapshot.generation.trim());
+    }
+    function sameProtection(left, right) {
+      return validProtection(left) && validProtection(right) &&
+        left.sessionUserId === right.sessionUserId &&
+        left.ownerUserId === right.ownerUserId &&
+        left.generation === right.generation;
+    }
+    if (!validProtection(initialProtection)) {
+      return { ok: false, code: "cloud-session-not-quiesced", readOnly: true };
+    }
+    if (settings.ownerUserId !== initialProtection.sessionUserId ||
+        typeof settings.archiveId !== "string" || !settings.archiveId.trim()) {
+      return { ok: false, code: "archive-owner-or-id-mismatch", readOnly: true };
+    }
+
+    try {
+      const inventory = await inspectMigrationReadiness(factory);
+      if (!inventory.ready || inventory.databases.length !== 2) {
+        return { ok: false, code: "source-inventory-not-ready", inventory, readOnly: true };
+      }
+      const backupEntry = inventory.databases[0];
+      const jobFileEntry = inventory.databases[1];
+      if (backupEntry.sourceName !== "myshift_auto_backups_v1" ||
+          backupEntry.storeName !== "snapshots" ||
+          jobFileEntry.sourceName !== "myshift_job_file_v1" ||
+          jobFileEntry.storeName !== "files") {
+        return { ok: false, code: "unexpected-source-inventory", inventory, readOnly: true };
+      }
+
+      const backups = await readDatabaseRecords(factory, backupEntry.sourceName, backupEntry.storeName);
+      const afterBackups = await protectionProvider();
+      if (!sameProtection(initialProtection, afterBackups)) {
+        return { ok: false, code: "cloud-session-changed-during-source-read", readOnly: true };
+      }
+      const jobFiles = await readDatabaseRecords(factory, jobFileEntry.sourceName, jobFileEntry.storeName);
+      const afterJobFiles = await protectionProvider();
+      if (!sameProtection(initialProtection, afterJobFiles)) {
+        return { ok: false, code: "cloud-session-changed-during-source-read", readOnly: true };
+      }
+
+      const freshInventory = await inspectMigrationReadiness(factory);
+      const finalProtection = await protectionProvider();
+      if (!sameProtection(initialProtection, finalProtection)) {
+        return { ok: false, code: "cloud-session-changed-during-source-read", readOnly: true };
+      }
+      if (!freshInventory.ready ||
+          freshInventory.databases.some((entry, index) => {
+            const previous = inventory.databases[index];
+            return !previous || entry.sourceName !== previous.sourceName ||
+              entry.targetName !== previous.targetName ||
+              entry.sourceVersion !== previous.sourceVersion ||
+              entry.targetExists !== false ||
+              entry.recordCount !== previous.recordCount ||
+              entry.uniqueIdCount !== previous.uniqueIdCount ||
+              entry.blobCount !== previous.blobCount ||
+              entry.blobBytes !== previous.blobBytes;
+          }) ||
+          backups.databaseVersion !== backupEntry.sourceVersion ||
+          jobFiles.databaseVersion !== jobFileEntry.sourceVersion) {
+        return { ok: false, code: "source-inventory-changed-during-read", inventory: freshInventory, readOnly: true };
+      }
+
+      const archive = createOwnerArchiveEnvelope({
+        ownerUserId: initialProtection.sessionUserId,
+        archiveId: settings.archiveId,
+        createdAt: settings.createdAt || new Date().toISOString(),
+        backups,
+        jobFiles
+      });
+      if (!archive.ok) return Object.assign({ inventory: freshInventory }, archive);
+      const expected = {
+        ownerUserId: initialProtection.sessionUserId,
+        archiveId: settings.archiveId,
+        sources: { backups: backups.records, jobFiles: jobFiles.records }
+      };
+      const verification = await verifyOwnerArchiveEnvelope(archive.envelope, expected);
+      const afterVerification = await protectionProvider();
+      if (!sameProtection(initialProtection, afterVerification)) {
+        return { ok: false, code: "cloud-session-changed-during-archive-verification", readOnly: true };
+      }
+      if (!verification.ok) {
+        return { ok: false, code: "source-archive-verification-failed", verification, readOnly: true };
+      }
+      return {
+        ok: true,
+        code: "source-archive-created-and-verified",
+        envelope: archive.envelope,
+        inventory: freshInventory,
+        verification,
+        cloudProtection: {
+          sessionUserId: initialProtection.sessionUserId,
+          ownerUserId: initialProtection.ownerUserId,
+          generation: initialProtection.generation,
+          quiesced: true
+        },
+        readOnly: true,
+        persistsArchive: false,
+        executesMigration: false,
+        deletesLegacyData: false
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        code: "source-archive-read-failed",
+        message: error && error.message ? error.message : "Source archive read failed.",
+        readOnly: true
+      };
+    }
+  }
+
   async function verifyOwnerArchiveEnvelope(envelope, expected) {
     if (!envelope || envelope.schemaVersion !== 1 || !expected ||
         typeof expected.ownerUserId !== "string" || envelope.ownerUserId !== expected.ownerUserId ||
@@ -1244,5 +1370,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
