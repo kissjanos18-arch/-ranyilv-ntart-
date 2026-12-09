@@ -6,6 +6,7 @@
 (function(global){
  "use strict";
  function getElementById(id){return document.getElementById(id);}
+ function querySelectorAll(selector){return document.querySelectorAll(selector);}
  async function fetchAllRows(queryFactory,pageSize=1000){
   if(typeof queryFactory!=="function")throw new TypeError("A lapozott lekérdezéshez függvény szükséges.");
   if(!Number.isSafeInteger(pageSize)||pageSize<1)throw new RangeError("Az oldalméret pozitív egész szám kell legyen.");
@@ -19,5 +20,5 @@
   }
   return {data:rows,error:null};
  }
- global.MYSHIFT_DOM=Object.freeze({getElementById,fetchAllRows});
+ global.MYSHIFT_DOM=Object.freeze({getElementById,querySelectorAll,fetchAllRows});
 })(window);
