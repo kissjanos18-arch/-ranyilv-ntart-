@@ -135,6 +135,12 @@ test("every app-local script and stylesheet referenced by an entry page is preca
 });
 
 
+test("company membership policy is precached only by the two apps that use it",()=>{
+ assert.ok(workers.sajat.includes('"../shared/company-membership-policy.js"'));
+ assert.ok(workers.ceges.includes('"../shared/company-membership-policy.js"'));
+ assert.ok(!workers.kozponti.includes('"../shared/company-membership-policy.js"'));
+});
+
 test("all three PWA shells precache the shared date-key helper",()=>{
  for(const app of apps)assert.ok(workers[app].includes('"../shared/date.js"'),app+" must precache the shared date module");
 });
@@ -159,6 +165,8 @@ test("shared browser helpers load before every app module that consumes them",()
  };
  before("sajat","../shared/dom.js","./personal-data-utils.js");
  before("sajat","../shared/company-invitation-utils.js","./personal-company-utils.js");
+ before("sajat","../shared/company-membership-policy.js","./personal-company-utils.js");
+ before("ceges","../shared/company-membership-policy.js","./company-permissions.js");
  before("sajat","../shared/date.js","./personal-time-utils.js");
  before("sajat","../shared/date.js","./personal-calendar-utils.js");
  before("sajat","../shared/work-entry-utils.js","./personal-work-utils.js");
