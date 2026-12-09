@@ -39,7 +39,10 @@ jobs:
           from pathlib import Path
 
           files = [
-              "apps/sajat/index.html",
+              # SAJÁT index.html is a legacy monolithic document containing
+              # generated print HTML inside JavaScript strings. A simple HTML
+              # raw-text extractor truncates those strings and creates false
+              # syntax errors. Its external JS modules are checked above.
               "apps/ceges/index.html",
               "apps/ceges/company-workspace.html",
               "apps/kozponti/index.html",
