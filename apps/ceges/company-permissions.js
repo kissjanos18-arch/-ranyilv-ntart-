@@ -27,5 +27,22 @@
       viewPayroll:!!(active&&(owner||role==="office_admin"))
     });
   }
+
+  function getInvitationState(invitation, now){
+    const invite=invitation&&typeof invitation==="object"?invitation:{};
+    if(invite.accepted_at)return "accepted";
+    if(invite.revoked_at)return "revoked";
+    const expires=Date.parse(invite.expires_at||"");
+    return Number.isFinite(expires)&&expires>(Number.isFinite(now)?now:Date.now())?"pending":"expired";
+  }
+  function canManageMember(callerMembership,targetMember,context){
+    const c=context&&typeof context==="object"?context:{};
+    const target=targetMember&&typeof targetMember==="object"?targetMember:{};
+    const protectedMember=["admin","company_admin","company_owner"].includes(target.role)||target.permissions?.company_owner===true;
+    const self=!!c.userId&&target.user_id===c.userId;
+    return !!(resolveCompanyCapabilities(callerMembership,{}).manageMembers&&!self&&(c.isPlatformAdmin===true||!protectedMember));
+  }
   root.myshiftCompanyResolveCapabilities=resolveCompanyCapabilities;
+  root.myshiftCompanyGetInvitationState=getInvitationState;
+  root.myshiftCompanyCanManageMember=canManageMember;
 })(typeof window!=="undefined"?window:globalThis);
