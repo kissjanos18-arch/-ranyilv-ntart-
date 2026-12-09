@@ -961,7 +961,7 @@ test("CÉGES naptár- és projektválasztó-betöltések a rögzített szervezet
 
 test("CÉGES vezetési napló, járműlista és járműelőzmények a rögzített munkaterülethez kötöttek",()=>{
  const cases=[
-  ["myshiftCompanyLoadDrives","async function myshiftCompanyRenderDriveCalendar"],
+  ["myshiftCompanyLoadDrives","function myshiftCompanyRenderDriveCalendar"],
   ["myshiftCompanyLoadVehicles","function myshiftCompanyRenderVehicleOptions"],
   ["myshiftCompanyLoadVehicleHistory","async function myshiftCompanyLoadSchedule"]
  ];
@@ -970,8 +970,13 @@ test("CÉGES vezetési napló, járműlista és járműelőzmények a rögzítet
   const end=moduleSource.indexOf(next,start+10);
   assert.ok(start>=0&&end>start,name+" function boundary");
   const body=moduleSource.slice(start,end);
-  assert.match(body,/workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
-  assert.match(body,/myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
+  if(name==="myshiftCompanyLoadDrives"){
+   assert.match(body,/const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\?\.id,authRevision:window\.MYSHIFT_RUNTIME\?\.revision\}/);
+   assert.match(body,/myshiftCompanyIsCurrentWorkspace\(audit\.generation,audit\.organizationId,audit\.userId,audit\.authRevision\)/);
+  }else{
+   assert.match(body,/workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+   assert.match(body,/myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
+  }
   assert.match(body,/if\(!isCurrent\(\)\)return/);
   assert.doesNotMatch(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
  }
