@@ -11264,42 +11264,11 @@ function renderHome(){
 }
 function renderStatistics(){
  const input=$("statsMonth");if(!input.value)input.value=today().slice(0,7);
- const month=input.value,es=monthEntries(month),c=calculate(es);
- const work=es.filter(e=>e.category==="Munka"),total=work.reduce((a,e)=>a+hours(e),0);
- const days=work.length,avg=days?total/days:0;
- const byPlace={};work.forEach(e=>{const k=e.workplace||"Nincs megadva";byPlace[k]=(byPlace[k]||0)+hours(e)});
- const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
- const placeRows=Object.entries(byPlace).sort((a,b)=>b[1]-a[1]);
- const placeHtml=placeRows.slice(0,5).map(([k,v],i)=>`<div class="insight-rank-row"><span class="insight-rank">${String(i+1).padStart(2,"0")}</span><span class="insight-rank-name">${safe(k)}</span><strong>${fmt(v)} óra</strong><div class="insight-rank-track"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div></div>`).join("")||'<p class="insight-empty">Nincs rögzített munkanap.</p>';
- const drivesThis=drives.filter(e=>e.date.startsWith(month));
- const km=drivesThis.reduce((a,e)=>a+Number(e.km||0),0);
- const driveHours=drivesThis.reduce((a,e)=>a+duration(e.departure,e.arrival),0);
- const prevDate=new Date(month+"-01T12:00:00");prevDate.setMonth(prevDate.getMonth()-1);
- const prevKey=prevDate.getFullYear()+"-"+String(prevDate.getMonth()+1).padStart(2,"0");
- const prevWork=monthEntries(prevKey).filter(e=>e.category==="Munka");
- const prevTotal=prevWork.reduce((a,e)=>a+hours(e),0);
- const delta=total-prevTotal,deltaLabel=delta>0?"+"+fmt(delta):fmt(delta);
- const monthDate=new Date(month+"-01T12:00:00");
- const trend=[];
- for(let i=5;i>=0;i--){const d=new Date(monthDate);d.setMonth(d.getMonth()-i);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const rows=monthEntries(key).filter(e=>e.category==="Munka");trend.push({label:d.toLocaleDateString("hu-HU",{month:"short"}),hours:rows.reduce((a,e)=>a+hours(e),0)});}
- const maxTrend=Math.max(1,...trend.map(x=>x.hours));
- const trendHtml=trend.map(x=>`<div class="insight-trend-col"><strong>${x.hours?fmt(x.hours):"–"}</strong><div class="insight-trend-track"><i style="height:${x.hours?Math.max(4,x.hours/maxTrend*100):2}%"></i></div><span>${safe(x.label)}</span></div>`).join("");
- const weekdays=["H","K","Sze","Cs","P","Szo","V"],weekData=Array(7).fill(0);
- work.forEach(e=>{const d=new Date(e.date+"T12:00:00");weekData[(d.getDay()+6)%7]+=hours(e)});
- const maxWeek=Math.max(1,...weekData);
- const weekHtml=weekData.map((v,i)=>`<div class="insight-week-col"><div class="insight-week-track"><i style="height:${v?Math.max(4,v/maxWeek*100):2}%"></i></div><strong>${v?fmt(v):"–"}</strong><span>${weekdays[i]}</span></div>`).join("");
- const vacations=es.filter(e=>e.category==="Szabadság").length,sick=es.filter(e=>e.category==="Betegszabadság").length;
- const statCards=[["Ledolgozott idő",fmt(total)+" óra"],["Túlóra",fmt(c.extra)+" óra"],["Munkanapok",days+" nap"],["Napi átlag",fmt(avg)+" óra"],["Nettó bér",money(c.total)],["Vezetett út",fmt(km)+" km"]];
- $("statisticsResults").innerHTML=`
- <div class="insight-kpis">${statCards.map((x,i)=>`<article class="insight-kpi"><span>${x[0]}</span><strong>${x[1]}</strong><i class="insight-kpi-line line-${i}"></i></article>`).join("")}</div>
- <div class="insight-grid">
-  <article class="insight-panel insight-wide"><div class="insight-heading"><div><span class="insight-eyebrow">TELJESÍTMÉNY / 6 HÓNAP</span><h3>Munkaórák trendje</h3></div><span class="insight-symbol">↗</span></div><div class="insight-trend-chart">${trendHtml}</div><div class="insight-compare"><span>Előző hónaphoz képest</span><strong class="${delta>=0?"insight-up":"insight-down"}">${deltaLabel} óra</strong></div></article>
-  <article class="insight-panel"><div class="insight-heading"><div><span class="insight-eyebrow">MUNKARITMUS</span><h3>Heti eloszlás</h3></div><span class="insight-symbol">◷</span></div><div class="insight-week-chart">${weekHtml}</div><p class="insight-footnote">Ledolgozott órák a hét napjai szerint.</p></article>
-  <article class="insight-panel"><div class="insight-heading"><div><span class="insight-eyebrow">MUNKAVÉGZÉS</span><h3>Helyszínek rangsora</h3></div><span class="insight-symbol">⌖</span></div><div class="insight-rank-list">${placeHtml}</div></article>
-  <article class="insight-panel"><div class="insight-heading"><div><span class="insight-eyebrow">HAVI EGYENSÚLY</span><h3>Munka és távollét</h3></div><span class="insight-symbol">◈</span></div><div class="insight-balance-row"><span>Munka</span><strong>${days} nap</strong></div><div class="insight-balance-bar"><i style="width:${Math.min(100,days/Math.max(1,days+vacations+sick)*100)}%"></i></div><div class="insight-balance-row"><span>Szabadság</span><strong>${vacations} nap</strong></div><div class="insight-balance-bar vacation"><i style="width:${Math.min(100,vacations/Math.max(1,days+vacations+sick)*100)}%"></i></div><div class="insight-balance-row"><span>Betegszabadság</span><strong>${sick} nap</strong></div><div class="insight-balance-bar sick"><i style="width:${Math.min(100,sick/Math.max(1,days+vacations+sick)*100)}%"></i></div><div class="insight-side-note">Vezetési idő: <strong>${fmt(driveHours)} óra</strong> · Rögzített utak: <strong>${drivesThis.length}</strong></div></article>
- </div>
- <section class="heatmap-section"><div class="heatmap-heading"><div><span class="insight-eyebrow">ÉVES ÁTTEKINTÉS</span><h3>Munkaév hőtérképe</h3><p class="insight-footnote">A színek a ténylegesen rögzített napokat mutatják.</p></div><strong>${month.slice(0,4)}</strong></div><div class="heatmap-legend"><span><i class="heat-dot work"></i> Munka</span><span><i class="heat-dot vacation"></i> Szabadság</span><span><i class="heat-dot sick"></i> Betegszabadság</span><span><i class="heat-dot off"></i> Pihenő</span></div><div class="year-heatmap">${buildYearHeatmap(Number(month.slice(0,4)))}</div></section>
- <p class="insight-disclaimer">Az elemzések a kiválasztott hónapban rögzített adatokból készülnek. Az üres napok nem számítanak ledolgozott időnek.</p>`;
+ const month=input.value;
+ const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildStatisticsDashboardView(
+  month,monthEntries,works,drives,{calculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+ );
+ $("statisticsResults").innerHTML=view.html;
 }
 function buildYearHeatmap(year){
  return window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(

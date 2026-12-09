@@ -251,3 +251,8 @@ test("SAJÁT yearly dashboard aggregation is delegated to the dashboard utility 
  assert.match(entry,/function renderYearly\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearlyDashboardView\(/);
  assert.match(dashboardUtils,/function buildYearlyDashboardView\(year, entries, helpers\)/);
 });
+
+test("SAJÁT statistics dashboard aggregation is delegated to the dashboard utility module",()=>{
+ assert.match(entry,/function renderStatistics\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildStatisticsDashboardView\(/);
+ assert.match(dashboardUtils,/function buildStatisticsDashboardView\(month, getMonthEntries, allWorks, drives, helpers\)/);
+});

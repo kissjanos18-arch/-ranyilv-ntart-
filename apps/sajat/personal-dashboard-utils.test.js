@@ -343,3 +343,56 @@ test("yearly dashboard renders an honest empty state", () => {
   assert.equal(view.monthlyData.length, 12);
   assert.match(view.html, /Ehhez az évhez még nincs rögzített adat/);
 });
+
+test("statistics dashboard aggregates monthly trends, weekdays, absences and driving separately", () => {
+  const { window } = loadModule();
+  const byMonth = {
+    "2026-07": [{ date: "2026-07-06", category: "Munka", workplace: "Műhely", hours: 8 }],
+    "2026-08": [{ date: "2026-08-03", category: "Munka", workplace: "Projekt <A>", hours: 6 }],
+    "2026-09": [{ date: "2026-09-02", category: "Munka", workplace: "Projekt <A>", hours: 7 }],
+    "2026-10": [{ date: "2026-10-05", category: "Munka", workplace: "Műhely", hours: 8 }],
+    "2026-11": [{ date: "2026-11-02", category: "Munka", workplace: "Műhely", hours: 8 }],
+    "2026-12": [
+      { date: "2026-12-01", category: "Munka", workplace: "Projekt <A>", hours: 8 },
+      { date: "2026-12-02", category: "Szabadság" },
+      { date: "2026-12-03", category: "Betegszabadság" }
+    ]
+  };
+  const getMonth = key => byMonth[key] || [];
+  const allWorks = Object.values(byMonth).flat();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildStatisticsDashboardView(
+    "2026-12", getMonth, allWorks,
+    [{ date: "2026-12-01", km: 22, departure: "07:00", arrival: "08:00" }],
+    { calculate: rows => ({ normal: rows.filter(row => row.category === "Munka").length * 8, extra: 2, total: 24000 }),
+      hours: row => row.hours || 0, duration: () => 1, fmt: String, money: value => value + " Ft",
+      escapeHtml: value => String(value).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]) }
+  );
+  assert.equal(view.total, 8);
+  assert.equal(view.days, 1);
+  assert.equal(view.average, 8);
+  assert.equal(view.km, 22);
+  assert.equal(view.driveHours, 1);
+  assert.equal(view.vacations, 1);
+  assert.equal(view.sick, 1);
+  assert.equal(view.delta, 0);
+  assert.equal(view.trend.length, 6);
+  assert.equal(view.weekData.reduce((sum, value) => sum + value, 0), 8);
+  assert.match(view.html, /Projekt &lt;A&gt;/);
+  assert.match(view.html, /22 km/);
+  assert.match(view.html, /Munkaév hőtérképe/);
+  assert.equal((view.html.match(/insight-trend-col/g) || []).length, 6);
+  assert.equal((view.html.match(/insight-week-col/g) || []).length, 7);
+});
+test("statistics dashboard supports empty months without fabricated activity", () => {
+  const { window } = loadModule();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildStatisticsDashboardView(
+    "2026-12", () => [], [], [],
+    { calculate: () => ({ normal: 0, extra: 0, total: 0 }), hours: () => 0, duration: () => 0,
+      fmt: String, money: String, escapeHtml: String }
+  );
+  assert.equal(view.total, 0);
+  assert.equal(view.days, 0);
+  assert.equal(view.km, 0);
+  assert.equal(view.trend.length, 6);
+  assert.match(view.html, /Nincs rögzített munkanap/);
+});

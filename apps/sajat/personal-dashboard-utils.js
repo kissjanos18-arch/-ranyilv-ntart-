@@ -324,6 +324,103 @@ function buildYearlyDashboardView(year, entries, helpers) {
   return { year: Number(year), total: Number(summary.total || 0), totalHours, vacation, sick, workDays, monthlyData, quarters, bestMonth, html };
 }
 
+
+function buildStatisticsDashboardView(month, getMonthEntries, allWorks, drives, helpers) {
+  const tools = helpers || {};
+  const calculate = typeof tools.calculate === "function" ? tools.calculate : () => ({ normal: 0, extra: 0, total: 0 });
+  const hours = typeof tools.hours === "function" ? tools.hours : () => 0;
+  const duration = typeof tools.duration === "function" ? tools.duration : () => 0;
+  const format = typeof tools.fmt === "function" ? tools.fmt : value => String(value);
+  const money = typeof tools.money === "function" ? tools.money : value => String(value);
+  const escape = typeof tools.escapeHtml === "function" ? tools.escapeHtml : value => String(value);
+  const monthEntries = typeof getMonthEntries === "function" ? getMonthEntries : () => [];
+  const entries = monthEntries(month) || [];
+  const summary = calculate(entries);
+  const work = entries.filter(entry => entry && entry.category === "Munka");
+  const total = work.reduce((sum, entry) => sum + hours(entry), 0);
+  const days = work.length, average = days ? total / days : 0;
+  const byPlace = {};
+  work.forEach(entry => {
+    const name = entry.workplace || "Nincs megadva";
+    byPlace[name] = (byPlace[name] || 0) + hours(entry);
+  });
+  const placeRows = Object.entries(byPlace).sort((a, b) => b[1] - a[1]);
+  const placeHtml = placeRows.slice(0, 5).map(([name, value], index) =>
+    '<div class="insight-rank-row"><span class="insight-rank">' + String(index + 1).padStart(2, "0") +
+    '</span><span class="insight-rank-name">' + escape(name) + '</span><strong>' + format(value) +
+    ' óra</strong><div class="insight-rank-track"><i style="width:' +
+    (total ? Math.max(2, value / total * 100) : 0) + '%"></i></div></div>'
+  ).join("") || '<p class="insight-empty">Nincs rögzített munkanap.</p>';
+  const driveRows = (Array.isArray(drives) ? drives : []).filter(entry => entry && String(entry.date || "").startsWith(month));
+  const km = driveRows.reduce((sum, entry) => sum + Number(entry.km || 0), 0);
+  const driveHours = driveRows.reduce((sum, entry) => sum + duration(entry.departure, entry.arrival), 0);
+  const previousDate = new Date(month + "-01T12:00:00");
+  previousDate.setMonth(previousDate.getMonth() - 1);
+  const previousKey = previousDate.getFullYear() + "-" + String(previousDate.getMonth() + 1).padStart(2, "0");
+  const previousWork = monthEntries(previousKey).filter(entry => entry && entry.category === "Munka");
+  const previousTotal = previousWork.reduce((sum, entry) => sum + hours(entry), 0);
+  const delta = total - previousTotal;
+  const deltaLabel = delta > 0 ? "+" + format(delta) : format(delta);
+  const monthDate = new Date(month + "-01T12:00:00");
+  const trend = [];
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const date = new Date(monthDate);
+    date.setMonth(date.getMonth() - offset);
+    const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+    const rows = monthEntries(key).filter(entry => entry && entry.category === "Munka");
+    trend.push({ label: date.toLocaleDateString("hu-HU", { month: "short" }), hours: rows.reduce((sum, entry) => sum + hours(entry), 0) });
+  }
+  const maxTrend = Math.max(1, ...trend.map(item => item.hours));
+  const trendHtml = trend.map(item =>
+    '<div class="insight-trend-col"><strong>' + (item.hours ? format(item.hours) : "–") +
+    '</strong><div class="insight-trend-track"><i style="height:' +
+    (item.hours ? Math.max(4, item.hours / maxTrend * 100) : 2) + '%"></i></div><span>' +
+    escape(item.label) + '</span></div>'
+  ).join("");
+  const weekdays = ["H", "K", "Sze", "Cs", "P", "Szo", "V"], weekData = Array(7).fill(0);
+  work.forEach(entry => {
+    const date = new Date(entry.date + "T12:00:00");
+    weekData[(date.getDay() + 6) % 7] += hours(entry);
+  });
+  const maxWeek = Math.max(1, ...weekData);
+  const weekHtml = weekData.map((value, index) =>
+    '<div class="insight-week-col"><div class="insight-week-track"><i style="height:' +
+    (value ? Math.max(4, value / maxWeek * 100) : 2) + '%"></i></div><strong>' +
+    (value ? format(value) : "–") + '</strong><span>' + weekdays[index] + '</span></div>'
+  ).join("");
+  const vacations = entries.filter(entry => entry && entry.category === "Szabadság").length;
+  const sick = entries.filter(entry => entry && entry.category === "Betegszabadság").length;
+  const statCards = [
+    ["Ledolgozott idő", format(total) + " óra"], ["Túlóra", format(summary.extra || 0) + " óra"],
+    ["Munkanapok", days + " nap"], ["Napi átlag", format(average) + " óra"],
+    ["Nettó bér", money(summary.total || 0)], ["Vezetett út", format(km) + " km"]
+  ];
+  const heatmap = buildYearHeatmap(Number(String(month).slice(0, 4)), allWorks, escape);
+  const html = '<div class="insight-kpis">' + statCards.map((card, index) =>
+    '<article class="insight-kpi"><span>' + card[0] + '</span><strong>' + card[1] +
+    '</strong><i class="insight-kpi-line line-' + index + '"></i></article>'
+  ).join("") + '</div><div class="insight-grid">' +
+  '<article class="insight-panel insight-wide"><div class="insight-heading"><div><span class="insight-eyebrow">TELJESÍTMÉNY / 6 HÓNAP</span><h3>Munkaórák trendje</h3></div><span class="insight-symbol">↗</span></div><div class="insight-trend-chart">' +
+  trendHtml + '</div><div class="insight-compare"><span>Előző hónaphoz képest</span><strong class="' +
+  (delta >= 0 ? "insight-up" : "insight-down") + '">' + deltaLabel + ' óra</strong></div></article>' +
+  '<article class="insight-panel"><div class="insight-heading"><div><span class="insight-eyebrow">MUNKARITMUS</span><h3>Heti eloszlás</h3></div><span class="insight-symbol">◷</span></div><div class="insight-week-chart">' +
+  weekHtml + '</div><p class="insight-footnote">Ledolgozott órák a hét napjai szerint.</p></article>' +
+  '<article class="insight-panel"><div class="insight-heading"><div><span class="insight-eyebrow">MUNKAVÉGZÉS</span><h3>Helyszínek rangsora</h3></div><span class="insight-symbol">⌖</span></div><div class="insight-rank-list">' +
+  placeHtml + '</div></article>' +
+  '<article class="insight-panel"><div class="insight-heading"><div><span class="insight-eyebrow">HAVI EGYENSÚLY</span><h3>Munka és távollét</h3></div><span class="insight-symbol">◈</span></div>' +
+  '<div class="insight-balance-row"><span>Munka</span><strong>' + days + ' nap</strong></div><div class="insight-balance-bar"><i style="width:' +
+  Math.min(100, days / Math.max(1, days + vacations + sick) * 100) + '%"></i></div><div class="insight-balance-row"><span>Szabadság</span><strong>' +
+  vacations + ' nap</strong></div><div class="insight-balance-bar vacation"><i style="width:' +
+  Math.min(100, vacations / Math.max(1, days + vacations + sick) * 100) + '%"></i></div><div class="insight-balance-row"><span>Betegszabadság</span><strong>' +
+  sick + ' nap</strong></div><div class="insight-balance-bar sick"><i style="width:' +
+  Math.min(100, sick / Math.max(1, days + vacations + sick) * 100) + '%"></i></div><div class="insight-side-note">Vezetési idő: <strong>' +
+  format(driveHours) + ' óra</strong> · Rögzített utak: <strong>' + driveRows.length + '</strong></div></article></div>' +
+  '<section class="heatmap-section"><div class="heatmap-heading"><div><span class="insight-eyebrow">ÉVES ÁTTEKINTÉS</span><h3>Munkaév hőtérképe</h3><p class="insight-footnote">A színek a ténylegesen rögzített napokat mutatják.</p></div><strong>' +
+  String(month).slice(0, 4) + '</strong></div><div class="heatmap-legend"><span><i class="heat-dot work"></i> Munka</span><span><i class="heat-dot vacation"></i> Szabadság</span><span><i class="heat-dot sick"></i> Betegszabadság</span><span><i class="heat-dot off"></i> Pihenő</span></div><div class="year-heatmap">' +
+  heatmap + '</div></section><p class="insight-disclaimer">Az elemzések a kiválasztott hónapban rögzített adatokból készülnek. Az üres napok nem számítanak ledolgozott időnek.</p>';
+  return { month, total, days, average, km, driveHours, vacations, sick, delta, trend, weekData, html };
+}
+
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView, buildYearlyDashboardView });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView, buildYearlyDashboardView, buildStatisticsDashboardView });
