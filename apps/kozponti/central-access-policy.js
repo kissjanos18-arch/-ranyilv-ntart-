@@ -115,13 +115,9 @@
     if(!user||typeof user!=="object"||user.is_platform_admin===true||user.account_status_key==="deleted")return null;
     return user.account_status_key==="suspended"?"restore":"suspend";
   }
-  function isFreshSessionRevision(revision,lastRevision,runtimeRevision){
-    return Number.isSafeInteger(revision)&&revision>=lastRevision&&revision===runtimeRevision;
-  }
   root.MYSHIFT_CENTRAL_ACCESS=Object.freeze({
     isCurrentAuthRevision,
     isAcceptedPlatformAdminResult,
-    isFreshSessionRevision,
     getPlatformUserAccountAction,
     getPlatformUserRoleOptions,
     getPlatformUserMembershipRoles,
