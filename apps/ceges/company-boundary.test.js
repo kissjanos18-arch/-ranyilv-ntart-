@@ -491,6 +491,19 @@ test("company sign-out cannot close a different account session after a delayed 
 });
 
 
+test("project save rechecks workspace ownership after geocoding before updating the project",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyProjectSave(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next<0?undefined:next);
+ assert.match(body,/await myshiftCompanyProjectGeocodeAddress\(address\):null;\s*if\(!isCurrent\(\)\)return;\s*const latitude=/);
+});
+test("job-file deletion rechecks workspace ownership after storage removal before deleting metadata",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyJobFileDelete(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next<0?undefined:next);
+ assert.match(body,/storage\.from\(MYSHIFT_COMPANY_JOBFILE_BUCKET\)\.remove\(\[file\.storage_path\]\);\s*if\(!isCurrent\(\)\)return;/);
+ assert.match(body,/if\(!isCurrent\(\)\)return;\s*const \{error\}=await myshiftSupabase\.from\("organization_job_files"\)\.delete\(\)/);
+});
 test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot követel",()=>{
  const standard=[
   "myshiftCompanySetWorkApprovalRequired","myshiftCompanyRevokeInvitation","myshiftCompanySendInvite",
