@@ -1111,7 +1111,12 @@ test("migration journal transition validator requires inspection, copy, and veri
   assert.equal(valid.ok, true);
   assert.equal(valid.status, "transitions-complete");
   assert.equal(valid.verifiedSteps.length, 2);
-  const skippedCopy = { ...journal, events: journal.events.filter(event => !(event.step === "backups" && ["copy-started", "copy-finished"].includes(event.type))) };
+  const skippedEvents = journal.events.filter(event => !(event.step === "backups" && ["copy-started", "copy-finished"].includes(event.type)));
+  skippedEvents.forEach((event, index) => {
+    event.sequence = index + 1;
+    event.timestamp = "2026-12-09T12:00:" + String(index + 1).padStart(2, "0") + "Z";
+  });
+  const skippedCopy = { ...journal, events: skippedEvents };
   assert.equal(api.validateMigrationJournalTransitions(skippedCopy).status, "invalid-transition");
   const reordered = { ...journal, events: journal.events.map(event => ({ ...event })) };
   [reordered.events[0], reordered.events[1]] = [reordered.events[1], reordered.events[0]];
@@ -1120,4 +1125,28 @@ test("migration journal transition validator requires inspection, copy, and veri
   const failed = { ...journal, events: journal.events.filter(event => !(event.step === "jobFiles" && event.type === "verification-finished")) };
   failed.events.push({ sequence: failed.events.length + 1, eventId: "transition-failed", attemptId: "transition-attempt", verificationId: "transition-verification", step: "jobFiles", type: "failed", timestamp: "2026-12-09T12:01:00Z" });
   assert.equal(api.validateMigrationJournalTransitions(failed).status, "recovery-required");
+});
+
+
+test("migration journal transitions reject mixed attempts and verification sessions", () => {
+  const api = load();
+  const events = [];
+  let sequence = 0;
+  for (const step of ["backups", "jobFiles"]) {
+    for (const type of ["inspection-started", "inspection-finished", "copy-started", "copy-finished", "verification-finished"]) {
+      sequence++;
+      events.push({
+        sequence, eventId: "scope-" + sequence,
+        attemptId: "scope-attempt", verificationId: "scope-verification",
+        step, type, timestamp: "2026-12-09T13:00:" + String(sequence).padStart(2, "0") + "Z",
+        ...(type === "verification-finished" ? { verified: true, sourceRevision: "src", targetRevision: "dst" } : {})
+      });
+    }
+  }
+  const journal = { schemaVersion: 1, attemptId: "scope-attempt", events };
+  assert.equal(api.validateMigrationJournalTransitions(journal).status, "transitions-complete");
+  const mixedAttempt = { ...journal, events: journal.events.map((event, index) => index === 4 ? { ...event, attemptId: "foreign-attempt" } : event) };
+  assert.equal(api.validateMigrationJournalTransitions(mixedAttempt).status, "invalid-transition");
+  const mixedVerification = { ...journal, events: journal.events.map((event, index) => index === 5 ? { ...event, verificationId: "old-session" } : event) };
+  assert.equal(api.validateMigrationJournalTransitions(mixedVerification).status, "invalid-transition");
 });
