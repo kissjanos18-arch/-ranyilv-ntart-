@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "myshift-sajat-pwa-";
 const CACHE_VERSION = "v3";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "./cloud-sync-engine.js", "./personal-shell.js", "./personal-app-boundary.css", "./personal-bootstrap.js", "./personal-app-lock.js"];
+const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "./cloud-sync-engine.js", "./personal-shell.js", "./personal-app-boundary.css", "./personal-typography.css", "./personal-bootstrap.js", "./personal-app-lock.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(APP_CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
