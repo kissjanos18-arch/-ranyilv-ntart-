@@ -791,5 +791,70 @@
       targetRevisions.has(verification.targetRevision);
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh });
+
+  function createMigrationVerificationSnapshot(journal, verification) {
+    if (!isMigrationVerificationFresh(journal, verification)) return null;
+    const snapshot = {
+      schemaVersion: 1,
+      attemptId: journal.attemptId,
+      verificationId: verification.verificationId,
+      inspectedAt: verification.inspectedAt,
+      sourceRevision: verification.sourceRevision,
+      targetRevision: verification.targetRevision,
+      journalEventIds: journal.events.map(event => event.eventId),
+      comparisons: {},
+      targetInventories: {}
+    };
+    for (const step of ["backups", "jobFiles"]) {
+      const comparison = verification.comparisons[step];
+      const target = verification.targetInventories[step];
+      snapshot.comparisons[step] = {
+        sourceCount: comparison.sourceCount,
+        targetCount: comparison.targetCount,
+        missingIds: comparison.missingIds.slice(),
+        mismatchedIds: comparison.mismatchedIds.slice(),
+        extraIds: comparison.extraIds.slice()
+      };
+      snapshot.targetInventories[step] = {
+        exists: target.exists,
+        inspected: target.inspected,
+        recordCount: target.recordCount,
+        uniqueIdCount: target.uniqueIdCount,
+        missingIdCount: target.missingIdCount,
+        duplicateIds: target.duplicateIds.slice(),
+        blobCount: target.blobCount,
+        blobBytes: target.blobBytes
+      };
+      Object.freeze(snapshot.comparisons[step].missingIds);
+      Object.freeze(snapshot.comparisons[step].mismatchedIds);
+      Object.freeze(snapshot.comparisons[step].extraIds);
+      Object.freeze(snapshot.comparisons[step]);
+      Object.freeze(snapshot.targetInventories[step].duplicateIds);
+      Object.freeze(snapshot.targetInventories[step]);
+    }
+    Object.freeze(snapshot.journalEventIds);
+    Object.freeze(snapshot.comparisons);
+    Object.freeze(snapshot.targetInventories);
+    return Object.freeze(snapshot);
+  }
+
+  function isMigrationVerificationSnapshotUnchanged(snapshot, journal, verification) {
+    const current = createMigrationVerificationSnapshot(journal, verification);
+    if (!snapshot || !current || snapshot === current ||
+        snapshot.schemaVersion !== 1 || snapshot.attemptId !== current.attemptId ||
+        snapshot.verificationId !== current.verificationId ||
+        snapshot.inspectedAt !== current.inspectedAt ||
+        snapshot.sourceRevision !== current.sourceRevision ||
+        snapshot.targetRevision !== current.targetRevision) return false;
+    const stable = value => {
+      if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+      if (value && typeof value === "object") {
+        return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stable(value[key])).join(",") + "}";
+      }
+      return JSON.stringify(value);
+    };
+    return stable(snapshot) === stable(current);
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified, validateMigrationJournal, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
