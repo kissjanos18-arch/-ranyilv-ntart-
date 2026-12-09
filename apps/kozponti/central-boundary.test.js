@@ -140,3 +140,22 @@ test("central sign-out cannot close a different account session after a delayed 
   assert.match(body, /if \(!window\.MYSHIFT_RUNTIME\.user && window\.MYSHIFT_RUNTIME\.revision > authRevision\)/);
   assert.match(body, /window\.MYSHIFT_RUNTIME\.user\?\.id === userId/);
 });
+
+test("central user and invitation loaders reject out-of-order responses within the same admin session", () => {
+  assert.match(app, /let userListGeneration = 0;/);
+  assert.match(app, /let invitationListGeneration = 0;/);
+  for (const [name, counter, refreshId] of [
+    ["loadUsers", "userListGeneration", "central-user-refresh"],
+    ["loadInvitations", "invitationListGeneration", "central-invitation-refresh"]
+  ]) {
+    const start = app.indexOf("async function " + name + "()");
+    const next = app.indexOf("\\n      async function ", start + 10);
+    const body = app.slice(start, next < 0 ? undefined : next);
+    assert.match(body, new RegExp("generation = \\+\\+" + counter));
+    assert.match(body, new RegExp("generation !== " + counter + " \\|\\| !isCurrentAdminContext"));
+    assert.match(body, new RegExp("generation === " + counter + " \\|\\| !isCurrentAdminContext"));
+    assert.match(body, new RegExp('\\$\\("' + refreshId + '"\\)\\.disabled = false'));
+    assert.match(body, /finally/);
+  }
+});
+
