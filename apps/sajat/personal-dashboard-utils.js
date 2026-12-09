@@ -421,6 +421,41 @@ function buildStatisticsDashboardView(month, getMonthEntries, allWorks, drives, 
   return { month, total, days, average, km, driveHours, vacations, sick, delta, trend, weekData, html };
 }
 
+
+function buildMonthlyReportView(month, employeeName, entries, drives, helpers) {
+ const h=helpers||{}, calculate=typeof h.calculate==="function"?h.calculate:()=>({normal:0,extra:0,total:0});
+ const hours=typeof h.hours==="function"?h.hours:()=>0, fmt=typeof h.fmt==="function"?h.fmt:String;
+ const money=typeof h.money==="function"?h.money:String, esc=typeof h.escapeHtml==="function"?h.escapeHtml:v=>String(v??"");
+ const rows=Array.isArray(entries)?entries.filter(Boolean):[], work=rows.filter(e=>e.category==="Munka"), summary=calculate(rows);
+ const trips=(Array.isArray(drives)?drives:[]).filter(e=>e&&String(e.date||"").startsWith(String(month)));
+ const km=trips.reduce((sum,e)=>sum+Math.max(0,Number(e.km)||0),0);
+ const totalHours=work.reduce((sum,e)=>sum+hours(e),0);
+ const tableRows=rows.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).map(e=>
+  '<tr><td>'+esc(e.date||"")+'</td><td>'+esc(e.category||"")+'</td><td>'+esc(e.workplace||"—")+'</td><td>'+(e.category==="Munka"?fmt(hours(e))+" óra":"—")+'</td></tr>'
+ ).join("");
+ const css=[
+  "#myshiftReportContent{box-sizing:border-box;width:100%;max-width:1100px;margin:0 auto;padding:24px;font:14px/1.4 Arial,sans-serif;color:#20242b;background:#fff}",
+  "#myshiftReportContent h1{color:#b51e39;margin:0 0 4px;font-size:26px}",
+  "#myshiftReportContent h2{margin:22px 0 8px;font-size:16px;border-bottom:1px solid #ddd;padding-bottom:5px}",
+  "#myshiftReportContent .muted{color:#687080;margin:0 0 18px;font-size:11px}",
+  "#myshiftReportContent .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}",
+  "#myshiftReportContent .card{border:1px solid #d9dce2;border-radius:8px;padding:12px;background:#fff;min-width:0}",
+  "#myshiftReportContent .card b{display:block;font-size:19px;margin-top:7px;overflow-wrap:anywhere}",
+  "#myshiftReportContent table{width:100%;border-collapse:collapse;margin:8px 0 12px}",
+  "#myshiftReportContent th,#myshiftReportContent td{text-align:left;padding:7px 8px;border:1px solid #ddd;font-size:11px}",
+  "#myshiftReportContent th{background:#f1f2f4}",
+  "@media(max-width:600px){#myshiftReportContent{padding:14px}#myshiftReportContent .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#myshiftReportContent .card{padding:9px}#myshiftReportContent .card b{font-size:16px}#myshiftReportContent th,#myshiftReportContent td{padding:6px 4px;font-size:10px}}"
+ ].join("\n");
+ const markup='<h1>MYSHIFT · Havi jelentés</h1><p class="muted">'+esc(month)+' · '+esc(employeeName||"")+'</p><div class="cards">'+
+  '<div class="card">Ledolgozott idő<b>'+fmt(totalHours)+' óra</b></div><div class="card">Túlóra<b>'+fmt(summary.extra||0)+' óra</b></div>'+
+  '<div class="card">Becsült nettó bér<b>'+money(summary.total||0)+'</b></div><div class="card">Munkanapok<b>'+work.length+'</b></div>'+
+  '<div class="card">Vezetett utak<b>'+trips.length+'</b></div><div class="card">Vezetett kilométer<b>'+fmt(km)+' km</b></div></div>'+
+  '<h2>Napi bejegyzések</h2><table><thead><tr><th>Dátum</th><th>Típus</th><th>Helyszín</th><th>Munkaidő</th></tr></thead><tbody>'+
+  (tableRows||'<tr><td colspan="4">Nincs rögzített adat.</td></tr>')+
+  '</tbody></table><p class="muted">A jelentés a MYSHIFT-ben rögzített adatokból készült. A nettó bér becslés a beállított díjazás alapján.</p>';
+ return {month,totalHours,workDays:work.length,overtime:Number(summary.extra||0),netPay:Number(summary.total||0),drivingKm:km,drivingTrips:trips.length,markup,css};
+}
+
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView, buildYearlyDashboardView, buildStatisticsDashboardView });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView, buildHomeDashboardView, buildYearlyDashboardView, buildStatisticsDashboardView, buildMonthlyReportView });
