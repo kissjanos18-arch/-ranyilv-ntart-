@@ -9,11 +9,19 @@ const root = __dirname;
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const app = fs.readFileSync(path.join(root, "central.js"), "utf8");
 const runtime = fs.readFileSync(path.join(root, "..", "shared", "runtime.js"), "utf8");
+const accessPolicy = fs.readFileSync(path.join(root, "central-access-policy.js"), "utf8");
 const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
 const references = new Set([...app.matchAll(/\$\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1]));
 
 test("all literal central DOM references resolve in the standalone HTML", () => {
   assert.deepEqual([...references].filter(id => !ids.has(id)), []);
+});
+
+test("central PWA loads its isolated platform-admin policy before the app module", () => {
+  assert.ok(html.includes("./central-access-policy.js"));
+  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.isFreshSessionRevision"));
+  assert.ok(app.includes("MYSHIFT_CENTRAL_ACCESS.isAcceptedPlatformAdminResult"));
+  assert.ok(accessPolicy.includes("isCurrentAuthRevision"));
 });
 
 test("central PWA loads its standalone module and shared runtime", () => {
@@ -38,11 +46,11 @@ test("platform-admin authorization is checked before admin data is loaded", () =
   const sessionHandler = app.slice(start, end);
   assert.ok(sessionHandler.includes('rpc("myshift_is_platform_admin")'));
   assert.ok(sessionHandler.indexOf('rpc("myshift_is_platform_admin")') < sessionHandler.indexOf("loadDashboard()"));
-  assert.ok(sessionHandler.includes("data !== true"));
+  assert.ok(sessionHandler.includes("isAcceptedPlatformAdminResult(data)"));
 });
 
 test("denied platform-admin access does not sign out the shared MYSHIFT session", () => {
-  const denied = app.match(/if \(data !== true\) \{([\s\S]*?)\n\s*\}/);
+  const denied = app.match(/if \(!window\.MYSHIFT_CENTRAL_ACCESS\.isAcceptedPlatformAdminResult\(data\)\) \{([\s\S]*?)\n\s*\}/);
   assert.ok(denied, "expected an explicit denied-access branch");
   assert.doesNotMatch(denied[1], /signOut\s*\(/);
   assert.match(denied[1], /showSignedOut/);
@@ -50,7 +58,7 @@ test("denied platform-admin access does not sign out the shared MYSHIFT session"
 
 test("central authorization ignores stale shared Auth revisions", () => {
   assert.match(app, /let lastSessionRevision = -1;/);
-  assert.match(app, /if \(!Number\.isSafeInteger\(revision\) \|\| revision < lastSessionRevision \|\| revision !== window\.MYSHIFT_RUNTIME\.revision\) return;/);
+  assert.match(app, /MYSHIFT_CENTRAL_ACCESS\.isFreshSessionRevision\(revision,lastSessionRevision,window\.MYSHIFT_RUNTIME\.revision\)/);
   assert.match(app, /lastSessionRevision = revision;/);
 });
 
