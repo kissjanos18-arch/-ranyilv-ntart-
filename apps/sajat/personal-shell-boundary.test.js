@@ -11,6 +11,7 @@ const moduleSource=fs.readFileSync(path.join(root,"personal-shell.js"),"utf8");
 const bootstrap=fs.readFileSync(path.join(root,"personal-bootstrap.js"),"utf8");
 const appLock=fs.readFileSync(path.join(root,"personal-app-lock.js"),"utf8");
 const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+const dashboardUtils=fs.readFileSync(path.join(root,"personal-dashboard-utils.js"),"utf8");
 
 test("SAJÁT entry loads the extracted desktop shell script at its original point",()=>{
  const scriptPosition=entry.indexOf('<script src="./personal-shell.js"></script>');
@@ -211,7 +212,7 @@ test("SAJÁT dashboard helpers are extracted, loaded, and cached offline",()=>{
 });
 
 test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
- assert.doesNotMatch(entry,/function buildYearHeatmap\s*\(/);
+ assert.match(entry,/function buildYearHeatmap\(year\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
  assert.match(entry,/MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
  assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
 });

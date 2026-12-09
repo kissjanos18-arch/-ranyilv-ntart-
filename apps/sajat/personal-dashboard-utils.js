@@ -41,34 +41,6 @@ function animateCountUps(root) {
   });
 }
 
-function buildYearHeatmap(year, entries, escapeHtml) {
-  const months = [];
-  const rows = Array.isArray(entries) ? entries : [];
-  const safe = typeof escapeHtml === "function" ? escapeHtml : value => String(value);
-  for (let month = 0; month < 12; month += 1) {
-    const first = new Date(year, month, 1);
-    const count = new Date(year, month + 1, 0).getDate();
-    const offset = (first.getDay() + 6) % 7;
-    const cells = Array(offset).fill('<span class="heat-empty"></span>');
-    for (let day = 1; day <= count; day += 1) {
-      const date = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-      const entry = rows.find(item => item && item.date === date);
-      let kind = "";
-      if (entry?.category === "Munka") kind = "work";
-      else if (entry?.category === "Szabadság") kind = "vacation";
-      else if (entry?.category === "Betegszabadság") kind = "sick";
-      else if (entry?.category === "Nem dolgoztam") kind = "off";
-      const title = kind ? date + " · " + entry.category : date + " · nincs bejegyzés";
-      cells.push('<span class="heat-day ' + kind + '" title="' + safe(title) + '">' + day + "</span>");
-    }
-    months.push('<article class="heat-month"><h4>' +
-      first.toLocaleDateString("hu-HU", { month: "long" }) +
-      '</h4><div class="heat-weekdays"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div><div class="heat-days">' +
-      cells.join("") + "</div></article>");
-  }
-  return months.join("");
-}
-
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps });
