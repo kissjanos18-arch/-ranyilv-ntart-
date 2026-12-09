@@ -68,6 +68,37 @@
     };
   }
 
+  const PERSONAL_KEY_MAPPING = Object.freeze({
+    works: "myshift_sajat_works",
+    drives: "myshift_sajat_drives",
+    projects: "myshift_sajat_projects",
+    settings: "myshift_sajat_settings",
+    myshift_garage_vehicles_v1: "myshift_sajat_garage_vehicles_v1",
+    myshift_local_owner_v1: "myshift_sajat_local_owner_v1",
+    myshift_cloud_baseline_v1: "myshift_sajat_cloud_baseline_v1"
+  });
+
+  function inspectPersonalStorageReadiness(storage) {
+    const inspection = inspectLocalStorage(storage, PERSONAL_KEY_MAPPING);
+    const rows = inspection.rows.map(row => {
+      const value = storage.getItem(row.legacyKey);
+      return {
+        ...row,
+        legacyLength: value === null ? 0 : value.length,
+        targetLength: (() => {
+          const target = storage.getItem(row.targetKey);
+          return target === null ? 0 : target.length;
+        })()
+      };
+    });
+    return {
+      ok: inspection.ok,
+      readOnly: true,
+      contentExposed: false,
+      rows
+    };
+  }
+
   function copyLocalStorage(storage, mapping) {
     const entries = validateMapping(mapping);
     const inspection = inspectLocalStorage(storage, mapping);
@@ -141,6 +172,7 @@
 
   global.MYSHIFT_STORAGE_MIGRATION = Object.freeze({
     inspectLocalStorage,
+    inspectPersonalStorageReadiness,
     copyLocalStorage
   });
 })(window);
