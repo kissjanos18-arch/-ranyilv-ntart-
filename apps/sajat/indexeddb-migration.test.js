@@ -1032,8 +1032,8 @@ test("verification snapshots are immutable and detect changed evidence", () => {
   const journal = {
     schemaVersion: 1, attemptId: "attempt-snapshot",
     events: [
-      { sequence: 1, eventId: "snap-v1", step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T10:00:00Z", sourceRevision: "src-1", targetRevision: "dst-1" },
-      { sequence: 2, eventId: "snap-v2", step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T10:00:01Z", sourceRevision: "src-1", targetRevision: "dst-1" }
+      { sequence: 1, eventId: "snap-v1", attemptId: "attempt-snapshot", verificationId: "snapshot-1", step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T10:00:00Z", sourceRevision: "src-1", targetRevision: "dst-1" },
+      { sequence: 2, eventId: "snap-v2", attemptId: "attempt-snapshot", verificationId: "snapshot-1", step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T10:00:01Z", sourceRevision: "src-1", targetRevision: "dst-1" }
     ]
   };
   const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
