@@ -168,3 +168,39 @@ A régi `mp_works` és `mp_settings` kulcsok továbbra is csak történeti fallb
 - Régi kulcsok vagy adatbázisok törlése.
 
 **30.1.33 alatt a személyes alkalmazás tárolókulcsai nem változtak. A migrációs segéd továbbra sincs betöltve a futó PWA-ba.**
+
+
+## IndexedDB-adatbázisok migrációs terve (30.1.35)
+
+A forráskód alapján a két adatbázis tényleges megnyitása és sémája:
+
+| Adatbázis | Verzió | Object store | Rekordkulcs |
+|---|---:|---|---|
+| `myshift_auto_backups_v1` | 1 | `snapshots` | `id` |
+| `myshift_job_file_v1` | 1 | `files` | `id` |
+
+### Automatikus mentések
+- A rekordok `id`, `createdAt` és `data` mezőket tartalmaznak.
+- A rendszer legfeljebb 10 mentést tart meg.
+- A migráció minden rekordot, időbélyeget és teljes `data` snapshotot másoljon.
+- Az új adatbázisban visszaolvasással ellenőrizni kell a rekordok számát, azonosítóit és a snapshot tartalmát.
+
+### JOB FILE
+- A `files` store rekordjai egyedi `id` mezővel rendelkeznek; a megjelenítés projekt, mappa és fájltípus szerint csoportosít.
+- A rekordok Blob-adatot és a fájl megjelenítéséhez szükséges metaadatokat is hordozhatnak.
+- A migráció nem alakíthatja át a Blob-ot, nem hagyhatja el a MIME-típust, fájlnevet, projektnevet, mappát, dátumot vagy egyéb meglévő mezőt.
+- Ellenőrzéskor minden rekordnál hasonlítsa össze a Blob méretét és típusát, és mintavétellel a Blob olvashatóságát; a teljes migrációnál minden rekordot ellenőrizzen.
+
+### Kötelező tranzakciós biztonság
+1. A régi adatbázisokat csak readonly módban olvassa.
+2. Az új adatbázisokba másoljon, de a régi adatbázisokat ne törölje és ne nevezze át.
+3. Csak az összes rekord sikeres írása és visszaolvasásos ellenőrzése után állítható át az alkalmazás az új adatbázisnévre.
+4. Megszakításkor a migráció legyen újraindítható; azonos rekordazonosító ne eredményezzen duplikációt.
+5. Ha bármelyik rekord hiányzik, eltér a Blob mérete/típusa vagy a snapshot tartalma, az átállás álljon le.
+6. Rollback esetén az alkalmazás visszaállhat a régi adatbázisokra; a régi adatokat nem szabad automatikusan törölni.
+
+### Tervezett nevek
+- `myshift_sajat_auto_backups_v1`
+- `myshift_sajat_job_file_v1`
+
+**30.1.35 alatt csak dokumentáció készült. IndexedDB-adatbázis, store vagy rekord nem változott.**
