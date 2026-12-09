@@ -274,6 +274,22 @@
       }
       report.databases.push(entry);
     }
+    const statuses = report.databases.map(entry => entry.status);
+    if (statuses.some(status => [
+      "source-missing",
+      "target-integrity-review-required",
+      "target-conflict-review-required",
+      "target-inspection-error",
+      "version-changed-during-inspection"
+    ].includes(status))) {
+      report.recoveryStatus = "manual-review-required";
+    } else if (statuses.every(status => status === "target-missing")) {
+      report.recoveryStatus = "safe-to-restart-from-empty";
+    } else if (statuses.every(status => status === "target-exact-match")) {
+      report.recoveryStatus = "already-migrated-verified";
+    } else {
+      report.recoveryStatus = "fresh-recovery-inspection-required";
+    }
     return report;
   }
 
