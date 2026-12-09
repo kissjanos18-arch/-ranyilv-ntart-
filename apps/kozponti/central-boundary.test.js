@@ -368,3 +368,16 @@ test("self-service account deletion preserves protected leadership and rolls bac
   assert.match(accountDeletionFunction,/deleteUser\(userData\.user\.id, true\)/);
   assert.match(accountDeletionFunction,/Keep company history intact/);
 });
+
+
+test("self-service deletion closes the Auth gate before suspending memberships to serialize invitation acceptance",()=>{
+  const authGate=accountDeletionFunction.indexOf('ban_duration: "876000h"');
+  const membershipWrite=accountDeletionFunction.indexOf('.from("organization_members")\n      .update({ status: "suspended" })');
+  const revoke=accountDeletionFunction.indexOf('admin.auth.admin.signOut(token, "global")');
+  const softDelete=accountDeletionFunction.indexOf("admin.auth.admin.deleteUser(userData.user.id, true)");
+  assert.ok(authGate>=0&&membershipWrite>authGate&&revoke>membershipWrite&&softDelete>revoke);
+  assert.match(accountDeletionFunction,/async \(\) => \{\s*const \{ error \} = await admin\.auth\.admin\.updateUserById\(userData\.user\.id, \{\s*ban_duration: "none"/);
+  assert.match(accountDeletionFunction,/if \(suspendMembershipsError\) \{\s*await restoreAccountBanAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
+});
