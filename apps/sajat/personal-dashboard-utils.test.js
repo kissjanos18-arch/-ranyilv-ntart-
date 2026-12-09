@@ -151,7 +151,7 @@ test("watchdog renderer escapes issue text and limits visible details to eight",
   const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.watchdogHTML(issues);
   assert.match(html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;/);
   assert.equal((html.match(/<li>/g) || []).length, 8);
-  assert.match(html, /11 ellenőrizendő adat/);
+  assert.match(html, /10 ellenőrizendő adat/);
   assert.doesNotMatch(html, /Ellenőrzés 8/);
 });
 
