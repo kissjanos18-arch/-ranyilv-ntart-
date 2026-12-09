@@ -60,6 +60,8 @@ jobs:
           node --check apps/sajat/personal-shell-boundary.test.js
           node --test apps/sajat/personal-shell-boundary.test.js
           node --check apps/sajat/cloud-sync-engine.js
+          node --check apps/sajat/cloud-sync-engine.test.js
+          node --test apps/sajat/cloud-sync-engine.test.js
           node --check apps/sajat/storage-migration.js
           node --check apps/sajat/storage-migration.test.js
           test -s apps/ceges/company-base.css
