@@ -25,6 +25,14 @@ let myshiftCompanyAccessPollTimer=null;
 let myshiftCompanyBootstrapRunning=false;
 let myshiftCompanySessionGeneration=0;
 let myshiftCompanyWorkspaceGeneration=0;
+function myshiftCompanyGetCapabilities(){
+ const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId)||null;
+ return window.myshiftCompanyResolveCapabilities(membership,{
+  isPlatformAdmin:myshiftIsPlatformAdmin,
+  auditAccess:myshiftCompanyAuditAccess,
+  projectManagerAccess:myshiftCompanyProjectManagerAccess
+ });
+}
 function myshiftCompanyIsCurrentWorkspace(generation,organizationId,userId,authRevision){
  return generation===myshiftCompanyWorkspaceGeneration&&myshiftCompanyOrganizationId===organizationId&&myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.revision===authRevision;
 }
@@ -1145,14 +1153,8 @@ async function myshiftCompanyLoadWorkGroups(){
  }
  const status=$("companyWorkGroupStatus");if(status)status.textContent=groups.length+" munkacsoport · "+members.length+" aktív munkatárs.";
 }
-function myshiftCompanyCanManageWorkGroups(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
- const role=membership?.role;
- return !!membership&&(role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(role));
-}
-function myshiftCompanyCanViewWorkGroups(){
- return myshiftIsPlatformAdmin||myshiftCompanyCanManageWorkGroups();
-}
+function myshiftCompanyCanManageWorkGroups(){return myshiftCompanyGetCapabilities().manageWorkGroups;}
+function myshiftCompanyCanViewWorkGroups(){return myshiftCompanyGetCapabilities().viewWorkGroups;}
 async function myshiftCompanyCreateWorkGroup(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
@@ -1584,8 +1586,8 @@ async function myshiftCompanyLoadMonthlyReport(){
  if(!rows.length){out.innerHTML="<div class='timeline-empty'>Ebben a hónapban még nincs céges bejegyzés.</div>";return;}const groups=new Map();rows.forEach(e=>{if(!groups.has(e.user_id))groups.set(e.user_id,[]);groups.get(e.user_id).push(e);});
  out.innerHTML=[...groups.entries()].map(([uid,entries])=>{const total=entries.reduce((n,e)=>n+mins(e),0),byProject=new Map();entries.forEach(e=>{const k=e.project_id||"none";byProject.set(k,(byProject.get(k)||0)+mins(e));});const projectText=[...byProject.entries()].map(([k,n])=>"<div class='company-work-group-row'><span>"+(k==="none"?"Nincs projekthez rendelve":myshiftCompanyEscape(projects[k]||"Céges projekt"))+"</span><strong>"+fmt(n)+" óra</strong></div>").join("");return "<article class='company-member-item'><div class='company-work-group-row'><strong>"+myshiftCompanyEscape(members.find(x=>x.user_id===uid)?.name||"Munkatárs")+"</strong><strong>"+fmt(total)+" óra</strong></div><small>"+entries.length+" bejegyzés · "+entries.filter(e=>e.approval_status==="approved").length+" jóváhagyva · "+entries.filter(e=>e.approval_status==="pending").length+" függőben</small><details><summary>Projektenként és naponta</summary>"+projectText+entries.sort((a,b)=>a.work_date.localeCompare(b.work_date)).map(e=>"<div class='company-work-group-row'><span>"+e.work_date+" · "+myshiftCompanyEscape(myshiftCompanyCategoryLabel(e.category))+"</span><strong>"+fmt(mins(e))+" óra</strong></div>").join("")+"</details></article>";}).join("");
 }
-function myshiftCompanyCanManagePayroll(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");return !!m&&(m.role==="company_owner"||m.permissions?.company_owner===true);}
-function myshiftCompanyCanViewPayroll(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");return !!m&&(m.role==="company_owner"||m.role==="office_admin"||m.permissions?.company_owner===true);}
+function myshiftCompanyCanManagePayroll(){return myshiftCompanyGetCapabilities().managePayroll;}
+function myshiftCompanyCanViewPayroll(){return myshiftCompanyGetCapabilities().viewPayroll;}
 function myshiftCompanyCsvCell(value){
  const text=String(value??"");
  const safe=/^[=+@\\-\\t\\r]/.test(text)?"'"+text:text;
@@ -1937,7 +1939,7 @@ async function myshiftCompanyStopGpsDrive(cancelled=false){
 
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
-function myshiftCompanyCanManageVehicles(){const m=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);return !!m&&m.status==="active"&&(m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin"].includes(m.role));}
+function myshiftCompanyCanManageVehicles(){return myshiftCompanyGetCapabilities().manageVehicles;}
 
 let myshiftCompanyPendingInspectionAlerts=[];
 function myshiftCompanyInspectionStage(days){
@@ -2250,13 +2252,7 @@ async function myshiftCompanyLoadEmployeeProfile(){
 }
 
 
-function myshiftCompanyCanManageShiftSchedule(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
- return !!membership&&(
-  ["admin","company_admin","company_owner","group_leader"].includes(membership.role)
-  ||membership.permissions?.company_owner===true
- );
-}
+function myshiftCompanyCanManageShiftSchedule(){return myshiftCompanyGetCapabilities().manageShiftSchedule;}
 function myshiftCompanyScheduleDateKey(date){
  const d=new Date(date);
  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -2514,10 +2510,7 @@ async function myshiftCompanyDeleteSchedule(id){
  await myshiftCompanyLoadSchedule();
 }
 
-function myshiftCompanyCanViewInspectionDashboard(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId&&x.status==="active");
- return !!membership&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));
-}
+function myshiftCompanyCanViewInspectionDashboard(){return myshiftCompanyGetCapabilities().viewInspectionDashboard;}
 function myshiftCompanyOpenHomeQuickPanel(panelId){
  if(panelId!=="companyWorkGroupsPanel"||!myshiftCompanyCanViewWorkGroups())return;
  myshiftCompanyShowPage("home");
@@ -3117,27 +3110,7 @@ function myshiftCompanyShowPage(page){
  const mainContent=document.querySelector("main");
  if(mainContent)mainContent.scrollTo({top:0,left:0,behavior:"auto"});
 }
-function myshiftCompanyCanViewAudit(){return myshiftCompanyAuditAccess;}
-function myshiftCompanyCanViewWorkEntries(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- if(!membership||membership.status!=="active")return false;
- const role=membership.role;
- // A dolgozó a saját bejegyzéseit is láthatja; a szerver RLS-e korlátozza a rekordkört.
- return ["worker","admin","company_admin","office_admin","company_owner","group_leader"].includes(role)
-  ||membership.permissions?.company_owner===true||myshiftCompanyProjectManagerAccess;
-}function myshiftCompanyCanReviewWork(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- if(!membership||membership.status!=="active"||membership.role==="office_admin")return false;
- return ["admin","company_admin","company_owner"].includes(membership.role)
-  ||membership.permissions?.company_owner===true
-  ||membership.role==="group_leader"||myshiftCompanyProjectManagerAccess;
-}
-function myshiftCompanyCanManageApproval(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- return membership?.status==="active"
-  &&(membership.role==="company_owner"||membership.permissions?.company_owner===true);
-}
-function myshiftCompanyCanManageMembers(){
- const membership=myshiftCompanyMemberships.find(x=>x.organization_id===myshiftCompanyOrganizationId);
- return membership?.status==="active"&&(["admin","company_admin","company_owner"].includes(membership.role)||membership.permissions?.company_owner===true);
-}
+function myshiftCompanyCanViewAudit(){return myshiftCompanyGetCapabilities().viewAudit;}
+function myshiftCompanyCanViewWorkEntries(){return myshiftCompanyGetCapabilities().viewWorkEntries;}function myshiftCompanyCanReviewWork(){return myshiftCompanyGetCapabilities().reviewWork;}
+function myshiftCompanyCanManageApproval(){return myshiftCompanyGetCapabilities().manageApproval;}
+function myshiftCompanyCanManageMembers(){return myshiftCompanyGetCapabilities().manageMembers;}
