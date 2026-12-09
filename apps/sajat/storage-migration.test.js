@@ -33,6 +33,8 @@ function createStorage(initial = {}, options = {}) {
       }
       values.delete(key);
     },
+    get length() { return values.size; },
+    key(index) { return Array.from(values.keys())[index] ?? null; },
     snapshot() {
       return Object.fromEntries(values.entries());
     }
@@ -54,6 +56,8 @@ test("personal storage readiness inventory is read-only and hides values", () =>
     ["myshift_sajat_settings", '{"rate":3200}']
   ]);
   const storage = {
+    get length() { return values.size; },
+    key(index) { return Array.from(values.keys())[index] ?? null; },
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem() { writes += 1; },
     removeItem() { writes += 1; }
@@ -83,10 +87,15 @@ test("personal storage readiness includes the complete nine-key mapping", () => 
       ["myshift_drive_active_v1", "myshift_sajat_drive_active_v1"],
       ["mp_unlocked_workhour_milestones", "myshift_sajat_unlocked_workhour_milestones"],
       ["myshift_local_owner_v1", "myshift_sajat_local_owner_v1"],
-      ["myshift_cloud_baseline_v1", "myshift_sajat_cloud_baseline_v1"]
+      ["myshift_cloud_baseline_v1", "myshift_sajat_cloud_baseline_v1"],
+      ["mp_works", "myshift_sajat_legacy_mp_works"],
+      ["mp_settings", "myshift_sajat_legacy_mp_settings"],
+      ["mp_last_reminder_date", "myshift_sajat_last_reminder_date"]
     ]
   );
   assert.ok(report.rows.every(row => row.status === "legacy-missing"));
+  assert.equal(report.archives.supported, true);
+  assert.equal(report.archives.entries.length, 0);
   assert.equal(report.readOnly, true);
 });
 
@@ -311,4 +320,78 @@ test("rollback does not delete a target changed by another tab", () => {
   assert.equal(caught.rollbackSkipped.length, 1);
   assert.equal(caught.rollbackSkipped[0].targetKey, "myshift_sajat_works");
   assert.equal(values.get("works"), "work-data");
+});
+
+
+test("personal archive inventory is read-only and maps owner/timestamp suffixes", () => {
+  const migration = loadMigration();
+  const storage = createStorage({
+    "myshift_local_archive_v1:owner-a:100": '{"works":[]}',
+    "myshift_local_archive_v1:owner-b:200": '{"works":[1]}'
+  });
+  const before = storage.snapshot();
+  const report = migration.inspectPersonalStorageReadiness(storage);
+  assert.equal(report.archives.ok, true);
+  assert.deepEqual(
+    Array.from(report.archives.entries, row => [row.legacyKey, row.targetKey, row.status]),
+    [
+      ["myshift_local_archive_v1:owner-a:100", "myshift_sajat_local_archive_v1:owner-a:100", "ready-to-copy"],
+      ["myshift_local_archive_v1:owner-b:200", "myshift_sajat_local_archive_v1:owner-b:200", "ready-to-copy"]
+    ]
+  );
+  assert.deepEqual(storage.snapshot(), before);
+});
+
+test("personal archive copy preserves originals and is idempotent", () => {
+  const migration = loadMigration();
+  const storage = createStorage({
+    "myshift_local_archive_v1:owner-a:100": '{"snapshot":"A"}'
+  });
+  const first = migration.copyPrefixedLocalStorage(storage, "myshift_local_archive_v1:", "myshift_sajat_local_archive_v1:");
+  const second = migration.copyPrefixedLocalStorage(storage, "myshift_local_archive_v1:", "myshift_sajat_local_archive_v1:");
+  assert.equal(first.copied[0].status, "copied");
+  assert.equal(second.copied[0].status, "already-migrated");
+  assert.equal(storage.getItem("myshift_local_archive_v1:owner-a:100"), '{"snapshot":"A"}');
+  assert.equal(storage.getItem("myshift_sajat_local_archive_v1:owner-a:100"), '{"snapshot":"A"}');
+});
+
+test("personal archive conflict blocks every archive write", () => {
+  const migration = loadMigration();
+  const storage = createStorage({
+    "myshift_local_archive_v1:owner-a:100": "legacy-A",
+    "myshift_local_archive_v1:owner-b:200": "legacy-B",
+    "myshift_sajat_local_archive_v1:owner-b:200": "different-B"
+  });
+  assert.throws(
+    () => migration.copyPrefixedLocalStorage(storage, "myshift_local_archive_v1:", "myshift_sajat_local_archive_v1:"),
+    /előellenőrzése nem biztonságos/
+  );
+  assert.equal(storage.getItem("myshift_sajat_local_archive_v1:owner-a:100"), null);
+  assert.equal(storage.getItem("myshift_sajat_local_archive_v1:owner-b:200"), "different-B");
+});
+
+test("personal archive rollback preserves a concurrently changed destination", () => {
+  const migration = loadMigration();
+  const values = new Map([
+    ["myshift_local_archive_v1:owner-a:100", "A"],
+    ["myshift_local_archive_v1:owner-b:200", "B"]
+  ]);
+  const storage = {
+    get length() { return values.size; },
+    key(index) { return Array.from(values.keys())[index] ?? null; },
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      values.set(key, String(value));
+      if (key.endsWith("owner-a:100")) values.set(key, "concurrent-A");
+      if (key.endsWith("owner-b:200")) throw new Error("quota/write failure");
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  let caught;
+  try {
+    migration.copyPrefixedLocalStorage(storage, "myshift_local_archive_v1:", "myshift_sajat_local_archive_v1:");
+  } catch (error) { caught = error; }
+  assert.match(caught.message, /quota\/write failure/);
+  assert.equal(values.get("myshift_sajat_local_archive_v1:owner-a:100"), "concurrent-A");
+  assert.equal(caught.rollbackSkipped.length, 1);
 });
