@@ -5585,6 +5585,7 @@ header #saveStatus{
 <script src="./personal-data-utils.js"></script>
 <script src="./personal-time-utils.js"></script>
 <script src="./personal-calendar-utils.js"></script>
+<script src="./personal-file-utils.js"></script>
 <script src="./personal-work-utils.js"></script>
 
 <main>
@@ -10655,10 +10656,6 @@ async function renderJobFileAttachments(projectName){
   }).join(""):'<div class="jobfile-empty">'+(jobFileSelectedFolder==="__all__"?"Ehhez a projekthez még nincs helyi melléklet.":"Ebben a mappában még nincs fájl.")+'</div>';
  }catch(error){console.error("MYSHIFT JOB FILE list:",error);if(host)host.innerHTML='<div class="jobfile-empty">A helyi fájllista most nem olvasható.</div>';}
  finally{if(db)db.close();}
-}
-function myshiftJobFileSize(bytes){
- const n=Number(bytes)||0;
- return n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1024/1024).toFixed(1)+" MB";
 }
 async function jobFileAddAttachments(input){
  const projectName=$("jobFileProject")?.value,files=Array.from(input?.files||[]);
