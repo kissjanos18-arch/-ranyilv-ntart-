@@ -170,7 +170,7 @@ test("rolls back a newly created target if a concurrent change is detected", () 
 
   assert.throws(
     () => migration.copyLocalStorage(storage, { works: "myshift_sajat_works" }),
-    /Az új kulcs ellenőrzése sikertelen/
+    /az új kulcs időközben eltérő adatot kapott/
   );
   assert.equal(values.has("myshift_sajat_works"), false);
   assert.equal(values.get("works"), "legacy");
