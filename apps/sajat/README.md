@@ -38,3 +38,38 @@ Ez a könyvtár fejlesztési állapotú, nem kiadásra kész. A `main` ágat és
 - A jelenlegi modell egy helyi személyes adatkészletet tart fenn böngészőprofilonként, nem külön helyi adatkészletet minden bejelentkezési fiókhoz. Több fiók váltogatásakor ezért a felhasználó által megerősített adatátvételi/egyeztetési folyamat szükséges.
 
 **Ellenőrzési korlát:** ez forráskód-audit, nem böngészős többfiókos teszt. A fiókváltás, a megszakított hálózati kérés és a későn visszaérkező válasz tesztje a végső regressziós kör része.
+
+
+## Helyi tárolási migráció – pontos kulcsleltár (30.1.19)
+
+A SAJÁT PWA jelenlegi forrásában az alábbi személyes kulcsok/adatbázisok szerepelnek. Ezeket a migráció során külön kezeljük, és csak a használatuk teljes feltérképezése után vezetünk be új névteret.
+
+### Fő személyes adatok
+- `works` és a régi `mp_works` kompatibilitási kulcs.
+- `drives`.
+- `settings` és a régi `mp_settings` kompatibilitási kulcs.
+- `projects`.
+- `myshift_garage_vehicles_v1`.
+
+### Kiegészítő személyes állapotok
+- `myshift_drive_active_v1` – folyamatban lévő GPS-út állapota.
+- `mp_last_reminder_date` – emlékeztető utolsó dátuma.
+- `mp_unlocked_workhour_milestones` – munkaóra-mérföldkövek.
+- `myshift_local_owner_v1` – a helyi személyes adatkészlet tulajdonosa.
+- `myshift_cloud_baseline_v1` – szinkron alapállapot.
+- `myshift_sajat_last_workspace_v1` – személyes munkaterület-választás.
+- `mp_timer` – régi kompatibilitási kulcs; a jelenlegi indulási kód eltávolítja.
+
+### IndexedDB
+- `myshift_auto_backups_v1` / `snapshots` – automatikus JSON-mentések.
+- `myshift_job_file_v1` / `files` – JOB FILE fájlok, Blob-tartalommal.
+
+### Kötelező migrációs viselkedés
+- A folyamatban lévő GPS-út állapotát nem szabad elveszíteni vagy másik fiókhoz rendelni.
+- A felhőszinkron baseline és a helyi tulajdonosjelző összhangját meg kell őrizni.
+- A JOB FILE Blob-adatok tartalmát is ellenőrizni kell, nem elég a rekordok számát összehasonlítani.
+- A biztonsági mentés import/export kulcslistáját az új névtérrel együtt kell frissíteni.
+- A régi `mp_*` kulcsokat kompatibilitási olvasásra továbbra is támogatni kell, amíg az átállás igazolt.
+- A jelenlegi alkalmazásban még megmaradó céges kulcsok és RPC-nevek nem kerülnek át a személyes névtérbe; a céges kód későbbi, külön leválasztási feladat.
+
+**30.1.19 alatt csak a leltár készült el.** A tárolási kód, az IndexedDB-adatbázisok, a meglévő adatok és a felhőszinkron nem változtak.
