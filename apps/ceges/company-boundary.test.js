@@ -372,6 +372,22 @@ test("company drive list discards delayed results after workspace or Auth change
   assert.doesNotMatch(body, /\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
 });
 
+test("GPS restore keeps every delayed recovery and point read inside its originating workspace", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyGpsRestore(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\.id,authRevision:window\.MYSHIFT_RUNTIME\?\.revision\}/);
+  assert.match(body, /\.eq\("organization_id",audit\.organizationId\)\.eq\("user_id",audit\.userId\)/);
+  assert.match(body, /myshiftCompanyGpsFinalizeDrive\(pending,audit\)/);
+  assert.match(body, /myshiftCompanyGpsLoadPoints\(data\.id,audit\)/);
+  assert.match(body, /myshiftCompanyGpsLoadPoints\(failedPending\.id,audit\)/);
+  assert.match(body, /catch\(error\)\{\s*if\(!isCurrent\(\)\)return;/);
+  const pointsStart = moduleSource.indexOf("async function myshiftCompanyGpsLoadPoints(");
+  const pointsEnd = moduleSource.indexOf("\nasync function ", pointsStart + 10);
+  const points = moduleSource.slice(pointsStart, pointsEnd < 0 ? undefined : pointsEnd);
+  assert.match(points, /await myshiftFetchAllRows\([\s\S]*?if\(audit&&!myshiftCompanyIsCurrentWorkspace/);
+});
+
 test("GPS point persistence checks the originating workspace before and after insert", () => {
   const start = moduleSource.indexOf("async function myshiftCompanyGpsPersistPoint(");
   const next = moduleSource.indexOf("\nasync function ", start + 10);
