@@ -510,6 +510,37 @@
     };
   }
 
+  function isIndexedDBInventorySafeForMigration(report) {
+    const expected = [
+      ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
+      ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
+    ];
+    if (!report || report.supported !== true || report.readOnly !== true ||
+        report.ready !== true || !Array.isArray(report.databases) ||
+        report.databases.length !== expected.length) return false;
+
+    return expected.every(([sourceName, targetName, storeName], index) => {
+      const entry = report.databases[index];
+      return Boolean(
+        entry &&
+        entry.sourceName === sourceName &&
+        entry.targetName === targetName &&
+        entry.storeName === storeName &&
+        entry.sourceExists === true &&
+        entry.targetExists === false &&
+        entry.status === "inspected-ready" &&
+        Number.isSafeInteger(entry.sourceVersion) && entry.sourceVersion > 0 &&
+        Number.isSafeInteger(entry.recordCount) && entry.recordCount >= 0 &&
+        Number.isSafeInteger(entry.uniqueIdCount) &&
+        entry.uniqueIdCount === entry.recordCount &&
+        entry.missingIdCount === 0 &&
+        Array.isArray(entry.duplicateIds) && entry.duplicateIds.length === 0 &&
+        Number.isSafeInteger(entry.blobCount) && entry.blobCount >= 0 &&
+        Number.isSafeInteger(entry.blobBytes) && entry.blobBytes >= 0
+      );
+    });
+  }
+
   function isComparisonSafeForMigration(result) {
     return Boolean(
       result &&
@@ -525,5 +556,5 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration });
 })(window);
