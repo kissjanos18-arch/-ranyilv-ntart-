@@ -15,6 +15,9 @@ const entries = Object.fromEntries(apps.map(app => [
   app,
   fs.readFileSync(path.join(root, app, "index.html"), "utf8")
 ]));
+const bootstraps = {
+  ceges: fs.readFileSync(path.join(root, "ceges", "company-bootstrap.js"), "utf8")
+};
 
 test("each PWA manifest has an app-local start URL and scope", () => {
   for (const app of apps) {
