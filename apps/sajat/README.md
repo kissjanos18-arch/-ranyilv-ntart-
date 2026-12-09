@@ -590,3 +590,10 @@ Ez a változtatás kizárólag egy tiszta formázó segéd áthelyezése: a dát
 A `monthEntriesFor(entries, month)` tiszta adatsegéd átkerült a `personal-work-utils.js` modulba. A korábbi `monthEntries(month)` alkalmazásszintű függvény megmaradt kompatibilitási burkolóként, így a meglévő képernyők és kimutatások hívásai változatlanok; a szűrés tényleges végrehajtását az új modul végzi. A szűrés változatlanul a dátum `startsWith(month)` feltételét használja, ezért a meglévő hónapválasztási viselkedés megmarad. Tesztek fedik le a hónapváltást, a hónapon belüli első/utolsó napot és az üres eredményt. A Service Worker cache v12-re frissült.
 
 A változtatás nem módosítja a bejegyzések tartalmát, sorrendjét, a munkaidő- vagy túlóraszámítást, a bérkimutatást és a felhőszinkront. A teljes alkalmazás regressziós tesztelése továbbra is hátravan.
+
+
+## Személyes HTML-szöveg escape segéd leválasztása (30.1.52)
+
+Az idővonal korábban lokálisan deklarált `safeTimeline` függvénye átkerült a `personal-data-utils.js` modulba `escapeHtml(value)` néven. Az idővonal az új közös segédre hivatkozik, miközben a helyi `safeTimeline` alias megőrzi a meglévő renderelő kód változatlan hívásait. A kódolás pontosan megtartja a korábbi karakterleképezést (`&`, `<`, `>`, idézőjelek és aposztrófok), a nullish értékek és egyéb bemenetek korábbi `String(value ?? "")` viselkedésével. Egységtesztek ellenőrzik a speciális karaktereket, a null értéket, a számot és a normál szöveget. A Service Worker cache v13-ra frissült; a data-utils modul már része az alkalmazás shellnek.
+
+A módosítás kizárólag HTML-szöveg escape-elést helyez át, nem változtatja az idővonal eseményeit, a munkaidő- és bérszámítást, a tárolást vagy a felhőszinkront. A teljes regressziós és böngészős ellenőrzés továbbra is hátravan.
