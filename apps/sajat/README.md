@@ -530,3 +530,17 @@ Lehetséges eredmények:
 - külön blokkoló eredmények jelzik a hibás előző naplót, az újrahasznált kísérletazonosítót, a már elindított új kísérletet és a nem friss előellenőrzést.
 
 A helper kizárólag átadott, memóriabeli bizonyítékokat értékel. Nem olvas vagy ír IndexedDB-t, nem másol, nem töröl, és nem indít migrációt. A hívónak kell biztosítania, hogy az előellenőrzések valódi, friss, read-only vizsgálatból származzanak.
+
+
+## Személyes archívumok és régi kompatibilitási kulcsok (30.1.100)
+
+A személyes localStorage-leltár kiegészült a korábban kimaradt kulcsokkal:
+- `mp_works` → `myshift_sajat_legacy_mp_works` (külön kompatibilitási példány, nem írja felül az elsődleges `works` adatot).
+- `mp_settings` → `myshift_sajat_legacy_mp_settings` (külön kompatibilitási példány).
+- `mp_last_reminder_date` → `myshift_sajat_last_reminder_date`.
+- A `mp_timer` nem migrációs adat: az alkalmazás induláskor eltávolítja, ezért nem kerül át az új névtérbe.
+- A `myshift_sajat_last_workspace_v1` alkalmazásindításkor beállított, új SAJÁT állapotkulcs; nem régi forrásadat.
+
+A `myshift_local_archive_v1:` dinamikus, tulajdonos- és időbélyeg-részt tartalmazó archívumkulcsait külön prefix-leltár vizsgálja, és a suffix változatlan megőrzésével a `myshift_sajat_local_archive_v1:` névtérbe tudja másolni. Az ellenőrzés nem teszi láthatóvá az archívum tartalmát, csak kulcsokat, állapotot és értékhosszakat jelent.
+
+Az új `inspectPrefixedLocalStorage()` csak olvas; a `copyPrefixedLocalStorage()` előbb az összes archívumütközést ellenőrzi, csak utána másol, visszaellenőrzi az értékeket, hiba esetén pedig kizárólag a saját, változatlanul maradt célbejegyzéseit próbálja visszagörgetni. A régi archívumkulcsokat nem törli. Ezek a segédek továbbra sincsenek a PWA indulásához kötve; tényleges migráció nem indult.
