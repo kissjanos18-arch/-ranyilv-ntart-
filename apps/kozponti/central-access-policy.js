@@ -56,6 +56,19 @@
     };
     return known[String(key||"").toLowerCase()]||{label:String(fallback||"Ismeretlen állapot"),kind:"neutral",detail:"Az állapot nem állapítható meg."};
   }
+  function normalizePlatformUserOverview(data){
+    if(!data||typeof data!=="object"||!Array.isArray(data.users))return [];
+    return data.users.filter(user=>user&&typeof user==="object"&&!Array.isArray(user)).map(user=>({
+      ...user,
+      public_id:typeof user.public_id==="string"?user.public_id:"",
+      name:typeof user.name==="string"?user.name:"",
+      email:typeof user.email==="string"?user.email:"",
+      account_status_key:typeof user.account_status_key==="string"?user.account_status_key:"",
+      account_status:typeof user.account_status==="string"?user.account_status:"",
+      memberships:Array.isArray(user.memberships)?user.memberships.filter(item=>item&&typeof item==="object"&&!Array.isArray(item)).map(item=>({...item})):[],
+      invitations:Array.isArray(user.invitations)?user.invitations.filter(item=>item&&typeof item==="object"&&!Array.isArray(item)).map(item=>({...item})):[],
+    }));
+  }
   function getPlatformUserAccountAction(user){
     if(!user||typeof user!=="object"||user.is_platform_admin===true||user.account_status_key==="deleted")return null;
     return user.account_status_key==="suspended"?"restore":"suspend";
@@ -68,6 +81,7 @@
     isAcceptedPlatformAdminResult,
     isFreshSessionRevision,
     getPlatformUserAccountAction,
+    normalizePlatformUserOverview,
     getAccountStatusMeta,
     normalizeDashboardStats,
     getOrganizationOverviewMeta,
