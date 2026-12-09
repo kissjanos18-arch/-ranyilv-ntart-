@@ -177,3 +177,23 @@ for (const loaderName of [
     assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
   });
 }
+
+for (const loaderName of [
+  "myshiftCompanyLoadVehicles",
+  "myshiftCompanyLoadVehicleHistory",
+  "myshiftCompanyLoadEmployeeProfile",
+  "myshiftCompanyLoadSchedule",
+  "myshiftCompanyJobFileLoad",
+  "myshiftCompanyJobFileLoadData",
+  "myshiftCompanyVaultLoad"
+]) {
+  test(loaderName + " rejects stale company workspace responses", () => {
+    const start = moduleSource.indexOf("async function " + loaderName + "(");
+    assert.notEqual(start, -1, "loader must exist");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
+  });
+}
