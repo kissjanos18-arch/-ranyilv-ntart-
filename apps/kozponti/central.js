@@ -2,6 +2,7 @@
       "use strict";
       window.MYSHIFT_APP_KIND = "central";
       const $ = id => window.MYSHIFT_DOM.getElementById(id);
+      const $ = selector => window.MYSHIFT_DOM.querySelectorAll(selector);
       let activeUserId = "";
       let lastSessionRevision = -1;
       let checkGeneration = 0;
@@ -11,8 +12,8 @@
       const numberFormat = new Intl.NumberFormat("hu-HU");
       const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       function setPane(name) {
-        document.querySelectorAll("[data-central-tab]").forEach(button => button.classList.toggle("is-active", button.dataset.centralTab === name));
-        document.querySelectorAll("[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
+        $(""[data-central-tab]").forEach(button => button.classList.toggle("is-active", button.dataset.centralTab === name));
+        $(""[data-central-pane]").forEach(panel => panel.hidden = panel.dataset.centralPane !== name);
         if (name === "companies") loadCompanies();
         if (name === "users") loadUsers();
         if (name === "invitations") loadInvitations();
@@ -323,7 +324,7 @@
           console.error("MYSHIFT központi jogosultságellenőrzés:", error);
         }
       }
-      document.querySelectorAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
+      $(""[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
       $("central-refresh").addEventListener("click", loadDashboard);
       $("central-user-refresh").addEventListener("click", loadUsers);
       $("central-invitation-refresh").addEventListener("click", loadInvitations);
