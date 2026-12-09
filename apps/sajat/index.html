@@ -10875,7 +10875,7 @@ function renderProjects(){
   list.innerHTML='<div class="project-center-empty"><strong>Még nincs projekted</strong>Adj hozzá egy projektet fent, és itt követheted a teljesítményét.</div>';
   return;
  }
- const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
  const rows=projects.map((p,i)=>{
   const entries=works.filter(e=>e.category==="Munka"&&(e.workplace||"")===p.name);
   const total=entries.reduce((a,e)=>a+hours(e),0);
@@ -11361,7 +11361,7 @@ function renderHome(){
  const vacationRemaining=Math.max(0,vacationAllowance-vacationUsed);
  const drivesThis=drives.filter(e=>e.date.startsWith(m));
  const km=drivesThis.reduce((a,e)=>a+Number(e.km||Math.max(0,Number(e.endKm)-Number(e.startKm))),0);
- const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
  $("homeMetrics").innerHTML=
   metricHTML("Ledolgozott idő",fmt(total)+" óra")+
   metricHTML("Túlóra",fmt(c.extra)+" óra")+
@@ -11438,7 +11438,7 @@ function renderStatistics(){
  const work=es.filter(e=>e.category==="Munka"),total=work.reduce((a,e)=>a+hours(e),0);
  const days=work.length,avg=days?total/days:0;
  const byPlace={};work.forEach(e=>{const k=e.workplace||"Nincs megadva";byPlace[k]=(byPlace[k]||0)+hours(e)});
- const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+ const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
  const placeRows=Object.entries(byPlace).sort((a,b)=>b[1]-a[1]);
  const placeHtml=placeRows.slice(0,5).map(([k,v],i)=>`<div class="insight-rank-row"><span class="insight-rank">${String(i+1).padStart(2,"0")}</span><span class="insight-rank-name">${safe(k)}</span><strong>${fmt(v)} óra</strong><div class="insight-rank-track"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div></div>`).join("")||'<p class="insight-empty">Nincs rögzített munkanap.</p>';
  const drivesThis=drives.filter(e=>e.date.startsWith(month));
