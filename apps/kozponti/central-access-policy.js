@@ -44,6 +44,18 @@
     const totalMemberships=count(row.total_memberships),activeMemberships=count(row.active_memberships),pendingInvitations=count(row.pending_invitations);
     return {totalMemberships,activeMemberships,pendingInvitations,hasActiveMemberships:activeMemberships>0};
   }
+
+  function getAccountStatusMeta(key,fallback){
+    const known={
+      active:{label:"Aktív fiók",kind:"active",detail:"A fiók használható."},
+      invited:{label:"Meghívott",kind:"pending",detail:"A meghívás elfogadása vagy a belépés még függőben lehet."},
+      pending_email:{label:"E-mail-megerősítésre vár",kind:"pending",detail:"Az e-mail-cím megerősítése még nem történt meg."},
+      suspended:{label:"Felfüggesztett",kind:"danger",detail:"A fiókon jelenleg aktív tiltás van."},
+      deleted:{label:"Törölt",kind:"danger",detail:"A fiók töröltként szerepel."},
+      anonymous:{label:"Anonim fiók",kind:"neutral",detail:"Anonim hitelesítési fiók."}
+    };
+    return known[String(key||"").toLowerCase()]||{label:String(fallback||"Ismeretlen állapot"),kind:"neutral",detail:"Az állapot nem állapítható meg."};
+  }
   function getPlatformUserAccountAction(user){
     if(!user||typeof user!=="object"||user.is_platform_admin===true||user.account_status_key==="deleted")return null;
     return user.account_status_key==="suspended"?"restore":"suspend";
@@ -56,6 +68,7 @@
     isAcceptedPlatformAdminResult,
     isFreshSessionRevision,
     getPlatformUserAccountAction,
+    getAccountStatusMeta,
     normalizeDashboardStats,
     getOrganizationOverviewMeta,
     getInvitationStatusMeta,
