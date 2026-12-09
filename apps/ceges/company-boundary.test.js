@@ -109,3 +109,15 @@ test("saved company organization is a preference and is revalidated against acti
   assert.match(moduleSource, /async function myshiftCompanyVerifyActiveAccess\(/);
   assert.match(moduleSource, /organization_members/);
 });
+
+test("new company bootstrap supersedes an older in-flight bootstrap", () => {
+  assert.match(moduleSource, /async function myshiftCompanyBootstrap\(preferredOrganizationId=""\)\{\s*\/\/ Az új bootstrap mindig felülírja/);
+  assert.match(moduleSource, /const sessionGeneration=\+\+myshiftCompanySessionGeneration;\s*myshiftCompanyBootstrapRunning=true;/);
+  assert.doesNotMatch(moduleSource, /async function myshiftCompanyBootstrap\(preferredOrganizationId=""\)\{\s*if\(myshiftCompanyBootstrapRunning\)return;/);
+});
+
+test("late audit-log responses cannot render into a different company workspace", () => {
+  assert.match(moduleSource, /async function myshiftCompanyLoadAudit\(organizationId\)\{[\s\S]*?const workspaceGeneration=myshiftCompanyWorkspaceGeneration;/);
+  assert.match(moduleSource, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,userId,authRevision\);/);
+  assert.match(moduleSource, /const \{data,error\}=await myshiftSupabase\.from\("organization_audit_log"\)[\s\S]*?if\(!isCurrent\(\)\)return;/);
+});
