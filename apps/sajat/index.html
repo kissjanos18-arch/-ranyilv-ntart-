@@ -6284,10 +6284,10 @@ async function myshiftCloudArchiveAndSwitch(){
   }
   if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A tulajdonosi munkamenet archiválás közben megváltozott. A fiókváltást leállítottuk.");
   const localArchiveKey="myshift_local_archive_v1:"+userId+":"+Date.now();
-  const localArchivePayload=JSON.stringify({ownerUserId:userId,createdAt:new Date().toISOString(),data:myshiftCloudSnapshot()});
+  const localArchivePayload=JSON.stringify({ownerUserId:userId,createdAt:new Date().toISOString(),data:myshiftCloudSnapshot(),localState:{unlockedWorkhourMilestones:localStorage.getItem("mp_unlocked_workhour_milestones")}});
   localStorage.setItem(localArchiveKey,localArchivePayload);
   if(localStorage.getItem(localArchiveKey)!==localArchivePayload)throw new Error("A helyi adatok archívumának visszaellenőrzése nem sikerült. A forrásadatokat nem töröltük.");
-  ["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer",myshiftCloudBaselineKey].forEach(key=>localStorage.removeItem(key));
+  ["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer","mp_unlocked_workhour_milestones",myshiftCloudBaselineKey].forEach(key=>localStorage.removeItem(key));
   localStorage.removeItem(myshiftCloudOwnerKey);
   if(typeof stopDriveTracking==="function")stopDriveTracking(true);
   myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;
