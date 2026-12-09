@@ -1,7 +1,8 @@
 (function(root){
   "use strict";
+  const invitationPolicy=root.MYSHIFT_COMPANY_INVITATION_UTILS||(typeof module!=="undefined"&&module.exports?require("../shared/company-invitation-utils.js"):null);
   function getInvitationState(invitation,now){
-    const status=root.MYSHIFT_COMPANY_INVITATION_UTILS.getInvitationStatus(invitation,now);
+    const status=invitationPolicy.getInvitationStatus(invitation,now);
     const labels={accepted:"Elfogadva",revoked:"Visszavonva",pending:"Függőben",expired:"Lejárt"};
     return {status,label:labels[status],pending:status==="pending"};
   }
