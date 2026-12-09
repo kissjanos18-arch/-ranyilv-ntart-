@@ -537,7 +537,7 @@ test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot
    assert.match(body,/if\(!session\|\|!audit\|\|!myshiftCompanyIsCurrentWorkspace/);
    assert.match(body,/await myshiftSupabase\.from\("organization_drive_gps_points"\)\.insert[\s\S]*?if\(!myshiftCompanyIsCurrentWorkspace/);
   }else{
-   assert.match(body,/const isCurrent=\(\)=>/);
+   assert.match(body,/isCurrent=\(\)=>/);
    assert.match(body,/if\(!isCurrent\(\)\)return/);
    assert.match(body,/await[\s\S]*?if\(!isCurrent\(\)\)return/);
   }
