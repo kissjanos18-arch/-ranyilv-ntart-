@@ -39,3 +39,31 @@ test("unsupported browsers fail closed without opening a database", async () => 
   assert.equal(result.readOnly, true);
   assert.equal(result.databases.length, 0);
 });
+
+test("record comparison detects missing, extra and changed records", async () => {
+  const compare = load({ async databases() { return []; } });
+  const result = await compare.compareRecords(
+    [{ id: "a", createdAt: 1, data: { hours: 8 } }, { id: "b", createdAt: 2, data: { hours: 4 } }],
+    [{ id: "a", createdAt: 1, data: { hours: 8 } }, { id: "c", createdAt: 3, data: { hours: 2 } }]
+  );
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.missingIds, ["b"]);
+  assert.deepEqual(result.extraIds, ["c"]);
+});
+
+test("record comparison verifies Blob MIME type and exact bytes", async () => {
+  const compare = load({ async databases() { return []; } });
+  const sourceBlob = new Blob(["JOB FILE content"], { type: "application/pdf" });
+  const sameBlob = new Blob(["JOB FILE content"], { type: "application/pdf" });
+  const differentBytes = new Blob(["JOB FILE altered"], { type: "application/pdf" });
+  const differentType = new Blob(["JOB FILE content"], { type: "image/png" });
+  assert.equal((await compare.compareRecords([{ id: "f1", blob: sourceBlob }], [{ id: "f1", blob: sameBlob }])).ok, true);
+  assert.equal((await compare.compareRecords([{ id: "f1", blob: sourceBlob }], [{ id: "f1", blob: differentBytes }])).ok, false);
+  assert.equal((await compare.compareRecords([{ id: "f1", blob: sourceBlob }], [{ id: "f1", blob: differentType }])).ok, false);
+});
+
+test("record comparison rejects duplicate or missing record identifiers", async () => {
+  const compare = load({ async databases() { return []; } });
+  await assert.rejects(() => compare.compareRecords([{ id: "x" }, { id: "x" }], []), /duplikált id/);
+  await assert.rejects(() => compare.compareRecords([{}], []), /hiányzó vagy duplikált id/);
+});
