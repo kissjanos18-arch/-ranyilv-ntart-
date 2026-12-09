@@ -661,3 +661,8 @@ A SAJÁT alkalmazás személyes adatsegédje megtartja a korábbi `myshiftFetchA
 ## SAJÁT DOM-elemlekérés közösítése
 
 A SAJÁT alkalmazás korábbi `$` segédfüggvénye mostantól a `MYSHIFT_DOM.getElementById` közös DOM API-ra delegál. A globális `$` alias és a meglévő hívási pontok megmaradnak, így a képernyők működéséhez nem kell átírni a meglévő kódot. A betöltési sorrendet és a delegálást boundary teszt ellenőrzi. Ez technikai DOM-segéd közösítés, nem jogosultsági vagy adatkezelési változtatás.
+
+
+## Közös céges meghívásállapot-szabály
+
+A SAJÁT alkalmazás meghívásállapotát az apps/shared/company-invitation-utils.js közös modul számítja. A SAJÁT megtartja a korábbi objektum alakú API-t (status, label, pending), de az állapotot már a közös szabályból képezi. A közös modul az alkalmazás előtt töltődik be és a Service Worker app shell része; a cache v31. A működést a közös unit teszt és a SAJÁT boundary teszt védi.
