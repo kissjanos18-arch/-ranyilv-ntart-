@@ -729,3 +729,18 @@ test("company bootstrap uses the shared Auth revision guard for every stale memb
   assert.match(moduleSource, /!window\.MYSHIFT_RUNTIME\?\.isCurrentRevision\(bootstrapAuthRevision,bootstrapAuthRevision\)/);
   assert.match(bootstrap, /catch\(error\)\{if\(!window\.MYSHIFT_RUNTIME\.isCurrentRevision\(authRevision,authRevision\)\)return;/);
 });
+
+
+test("shared DOM helpers are loaded before the company app, precached, and covered by focused tests",()=>{
+ const sharedDom=fs.readFileSync(path.join(root,"..","shared","dom.js"),"utf8");
+ const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+ const workflow=fs.readFileSync(path.join(root,"..","..",".github","workflows","myshift-three-pwa-syntax.yml"),"utf8");
+ const domScriptAt=entry.indexOf('<script src="../shared/dom.js"></script>');
+ const bootstrapAt=entry.indexOf('<script src="./company-bootstrap.js"></script>');
+ assert.ok(domScriptAt>=0&&domScriptAt<bootstrapAt,"shared DOM helpers must load before the company bootstrap");
+ assert.match(sharedDom,/function myshiftFetchAllRows\(queryFactory,pageSize=1000\)/);
+ assert.match(sharedDom,/Number\.isSafeInteger\(pageSize\)&&pageSize<1/);
+ assert.ok(worker.includes('"../shared/dom.js"'),"company service worker must precache shared DOM helpers");
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v20"/);
+ assert.ok(workflow.includes("node --test apps/shared/dom.test.js"),"shared DOM unit tests must run in CI");
+});
