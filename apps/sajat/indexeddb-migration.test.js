@@ -797,3 +797,32 @@ test("combined migration preflight requires safe inventory and exact comparisons
   assert.equal(api.isCompleteMigrationPreflight({ ...input, inventory: { ...inventory, ready: false } }), false);
   assert.equal(api.isCompleteMigrationPreflight({ ...input, comparisons: { backups: exact(2), jobFiles: exact(1), extra: exact(0) } }), false);
 });
+
+
+test("migration preflight revalidation requires a fresh complete inventory and fresh comparisons", () => {
+  const api = load();
+  const makeInput = () => ({
+    inventory: {
+      supported: true, readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 2, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 2048 }
+      ]
+    },
+    comparisons: {
+      backups: { ok: true, incomplete: false, status: "complete", sourceCount: 2, targetCount: 2, missingIds: [], mismatchedIds: [], extraIds: [] },
+      jobFiles: { ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] }
+    }
+  });
+  const first = makeInput();
+  const second = makeInput();
+  assert.equal(api.isMigrationPreflightRevalidated(first, second), true);
+  assert.equal(api.isMigrationPreflightRevalidated(first, first), false);
+  assert.equal(api.isMigrationPreflightRevalidated(first, { ...makeInput(), inventory: first.inventory }), false);
+  const changedVersion = makeInput();
+  changedVersion.inventory.databases[0].sourceVersion = 3;
+  assert.equal(api.isMigrationPreflightRevalidated(first, changedVersion), false);
+  const incomplete = makeInput();
+  incomplete.comparisons.jobFiles = { ...incomplete.comparisons.jobFiles, status: "aborted", incomplete: true, ok: false };
+  assert.equal(api.isMigrationPreflightRevalidated(first, incomplete), false);
+});
