@@ -95,9 +95,19 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
    .map(item=>({...visible.get(item.organization_id)}));
   myshiftCompanyMemberships=myshiftCompanyMemberships.filter(item=>visible.has(item.organization_id));
   if(!myshiftCompanyOrganizations.length)throw new Error("A fiókhoz tartozó céges munkaterületek nem érhetők el.");
-  const savedKey="myshift_company_org_"+myshiftCloudUser.id;
+  const savedKey="myshift_ceges_org_"+myshiftCloudUser.id;
+  const legacySavedKey="myshift_company_org_"+myshiftCloudUser.id;
   let saved="";
-  try{saved=localStorage.getItem(savedKey)||"";}catch(error){}
+  try{
+   saved=localStorage.getItem(savedKey)||"";
+   if(!saved){
+    const legacySaved=localStorage.getItem(legacySavedKey)||"";
+    if(legacySaved){
+     localStorage.setItem(savedKey,legacySaved);
+     saved=localStorage.getItem(savedKey)||"";
+    }
+   }
+  }catch(error){console.warn("A céges munkaterület-választás helyi visszaállítása nem sikerült:",error);}
   const selected=preferredOrganizationId&&myshiftCompanyMemberships.some(item=>item.organization_id===preferredOrganizationId)
    ?preferredOrganizationId
    :saved&&myshiftCompanyMemberships.some(item=>item.organization_id===saved)
@@ -246,7 +256,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
  if(!await myshiftCompanyVerifyActiveAccess())return;
- try{localStorage.setItem("myshift_company_org_"+myshiftCloudUser.id,organizationId);}catch(error){}
+ try{localStorage.setItem("myshift_ceges_org_"+myshiftCloudUser.id,organizationId);}catch(error){console.warn("A céges munkaterület-választás mentése nem sikerült:",error);}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
  const garageGroup=document.querySelector(".company-shell-nav .garage-nav-group");
