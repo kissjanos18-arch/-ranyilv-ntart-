@@ -28,11 +28,22 @@ function createPersonalCloudSyncLifecycle(options){
  function registerTimer(handle,cancel){
   if(handle===null||handle===undefined||typeof cancel!=="function")return Object.freeze({ok:false,code:"invalid-timer-registration"});
   const id=++timerSequence;timers.set(id,{handle,cancel});let active=true;
-  return Object.freeze({id,cancel(){if(!active)return false;active=false;const entry=timers.get(id);if(!entry)return false;timers.delete(id);try{entry.cancel(entry.handle);}catch(_){}return true;}});
+  return Object.freeze({id,release(){if(!active)return false;active=false;return timers.delete(id);},cancel(){if(!active)return false;active=false;const entry=timers.get(id);if(!entry)return false;timers.delete(id);try{entry.cancel(entry.handle);}catch(_){}return true;}});
+ }
+ function delay(milliseconds){
+  const duration=Number(milliseconds);
+  if(!Number.isFinite(duration)||duration<0)return Promise.reject(new TypeError("invalid-delay"));
+  return new Promise(resolve=>{
+   let settled=false,registration=null;
+   const finish=elapsed=>{if(settled)return;settled=true;if(registration)registration.release();resolve(elapsed);};
+   const handle=setTimeout(()=>finish(true),duration);
+   registration=registerTimer(handle,()=>finish(false));
+   if(!registration.ok){clearTimeout(handle);finish(false);}
+  });
  }
  function cancelAllTimers(){const entries=Array.from(timers.entries());timers.clear();for(const [,entry] of entries){try{entry.cancel(entry.handle);}catch(_){}}return entries.length;}
  function requestQuiesce(){cancelAllTimers();const result=lifecycle.requestQuiesce();return Object.freeze({...result,snapshot:snapshot()});}
- return Object.freeze({snapshot,run,registerTimer,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
+ return Object.freeze({snapshot,run,registerTimer,delay,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
 }
 global.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE=Object.freeze({createPersonalCloudSyncLifecycle});
 })(typeof window!=="undefined"?window:globalThis);
