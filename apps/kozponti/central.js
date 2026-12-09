@@ -53,7 +53,7 @@
           const organizations = window.MYSHIFT_CENTRAL_ACCESS.normalizeOrganizationOverview(data.organizations);
           $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
           list.innerHTML = organizations.length ? organizations.map(org => { const overview = window.MYSHIFT_CENTRAL_ACCESS.getOrganizationOverviewMeta(org); return `
-            <article class="central-company" data-active-memberships="${Number(org.active_memberships)||0}" data-pending-invitations="${Number(org.pending_invitations)||0}">
+            <article class="central-company" data-active-memberships="${overview.activeMemberships}" data-pending-invitations="${overview.pendingInvitations}">
               <div class="central-company-head"><div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>Szervezeti azonosító: ${escapeHtml(org.id || "–")}</span></div><span class="central-company-state ${overview.hasActiveMemberships?"is-active":"is-inactive"}">${overview.hasActiveMemberships?"Aktív tagság":"Nincs aktív tagság"}</span></div>
               <div class="central-company-metrics">
                 <span>Összes tagság <strong>${numberFormat.format(overview.totalMemberships)}</strong></span>
@@ -63,9 +63,9 @@
               <details class="central-company-details">
                 <summary>Összesítő részletei</summary>
                 <div class="central-company-detail-grid">
-                  <span>Összes tagsági rekord<strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
-                  <span>Aktív tagság<strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
-                  <span>Függő meghívás<strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
+                  <span>Összes tagsági rekord<strong>${numberFormat.format(overview.totalMemberships)}</strong></span>
+                  <span>Aktív tagság<strong>${numberFormat.format(overview.activeMemberships)}</strong></span>
+                  <span>Függő meghívás<strong>${numberFormat.format(overview.pendingInvitations)}</strong></span>
                 </div>
                 <p class="central-muted">Ez az adatlap a központi összesítő RPC által visszaadott adatokat mutatja. Egyéni tagsági adatok és szerepkörök a felhasználói listában tekinthetők át.</p>
               </details>
