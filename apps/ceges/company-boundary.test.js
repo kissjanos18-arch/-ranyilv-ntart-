@@ -739,7 +739,7 @@ test("shared DOM helpers are loaded before the company app, precached, and cover
  const bootstrapAt=entry.indexOf('<script src="./company-bootstrap.js"></script>');
  assert.ok(domScriptAt>=0&&domScriptAt<bootstrapAt,"shared DOM helpers must load before the company bootstrap");
  assert.match(sharedDom,/function myshiftFetchAllRows\(queryFactory,pageSize=1000\)/);
- assert.match(sharedDom,/Number\.isSafeInteger\(pageSize\)&&pageSize<1/);
+ assert.match(sharedDom,/!Number\.isSafeInteger\(pageSize\)\|\|pageSize<1/);
  assert.ok(worker.includes('"../shared/dom.js"'),"company service worker must precache shared DOM helpers");
  assert.match(worker,/CACHE_VERSION\s*=\s*"v20"/);
  assert.ok(workflow.includes("node --test apps/shared/dom.test.js"),"shared DOM unit tests must run in CI");
