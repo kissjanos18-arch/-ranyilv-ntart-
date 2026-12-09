@@ -973,3 +973,30 @@ test("migration journal validates ordered events and rejects gaps, duplicate IDs
   assert.equal(api.validateMigrationJournal({ ...journal, events: [{ ...journal.events[0], step: "unknown-db" }] }).status, "invalid-journal");
   assert.equal(api.validateMigrationJournal({ schemaVersion: 2, attemptId: "x", events: [] }).status, "invalid-journal");
 });
+
+
+test("migration journal alone never proves completion without fresh exact verification", () => {
+  const api = load();
+  const event = (sequence, step) => ({
+    sequence, eventId: "verify-" + sequence, step,
+    type: "verification-finished", verified: true,
+    timestamp: "2026-12-09T09:00:0" + sequence + "Z"
+  });
+  const journal = { schemaVersion: 1, attemptId: "attempt-92", events: [event(1, "backups"), event(2, "jobFiles")] };
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const target = count => ({ exists: true, inspected: true, recordCount: count, uniqueIdCount: count, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 });
+  const verification = {
+    comparisons: { backups: exact(2), jobFiles: exact(3) },
+    targetInventories: { backups: target(2), jobFiles: target(3) }
+  };
+  assert.equal(api.isMigrationJournalConsistentWithVerification(journal, verification), true);
+  assert.equal(api.isMigrationJournalConsistentWithVerification(journal, {}), false);
+  assert.equal(api.isMigrationJournalConsistentWithVerification(journal, {
+    ...verification, comparisons: { ...verification.comparisons, jobFiles: { ...exact(3), incomplete: true, ok: false } }
+  }), false);
+  assert.equal(api.isMigrationJournalConsistentWithVerification(journal, {
+    ...verification, targetInventories: { ...verification.targetInventories, jobFiles: target(2) }
+  }), false);
+  const partial = { ...journal, events: [event(1, "backups")] };
+  assert.equal(api.isMigrationJournalConsistentWithVerification(partial, verification), false);
+});
