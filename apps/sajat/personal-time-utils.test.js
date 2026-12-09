@@ -37,9 +37,16 @@ test("minutesTime wraps positive and negative values into a 24-hour clock", () =
   assert.equal(minutesTime(-1), "23:59");
 });
 
+test("timeText formats local hours and minutes with two digits", () => {
+  const { timeText } = loadModule();
+  assert.equal(timeText(new Date(2026, 11, 9, 8, 5)), "08:05");
+  assert.equal(timeText(new Date(2026, 11, 9, 16, 40)), "16:40");
+});
+
 test("time utility module exposes stable global and namespace references", () => {
   const window = loadModule();
   assert.equal(window.timeMinutes, window.MYSHIFT_PERSONAL_TIME_UTILS.timeMinutes);
   assert.equal(window.minutesTime, window.MYSHIFT_PERSONAL_TIME_UTILS.minutesTime);
+  assert.equal(window.timeText, window.MYSHIFT_PERSONAL_TIME_UTILS.timeText);
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_TIME_UTILS));
 });
