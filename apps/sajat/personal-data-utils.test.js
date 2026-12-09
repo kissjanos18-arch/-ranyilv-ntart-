@@ -38,6 +38,7 @@ test("escapeHtml safely encodes HTML-sensitive characters and preserves plain te
   assert.equal(escapeHtml(null), "");
   assert.equal(escapeHtml(42), "42");
   assert.equal(escapeHtml("plain text"), "plain text");
+  assert.equal(escapeHtml("C:\\MYSHIFT\\data"), "C:\\MYSHIFT\\data");
 });
 
 test("module exposes one stable shared function reference", () => {
