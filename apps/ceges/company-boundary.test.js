@@ -74,3 +74,7 @@ test("company selected organization uses its own namespace and preserves legacy 
   assert.match(moduleSource, /localStorage\\.setItem\\("myshift_ceges_org_"/);
   assert.doesNotMatch(moduleSource, /localStorage\\.removeItem\\(legacySavedKey\\)/);
 });
+
+test("personal app no longer writes the company organization preference", () => {
+  assert.doesNotMatch(personal, /localStorage\\.setItem\\(\\s*["']myshift_company_org_/);
+});
