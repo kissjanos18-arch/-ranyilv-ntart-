@@ -10596,6 +10596,14 @@ function myshiftCompanyProjectOpenJobFile(){
  myshiftCompanyShowPage("job-file");
 }
 let myshiftCompanyVaultFiles=[];
+let myshiftCompanyVaultLoadSequence=0;
+let myshiftCompanyVaultPreviewSequence=0;
+function myshiftCompanyVaultCaptureContext(){
+ return {client:myshiftSupabase,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser?.id};
+}
+function myshiftCompanyVaultContextMatches(context){
+ return !!context&&myshiftCurrentWorkspace()==="company"&&myshiftSupabase===context.client&&myshiftCompanyOrganizationId===context.organizationId&&myshiftCloudUser?.id===context.userId;
+}
 function myshiftCompanyVaultRender(){
  const host=$("companyVaultList"),search=($("companyVaultSearch")?.value||"").trim().toLocaleLowerCase("hu-HU"),count=$("companyVaultCount");
  if(!host)return;
@@ -10619,18 +10627,22 @@ function myshiftCompanyVaultRender(){
 async function myshiftCompanyVaultLoad(){
  const host=$("companyVaultList"),status=$("companyVaultStatus");
  if(!host)return;
- if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId){host.innerHTML='<div class="company-vault-empty">A céges dokumentumtárhoz aktív céges munkamenet szükséges.</div>';return;}
+ const context=myshiftCompanyVaultCaptureContext(),sequence=++myshiftCompanyVaultLoadSequence;
+ if(!context.client||!context.userId||!context.organizationId){host.innerHTML='<div class="company-vault-empty">A céges dokumentumtárhoz aktív céges munkamenet szükséges.</div>';return;}
  if(status)status.textContent="A jogosultságod szerint elérhető dokumentumok betöltése…";
  host.innerHTML='<div class="company-vault-empty">Dokumentumok betöltése…</div>';
  try{
   if(!Array.isArray(myshiftCompanyProjects)||!myshiftCompanyProjects.length)await myshiftCompanyLoadProjects();
-  const {data,error}=await myshiftSupabase.from("organization_job_files").select("id,organization_id,project_id,folder_id,uploaded_by,storage_path,file_name,mime_type,size_bytes,file_kind,note_text,created_at,updated_at").eq("organization_id",myshiftCompanyOrganizationId).order("created_at",{ascending:false});
+  if(sequence!==myshiftCompanyVaultLoadSequence||!myshiftCompanyVaultContextMatches(context))return;
+  const {data,error}=await context.client.from("organization_job_files").select("id,organization_id,project_id,folder_id,uploaded_by,storage_path,file_name,mime_type,size_bytes,file_kind,note_text,created_at,updated_at").eq("organization_id",context.organizationId).order("created_at",{ascending:false});
   if(error)throw error;
-  const accessibleProjectIds=new Set((myshiftCompanyProjects||[]).filter(project=>project.organization_id===myshiftCompanyOrganizationId&&myshiftCompanyJobFileCanAccessProject(project.id)).map(project=>project.id));
-  myshiftCompanyVaultFiles=(data||[]).filter(file=>file.organization_id===myshiftCompanyOrganizationId&&accessibleProjectIds.has(file.project_id));
+  if(sequence!==myshiftCompanyVaultLoadSequence||!myshiftCompanyVaultContextMatches(context))return;
+  const accessibleProjectIds=new Set((myshiftCompanyProjects||[]).filter(project=>project.organization_id===context.organizationId&&myshiftCompanyJobFileCanAccessProject(project.id)).map(project=>project.id));
+  myshiftCompanyVaultFiles=(data||[]).filter(file=>file.organization_id===context.organizationId&&accessibleProjectIds.has(file.project_id));
   myshiftCompanyVaultRender();
   if(status)status.textContent="A Vault naprakész · a szerveroldali céges hozzáférési szabályok érvényesülnek.";
  }catch(error){
+  if(sequence!==myshiftCompanyVaultLoadSequence||!myshiftCompanyVaultContextMatches(context))return;
   myshiftCompanyVaultFiles=[];
   host.innerHTML='<div class="company-vault-empty">A céges Vault nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';
   if(status)status.textContent="Betöltési hiba";
@@ -10638,28 +10650,33 @@ async function myshiftCompanyVaultLoad(){
 }
 async function myshiftCompanyVaultPreview(fileId){
  const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
+ const context=myshiftCompanyVaultCaptureContext(),sequence=++myshiftCompanyVaultPreviewSequence;
+ if(file.organization_id!==context.organizationId||!myshiftCompanyVaultContextMatches(context))return;
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent"),title=$("companyJobFilePreviewTitle");if(!modal||!content)return;
  if(title)title.textContent=file.file_name||"Céges dokumentum";
  content.innerHTML='<div class="company-audit-empty">Előnézet betöltése…</div>';modal.classList.add("open");modal.setAttribute("aria-hidden","false");
  try{
-  const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,300);
+  const {data,error}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,300);
   if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült előnézeti hivatkozás.");
+  if(sequence!==myshiftCompanyVaultPreviewSequence||!myshiftCompanyVaultContextMatches(context)){if(sequence===myshiftCompanyVaultPreviewSequence)myshiftCompanyJobFileClosePreview();return;}
   const url=data.signedUrl.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
   if(file.mime_type?.startsWith("image/"))content.innerHTML='<img src="'+url+'" alt="'+myshiftCompanyJobFileEscape(file.file_name)+'">';
   else if(file.mime_type==="application/pdf")content.innerHTML='<iframe title="'+myshiftCompanyJobFileEscape(file.file_name)+'" src="'+url+'"></iframe>';
   else content.innerHTML='<div class="company-audit-empty">Ehhez a fájltípushoz nincs beépített előnézet.<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Fájl megnyitása új lapon</a></p></div>';
- }catch(error){content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
+ }catch(error){if(sequence===myshiftCompanyVaultPreviewSequence&&myshiftCompanyVaultContextMatches(context))content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
 }
 async function myshiftCompanyVaultDownload(fileId){
  const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
+ const context=myshiftCompanyVaultCaptureContext();if(file.organization_id!==context.organizationId||!myshiftCompanyVaultContextMatches(context))return;
  const popup=window.open("about:blank","_blank");
  if(!popup){if($("companyVaultStatus"))$("companyVaultStatus").textContent="A böngésző blokkolta a letöltési ablakot. Engedélyezd az előugró ablakokat ehhez az oldalhoz.";return;}
  try{
   popup.opener=null;
-  const {data,error}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
+  const {data,error}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).createSignedUrl(file.storage_path,120);
   if(error)throw error;if(!data?.signedUrl)throw new Error("Nem készült letöltési hivatkozás.");
+  if(!myshiftCompanyVaultContextMatches(context)){try{popup.close();}catch(_){}return;}
   popup.location.href=data.signedUrl;
- }catch(error){try{popup.close();}catch(_){}if($("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
+ }catch(error){try{popup.close();}catch(_){}if(myshiftCompanyVaultContextMatches(context)&&$("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
 }
 function myshiftCompanyShowPage(page){
  void myshiftCompanyRefreshNotificationBadge();
