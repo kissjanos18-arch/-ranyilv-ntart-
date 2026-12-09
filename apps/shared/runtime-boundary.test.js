@@ -232,3 +232,15 @@ test("all three PWAs use the shared runtime for current Auth revision decisions"
   }
   assert.ok(runtime.includes("function isCurrentRevision(revision,lastRevision)"));
 });
+
+test("shared runtime revision helper accepts only the current safe and non-stale revision", () => {
+  const harness = createRuntimeHarness({});
+  harness.runtime.getClient();
+  harness.window.authCallback("SIGNED_IN", { user: { id: "revision-user" } });
+  const revision = harness.runtime.revision;
+  assert.equal(harness.runtime.isCurrentRevision(revision, revision - 1), true);
+  assert.equal(harness.runtime.isCurrentRevision(revision - 1, revision - 1), false);
+  assert.equal(harness.runtime.isCurrentRevision(revision + 1, revision - 1), false);
+  assert.equal(harness.runtime.isCurrentRevision(String(revision), revision - 1), false);
+  assert.equal(harness.runtime.isCurrentRevision(NaN, revision - 1), false);
+});
