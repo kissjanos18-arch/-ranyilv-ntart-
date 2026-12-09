@@ -21,3 +21,12 @@ test("shared invitation status expires at the exact boundary",()=>{
  assert.equal(utils.getInvitationStatus({expires_at:"2026-12-10T00:00:00Z"},expires),"expired");
  assert.equal(utils.getInvitationStatus({expires_at:"2026-12-10T00:00:00Z"},expires-1),"pending");
 });
+
+test("shared protected-member policy protects administrative and owner identities",()=>{
+ assert.equal(utils.isProtectedMember({role:"admin"}),true);
+ assert.equal(utils.isProtectedMember({role:"company_admin"}),true);
+ assert.equal(utils.isProtectedMember({role:"company_owner"}),true);
+ assert.equal(utils.isProtectedMember({role:"worker",permissions:{company_owner:true}}),true);
+ assert.equal(utils.isProtectedMember({role:"worker"}),false);
+ assert.equal(utils.isProtectedMember(null),false);
+});
