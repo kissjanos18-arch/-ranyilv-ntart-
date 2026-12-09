@@ -583,3 +583,10 @@ A kapu továbbra is tiszta policy-függvény: nem kérdez le adatbázist, nem á
 A `timeText(date)` tiszta formázó függvény átkerült a már betöltött `personal-time-utils.js` modulba. A függvény a helyi idő szerinti órát és percet kétjegyű `HH:MM` alakban adja vissza. A régi inline deklaráció eltávolításra került; a globális kompatibilis `window.timeText` hivatkozás megmaradt, és a segéd a modul névterén keresztül is elérhető. A modul tesztje lefedi a kétjegyű formázást és a stabil globális/névtér hivatkozást. A Service Worker cache v11-re frissült, így az új modul offline induláskor is elérhető.
 
 Ez a változtatás kizárólag egy tiszta formázó segéd áthelyezése: a dátumok, munkaidő-adatok, bérszámítás, emlékeztető-logika és felhőszinkron működése nem változik. A teljes alkalmazás regressziós és böngészős tesztelése továbbra is hátravan.
+
+
+## Személyes havi bejegyzés-szűrő leválasztása (30.1.51)
+
+A `monthEntriesFor(entries, month)` tiszta adatsegéd átkerült a `personal-work-utils.js` modulba. A korábbi `monthEntries(month)` alkalmazásszintű függvény megmaradt kompatibilitási burkolóként, így a meglévő képernyők és kimutatások hívásai változatlanok; a szűrés tényleges végrehajtását az új modul végzi. A szűrés változatlanul a dátum `startsWith(month)` feltételét használja, ezért a meglévő hónapválasztási viselkedés megmarad. Tesztek fedik le a hónapváltást, a hónapon belüli első/utolsó napot és az üres eredményt. A Service Worker cache v12-re frissült.
+
+A változtatás nem módosítja a bejegyzések tartalmát, sorrendjét, a munkaidő- vagy túlóraszámítást, a bérkimutatást és a felhőszinkront. A teljes alkalmazás regressziós tesztelése továbbra is hátravan.
