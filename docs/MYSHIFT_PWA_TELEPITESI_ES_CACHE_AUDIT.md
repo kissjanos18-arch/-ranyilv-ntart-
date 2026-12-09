@@ -43,3 +43,17 @@ A CÉGES belépési oldal a `company-workspace.html` fájlt dinamikusan tölti b
 A jelenlegi manifest- és Service Worker-struktúra megfelelő alapot ad a három külön PWA telepítéséhez és külön gyorsítótárazásához. Ezen a ponton nem indokolt a manifestek vagy Service Worker-scope-ok átírása. A következő érdemi architekturális feladat a közös Auth-session határainak és a SAJÁT PWA személyes adatbetöltési útvonalának további auditja.
 
 Ebben az auditban nem történt adatmozgatás, adatbázis-módosítás vagy éles telepítés.
+
+## 6. Közös Auth-session – tudatos közös infrastruktúra (30.1.15)
+
+Az `apps/shared/runtime.js` egyetlen Supabase klienst hoz létre az adott böngészőoldalhoz. A Supabase JS alapértelmezett Auth-tárolókulcsát használja, ezért ugyanazon Supabase-projekt és origin mellett a három PWA ugyanazt a bejelentkezési munkamenetet látja.
+
+Ennek következményei:
+
+- A felhasználónak nem kell három külön MYSHIFT-fiókot fenntartania.
+- Ha ugyanabban a böngészőprofilban az egyik PWA kijelentkezik, a közös Supabase-session megszűnik, így a másik két PWA is kijelentkezett állapotot fog látni.
+- A közös session önmagában nem ad céges vagy platform-admin jogosultságot. A CÉGES alkalmazásnak továbbra is aktív szervezeti tagságot, a KÖZPONTI alkalmazásnak külön platform-admin jogosultságot kell ellenőriznie.
+- Az adat-hozzáférést minden esetben a Supabase RLS/RPC/Edge Function szerveroldali szabályai védik; a PWA-k külön útvonalai, CSS-ei vagy helyi kulcsai nem helyettesítik ezeket.
+
+**Döntés:** a közös Auth-session jelenleg a jóváhagyott közös identitásmodell része, ezért nem választjuk szét három külön Supabase Auth-tárolóra. A munkamenet megosztását a három PWA közötti tervezett viselkedésként kell tesztelni, különösen a be- és kijelentkezésnél, fiókváltásnál és lejárt session esetén.
+
