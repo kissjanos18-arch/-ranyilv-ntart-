@@ -105,7 +105,7 @@ test("central PWA service worker registration is isolated and precached",()=>{
   assert.match(installer,/navigator\.serviceWorker\.register\("\.\/service-worker\.js",\s*\{scope:"\.\/"\}\)/);
   assert.match(installer,/MYSHIFT KÖZPONTI Service Worker/);
   assert.match(worker,/"\.\/central-pwa-install\.js"/);
-  assert.match(worker,/CACHE_VERSION\s*=\s*"v17"/);
+  assert.match(worker,/CACHE_VERSION\s*=\s*"v18"/);
   assert.match(worker,/"\.\/central\.js"/);
 });
 
@@ -238,7 +238,7 @@ test("KÖZPONTI DOM element lookup delegates to the shared DOM namespace",()=>{
  assert.ok(runtimeAt>=0&&domAt>runtimeAt&&appAt>domAt);
  assert.match(app,/const \$ = id => window\.MYSHIFT_DOM\.getElementById\(id\)/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v17"/);
+ assert.match(worker,/const CACHE_VERSION = "v18"/);
 });
 
 
@@ -248,5 +248,5 @@ test("KÖZPONTI selector-list queries delegate to the shared DOM namespace",()=>
  assert.match(app,/const queryAll = selector => window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(app,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/CACHE_VERSION = "v17"/);
+ assert.match(worker,/CACHE_VERSION = "v18"/);
 });
