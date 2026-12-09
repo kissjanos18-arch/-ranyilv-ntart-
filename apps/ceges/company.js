@@ -23,8 +23,13 @@ let myshiftCompanyAccessRevoked=false;
 let myshiftCompanyAccessPollTimer=null;
 let myshiftCompanyBootstrapRunning=false;
 let myshiftCompanySessionGeneration=0;
+let myshiftCompanyWorkspaceGeneration=0;
+function myshiftCompanyIsCurrentWorkspace(generation,organizationId,userId,authRevision){
+ return generation===myshiftCompanyWorkspaceGeneration&&myshiftCompanyOrganizationId===organizationId&&myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.revision===authRevision;
+}
 function myshiftCompanyResetSessionState(){
  myshiftCompanySessionGeneration++;
+ myshiftCompanyWorkspaceGeneration++;
  myshiftCompanyBootstrapRunning=false;
  myshiftCompanyAccessRevoked=false;
  myshiftCompanyAccessCheckRunning=false;
@@ -137,13 +142,13 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
  }
 }
 
-async function myshiftCompanyVerifyActiveAccess(){
+async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompanyWorkspaceGeneration){
  if(!myshiftCloudUser||!myshiftSupabase)return false;
- if(myshiftCompanyAccessCheckRunning)return false;
  if(myshiftCompanyAccessRevoked)return false;
  const organizationId=myshiftCompanyOrganizationId;
  if(!organizationId)return false;
  const userId=myshiftCloudUser.id;
+ const authRevision=window.MYSHIFT_RUNTIME?.revision;
  myshiftCompanyAccessCheckRunning=true;
  try{
   const {data:membership,error}=await myshiftSupabase
@@ -153,7 +158,7 @@ async function myshiftCompanyVerifyActiveAccess(){
    .eq("user_id",userId)
    .maybeSingle();
   if(error)throw error;
-  if(myshiftCloudUser?.id!==userId||myshiftCompanyOrganizationId!==organizationId)return false;
+  if(!myshiftCompanyIsCurrentWorkspace(expectedGeneration,organizationId,userId,authRevision))return false;
   if(membership?.status==="active")return true;
   myshiftCompanyAccessRevoked=true;
   myshiftCompanyOrganizationId="";
@@ -165,6 +170,7 @@ async function myshiftCompanyVerifyActiveAccess(){
   document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }catch(error){
+  if(!myshiftCompanyIsCurrentWorkspace(expectedGeneration,organizationId,userId,authRevision))return false;
   console.warn("MYSHIFT céges tagságellenőrzés sikertelen:",error);
   myshiftCompanyAccessRevoked=true;
   myshiftCompanyOrganizationId="";
@@ -251,11 +257,15 @@ let myshiftCompanyAuditAccess=false;
 let myshiftCompanyProjectManagerAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
+ const workspaceGeneration=++myshiftCompanyWorkspaceGeneration;
+ const userId=myshiftCloudUser.id;
+ const authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  myshiftCompanyAuditAccess=false;
  myshiftCompanyProjectManagerAccess=false;
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
- if(!await myshiftCompanyVerifyActiveAccess())return;
+ if(!await myshiftCompanyVerifyActiveAccess(workspaceGeneration)||!isCurrent())return;
  try{localStorage.setItem("myshift_ceges_org_"+myshiftCloudUser.id,organizationId);}catch(error){console.warn("A céges munkaterület-választás mentése nem sikerült:",error);}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
@@ -281,6 +291,7 @@ async function myshiftCompanySelectOrganization(organizationId){
    .eq("user_id",myshiftCloudUser.id)
    .eq("project_role","manager")
    .limit(1);
+  if(!isCurrent())return;
   if(managerError){
    // Ez csak kiegészítő jogosultság-felderítés. Hiba esetén ne állítsuk le
    // a teljes céges munkaterületet; az oldalak saját RLS-ellenőrzése megmarad.
@@ -316,17 +327,23 @@ async function myshiftCompanySelectOrganization(organizationId){
   if(empty){empty.classList.remove("hidden");empty.textContent="A módosítási napló megtekintéséhez Cégvezetői vagy Céges rendszergazdai jogosultság szükséges.";}
   // A dolgozó a napló megtekintése nélkül is elérheti a saját munkaidő-bejegyzéseit.
   await myshiftCompanyLoadWorkEntries();
- await myshiftCompanyLoadCalendar();
+  if(!isCurrent())return;
+  await myshiftCompanyLoadCalendar();
+  if(!isCurrent())return;
   return;
  }
  $("companyWorkspaceEmpty")?.classList.add("hidden");
  $("companyAuditPanel")?.classList.remove("hidden");
  $("companyMembersPanel")?.classList.toggle("hidden",!(isAdmin||isOwner));
  await myshiftCompanyLoadAudit(organizationId);
+ if(!isCurrent())return;
  await myshiftCompanyLoadWorkEntries();
+ if(!isCurrent())return;
  await myshiftCompanyLoadCalendar();
- if(isAdmin||isOwner)await myshiftCompanyLoadMembers();
+ if(!isCurrent())return;
+ if(isAdmin||isOwner){await myshiftCompanyLoadMembers();if(!isCurrent())return;}
  await myshiftCompanyCheckInspectionAlerts();
+ if(!isCurrent())return;
 }
 async function myshiftCompanyLoadMembers(){
  const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
