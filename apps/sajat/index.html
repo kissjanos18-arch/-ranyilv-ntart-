@@ -6487,6 +6487,7 @@ async function myshiftRestoreWorkspace(){
 }
 
 async function myshiftCompanySetWorkApprovalRequired(required){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const orgId=myshiftCompanyOrganizationId;
  const org=myshiftCompanyOrganizations.find(item=>item.id===orgId);
  const control=$("companyWorkApprovalRequired");
@@ -6524,6 +6525,7 @@ async function myshiftCompanySetWorkApprovalRequired(required){
 let myshiftCompanyAuditAccess=false;
 let myshiftCompanyProjectManagerAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  myshiftCompanyAuditAccess=false;
  myshiftCompanyProjectManagerAccess=false;
