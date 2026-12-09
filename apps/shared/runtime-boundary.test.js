@@ -148,14 +148,14 @@ test("all three applications delegate authentication to the shared runtime", () 
     assert.match(source, /MYSHIFT_RUNTIME\.initialize/);
   }
   for (const method of ["signIn", "signUp", "signOut"]) {
-    assert.match(personal, new RegExp("MYSHIFT_RUNTIME\\\\." + method));
-    assert.match(companyBootstrap, new RegExp("MYSHIFT_RUNTIME\\\\." + method));
-    assert.match(central, new RegExp("MYSHIFT_RUNTIME\\\\." + method));
+    assert.ok(personal.includes("MYSHIFT_RUNTIME." + method));
+    assert.ok(companyBootstrap.includes("MYSHIFT_RUNTIME." + method));
+    assert.ok(central.includes("MYSHIFT_RUNTIME." + method));
   }
 });
 
 test("each PWA declares a distinct application kind", () => {
   assert.match(personal, /MYSHIFT_APP_KIND\s*=\s*["']sajat["']/);
-  assert.match(company, /MYSHIFT_APP_KIND\s*=\s*["']company["']/);
+  assert.match(companyBootstrap, /MYSHIFT_APP_KIND\s*=\s*["']company["']/);
   assert.match(central, /MYSHIFT_APP_KIND\s*=\s*["']central["']/);
 });
