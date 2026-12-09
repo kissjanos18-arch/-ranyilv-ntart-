@@ -326,7 +326,7 @@ test("SAJÁT element lookup delegates to shared DOM namespace",()=>{
  const sharedDom=fs.readFileSync(path.join(root,"..","shared","dom.js"),"utf8");
  assert.match(html,/const \$=id=>window\.MYSHIFT_DOM\.getElementById\(id\)/);
  assert.match(sharedDom,/function getElementById\(id\)/);
- assert.match(sharedDom,/global\.MYSHIFT_DOM=Object\.freeze\(\{getElementById,fetchAllRows\}\)/);
+ assert.match(sharedDom,/global\.MYSHIFT_DOM=Object\.freeze\(\{getElementById,querySelectorAll,fetchAllRows\}\)/);
 });
 
 
