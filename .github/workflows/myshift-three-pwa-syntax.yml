@@ -36,6 +36,8 @@ jobs:
           node --check apps/sajat/cloud-sync-engine.js
           node --check apps/sajat/storage-migration.js
           node --check apps/sajat/storage-migration.test.js
+          test -s apps/ceges/company-base.css
+          test -s apps/ceges/company-shell.css
           node --check apps/ceges/company.js
           node --check apps/ceges/company-bootstrap.js
           node --check apps/kozponti/central.js
