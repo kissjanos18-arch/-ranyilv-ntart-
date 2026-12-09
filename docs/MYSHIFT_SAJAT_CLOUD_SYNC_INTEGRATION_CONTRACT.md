@@ -157,3 +157,17 @@ A 20 másodperces polling intervallum és az 1200 ms-os mentési debounce timer 
 A sync/poll/apply wrapper-ek a tényleges bejelentkezett user ID-jához kötött lifecycle sessiont ellenőrzik. A meglévő owner guard, konfliktusállapot, merge logika, remote verzióellenőrzés és felhasználói felület visszajelzése megmarad.
 
 A tényleges quiesce és adatmásolás továbbra sincs bekapcsolva. A fókusz/visibility eseményből indított ellenőrzés ugyanazon védett poll wrapperen fut. A fiókváltás archíválási útvonalát külön kell kölcsönösen kizárni a migrációval, és a session callbackek teljes sorrendjét még külön auditálni kell. Az éles adatok és Supabase rekordok változatlanok.
+
+
+
+## 30.1.115 – Fiókváltás, kijelentkezés és Auth-session sorba rendezése
+
+A lifecycle adapter új `waitForIdle(timeout)` és `waitForQuiescence(timeout)` metódusokat kapott. Ezek időkorlátos, fail-closed várakozások: az első az aktív műveletek és regisztrált időzítők teljes kiürülését, a második a quiesce befejeződését várja meg. Időtúllépés esetén egyik sem enged tovább.
+
+A SAJÁT PWA Auth eseménykezelése most azonosítja a tényleges felhasználóváltást. Felhasználóváltáskor leállítja a függő mentési/polling várakozásokat, érvényteleníti a korábbi generációt, törli az előző fiók memóriabeli konfliktus- és baseline állapotát, majd csak a korábbi műveletek lezárása után köti át a lifecycle sessiont. Az induló session, a kézi bejelentkezés és a regisztráció ugyanazt a session-előkészítő utat használja.
+
+A kijelentkezés az aktív felhőműveletek kiürüléséig vár; időtúllépés esetén nem hajtja végre a kijelentkezést. A helyi adatokhoz nem nyúl.
+
+Az „archiválás és fiókváltás” először quiesce állapotba lép, megszakítja a regisztrált időzítőket, és megvárja az összes aktív lifecycle művelet végét. Ezután read-only `indexedDB.databases()` leltárt kér. Ha a két régi vagy két új névtérhez tartozó személyes IndexedDB-adatbázis bármelyike létezik, a fiókváltást blokkolja, visszaállítja a legacy sync állapotot, és nem töröl helyi adatot. Ez szándékos: a JOB FILE Blobok és az automatikus mentések teljes, tulajdonosonkénti archiválása még nincs bekötve. Ha a leltár API nem érhető el, szintén fail-closed módon leáll.
+
+Ha nincs személyes IndexedDB-adatbázis, a JSON-archívum létrehozása után törli a régi fiókhoz tartozó helyi adatkulcsokat és a régi felhő-baseline-t, majd újratölti az alkalmazást. A Supabase táblákhoz, felhőadatokhoz és az éles adatbázishoz ez a lépés nem nyúl.
