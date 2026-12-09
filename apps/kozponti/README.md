@@ -105,3 +105,10 @@ Ez kliensoldali elavult-válasz elleni védelem. A platform-admin RPC-k és mind
 A KÖZPONTI dashboard és vállalkozáslista RPC-válaszainak kliensoldali normalizálása a `central-access-policy.js` modulba került. A statisztikai számlálók nemnegatív egész értékként jelennek meg; hibás vagy hiányzó értékek nullára normalizálódnak. Ez megjelenítési adatvédelem és robusztusság, nem helyettesíti a platform RPC-k szerveroldali jogosultság-ellenőrzését.
 
 A platformfiókok státuszfeliratai, vizuális kategóriái és magyarázatai is a központi policy-modulból érkeznek. Az ismeretlen állapot semleges megjelenítést kap; a felület nem próbál belőle jogosultságot vagy fiókállapotot kikövetkeztetni.
+
+
+## Központi felhasználói adatválaszok normalizálása
+
+A platformfelhasználók és a hozzájuk tartozó céges tagságok/meghívások feldolgozása a `central-access-policy.js` `normalizePlatformUserOverview` függvényébe került. A függvény csak objektumként értelmezhető felhasználói sorokat tart meg, a hiányzó vagy hibás azonosító-/név-/e-mail mezőket biztonságos üres értékre állítja, a tagság- és meghíváslistákat pedig kizárólag érvényes objektumokra szűri. A felhasználói és a külön meghívási nézet ugyanazt a normalizált adatot használja.
+
+Ez a kliensoldali adatminőség-védelem nem változtatja meg az RPC jogosultságát, nem ad hozzáférést új rekordokhoz, és nem helyettesíti a szerveroldali platform-admin ellenőrzést.
