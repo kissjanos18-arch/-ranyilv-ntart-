@@ -979,3 +979,35 @@ test("CÉGES vezetési napló, járműlista és járműelőzmények a rögzítet
  assert.match(drives,/if\(x\.user_id===audit\.userId\)/);
  assert.doesNotMatch(drives,/x\.user_id===myshiftCloudUser\.id/);
 });
+
+
+test("CÉGES munkacsoport-betöltés csak az eredeti aktív munkaterületben frissíthet",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyLoadWorkGroups(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next);
+ assert.match(body,/workspaceGeneration=myshiftCompanyWorkspaceGeneration,orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
+ assert.match(body,/if\(!target\|\|!orgId\|\|!userId\|\|!myshiftSupabase\|\|!isCurrent\(\)\)return/);
+ assert.match(body,/await myshiftSupabase\.rpc\("myshift_company_work_groups_overview",\{p_organization_id:orgId\}\)[\s\S]*?if\(!isCurrent\(\)\)return/);
+});
+
+test("CÉGES műszakbeosztás a rögzített szervezetet és felhasználót használja",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyLoadSchedule(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next);
+ assert.match(body,/workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
+ assert.match(body,/status=\$\("companyScheduleStatus"\),orgId=organizationId/);
+ assert.match(body,/if\(!host\|\|!myshiftSupabase\|\|!sessionUserId\|\|!orgId\|\|!isCurrent\(\)\)/);
+ assert.match(body,/memberSelect\.value=uniqueMembers\.some\(m=>m\.user_id===previous\)\?previous:sessionUserId/);
+ assert.doesNotMatch(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
+});
+
+test("CÉGES munkatárslista a betöltést indító felhasználóhoz és szervezethez kötött",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyLoadMembers(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next);
+ assert.match(body,/const organizationId=myshiftCompanyOrganizationId/);
+ assert.match(body,/const userId=myshiftCloudUser\?\.id\|\|""/);
+ assert.match(body,/const target=\$\("companyMembersList"\),orgId=organizationId/);
+ assert.match(body,/const self=m\.user_id===userId/);
+ assert.doesNotMatch(body,/myshiftCompanyCanManageMember\(callerMembership,m,\{userId:myshiftCloudUser/);
+});
