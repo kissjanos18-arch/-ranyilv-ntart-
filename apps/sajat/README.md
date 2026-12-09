@@ -611,3 +611,10 @@ Ez a konszolidáció nem változtatja az adatok forrását, a listák sorrendjé
 Három további személyes nézetben a helyi `safe` HTML-kódoló alias átállt a közös `MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml` függvényre. A `safeName` külön maradt, mert annak korábbi `String(name)` konverziója eltér a nullish értékeket üres szöveggé alakító közös segéd bemeneti szerződésétől; ezt nem vontam össze viselkedésváltoztatás árán. A Service Worker cache v15-re frissült. A már meglévő escape-egységtesztek a közös implementáció karakterkódolását fedik le.
 
 A változtatás csak a személyes riportnézetek szöveg-biztonságos HTML-be illesztésének közösítését érinti; a kimutatások számai, adatforrásai, munkaidő/bér logikája és a felhőszinkron változatlan. A teljes regressziós ellenőrzés továbbra is hátravan.
+
+
+## Személyes garázs-, projektfájl- és riport-escape segédek közösítése (30.1.55)
+
+A SAJÁT alkalmazás garázsnézetének `garageSafe`, projektfájl-nézetének `myshiftJobFileEscape` és HTML-riportjának `reportEscape` függvényei mostantól a már tesztelt `MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml` közös implementációra delegálnak. A régi függvénynevek és hívási pontok megmaradtak, így a renderelő és riportkódok szerződése nem változott. A céges munkaterület saját escape-függvényeit szándékosan nem módosítottam.
+
+A Service Worker cache v16-ra frissült. Ez a módosítás kizárólag HTML-szöveg escape-elésének közösítését érinti; nem változtat adatot, munkaidő- vagy bérszámítást, biztonsági mentést vagy felhőszinkront. A teljes regressziós és böngészős tesztelés a fejlesztési kör végére marad.
