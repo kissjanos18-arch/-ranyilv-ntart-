@@ -123,7 +123,7 @@ test("platform user membership roles are unique, trimmed and locale sorted",()=>
 });
 test("dashboard stat definitions map each dashboard tile to its RPC field",()=>{
  const fields=policy.getDashboardStatDefinitions();
- assert.deepEqual(fields.map(item=>[item.id,item.key]),[
+ assert.deepEqual(Array.from(fields,item=>[item.id,item.key]),[
   ["central-stat-users","registered_users"],
   ["central-stat-orgs","registered_organizations"],
   ["central-stat-members","active_memberships"],
