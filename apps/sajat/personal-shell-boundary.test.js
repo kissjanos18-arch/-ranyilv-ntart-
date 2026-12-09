@@ -216,3 +216,8 @@ test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module
  assert.match(entry,/MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
  assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
 });
+
+test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function buildYearHeatmap\(year\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
+ assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
+});
