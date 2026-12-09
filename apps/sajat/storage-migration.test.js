@@ -62,7 +62,7 @@ test("personal storage readiness inventory is read-only and hides values", () =>
   assert.equal(report.readOnly, true);
   assert.equal(report.contentExposed, false);
   assert.equal(report.ok, false);
-  assert.equal(report.rows.find(row => row.legacyKey === "works").legacyLength, 12);
+  assert.equal(report.rows.find(row => row.legacyKey === "works").legacyLength, 13);
   assert.equal(report.rows.find(row => row.legacyKey === "settings").status, "target-conflict");
   assert.equal(writes, 0);
   assert.equal(values.get("works"), '[{"hours":8}]');
