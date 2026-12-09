@@ -31,3 +31,24 @@ test("platform account actions protect platform admins and deleted accounts",()=
   assert.equal(action({is_platform_admin:false,account_status_key:"unknown"}),"suspend");
   assert.equal(action(null),null);
 });
+
+test("invitation statuses have stable labels and neutral unknown fallback",()=>{
+  assert.deepEqual({...policy.getInvitationStatusMeta("pending")},{label:"Meghívás függőben",kind:"pending"});
+  assert.deepEqual({...policy.getInvitationStatusMeta("ACCEPTED")},{label:"Meghívás elfogadva",kind:"active"});
+  assert.deepEqual({...policy.getInvitationStatusMeta("expired")},{label:"Meghívás lejárt",kind:"danger"});
+  assert.deepEqual({...policy.getInvitationStatusMeta("revoked")},{label:"Meghívás visszavonva",kind:"danger"});
+  assert.deepEqual({...policy.getInvitationStatusMeta("unexpected")},{label:"Meghívás állapota ismeretlen",kind:"neutral"});
+  assert.deepEqual({...policy.getInvitationStatusMeta(null)},{label:"Meghívás állapota ismeretlen",kind:"neutral"});
+});
+test("organization overview normalizes untrusted RPC counts and labels",()=>{
+  const rows=policy.normalizeOrganizationOverview([
+    {id:"org-1",name:"  Minta Kft. ",total_memberships:"8",active_memberships:3,pending_invitations:2},
+    {id:7,name:"",total_memberships:-2,active_memberships:"bad",pending_invitations:1.9},
+    null
+  ]);
+  assert.deepEqual(rows.map(x=>({...x})),[
+    {id:"org-1",name:"Minta Kft.",total_memberships:8,active_memberships:3,pending_invitations:2},
+    {id:"",name:"Névtelen vállalkozás",total_memberships:0,active_memberships:0,pending_invitations:1}
+  ]);
+  assert.deepEqual(policy.normalizeOrganizationOverview(null),[]);
+});
