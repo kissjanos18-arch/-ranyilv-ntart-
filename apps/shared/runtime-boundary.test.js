@@ -143,9 +143,9 @@ test("shared runtime owns the only Supabase client construction", () => {
 
 test("all three applications delegate authentication to the shared runtime", () => {
   for (const source of [personal, companyBootstrap, central]) {
-    assert.doesNotMatch(source, /createClient\\s*\\(|signInWithPassword\\s*\\(|auth\\.signOut\\s*\\(|onAuthStateChange\\s*\\(/);
-    assert.match(source, /MYSHIFT_RUNTIME\\.subscribe/);
-    assert.match(source, /MYSHIFT_RUNTIME\\.initialize/);
+    assert.doesNotMatch(source, /createClient\s*\(|signInWithPassword\s*\(|auth\.signOut\s*\(|onAuthStateChange\s*\(/);
+    assert.match(source, /MYSHIFT_RUNTIME\.subscribe/);
+    assert.match(source, /MYSHIFT_RUNTIME\.initialize/);
   }
   for (const method of ["signIn", "signUp", "signOut"]) {
     assert.match(personal, new RegExp("MYSHIFT_RUNTIME\\\\." + method));
@@ -155,7 +155,7 @@ test("all three applications delegate authentication to the shared runtime", () 
 });
 
 test("each PWA declares a distinct application kind", () => {
-  assert.match(personal, /MYSHIFT_APP_KIND\\s*=\\s*["']sajat["']/);
-  assert.match(company, /MYSHIFT_APP_KIND\\s*=\\s*["']company["']/);
-  assert.match(central, /MYSHIFT_APP_KIND\\s*=\\s*["']central["']/);
+  assert.match(personal, /MYSHIFT_APP_KIND\s*=\s*["']sajat["']/);
+  assert.match(company, /MYSHIFT_APP_KIND\s*=\s*["']company["']/);
+  assert.match(central, /MYSHIFT_APP_KIND\s*=\s*["']central["']/);
 });
