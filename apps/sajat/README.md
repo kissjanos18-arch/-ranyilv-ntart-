@@ -597,3 +597,10 @@ A változtatás nem módosítja a bejegyzések tartalmát, sorrendjét, a munkai
 Az idővonal korábban lokálisan deklarált `safeTimeline` függvénye átkerült a `personal-data-utils.js` modulba `escapeHtml(value)` néven. Az idővonal az új közös segédre hivatkozik, miközben a helyi `safeTimeline` alias megőrzi a meglévő renderelő kód változatlan hívásait. A kódolás pontosan megtartja a korábbi karakterleképezést (`&`, `<`, `>`, idézőjelek és aposztrófok), a nullish értékek és egyéb bemenetek korábbi `String(value ?? "")` viselkedésével. Egységtesztek ellenőrzik a speciális karaktereket, a null értéket, a számot és a normál szöveget. A Service Worker cache v13-ra frissült; a data-utils modul már része az alkalmazás shellnek.
 
 A módosítás kizárólag HTML-szöveg escape-elést helyez át, nem változtatja az idővonal eseményeit, a munkaidő- és bérszámítást, a tárolást vagy a felhőszinkront. A teljes regressziós és böngészős ellenőrzés továbbra is hátravan.
+
+
+## Ismétlődő személyes HTML-escape kódok összevonása (30.1.53)
+
+A közös `MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml` segédre állt át a vezetési lista, a projektáttekintő és az éves/havi riport három további helyi escape-függvénye is. A meglévő helyi `safeDrive` és `safe` aliasok megmaradtak, ezért a hívó kódok és a renderelési szerződés változatlan. Az escape algoritmus egyetlen központi implementációban marad, amelyet az előző egység tesztjei fednek le. A Service Worker cache v14-re frissült.
+
+Ez a konszolidáció nem változtatja az adatok forrását, a listák sorrendjét, a riportok számításait, a munkaidő/bér logikát vagy a felhőszinkront. A teljes alkalmazás regressziós tesztelése továbbra is hátravan.
