@@ -6481,42 +6481,6 @@ async function myshiftRestoreWorkspace(){
  showPage("home");
 }
 
-async function myshiftCompanySetWorkApprovalRequired(required){
- if(window.MYSHIFT_APP_KIND==="sajat")return;
- const orgId=myshiftCompanyOrganizationId;
- const org=myshiftCompanyOrganizations.find(item=>item.id===orgId);
- const control=$("companyWorkApprovalRequired");
- const status=$("companyWorkApprovalStatus");
- if(!orgId||!org||!control)return;
- const membership=myshiftCompanyMemberships.find(item=>item.organization_id===orgId);
- const isOwner=window.MYSHIFT_PERSONAL_COMPANY_UTILS.canManageCompanyApproval(membership);
- if(!isOwner){
-  control.checked=org.work_approval_required!==false;
-  if(status)status.textContent="A beállítást kizárólag a Cégvezető módosíthatja.";
-  return;
- }
- control.disabled=true;
- if(status)status.textContent="Beállítás mentése…";
- try{
-  const {data,error}=await myshiftSupabase.rpc("myshift_set_org_work_approval_required",{
-   p_organization_id:orgId,
-   p_required:!!required
-  });
-  if(error)throw error;
-  if(data!==true)throw new Error("A szerver nem erősítette meg a beállítás mentését.");
-  org.work_approval_required=!!required;
-  control.checked=!!required;
-  if(status)status.textContent=required
-   ?"Az új munkaidő-bejegyzések jóváhagyásra várnak."
-   :"Az új munkaidő-bejegyzések automatikusan jóváhagyottak lesznek.";
-  await myshiftCompanyLoadAudit(orgId);
- }catch(error){
-  control.checked=org.work_approval_required!==false;
-  if(status)status.textContent="A beállítás mentése nem sikerült: "+(error?.message||"Ismeretlen hiba");
- }finally{
-  control.disabled=false;
- }
-}
 let myshiftCompanyAuditAccess=false;
 let myshiftCompanyProjectManagerAccess=false;
 async function myshiftCompanySelectOrganization(organizationId){
