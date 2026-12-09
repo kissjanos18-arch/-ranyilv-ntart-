@@ -1,7 +1,7 @@
     (() => {
       "use strict";
       window.MYSHIFT_APP_KIND = "central";
-      const $ = id => document.getElementById(id);
+      const $ = id => window.MYSHIFT_DOM.getElementById(id);
       let activeUserId = "";
       let lastSessionRevision = -1;
       let checkGeneration = 0;
