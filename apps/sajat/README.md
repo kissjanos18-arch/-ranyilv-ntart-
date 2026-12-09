@@ -404,3 +404,18 @@ A függvény kizárólag előzetes döntési segéd. Nem másol, nem hoz létre 
 Az `isMigrationPreflightRevalidated(previous, current)` a már teljesen ellenőrzött előzetes állapotot egy második, külön objektumokból felépített teljes leltárral és összehasonlítási eredménycsomaggal veti össze. Mindkét csomagnak át kell mennie az egyesített migrációs kapun; a forrás-adatbázisok verziójának, rekord- és Blob-darabszámának, Blob-bájtösszegének változatlannak kell lennie, és mindkét friss összehasonlításnak külön eredményobjektumnak kell lennie.
 
 Ez egy újraellenőrzési döntési segéd, nem bizonyítja önmagában, hogy a hívó valóban újraolvasta az adatbázisokat. A későbbi tényleges migrációs folyamatnak közvetlenül a másolás előtt újra le kell kérnie a forrás- és célrekordokat, újra kell futtatnia a teljes összehasonlítást, majd azonnal ellenőriznie kell ezt a kaput. Az IndexedDB-változás és a másolás közötti versenyhelyzetet csak a tényleges migráció tranzakciós/életciklus-tervezése kezelheti. Ez a segéd továbbra sem ír vagy töröl adatot, és nem fut automatikusan.
+
+
+## Részleges migrációs állapotok fail-closed kezelése (30.1.87)
+
+Az `classifyMigrationAttempt({ preflight, steps })` tiszta állapotminősítő a későbbi migrációs folyamat megtervezéséhez. Csak két ismert adatbázis-lépést fogad el (`backups`, `jobFiles`), és csak érvényes, teljes előellenőrzés mellett ad állapotot. Mindkét lépés kizárólag `verified` állapotban minősülhet `verified-complete` eredménynek.
+
+Lehetséges eredmények:
+- `not-started`: egyik adatbázis-művelet sem indult el.
+- `partial-recovery-required`: legalább egy lépés elindult, de a teljes ellenőrzés még nincs kész.
+- `recovery-required`: legalább egy lépés hibát jelzett.
+- `blocked-preflight`: hiányzik vagy nem megfelelő az előellenőrzés.
+- `invalid-attempt`: hiányos, extra vagy ismeretlen lépésállapot érkezett.
+- `verified-complete`: mindkét adatbázis lépése külön-külön ellenőrzött.
+
+Ez a függvény nem hajt végre másolást, visszaállítást vagy törlést. A részleges céladatbázist nem szabad automatikusan törölni vagy felülírni: a tényleges migráció későbbi fejlesztésekor előbb a célrekordokat újra fel kell mérni és a forrással összehasonlítani, majd emberileg ellenőrizhető helyreállítási döntést kell kérni. Az állapotminősítő nem helyettesíti a tranzakciós naplózást és a megszakítás utáni tényleges adatellenőrzést.
