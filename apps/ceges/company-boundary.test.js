@@ -89,6 +89,21 @@ test("company local storage is limited to the user-scoped organization preferenc
   assert.doesNotMatch(moduleSource, /indexedDB\.(?:open|deleteDatabase)\s*\(/);
 });
 
+test("company organization changes invalidate stale in-flight workspace work", () => {
+  assert.match(moduleSource, /let myshiftCompanyWorkspaceGeneration=0;/);
+  assert.match(moduleSource, /function myshiftCompanyIsCurrentWorkspace\(generation,organizationId,userId,authRevision\)/);
+  assert.match(moduleSource, /generation===myshiftCompanyWorkspaceGeneration/);
+  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.revision===authRevision/);
+  assert.match(moduleSource, /const workspaceGeneration=\+\+myshiftCompanyWorkspaceGeneration/);
+  assert.match(moduleSource, /if\(!await myshiftCompanyVerifyActiveAccess\(workspaceGeneration\)\|\|!isCurrent\(\)\)return;/);
+});
+
+test("company access verification cannot revoke a newer selected organization", () => {
+  assert.match(moduleSource, /async function myshiftCompanyVerifyActiveAccess\(expectedGeneration=myshiftCompanyWorkspaceGeneration\)/);
+  assert.match(moduleSource, /if\(!myshiftCompanyIsCurrentWorkspace\(expectedGeneration,organizationId,userId,authRevision\)\)return false;/);
+  assert.match(moduleSource, /if\(!isCurrent\(\)\)return;/);
+});
+
 test("saved company organization is a preference and is revalidated against active membership", () => {
   assert.ok(moduleSource.includes("myshiftCompanyMemberships.some(item=>item.organization_id===preferredOrganizationId)"));
   assert.ok(moduleSource.includes("async function myshiftCompanyVerifyActiveAccess()"));
