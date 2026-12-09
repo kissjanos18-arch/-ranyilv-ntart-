@@ -10458,14 +10458,23 @@ async function myshiftCompanyJobFileEditNote(fileId){
  }catch(error){myshiftCompanyJobFileSetStatus("A jegyzet módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileDelete(fileId){
- const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();if(!file||!project)return;
- if(!myshiftCompanyJobFileCanAccessProject(project.id)||(!myshiftCompanyJobFileCanManage(project.id)&&file.uploaded_by!==myshiftCloudUser?.id))return;
+ const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();
+ if(!file||!project)return;
+ const context=myshiftCompanyJobFileCaptureContext(project.id);
+ if(file.organization_id!==context.organizationId||file.project_id!==context.projectId||!myshiftCompanyJobFileContextMatches(context))return;
+ if(!myshiftCompanyJobFileCanAccessProject(project.id)||(!myshiftCompanyJobFileCanManage(project.id)&&file.uploaded_by!==context.userId))return;
  if(!confirm('Biztosan törlöd a(z) "'+file.file_name+'" elemet?'))return;
  try{
-  if(file.file_kind!=="note"){const {error:storageError}=await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([file.storage_path]);if(storageError)throw storageError;}
-  const {error}=await myshiftSupabase.from("organization_job_files").delete().eq("id",fileId).eq("organization_id",myshiftCompanyOrganizationId);if(error)throw error;
-  await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("Az elem törölve.");
- }catch(error){myshiftCompanyJobFileSetStatus("A törlés nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+  if(!myshiftCompanyJobFileContextMatches(context))return;
+  if(file.file_kind!=="note"){
+   const {error:storageError}=await context.client.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([file.storage_path]);
+   if(storageError)throw storageError;
+   if(!myshiftCompanyJobFileContextMatches(context))return;
+  }
+  const {error}=await context.client.from("organization_job_files").delete().eq("id",fileId).eq("organization_id",context.organizationId).eq("project_id",context.projectId);
+  if(error)throw error;
+  if(myshiftCompanyJobFileContextMatches(context)){await myshiftCompanyJobFileLoadData();if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("Az elem törölve.");}
+ }catch(error){if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A törlés nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 
 
