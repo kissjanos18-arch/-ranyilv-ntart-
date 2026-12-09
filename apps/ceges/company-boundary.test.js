@@ -978,7 +978,7 @@ test("CÉGES vezetési napló, járműlista és járműelőzmények a rögzítet
    assert.match(body,/myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
   }
   assert.match(body,/if\(!isCurrent\(\)\)return/);
-  assert.doesNotMatch(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)/);
+  if(name==="myshiftCompanyLoadVehicleHistory")assert.match(body,/\.eq\("organization_id",organizationId\)/);
  }
  const drives=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyLoadDrives("),moduleSource.indexOf("\nfunction myshiftCompanyRenderDriveCalendar"));
  assert.match(drives,/if\(x\.user_id===audit\.userId\)/);
