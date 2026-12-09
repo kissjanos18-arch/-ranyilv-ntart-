@@ -2533,13 +2533,10 @@ function myshiftCompanyJobFileUuid(){
  return [...bytes].map((b,i)=>[4,6,8,10].includes(i)?"-"+b.toString(16).padStart(2,"0"):b.toString(16).padStart(2,"0")).join("");
 }
 function myshiftCompanyJobFileCanManage(projectId){
- return myshiftCompanyProjectIsAdmin()||(!!myshiftCompanyProjectMembership()&&myshiftCompanyProjectAssignments.some(a=>a.project_id===projectId&&a.user_id===myshiftCloudUser?.id&&a.project_role==="manager"));
+ return window.myshiftCompanyCanManageProjectFiles(myshiftCompanyProjectMembership(),projectId,myshiftCompanyProjectAssignments,{userId:myshiftCloudUser?.id});
 }
 function myshiftCompanyJobFileCanAccessProject(projectId){
- return !!myshiftCompanyProjectMembership()&&(
-  myshiftCompanyProjectIsAdmin()||
-  myshiftCompanyProjectAssignments.some(a=>a.project_id===projectId&&a.user_id===myshiftCloudUser?.id)
- );
+ return window.myshiftCompanyCanAccessProjectFiles(myshiftCompanyProjectMembership(),projectId,myshiftCompanyProjectAssignments,{userId:myshiftCloudUser?.id});
 }
 function myshiftCompanyJobFileCurrentProject(){
  return myshiftCompanyProjects.find(p=>p.id===myshiftCompanyJobFileProjectId&&p.organization_id===myshiftCompanyOrganizationId)||null;
