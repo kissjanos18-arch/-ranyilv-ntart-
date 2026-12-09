@@ -68,16 +68,22 @@ test("personal storage readiness inventory is read-only and hides values", () =>
   assert.equal(values.get("works"), '[{"hours":8}]');
 });
 
-test("personal storage readiness includes the approved seven-key mapping", () => {
+test("personal storage readiness includes the complete nine-key mapping", () => {
   const migration = loadMigration();
   const storage = createStorage({});
   const report = migration.inspectPersonalStorageReadiness(storage);
-  assert.equal(report.rows.length, 9);
   assert.deepEqual(
-    Array.from(report.rows, row => [row.legacyKey, row.targetKey]).filter(([key]) => key.includes("drive_active") || key.includes("milestones")),
+    Array.from(report.rows, row => [row.legacyKey, row.targetKey]),
     [
+      ["works", "myshift_sajat_works"],
+      ["drives", "myshift_sajat_drives"],
+      ["projects", "myshift_sajat_projects"],
+      ["settings", "myshift_sajat_settings"],
+      ["myshift_garage_vehicles_v1", "myshift_sajat_garage_vehicles_v1"],
       ["myshift_drive_active_v1", "myshift_sajat_drive_active_v1"],
-      ["mp_unlocked_workhour_milestones", "myshift_sajat_unlocked_workhour_milestones"]
+      ["mp_unlocked_workhour_milestones", "myshift_sajat_unlocked_workhour_milestones"],
+      ["myshift_local_owner_v1", "myshift_sajat_local_owner_v1"],
+      ["myshift_cloud_baseline_v1", "myshift_sajat_cloud_baseline_v1"]
     ]
   );
   assert.ok(report.rows.every(row => row.status === "legacy-missing"));
@@ -254,4 +260,55 @@ test("reports rollback failures without hiding the original write error", () => 
   assert.equal(caught.rollbackErrors[0].targetKey, "myshift_sajat_works");
   assert.equal(storage.getItem("works"), "work-data");
   assert.equal(storage.getItem("settings"), "settings-data");
+});
+
+
+test("preflight conflict prevents every write in a multi-key migration", () => {
+  const migration = loadMigration();
+  const storage = createStorage({
+    works: "work-data",
+    settings: "legacy-settings",
+    myshift_sajat_settings: "different-settings"
+  });
+  let writes = 0;
+  const originalSet = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => { writes += 1; originalSet(key, value); };
+
+  assert.throws(() => migration.copyLocalStorage(storage, {
+    works: "myshift_sajat_works",
+    settings: "myshift_sajat_settings"
+  }), /eltérő adatot tartalmaz/i);
+  assert.equal(writes, 0);
+  assert.equal(storage.getItem("myshift_sajat_works"), null);
+  assert.equal(storage.getItem("works"), "work-data");
+});
+
+test("rollback does not delete a target changed by another tab", () => {
+  const migration = loadMigration();
+  const values = new Map([["works", "work-data"], ["settings", "settings-data"]]);
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      values.set(key, String(value));
+      if (key === "myshift_sajat_works") values.set(key, "concurrent-update");
+      if (key === "myshift_sajat_settings") throw new Error("quota/write failure");
+    },
+    removeItem(key) { values.delete(key); }
+  };
+
+  let caught;
+  try {
+    migration.copyLocalStorage(storage, {
+      works: "myshift_sajat_works",
+      settings: "myshift_sajat_settings"
+    });
+  } catch (error) {
+    caught = error;
+  }
+
+  assert.match(caught.message, /quota\/write failure/);
+  assert.equal(values.get("myshift_sajat_works"), "concurrent-update");
+  assert.equal(caught.rollbackSkipped.length, 1);
+  assert.equal(caught.rollbackSkipped[0].targetKey, "myshift_sajat_works");
+  assert.equal(values.get("works"), "work-data");
 });
