@@ -82,11 +82,11 @@ test("personal app no longer writes the company organization preference", () => 
 });
 
 test("company local storage is limited to the user-scoped organization preference", () => {
-  const storageKeys = [...moduleSource.matchAll(/localStorage\\.(?:getItem|setItem|removeItem)\\(\\s*(?:savedKey|legacySavedKey|["']([^"']+)["'])/g)]
+  const storageKeys = [...moduleSource.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*(?:savedKey|legacySavedKey|["\x27]([^"\x27]+)["\x27])/g)]
     .map(match => match[1] || "user-scoped organization preference");
   assert.ok(storageKeys.length > 0);
-  assert.doesNotMatch(moduleSource, /localStorage\\.(?:getItem|setItem|removeItem)\\(\\s*["'](?:works|drives|projects|settings|myshift_garage_vehicles_v1|myshift_local_owner_v1|myshift_cloud_baseline_v1)["']/);
-  assert.doesNotMatch(moduleSource, /indexedDB\\.(?:open|deleteDatabase)\\s*\\(/);
+  assert.doesNotMatch(moduleSource, /localStorage\.(?:getItem|setItem|removeItem)\(\s*["\x27](?:works|drives|projects|settings|myshift_garage_vehicles_v1|myshift_local_owner_v1|myshift_cloud_baseline_v1)["\x27]/);
+  assert.doesNotMatch(moduleSource, /indexedDB\.(?:open|deleteDatabase)\s*\(/);
 });
 
 test("saved company organization is a preference and is revalidated against active membership", () => {
