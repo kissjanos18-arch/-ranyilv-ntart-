@@ -101,7 +101,22 @@
         };
         try {
           transaction = db.transaction(storeName, "readonly");
-          const request = transaction.objectStore(storeName).getAll();
+          const store = transaction.objectStore(storeName);
+          const indexNames = Array.from(store.indexNames || []);
+          const storeSchema = {
+            keyPath: store.keyPath === undefined ? null : store.keyPath,
+            autoIncrement: store.autoIncrement === true,
+            indexes: indexNames.map(name => {
+              const index = store.index(name);
+              return {
+                name,
+                keyPath: index.keyPath,
+                unique: index.unique === true,
+                multiEntry: index.multiEntry === true
+              };
+            })
+          };
+          const request = store.getAll();
           request.onsuccess = () => { records = request.result || []; };
           request.onerror = () => fail(request.error);
           transaction.oncomplete = () => {
@@ -112,6 +127,7 @@
               databaseVersion: db.version,
               storeName,
               storeNames,
+              storeSchema,
               readOnly: true,
               records
             });
