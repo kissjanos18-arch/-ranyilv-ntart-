@@ -382,8 +382,10 @@ test("personal archive rollback preserves a concurrently changed destination", (
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem(key, value) {
       values.set(key, String(value));
-      if (key.endsWith("owner-a:100")) values.set(key, "concurrent-A");
-      if (key.endsWith("owner-b:200")) throw new Error("quota/write failure");
+      if (key.endsWith("owner-b:200")) {
+        values.set("myshift_sajat_local_archive_v1:owner-a:100", "concurrent-A");
+        throw new Error("quota/write failure");
+      }
     },
     removeItem(key) { values.delete(key); }
   };
