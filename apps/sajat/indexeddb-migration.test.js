@@ -911,3 +911,36 @@ test("migration recovery requires fresh target inspection and never resumes over
   assert.equal(api.classifyMigrationRecovery({ previous, current: incompleteNow }), "fresh-recovery-inspection-required");
   assert.equal(api.classifyMigrationRecovery({ previous, current: previous }), "fresh-recovery-inspection-required");
 });
+
+
+test("migration completion requires both independently verified database steps", () => {
+  const api = load();
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const preflight = {
+    inventory: {
+      supported: true, readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 64 }
+      ]
+    },
+    comparisons: { backups: exact(2), jobFiles: exact(1) }
+  };
+  const target = (recordCount, blobCount, blobBytes) => ({
+    exists: true, inspected: true, recordCount, uniqueIdCount: recordCount,
+    missingIdCount: 0, duplicateIds: [], blobCount, blobBytes
+  });
+  const complete = {
+    preflight,
+    steps: {
+      backups: { status: "verified", comparison: exact(2), targetInventory: target(2, 0, 0) },
+      jobFiles: { status: "verified", comparison: exact(1), targetInventory: target(1, 1, 64) }
+    }
+  };
+  assert.equal(api.isMigrationCompletionVerified(complete), true);
+  assert.equal(api.isMigrationCompletionVerified({ ...complete, steps: { ...complete.steps, jobFiles: { ...complete.steps.jobFiles, status: "pending" } } }), false);
+  assert.equal(api.isMigrationCompletionVerified({ ...complete, steps: { backups: complete.steps.backups } }), false);
+  assert.equal(api.isMigrationCompletionVerified({ ...complete, steps: { ...complete.steps, jobFiles: { ...complete.steps.jobFiles, comparison: { ...exact(1), incomplete: true, status: "aborted", ok: false } } } }), false);
+  assert.equal(api.isMigrationCompletionVerified({ ...complete, steps: { ...complete.steps, jobFiles: { ...complete.steps.jobFiles, targetInventory: target(1, 1, 65) } } }), false);
+  assert.equal(api.isMigrationCompletionVerified({ ...complete, preflight: {} }), false);
+});
