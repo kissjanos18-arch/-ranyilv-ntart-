@@ -225,10 +225,41 @@
     }
   }
 
-  async function equalMapEntries(leftEntries, rightEntries, index, used, pairs, context) {
+  function comparisonSignature(value) {
+    if (value === null) return "null";
+    const type = typeof value;
+    if (type !== "object") {
+      if (type === "number" && Number.isNaN(value)) return "number:NaN";
+      if (type === "symbol" || type === "function") return type + ":unknown";
+      return type + ":" + String(value);
+    }
+    if (typeof Blob !== "undefined" && value instanceof Blob) return "blob:" + value.size + ":" + value.type;
+    if (value instanceof ArrayBuffer) return "arraybuffer:" + value.byteLength;
+    if (ArrayBuffer.isView(value)) return "view:" + (value.constructor && value.constructor.name || "unknown") + ":" + value.byteLength;
+    if (value instanceof Date) return "date:" + value.getTime();
+    if (value instanceof RegExp) return "regexp:" + value.source + "/" + value.flags + "/" + value.lastIndex;
+    if (value instanceof Map) return "map:" + value.size;
+    if (value instanceof Set) return "set:" + value.size;
+    if (Array.isArray(value)) return "array:" + value.length;
+    return "object:" + Object.keys(value).sort().join("\\u0000");
+  }
+
+  function buildCandidateBuckets(values, signatureOf) {
+    const buckets = new Map();
+    values.forEach((value, index) => {
+      const signature = signatureOf(value);
+      if (!buckets.has(signature)) buckets.set(signature, []);
+      buckets.get(signature).push(index);
+    });
+    return buckets;
+  }
+
+  async function equalMapEntries(leftEntries, rightEntries, index, used, pairs, context, candidateBuckets) {
     if (index >= leftEntries.length) return pairs;
     const [leftKey, leftValue] = leftEntries[index];
-    for (let candidate = 0; candidate < rightEntries.length; candidate += 1) {
+    const signature = JSON.stringify([comparisonSignature(leftKey), comparisonSignature(leftValue)]);
+    const candidates = candidateBuckets.get(signature) || [];
+    for (const candidate of candidates) {
       comparisonCheckpoint(context);
       if (used.has(candidate)) continue;
       const candidatePairs = clonePairMemo(pairs);
@@ -236,22 +267,23 @@
       if (!(await equalValue(leftValue, rightEntries[candidate][1], candidatePairs, context))) continue;
       const nextUsed = new Set(used);
       nextUsed.add(candidate);
-      const result = await equalMapEntries(leftEntries, rightEntries, index + 1, nextUsed, candidatePairs, context);
+      const result = await equalMapEntries(leftEntries, rightEntries, index + 1, nextUsed, candidatePairs, context, candidateBuckets);
       if (result) return result;
     }
     return null;
   }
 
-  async function equalSetValues(leftValues, rightValues, index, used, pairs, context) {
+  async function equalSetValues(leftValues, rightValues, index, used, pairs, context, candidateBuckets) {
     if (index >= leftValues.length) return pairs;
-    for (let candidate = 0; candidate < rightValues.length; candidate += 1) {
+    const candidates = candidateBuckets.get(comparisonSignature(leftValues[index])) || [];
+    for (const candidate of candidates) {
       comparisonCheckpoint(context);
       if (used.has(candidate)) continue;
       const candidatePairs = clonePairMemo(pairs);
       if (!(await equalValue(leftValues[index], rightValues[candidate], candidatePairs, context))) continue;
       const nextUsed = new Set(used);
       nextUsed.add(candidate);
-      const result = await equalSetValues(leftValues, rightValues, index + 1, nextUsed, candidatePairs, context);
+      const result = await equalSetValues(leftValues, rightValues, index + 1, nextUsed, candidatePairs, context, candidateBuckets);
       if (result) return result;
     }
     return null;
@@ -310,8 +342,13 @@
       if (currentLeft instanceof Map || currentRight instanceof Map) {
         if (!(currentLeft instanceof Map) || !(currentRight instanceof Map) || currentLeft.size !== currentRight.size) return false;
         if (currentLeft.size > context.maxCollectionSize) throw new ComparisonIncomplete("limit-exceeded", "A Map túl sok elemet tartalmaz az összehasonlítási kerethez.");
+        const leftEntries = Array.from(currentLeft.entries());
+        const rightEntries = Array.from(currentRight.entries());
+        const candidateBuckets = buildCandidateBuckets(rightEntries, entry =>
+          JSON.stringify([comparisonSignature(entry[0]), comparisonSignature(entry[1])])
+        );
         const result = await equalMapEntries(
-          Array.from(currentLeft.entries()), Array.from(currentRight.entries()), 0, new Set(), clonePairMemo(pairs), context
+          leftEntries, rightEntries, 0, new Set(), clonePairMemo(pairs), context, candidateBuckets
         );
         if (!result) return false;
         commitPairMemo(pairs, result);
@@ -320,8 +357,11 @@
       if (currentLeft instanceof Set || currentRight instanceof Set) {
         if (!(currentLeft instanceof Set) || !(currentRight instanceof Set) || currentLeft.size !== currentRight.size) return false;
         if (currentLeft.size > context.maxCollectionSize) throw new ComparisonIncomplete("limit-exceeded", "A Set túl sok elemet tartalmaz az összehasonlítási kerethez.");
+        const leftValues = Array.from(currentLeft.values());
+        const rightValues = Array.from(currentRight.values());
+        const candidateBuckets = buildCandidateBuckets(rightValues, comparisonSignature);
         const result = await equalSetValues(
-          Array.from(currentLeft.values()), Array.from(currentRight.values()), 0, new Set(), clonePairMemo(pairs), context
+          leftValues, rightValues, 0, new Set(), clonePairMemo(pairs), context, candidateBuckets
         );
         if (!result) return false;
         commitPairMemo(pairs, result);
