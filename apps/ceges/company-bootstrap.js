@@ -33,7 +33,7 @@
     }
     function myshiftCompanyApplySession(state){
       const revision=Number(state?.revision);
-      if(!Number.isSafeInteger(revision)||revision<myshiftCompanyLastAuthRevision||revision!==window.MYSHIFT_RUNTIME?.revision)return;
+      if(!window.MYSHIFT_RUNTIME?.isCurrentRevision(revision,myshiftCompanyLastAuthRevision))return;
       myshiftCompanyLastAuthRevision=revision;
       const previousUserId=myshiftCloudUser?.id||"";
       const nextUserId=state.user?.id||"";
