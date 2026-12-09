@@ -119,3 +119,18 @@ test("SAJÁT header workspace stylesheet preserves its late cascade position and
  assert.match(css,/header \.cloud-connection-status/);
 });
 
+test("SAJÁT header notification and connection-status styles preserve cascade and offline loading",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-header-notifications.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-header-notifications.css">');
+ const workspace=entry.indexOf('<link rel="stylesheet" href="./personal-header-workspace.css">');
+ assert.ok(link>=0,"header notification stylesheet must be linked");
+ assert.ok(workspace>link,"notification styles must remain before the header workspace refinements");
+ assert.doesNotMatch(entry,/<style id="myshift-header-(profile-notifications-v1|avatar-status-fix)">/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v6"/);
+ assert.match(serviceWorker,/"\.\/personal-header-notifications\.css"/);
+ assert.match(css,/header \.brand-user \.myshift-header-notification-button/);
+ assert.match(css,/header \.connection-status-group/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(css,/@media\(max-width:600px\)/);
+});
+
