@@ -178,3 +178,8 @@ A céges bootstrap Auth-hibakezelése és a tagság-/szervezetbetöltés utáni 
 ## Egységes céges bootstrap Auth-revízió kapu
 
 A céges tagsági bootstrap minden hálózati válaszát a közös runtime `isCurrentRevision` API-jával ellenőrzi. A tagsági, platform-admin és szervezeti lekérdezések után már nem használ külön nyers revízió-egyenlőségvizsgálatot; a regisztrációs hibaág is ugyanazt a közös ellenőrzést alkalmazza. A workspace/session generáció és a runtime felhasználóazonosító ellenőrzése változatlanul megmarad. Ez az elavult válaszok kliensoldali elutasítása, nem helyettesíti az RLS/RPC jogosultsági ellenőrzést.
+
+
+## Közös DOM és lapozott lekérdezési segédek
+
+A CÉGES alkalmazás az `apps/shared/dom.js` közös modult tölti be a saját bootstrap előtt. A `$` DOM-azonosító lekérő és a `myshiftFetchAllRows` PostgREST-lapozó helper kizárólag technikai segédfunkció: nem kezel tagságot, jogosultságot vagy platform-admin állapotot. A lapozó most már előre elutasítja a hibás lekérdezésgyárat, illetve a nem pozitív vagy nem biztonságos egész oldalméretet, így például nulla oldalmérettel nem indulhat végtelen ciklus. A működés külön Node unit tesztet kapott, a CÉGES boundary teszt ellenőrzi a betöltési sorrendet és a service worker precache-t.
