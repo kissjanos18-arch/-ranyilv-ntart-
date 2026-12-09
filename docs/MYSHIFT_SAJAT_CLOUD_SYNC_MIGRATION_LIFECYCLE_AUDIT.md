@@ -1,0 +1,115 @@
+# MYSHIFT SAJÁT – felhőszinkron és adattárolási migráció életciklus-audit
+
+Állapot: 30.1.102 – audit és integrációs döntési alap  
+Célág: `architecture/three-app-separation-plan`  
+Hatókör: kizárólag a SAJÁT PWA helyi adattárolása, IndexedDB-migrációs előkészítése és személyes felhőszinkronja.
+
+## Vezetői megállapítás
+
+A migrációs segédmodulok jelenleg **nincsenek bekötve a SAJÁT PWA indulási folyamatába**, ami jelenleg biztonságos: a `storage-migration.js` nem fut automatikusan, a `migration-coordinator.js` csak tiszta policy-ellenőrző. A felhőszinkron viszont már működő, közvetlenül az `index.html`-be ágyazott életciklus. Emiatt a következő lépés nem lehet az automatikus kulcsátnevezés vagy adatmásolás. Előbb a szinkron minden belépési pontját közös, fail-closed életciklus-kapu mögé kell helyezni.
+
+## A jelenlegi tényleges felépítés
+
+### Betöltés és indulás
+
+Az `apps/sajat/index.html` sorrendje:
+1. Supabase JS CDN
+2. `../shared/runtime.js`
+3. `cloud-sync-engine.js`
+4. az inline alkalmazáskód
+
+A `storage-migration.js`, `indexeddb-migration.js` és `migration-coordinator.js` nem szerepelnek a SAJÁT HTML scriptlistájában. Az alkalmazás induláskor a `loadSettings()`, `loadWork()`, `renderAll()` után meghívja az `initializeMyshiftCloud()` függvényt. Nincs migrációs readiness ellenőrzés az indulási sorrendben.
+
+### Felhőszinkron rétegek
+
+A `cloud-sync-engine.js` tiszta segédmodul: merge, snapshot-validáció, Supabase lekérdezési/writing wrapper, retry-idők, polling timer és pending műveletek törlése. Nem kezeli önállóan a teljes szinkron-életciklust.
+
+A tényleges életciklus az `index.html` inline kódjában található:
+- `initializeMyshiftCloud()`: runtime session inicializálás és auth feliratkozás;
+- `myshiftCloudSyncNow()`: első felhőolvasás és összehangolás;
+- `myshiftCloudUpload()`: távoli adat olvasása, merge, írás és baseline frissítés;
+- `myshiftCloudUploadWithRetry()`: újrapróbálkozás és mentési állapot lezárása;
+- `myshiftCloudCheckRemote()`: polling/fókusz/visibility alapú távoli ellenőrzés;
+- `myshiftCloudStartPolling()`: 20 másodperces polling;
+- `myshiftCloudSchedule()`: helyi változás után késleltetett feltöltés;
+- `myshiftCloudResolve()`: felhasználói konfliktusfeloldás;
+- `myshiftCloudApply()`: felhőadatok alkalmazása a memóriába és a régi localStorage kulcsokra;
+- auth események, kijelentkezés és fiókváltás kezelése.
+
+A `myshiftCloudSavePending`, `myshiftCloudUploading`, `myshiftCloudChecking`, `myshiftCloudTimer`, `myshiftCloudPollTimer` és `myshiftCloudRetryGeneration` jelenlegi működési jelzők. Ezek nem alkotnak teljes, migrációhoz használható quiescence-bizonyítékot: nincs egységes pending-write/retry/pull számláló, és az aszinkron műveletek egy része a saját függvényén belül indul.
+
+### Régi kulcsok és közvetlen írások
+
+A felhőszinkron jelenleg a régi kulcsokat használja:
+- `works`, `drives`, `projects`, `settings`
+- `myshift_garage_vehicles_v1`
+- `myshift_local_owner_v1`
+- `myshift_cloud_baseline_v1`
+- a fiókváltási archívum `myshift_local_archive_v1:` prefixe.
+
+A `myshiftCloudApply()` közvetlenül a régi munkaidő-, vezetési-, projekt-, beállítás- és GARAGE-kulcsokra ír. A baseline mentése a régi `myshift_cloud_baseline_v1` kulcsot írja. Az owner jelölő több útvonalon közvetlenül a régi `myshift_local_owner_v1` kulcsra íródik.
+
+A `myshiftCloudArchiveAndSwitch()` külön archívumba menti a pillanatképet, majd több régi kulcsot eltávolít. Ez meglévő fiókváltási funkció, nem migrációs mechanizmus; nem szabad összekeverni a biztonságos névtér-migrációval vagy újrahasználni ellenőrzés nélkül.
+
+## Kritikus integrációs következmények
+
+1. **A migrációs kulcsátállás után a szinkron visszaírhat a régi kulcsokra.** Ha csak a localStorage-adatokat másoljuk át, majd a régi kód változatlanul fut, a következő felhőbetöltés vagy mentés újra létrehozhatja a régi kulcsokat.
+2. **A felhőszinkron első betöltése már migráció előtt elindul.** Az induló `initializeMyshiftCloud()` hívás előtt kell majd eldönteni, hogy régi vagy új tárhely-névtér az aktív; az átmeneti állapotban a szinkront blokkolni kell.
+3. **A timer törlése önmagában nem elég.** Egy már elindított fetch, retry-várakozás, remote apply vagy auth callback később még írhat. A migrációs quiescence csak új műveletek tiltása, aktív műveletek számlálása és minden generációhoz kötött késői eredmény elutasítása után állítható.
+4. **A jelenlegi coordinator bemenetei bizonyítékot várnak, nem állítanak elő bizonyítékot.** A `cloudSync.status === "quiesced"` és a nulla pending számlálók most még nem állíthatók elő hitelesen a jelenlegi inline változókból. Nem szabad ezeket egyszerűen konstans értékekkel kitölteni.
+5. **Tulajdonos és baseline együtt kezelendő.** A `myshift_local_owner_v1` és `myshift_cloud_baseline_v1` külön névtérbe helyezése nélkül az új kulcsokra másolt személyes adatok nem alkotnak teljes, fiókhoz kötött migrációs állapotot.
+6. **A helyi adatok és a felhőadatok külön életciklusok.** A felhőben lévő rekordot nem kell és nem szabad csak a böngészős localStorage átállítása miatt módosítani. A migráció célja a helyi tároló névterének elkülönítése, nem a felhőrekord átírása.
+
+## Javasolt integrációs sorrend
+
+### A. Egyetlen életciklus-állapotgép
+
+Új, külön tesztelt SAJÁT lifecycle modulban explicit állapotok:
+- `legacy-active`: a régi kulcsok aktívak, szinkron a jelenlegi módon működhet;
+- `migration-review`: előellenőrzés folyik, új sync művelet nem indítható;
+- `quiescing`: új műveletek tiltva, már futó műveletek befejezésére vagy megszakítására várunk;
+- `quiesced`: minden művelet leállt, nincs függő mentés/újrapróbálkozás/lehúzás;
+- `copying`: csak explicit jóváhagyott másolási lépés;
+- `verification-required`: megszakítás vagy bizonytalan eredmény, sync blokkolva;
+- `new-namespace-active`: csak friss, teljes ellenőrzés és owner/baseline átvezetés után használható;
+- `recovery-required`: kézi helyreállítás, automatikus folytatás nélkül.
+
+Ismeretlen, hibás vagy hiányzó állapot esetén a kapu zárva maradjon; a legacy működés csak explicit, érvényes `legacy-active` állapotból engedélyezett.
+
+### B. A szinkron minden belépési pontjának védelme
+
+A későbbi kódmódosításnak közös kaput kell használnia legalább az alábbi helyeken:
+- induló sync;
+- kézi sync és belépés utáni sync;
+- időzített mentés és retry;
+- remote polling, fókusz- és visibility esemény;
+- remote apply és konfliktusfeloldás;
+- auth callback utáni aszinkron folytatás.
+
+A kapu ellenőrzése minden await után is szükséges, generáció- és felhasználóazonosság-ellenőrzéssel. A már futó műveletek számlálása `try/finally` alapon történjen; egyetlen kivétel sem hagyhatja bent a számlálót.
+
+### C. Quiescence és migráció
+
+Csak akkor állítható elő a coordinator által elfogadott `cloudSync` bizonyíték, ha:
+- új műveletek tiltva vannak;
+- az aktív olvasás/írás/lehúzás számlálók nullák;
+- nincs save timer, retry timer vagy poll timer;
+- nincs függő mentés, retry vagy remote apply;
+- a session user és a helyi owner egyezik;
+- a retry-generation stabil, a műveleti tokenek érvénytelenítve;
+- a baseline revíziója rögzített és megőrzött.
+
+Ezután jöhet a friss localStorage- és IndexedDB-előellenőrzés, majd az explicit, nem destruktív másolás és céloldali visszaellenőrzés. A régi kulcsok csak későbbi, külön jóváhagyott takarítási egységben vizsgálhatók; ebben a migrációs fázisban nem törölhetők.
+
+## Érintetlenül hagyott elemek ebben az egységben
+
+- Nem változott a SAJÁT PWA futó kódja és indulási sorrendje.
+- Nem töltöttük be a migrációs segédmodulokat.
+- Nem indítottunk localStorage- vagy IndexedDB-másolást.
+- Nem állítottuk le és nem módosítottuk a felhőszinkront.
+- Nem töröltünk és nem írtunk át személyes vagy felhőadatot.
+- A közös Auth runtime és a Supabase séma/adatbázis változatlan.
+
+## Következő fejlesztési egység
+
+A lifecycle állapotgép tiszta moduljának és célzott tesztjeinek elkészítése, majd a szinkron belépési pontjainak fokozatos, kompatibilis bekötése. A migrációs írási művelet továbbra sem aktiválható addig, amíg az új guard minden sync útvonalon működik, és a quiescence valódi futásidejű bizonyítékokból áll elő.
