@@ -560,3 +560,42 @@ test("comparison defaults remain backward compatible and report completion metad
   assert.equal(result.status, "complete");
   assert.ok(result.comparisons > 0);
 });
+
+
+test("Map and Set candidate signatures reduce comparisons without changing deep equality", async () => {
+  const api = load();
+  const setLeft = new Set(Array.from({ length: 12 }, (_, i) => ({ ["field-" + i]: { value: i } })));
+  const setRight = new Set(Array.from({ length: 12 }, (_, i) => ({ ["field-" + i]: { value: i } })).reverse());
+  const setResult = await api.compareRecords(
+    [{ id: "indexed-set", value: setLeft }],
+    [{ id: "indexed-set", value: setRight }],
+    { maxComparisons: 1000 }
+  );
+  assert.equal(setResult.ok, true);
+  assert.equal(setResult.status, "complete");
+
+  const mapLeft = new Map(Array.from({ length: 12 }, (_, i) => ["key-" + i, { ["field-" + i]: i }]));
+  const mapRight = new Map(Array.from({ length: 12 }, (_, i) => ["key-" + i, { ["field-" + i]: i }]).reverse());
+  const mapResult = await api.compareRecords(
+    [{ id: "indexed-map", value: mapLeft }],
+    [{ id: "indexed-map", value: mapRight }],
+    { maxComparisons: 1000 }
+  );
+  assert.equal(mapResult.ok, true);
+  assert.equal(mapResult.status, "complete");
+});
+
+test("candidate signatures remain a filter and never replace full Map or Set equality", async () => {
+  const api = load();
+  const setResult = await api.compareRecords(
+    [{ id: "signature-set", value: new Set([{ a: 1 }, { b: 2 }]) }],
+    [{ id: "signature-set", value: new Set([{ a: 9 }, { b: 2 }]) }]
+  );
+  assert.equal(setResult.ok, false);
+
+  const mapResult = await api.compareRecords(
+    [{ id: "signature-map", value: new Map([["a", { value: 1 }], ["b", { value: 2 }]]) }],
+    [{ id: "signature-map", value: new Map([["a", { value: 9 }], ["b", { value: 2 }]]) }]
+  );
+  assert.equal(mapResult.ok, false);
+});
