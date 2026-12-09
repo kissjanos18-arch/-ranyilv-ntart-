@@ -405,3 +405,18 @@ test("company bootstrap invalidates membership reads when the shared Auth revisi
   assert.match(moduleSource, /const bootstrapAuthRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
   assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.revision!==bootstrapAuthRevision/);
 });
+
+
+test("company login and signup errors cannot overwrite a newer shared Auth session",()=>{
+ assert.match(bootstrap,/const authRevision=window\.MYSHIFT_RUNTIME\.revision;[\s\S]*?catch\(error\)\{if\(window\.MYSHIFT_RUNTIME\.revision!==authRevision\)return;/);
+ assert.match(bootstrap,/else if\(window\.MYSHIFT_RUNTIME\.revision===authRevision\)myshiftCloudStatus/);
+});
+
+test("company sign-out cannot close a different account session after a delayed response",()=>{
+ const start=bootstrap.indexOf("async function myshiftCompanySignOut()");
+ const end=bootstrap.indexOf("\n    function myshiftCompanyApplySession",start);
+ const body=bootstrap.slice(start,end);
+ assert.match(body,/const userId=myshiftCloudUser\?\.id\|\|\"\",authRevision=window\.MYSHIFT_RUNTIME\.revision/);
+ assert.match(body,/if\(!window\.MYSHIFT_RUNTIME\.user&&window\.MYSHIFT_RUNTIME\.revision>authRevision\)/);
+ assert.match(body,/window\.MYSHIFT_RUNTIME\.user\?\.id===userId/);
+});
