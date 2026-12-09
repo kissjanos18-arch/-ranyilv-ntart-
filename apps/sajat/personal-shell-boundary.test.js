@@ -149,6 +149,19 @@ test("SAJÁT platform administration styles remain isolated and available offlin
 });
 
 
+test("SAJÁT time utilities load before the legacy application script and are cached offline",()=>{
+ const moduleTag='<script src="./personal-time-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const dataPosition=entry.indexOf('<script src="./personal-data-utils.js"></script>');
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>dataPosition,"time utilities must follow the data utility module");
+ assert.ok(mainPosition>modulePosition,"time utilities must load before their legacy consumers");
+ assert.equal(entry.includes("function timeMinutes(value){"),false);
+ assert.equal(entry.includes("function minutesTime(value){"),false);
+ assert.ok(serviceWorker.includes('const CACHE_VERSION = "v9"'));
+ assert.ok(serviceWorker.includes('"./personal-time-utils.js"'));
+});
+
 test("SAJÁT paginated data helper loads before the legacy application script and is cached offline",()=>{
  const moduleTag='<script src="./personal-data-utils.js"></script>';
  const modulePosition=entry.indexOf(moduleTag);
