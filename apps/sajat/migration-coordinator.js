@@ -44,11 +44,52 @@
       }
     }
 
-    if (input.indexedDBPreflightSafe !== true) reasons.push("indexeddb-preflight-incomplete");
-    if (input.indexedDBPreflightRevalidated !== true) reasons.push("indexeddb-preflight-not-revalidated");
-    if (input.jobFilesBlobVerified !== true) reasons.push("job-file-blob-verification-missing");
-    if (input.cloudSyncQuiesced !== true) reasons.push("cloud-sync-not-quiesced");
-    if (input.ownerAndBaselineTransitionVerified !== true) reasons.push("owner-baseline-transition-not-verified");
+    const indexedDB = input.indexedDB;
+    if (!indexedDB || indexedDB.safe !== true || indexedDB.revalidated !== true ||
+        !Array.isArray(indexedDB.databases) || indexedDB.databases.length !== 2 ||
+        indexedDB.databases.some((entry, index) => {
+          const expected = [
+            ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
+            ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
+          ][index];
+          return !entry || entry.sourceName !== expected[0] ||
+            entry.targetName !== expected[1] || entry.storeName !== expected[2] ||
+            entry.sourceExists !== true || entry.targetExists !== false ||
+            entry.status !== "inspected-ready" ||
+            !Number.isSafeInteger(entry.recordCount) || entry.recordCount < 0 ||
+            !Number.isSafeInteger(entry.uniqueIdCount) || entry.uniqueIdCount !== entry.recordCount ||
+            entry.missingIdCount !== 0 || !Array.isArray(entry.duplicateIds) ||
+            entry.duplicateIds.length !== 0 || !Number.isSafeInteger(entry.blobCount) ||
+            entry.blobCount < 0 || !Number.isSafeInteger(entry.blobBytes) || entry.blobBytes < 0;
+        })) reasons.push("indexeddb-preflight-incomplete-or-stale");
+    if (!indexedDB || indexedDB.revalidated !== true ||
+        typeof indexedDB.sourceRevision !== "string" || !indexedDB.sourceRevision.trim() ||
+        typeof indexedDB.targetRevision !== "string" || !indexedDB.targetRevision.trim()) {
+      reasons.push("indexeddb-preflight-not-revalidated");
+    }
+    if (!indexedDB || indexedDB.jobFilesBlobVerified !== true ||
+        !Number.isSafeInteger(indexedDB.verifiedBlobCount) ||
+        !Number.isSafeInteger(indexedDB.verifiedBlobBytes) ||
+        !indexedDB.databases || !indexedDB.databases[1] ||
+        indexedDB.verifiedBlobCount !== indexedDB.databases[1].blobCount ||
+        indexedDB.verifiedBlobBytes !== indexedDB.databases[1].blobBytes) {
+      reasons.push("job-file-blob-verification-missing");
+    }
+    const sync = input.cloudSync;
+    if (!sync || sync.status !== "quiesced" || sync.pendingWrites !== 0 ||
+        sync.pendingRetries !== 0 || sync.pendingPulls !== 0 ||
+        typeof sync.sessionUserId !== "string" || !sync.sessionUserId.trim() ||
+        typeof sync.ownerUserId !== "string" || sync.ownerUserId !== sync.sessionUserId ||
+        typeof sync.generation !== "string" || !sync.generation.trim()) {
+      reasons.push("cloud-sync-not-quiesced");
+    }
+    const ownership = input.ownerBaseline;
+    if (!ownership || ownership.verified !== true ||
+        ownership.ownerUserId !== (sync && sync.sessionUserId) ||
+        typeof ownership.baselineRevision !== "string" || !ownership.baselineRevision.trim() ||
+        ownership.localOwnerPreserved !== true || ownership.cloudBaselinePreserved !== true) {
+      reasons.push("owner-baseline-transition-not-verified");
+    }
 
     return Object.freeze({
       ready: reasons.length === 0,
