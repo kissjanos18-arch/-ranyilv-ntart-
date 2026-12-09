@@ -153,7 +153,7 @@ test("central user and invitation loaders reject out-of-order responses within t
     const body = app.slice(start, next < 0 ? undefined : next);
     assert.match(body, new RegExp("generation = \\+\\+" + counter));
     assert.match(body, new RegExp("generation !== " + counter + " \\|\\| !isCurrentAdminContext"));
-    assert.match(body, new RegExp("generation === " + counter + " \\|\\| !isCurrentAdminContext"));
+    assert.match(body, new RegExp("generation === " + counter + " \\&\\& isCurrentAdminContext"));
     assert.match(body, new RegExp('\\$\\("' + refreshId + '"\\)\\.disabled = false'));
     assert.match(body, /finally/);
   }
