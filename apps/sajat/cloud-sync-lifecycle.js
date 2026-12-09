@@ -16,7 +16,7 @@ function createPersonalCloudSyncLifecycle(options){
   const started=lifecycle.startOperation(kind,userId);
   if(!started.ok)return Promise.resolve(Object.freeze({ok:false,code:started.code,snapshot:snapshot()}));
   const token=started.token,isCurrent=()=>{const current=lifecycle.snapshot();return current.generation===token.generation&&current.sessionUserId===token.userId&&(current.state==="legacy-active"||current.state==="new-namespace-active");};
-  return Promise.resolve().then(()=>operation(Object.freeze({token,isCurrent}))).then(
+  return Promise.resolve().then(()=>{if(!isCurrent())throw new Error("stale-operation-before-start");return operation(Object.freeze({token,isCurrent}));}).then(
    value=>isCurrent()
     ?Object.freeze({ok:true,code:"operation-completed",value,snapshot:snapshot()})
     :Object.freeze({ok:false,code:"stale-operation-result-discarded",snapshot:snapshot()}),
