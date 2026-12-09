@@ -167,7 +167,7 @@ test("each PWA declares a distinct application kind", () => {
 
 test("personal cloud session subscriber rejects stale shared Auth revisions", () => {
   assert.match(personal, /myshiftCloudLastAuthRevision=-1/);
-  assert.match(personal, /subscribe\(\(\{event,session,revision\}\)=>\{if\(!Number\.isSafeInteger\(revision\)\|\|revision<myshiftCloudLastAuthRevision\|\|revision!==window\.MYSHIFT_RUNTIME\.revision\)return;/);
+  assert.match(personal, /MYSHIFT_RUNTIME\\.isCurrentRevision\\(revision,myshiftCloudLastAuthRevision\\)/);
   assert.match(personal, /window\.MYSHIFT_RUNTIME\.revision===revision&&myshiftCloudLastAuthRevision===revision/);
 });
 
@@ -225,3 +225,10 @@ test("the obsolete shared Supabase helper cannot reintroduce app authorization o
  assert.equal((runtime.match(/createClient\s*\(/g)||[]).length,1);
 });
 
+
+test("all three PWAs use the shared runtime for current Auth revision decisions", () => {
+  for (const source of [personal, companyBootstrap, central]) {
+    assert.match(source, /MYSHIFT_RUNTIME\\.isCurrentRevision\\(/);
+  }
+  assert.match(runtime, /function isCurrentRevision\\(revision,lastRevision\\)/);
+});
