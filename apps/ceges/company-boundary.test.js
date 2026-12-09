@@ -725,7 +725,7 @@ test("project map work-entry query is restricted to the RLS-visible project list
 
 
 test("company bootstrap uses the shared Auth revision guard for every stale membership response", () => {
-  assert.doesNotMatch(moduleSource, /window\\.MYSHIFT_RUNTIME\\?\\.revision!==bootstrapAuthRevision/);
-  assert.match(moduleSource, /!window\\.MYSHIFT_RUNTIME\\?\\.isCurrentRevision\\(bootstrapAuthRevision,bootstrapAuthRevision\\)/);
-  assert.match(bootstrap, /catch\\(error\\)\\{if\\(!window\\.MYSHIFT_RUNTIME\\.isCurrentRevision\\(authRevision,authRevision\\)\\)return;/);
+  assert.doesNotMatch(moduleSource, /window\.MYSHIFT_RUNTIME\?\.revision!==bootstrapAuthRevision/);
+  assert.match(moduleSource, /!window\.MYSHIFT_RUNTIME\?\.isCurrentRevision\(bootstrapAuthRevision,bootstrapAuthRevision\)/);
+  assert.match(bootstrap, /catch\(error\)\{if\(!window\.MYSHIFT_RUNTIME\.isCurrentRevision\(authRevision,authRevision\)\)return;/);
 });
