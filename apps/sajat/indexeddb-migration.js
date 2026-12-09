@@ -207,41 +207,62 @@
     target.rightToLeft = new Map(source.rightToLeft);
   }
 
-  async function equalMapEntries(leftEntries, rightEntries, index, used, pairs) {
+  class ComparisonIncomplete extends Error {
+    constructor(status, message) {
+      super(message);
+      this.name = "ComparisonIncomplete";
+      this.status = status;
+    }
+  }
+
+  function comparisonCheckpoint(context) {
+    if (context.signal && context.signal.aborted) {
+      throw new ComparisonIncomplete("aborted", "Az összehasonlítást a hívó megszakította.");
+    }
+    context.comparisons += 1;
+    if (context.comparisons > context.maxComparisons) {
+      throw new ComparisonIncomplete("limit-exceeded", "Az összehasonlítás elérte a megengedett próbakeretet.");
+    }
+  }
+
+  async function equalMapEntries(leftEntries, rightEntries, index, used, pairs, context) {
     if (index >= leftEntries.length) return pairs;
     const [leftKey, leftValue] = leftEntries[index];
     for (let candidate = 0; candidate < rightEntries.length; candidate += 1) {
+      comparisonCheckpoint(context);
       if (used.has(candidate)) continue;
       const candidatePairs = clonePairMemo(pairs);
-      if (!(await equalValue(leftKey, rightEntries[candidate][0], candidatePairs))) continue;
-      if (!(await equalValue(leftValue, rightEntries[candidate][1], candidatePairs))) continue;
+      if (!(await equalValue(leftKey, rightEntries[candidate][0], candidatePairs, context))) continue;
+      if (!(await equalValue(leftValue, rightEntries[candidate][1], candidatePairs, context))) continue;
       const nextUsed = new Set(used);
       nextUsed.add(candidate);
-      const result = await equalMapEntries(leftEntries, rightEntries, index + 1, nextUsed, candidatePairs);
+      const result = await equalMapEntries(leftEntries, rightEntries, index + 1, nextUsed, candidatePairs, context);
       if (result) return result;
     }
     return null;
   }
 
-  async function equalSetValues(leftValues, rightValues, index, used, pairs) {
+  async function equalSetValues(leftValues, rightValues, index, used, pairs, context) {
     if (index >= leftValues.length) return pairs;
     for (let candidate = 0; candidate < rightValues.length; candidate += 1) {
+      comparisonCheckpoint(context);
       if (used.has(candidate)) continue;
       const candidatePairs = clonePairMemo(pairs);
-      if (!(await equalValue(leftValues[index], rightValues[candidate], candidatePairs))) continue;
+      if (!(await equalValue(leftValues[index], rightValues[candidate], candidatePairs, context))) continue;
       const nextUsed = new Set(used);
       nextUsed.add(candidate);
-      const result = await equalSetValues(leftValues, rightValues, index + 1, nextUsed, candidatePairs);
+      const result = await equalSetValues(leftValues, rightValues, index + 1, nextUsed, candidatePairs, context);
       if (result) return result;
     }
     return null;
   }
 
-  async function equalValue(left, right, seenPairs) {
+  async function equalValue(left, right, seenPairs, context) {
     const pairs = seenPairs || { leftToRight: new Map(), rightToLeft: new Map() };
     const pending = [[left, right]];
 
     while (pending.length) {
+      comparisonCheckpoint(context);
       const [currentLeft, currentRight] = pending.pop();
       if (currentLeft === currentRight && (currentLeft === null || typeof currentLeft !== "object")) continue;
       if (currentLeft === null || currentRight === null || typeof currentLeft !== "object" || typeof currentRight !== "object") return false;
@@ -288,8 +309,9 @@
       }
       if (currentLeft instanceof Map || currentRight instanceof Map) {
         if (!(currentLeft instanceof Map) || !(currentRight instanceof Map) || currentLeft.size !== currentRight.size) return false;
+        if (currentLeft.size > context.maxCollectionSize) throw new ComparisonIncomplete("limit-exceeded", "A Map túl sok elemet tartalmaz az összehasonlítási kerethez.");
         const result = await equalMapEntries(
-          Array.from(currentLeft.entries()), Array.from(currentRight.entries()), 0, new Set(), clonePairMemo(pairs)
+          Array.from(currentLeft.entries()), Array.from(currentRight.entries()), 0, new Set(), clonePairMemo(pairs), context
         );
         if (!result) return false;
         commitPairMemo(pairs, result);
@@ -297,8 +319,9 @@
       }
       if (currentLeft instanceof Set || currentRight instanceof Set) {
         if (!(currentLeft instanceof Set) || !(currentRight instanceof Set) || currentLeft.size !== currentRight.size) return false;
+        if (currentLeft.size > context.maxCollectionSize) throw new ComparisonIncomplete("limit-exceeded", "A Set túl sok elemet tartalmaz az összehasonlítási kerethez.");
         const result = await equalSetValues(
-          Array.from(currentLeft.values()), Array.from(currentRight.values()), 0, new Set(), clonePairMemo(pairs)
+          Array.from(currentLeft.values()), Array.from(currentRight.values()), 0, new Set(), clonePairMemo(pairs), context
         );
         if (!result) return false;
         commitPairMemo(pairs, result);
@@ -380,7 +403,19 @@
     };
   }
 
-  async function compareRecords(sourceRecords, targetRecords) {
+  async function compareRecords(sourceRecords, targetRecords, options) {
+    const settings = options || {};
+    const maxComparisons = settings.maxComparisons === undefined ? 50000 : settings.maxComparisons;
+    const maxCollectionSize = settings.maxCollectionSize === undefined ? 64 : settings.maxCollectionSize;
+    if (!Number.isSafeInteger(maxComparisons) || maxComparisons < 1 ||
+        !Number.isSafeInteger(maxCollectionSize) || maxCollectionSize < 0) {
+      throw new TypeError("Az összehasonlítási korlátok érvényes egész számok legyenek.");
+    }
+    if (settings.signal !== undefined &&
+        (!settings.signal || typeof settings.signal.aborted !== "boolean")) {
+      throw new TypeError("A megszakításjelzőnek AbortSignal-kompatibilis objektumnak kell lennie.");
+    }
+    const context = { comparisons: 0, maxComparisons, maxCollectionSize, signal: settings.signal || null };
     if (!Array.isArray(sourceRecords) || !Array.isArray(targetRecords)) {
       throw new TypeError("A rekord-összehasonlításhoz két rekordtömb szükséges.");
     }
@@ -396,16 +431,37 @@
     }
     const missingIds = [];
     const mismatchedIds = [];
-    for (const [id, source] of sourceById) {
-      if (!targetById.has(id)) {
-        missingIds.push(id);
-      } else if (!(await equalValue(source, targetById.get(id)))) {
-        mismatchedIds.push(id);
+    try {
+      comparisonCheckpoint(context);
+      for (const [id, source] of sourceById) {
+        comparisonCheckpoint(context);
+        if (!targetById.has(id)) {
+          missingIds.push(id);
+        } else if (!(await equalValue(source, targetById.get(id), undefined, context))) {
+          mismatchedIds.push(id);
+        }
       }
+    } catch (error) {
+      if (!(error instanceof ComparisonIncomplete)) throw error;
+      return {
+        ok: false,
+        incomplete: true,
+        status: error.status,
+        reason: error.message,
+        comparisons: context.comparisons,
+        sourceCount: sourceRecords.length,
+        targetCount: targetRecords.length,
+        missingIds,
+        mismatchedIds,
+        extraIds: [...targetById.keys()].filter(id => !sourceById.has(id))
+      };
     }
     const extraIds = [...targetById.keys()].filter(id => !sourceById.has(id));
     return {
       ok: missingIds.length === 0 && mismatchedIds.length === 0 && extraIds.length === 0,
+      incomplete: false,
+      status: "complete",
+      comparisons: context.comparisons,
       sourceCount: sourceRecords.length,
       targetCount: targetRecords.length,
       missingIds,
