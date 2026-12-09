@@ -530,6 +530,16 @@ test("CÉGES minden kritikus módosító útvonala eredeti munkaterület-auditot
   const body=bodyOf(name);
   assert.match(body,/audit/,"missing immutable workspace audit: "+name);
   assert.match(body,/myshiftCompanyIsCurrentWorkspace/,"missing current workspace check: "+name);
-  assert.match(body,/if\(!isCurrent\(\)\)return|if\(!audit\|\|!myshiftCompanyIsCurrentWorkspace/,"missing early audit guard: "+name);
+  if(name==="myshiftCompanyGpsFinalizeDrive"){
+   assert.match(body,/if\(!audit\|\|!myshiftCompanyIsCurrentWorkspace/);
+   assert.match(body,/await myshiftSupabase\.rpc[\s\S]*?if\(!myshiftCompanyIsCurrentWorkspace/);
+  }else if(name==="myshiftCompanyGpsPersistPoint"){
+   assert.match(body,/if\(!session\|\|!audit\|\|!myshiftCompanyIsCurrentWorkspace/);
+   assert.match(body,/await myshiftSupabase\.from\("organization_drive_gps_points"\)\.insert[\s\S]*?if\(!myshiftCompanyIsCurrentWorkspace/);
+  }else{
+   assert.match(body,/const isCurrent=\(\)=>/);
+   assert.match(body,/if\(!isCurrent\(\)\)return/);
+   assert.match(body,/await[\s\S]*?if\(!isCurrent\(\)\)return/);
+  }
  }
 });
