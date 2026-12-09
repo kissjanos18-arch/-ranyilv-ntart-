@@ -318,3 +318,47 @@ test("company work-entry and edit responses are checked before handling server e
     assert.match(body, /const \{error\}=await myshiftSupabase\.from\("organization_work_entries"\)[\s\S]*?if\(!isCurrent\(\)\)return;\s*if\(error\)/);
   }
 });
+
+test("GPS drive start binds a new session to its originating company workspace", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyStartGpsDrive(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\?\.id/);
+  assert.match(body, /organization_id:audit\.organizationId,user_id:audit\.userId,created_by:audit\.userId/);
+  assert.match(body, /if\(!isCurrent\(\)\)return;if\(error\)throw error/);
+  assert.match(body, /myshiftCompanyGpsPersistPoint\(pos,audit\)/);
+});
+test("GPS point persistence checks the originating workspace before and after insert", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyGpsPersistPoint(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /myshiftCompanyIsCurrentWorkspace\(audit\.generation,audit\.organizationId,audit\.userId,audit\.authRevision\)/);
+  assert.match(body, /organization_id:audit\.organizationId,user_id:audit\.userId/);
+  assert.match(body, /await myshiftSupabase\.from\("organization_drive_gps_points"\)[\s\S]*?if\(!myshiftCompanyIsCurrentWorkspace/);
+});
+test("GPS stop updates only the originating organization session", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyStopGpsDrive(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /const audit=myshiftCompanyGpsWorkspaceAudit/);
+  assert.match(body, /if\(!isCurrent\(\)\)return/);
+  assert.match(body, /\.eq\("id",session\.id\)\.eq\("organization_id",audit\.organizationId\)\.eq\("user_id",audit\.userId\)/);
+  assert.match(body, /myshiftCompanyGpsFinalizeDrive\(session,audit\)/);
+});
+test("GPS finalization rejects a stale workspace before and after its RPC", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyGpsFinalizeDrive(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /if\(!audit\|\|!myshiftCompanyIsCurrentWorkspace/);
+  assert.match(body, /await myshiftSupabase\.rpc\("myshift_company_finalize_gps_drive"/);
+  assert.match(body, /if\(!myshiftCompanyIsCurrentWorkspace\(audit\.generation,audit\.organizationId,audit\.userId,audit\.authRevision\)\)return;if\(error\)/);
+});
+test("vehicle inspection notifications stay within the captured company workspace", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanyCheckInspectionAlerts(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.match(body, /const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId/);
+  assert.match(body, /\.eq\("organization_id",org\)/);
+  assert.match(body, /await myshiftSupabase\.rpc\("myshift_company_create_notifications"/);
+  assert.match(body, /if\(!isCurrent\(\)\)return;await myshiftCompanyRefreshNotificationBadge\(\)/);
+});
