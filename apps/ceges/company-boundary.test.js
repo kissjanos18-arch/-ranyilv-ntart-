@@ -61,6 +61,14 @@ test("company module does not reference the removed personal workspace switcher"
   assert.doesNotMatch(moduleSource, /workspaceSwitcherDialog|myshiftCloseWorkspaceSwitcher/);
 });
 
+test("company capability policy loads before the standalone bootstrap", () => {
+  const policy = fs.readFileSync(path.join(root, "company-permissions.js"), "utf8");
+  assert.ok(entry.includes("./company-permissions.js"));
+  assert.ok(entry.indexOf("./company-permissions.js") < entry.indexOf("./company-bootstrap.js"));
+  assert.ok(policy.includes("myshiftCompanyResolveCapabilities"));
+  assert.ok(moduleSource.includes("myshiftCompanyGetCapabilities"));
+});
+
 test("standalone company entry loads the shared runtime and its own module", () => {
   assert.match(entry, /\.\.\/shared\/runtime\.js/);
   assert.match(entry, /\.\.\/shared\/dom\.js/);
