@@ -299,3 +299,8 @@ Ez a módosítás kizárólag a szervezetválasztó helyi preferenciáját vála
 ## 4/G. Személyes localStorage névtérterv (30.1.33)
 
 A tervezett prefix `myshift_sajat_`. A részletes régi→új kulcsleképezés, ütközéskezelés, idempotencia és a felhőszinkron metaadatainak sorrendje az `apps/sajat/README.md` fájl „Személyes localStorage névtér – migrációs terv” szakaszában található. A terv külön kezeli a localStorage-adatokat és a két IndexedDB-adatbázist. A tényleges migráció nem indult el, a régi kulcsok változatlanok.
+
+
+## 4/H. IndexedDB-migrációs követelmények (30.1.35)
+
+A két SAJÁT IndexedDB adatbázis és sémája: `myshift_auto_backups_v1` / `snapshots` (keyPath `id`), illetve `myshift_job_file_v1` / `files` (keyPath `id`). A részletes rekord-, snapshot- és Blob-megőrzési követelmények, ellenőrzési szabályok és rollback-feltételek az `apps/sajat/README.md` fájlban szerepelnek. A tervezett nevek `myshift_sajat_auto_backups_v1` és `myshift_sajat_job_file_v1`; az átnevezés még nem történt meg.
