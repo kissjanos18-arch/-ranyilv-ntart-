@@ -549,3 +549,18 @@ Az új `inspectPrefixedLocalStorage()` csak olvas; a `copyPrefixedLocalStorage()
 ### Archívum-leltár további korlátai
 
 A dinamikus archívumkulcsok vizsgálata először rögzíti a kulcsnevek pillanatnyi listáját, majd a hozzájuk tartozó értékeket olvassa. Ha egy bejegyzés a leltár közben eltűnik, a vizsgálat elutasított; 10 000-nél több archívumkulcs esetén nem kezdi meg a bejárást. Az egymásba ágyazott forrás- és célprefixek tiltottak, hogy az ismételt futás ne járhassa be újra a cél-névteret. Ezek az ellenőrzések is csak olvasási segédek.
+
+
+## Közös személyes migrációs készültségi kapu (30.1.102)
+
+Az `apps/sajat/migration-coordinator.js` a localStorage-leltár, a dinamikus személyes archívumok és az IndexedDB/JOB FILE ellenőrzési eredményeit egyetlen, fail-closed döntési jelentésbe kapcsolja.
+
+A `buildPersonalMigrationReadiness()` csak akkor ad `ready-for-explicit-migration-review` állapotot, ha:
+- a 12 elvárt személyes localStorage-kulcs mindegyike pontosan a kijelölt célkulcsra mutat, és nincs ütközés;
+- az archívumleltár teljes, olvasási módú és ütközésmentes;
+- az IndexedDB előellenőrzés biztonságos és frissen újraellenőrzött;
+- a JOB FILE Blob-darabok ellenőrzése teljes;
+- a felhőszinkron leállítását a hívó igazolta;
+- a helyi tulajdonosjelző és szinkron-alapállapot átvezetése igazolt.
+
+Ez kizárólag policy-összesítő: nem olvas böngészőtárhelyet, nem indít másolást, nem töröl régi adatot, és nem tekinthető önmagában felhasználói migrációs engedélynek. A hívó kötelessége a bizonyítékokat tényleges, friss leltárból és összehasonlításból átadni. A teljes tesztkör a storage workflow-ba került.
