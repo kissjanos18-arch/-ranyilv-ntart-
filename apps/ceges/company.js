@@ -985,8 +985,8 @@ async function myshiftCompanyReviewWorkEntry(entryId,decision){
  const action=decision==="approved"?"jóváhagyni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+action+" ezt a céges munkaidő-bejegyzést?"))return;
  const {error}=await myshiftSupabase.rpc("myshift_review_pending_work_entry_safe",{p_work_entry_id:entryId,p_decision:decision});
+ if(!isCurrent())return;
  if(error){alert("A döntés mentése nem sikerült: "+error.message);return;}
-  if(!isCurrent())return;
  alert(decision==="approved"?"A céges munkaidő-bejegyzést jóváhagytuk.":"A céges munkaidő-bejegyzést elutasítottuk.");
  await myshiftCompanyLoadCalendar();
   if(!isCurrent())return;
@@ -1064,8 +1064,8 @@ async function myshiftCompanyRequestEntryEdit(entryId){
  if(reason===null)return;
  if(reason.trim().length<3){alert("A javítás okát legalább 3 karakterben add meg.");return;}
  const {error}=await myshiftSupabase.rpc("myshift_request_work_entry_edit",{p_work_entry_id:entryId,p_reason:reason.trim()});
+ if(!isCurrent())return;
  if(error){alert("A javítási kérelem elküldése nem sikerült: "+error.message);return;}
-  if(!isCurrent())return;
  alert("A javítási kérelmet elküldtük a jogosult vezetőnek.");
  await myshiftCompanyLoadWorkEntries();
   if(!isCurrent())return;
@@ -1078,8 +1078,8 @@ async function myshiftCompanyReviewEditRequest(requestId,decision){
  const label=decision==="approved"?"engedélyezni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+label+" a javítási kérelmet?"))return;
  const {error}=await myshiftSupabase.rpc("myshift_review_work_entry_edit_request",{p_request_id:requestId,p_decision:decision});
+ if(!isCurrent())return;
  if(error){alert("A döntés mentése nem sikerült: "+error.message);return;}
-  if(!isCurrent())return;
  alert(decision==="approved"?"A javítást engedélyeztük. A dolgozó most módosíthatja a bejegyzést, amely újra jóváhagyásra vár.":"A javítási kérelmet elutasítottuk.");
  await myshiftCompanyLoadWorkEntries();
   if(!isCurrent())return;
@@ -2091,8 +2091,7 @@ async function myshiftCompanyMarkAllNotificationsRead(){
 async function myshiftCompanyDeleteNotification(id){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- if(!isCurrent())return;if(!id||!myshiftSupabase||!organizationId||!myshiftCloudUser?.id)return;if(!confirm("Biztosan törlöd ezt az értesítést? A művelet nem vonható vissza."))return;const {data,error}=await myshiftSupabase.rpc("myshift_company_delete_notification",{p_notification_id:id});if(error){alert("Az értesítés törlése nem sikerült: "+error.message);return;}
-  if(!isCurrent())return;if(data!==true){alert("Az értesítés nem törölhető vagy már nem található.");return;}await myshiftCompanyLoadNotifications();
+ if(!isCurrent())return;if(!id||!myshiftSupabase||!organizationId||!myshiftCloudUser?.id)return;if(!confirm("Biztosan törlöd ezt az értesítést? A művelet nem vonható vissza."))return;const {data,error}=await myshiftSupabase.rpc("myshift_company_delete_notification",{p_notification_id:id});if(!isCurrent())return;if(error){alert("Az értesítés törlése nem sikerült: "+error.message);return;}if(data!==true){alert("Az értesítés nem törölhető vagy már nem található.");return;}await myshiftCompanyLoadNotifications();
   if(!isCurrent())return;}
 async function myshiftCompanyDeleteReadNotifications(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
