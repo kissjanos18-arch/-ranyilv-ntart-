@@ -137,3 +137,41 @@ test("rejects ambiguous or unsafe key mappings", () => {
     /nem lehet azonos/
   );
 });
+
+test("re-running a completed migration is idempotent", () => {
+  const migration = loadMigration();
+  const storage = createStorage({ works: "same-data" });
+  const mapping = { works: "myshift_sajat_works" };
+
+  const first = migration.copyLocalStorage(storage, mapping);
+  const second = migration.copyLocalStorage(storage, mapping);
+
+  assert.equal(first.copied[0].status, "copied");
+  assert.equal(second.copied[0].status, "already-migrated");
+  assert.equal(storage.getItem("myshift_sajat_works"), "same-data");
+  assert.equal(storage.getItem("works"), "same-data");
+});
+
+test("rolls back a newly created target if a concurrent change is detected", () => {
+  const migration = loadMigration();
+  const values = new Map([["works", "legacy"]]);
+  let targetReads = 0;
+  const storage = {
+    getItem(key) {
+      if (key === "myshift_sajat_works") {
+        targetReads += 1;
+        return targetReads === 1 ? null : "concurrent-data";
+      }
+      return values.has(key) ? values.get(key) : null;
+    },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+
+  assert.throws(
+    () => migration.copyLocalStorage(storage, { works: "myshift_sajat_works" }),
+    /Az új kulcs ellenőrzése sikertelen/
+  );
+  assert.equal(values.has("myshift_sajat_works"), false);
+  assert.equal(values.get("works"), "legacy");
+});
