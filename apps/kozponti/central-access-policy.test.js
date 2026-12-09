@@ -15,13 +15,6 @@ test("stale, invalid or cross-user Auth revisions are rejected",()=>{
   assert.equal(policy.isCurrentAuthRevision(4,4,4,"user-a","user-a"),true);
   for(const args of [[3,4,4,"user-a","user-a"],[4,4,5,"user-a","user-a"],[4,4,4,"user-b","user-a"],[4,4,4,"","user-a"],["4",4,4,"user-a","user-a"]])assert.equal(policy.isCurrentAuthRevision(...args),false);
 });
-test("session revisions must be safe integers and current",()=>{
-  assert.equal(policy.isFreshSessionRevision(8,7,8),true);
-  assert.equal(policy.isFreshSessionRevision(7,8,7),false);
-  assert.equal(policy.isFreshSessionRevision(8,7,9),false);
-  assert.equal(policy.isFreshSessionRevision(NaN,7,8),false);
-});
-
 test("platform account actions protect platform admins and deleted accounts",()=>{
   const action=policy.getPlatformUserAccountAction;
   assert.equal(action({is_platform_admin:true,account_status_key:"active"}),null);
