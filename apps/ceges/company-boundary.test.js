@@ -410,7 +410,7 @@ test("company drive list discards delayed results after workspace or Auth change
   const start = moduleSource.indexOf("async function myshiftCompanyLoadDrives(");
   const next = moduleSource.indexOf("\nfunction myshiftCompanyRenderDriveCalendar", start);
   const body = moduleSource.slice(start, next);
-  assert.match(body, /const audit=\\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\\?\\.id,authRevision:window\\.MYSHIFT_RUNTIME\\?\\.revision\\}/);
+  assert.match(body, /const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\?\.id,authRevision:window\.MYSHIFT_RUNTIME\?\.revision\}/);
   assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(audit\.generation,audit\.organizationId,audit\.userId,audit\.authRevision\)/);
   assert.match(body, /\.eq\("organization_id",audit\.organizationId\)/);
   assert.match(body, /await myshiftFetchAllRows\([\s\S]*?if\(!isCurrent\(\)\)return;/);
