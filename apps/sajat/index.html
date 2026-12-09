@@ -11405,25 +11405,11 @@ function renderStatistics(){
  <p class="insight-disclaimer">Az elemzések a kiválasztott hónapban rögzített adatokból készülnek. Az üres napok nem számítanak ledolgozott időnek.</p>`;
 }
 function buildYearHeatmap(year){
- const months=[];
- const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
- for(let m=0;m<12;m++){
-  const first=new Date(year,m,1),count=new Date(year,m+1,0).getDate(),offset=(first.getDay()+6)%7;
-  const cells=Array(offset).fill('<span class="heat-empty"></span>');
-  for(let day=1;day<=count;day++){
-   const date=year+"-"+String(m+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
-   const e=works.find(x=>x.date===date);
-   let kind="";
-   if(e?.category==="Munka")kind="work";
-   else if(e?.category==="Szabadság")kind="vacation";
-   else if(e?.category==="Betegszabadság")kind="sick";
-   else if(e?.category==="Nem dolgoztam")kind="off";
-   const title=kind?date+" · "+e.category:date+" · nincs bejegyzés";
-   cells.push('<span class="heat-day '+kind+'" title="'+safe(title)+'">'+day+'</span>');
-  }
-  months.push('<article class="heat-month"><h4>'+new Date(year,m,1).toLocaleDateString("hu-HU",{month:"long"})+'</h4><div class="heat-weekdays"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div><div class="heat-days">'+cells.join("")+'</div></article>');
- }
- return months.join("");
+ return window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(
+  year,
+  works,
+  window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml
+ );
 }
 function exportStatisticsReport(){
  const month=$("statsMonth")?.value||today().slice(0,7);

@@ -65,3 +65,38 @@ test("dashboard helper namespace is frozen and exposes legacy globals", () => {
   assert.equal(window.animateCountUps, window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.animateCountUps);
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_DASHBOARD_UTILS));
 });
+
+test("year heatmap renders all months, leap days, and Hungarian weekday layout", () => {
+  const { window } = loadModule();
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2024, [], value => value);
+  assert.equal((html.match(/class="heat-month"/g) || []).length, 12);
+  assert.match(html, /2024-02-29/);
+  assert.match(html, /<h4>február<\/h4>/);
+  assert.match(html, /<span>H<\/span><span>K<\/span><span>Sze<\/span>/);
+});
+
+test("year heatmap preserves work, leave, sick leave, and non-work categories", () => {
+  const { window } = loadModule();
+  const entries = [
+    { date: "2026-01-01", category: "Munka" },
+    { date: "2026-01-02", category: "Szabadság" },
+    { date: "2026-01-03", category: "Betegszabadság" },
+    { date: "2026-01-04", category: "Nem dolgoztam" }
+  ];
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2026, entries, value => value);
+  assert.match(html, /heat-day work" title="2026-01-01 · Munka"/);
+  assert.match(html, /heat-day vacation" title="2026-01-02 · Szabadság"/);
+  assert.match(html, /heat-day sick" title="2026-01-03 · Betegszabadság"/);
+  assert.match(html, /heat-day off" title="2026-01-04 · Nem dolgoztam"/);
+});
+
+test("year heatmap escapes labels and safely handles missing entry arrays", () => {
+  const { window } = loadModule();
+  const escapeHtml = value => String(value).replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const html = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2026, [
+    { date: "2026-01-01", category: "<script>" }
+  ], escapeHtml);
+  assert.match(html, /2026-01-01 · &lt;script&gt;/);
+  assert.doesNotMatch(html, /title="2026-01-01 · <script>/);
+  assert.equal(typeof window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearHeatmap(2026, null, escapeHtml), "string");
+});

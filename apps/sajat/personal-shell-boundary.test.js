@@ -209,3 +209,9 @@ test("SAJÁT dashboard helpers are extracted, loaded, and cached offline",()=>{
  assert.match(serviceWorker,/"\.\/personal-dashboard-utils\.js"/);
  assert.match(serviceWorker,/const CACHE_VERSION = "v21"/);
 });
+
+test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
+ assert.doesNotMatch(entry,/function buildYearHeatmap\s*\(/);
+ assert.match(entry,/MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
+ assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
+});
