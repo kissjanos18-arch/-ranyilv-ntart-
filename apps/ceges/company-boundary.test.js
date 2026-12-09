@@ -112,7 +112,7 @@ test("saved company organization is a preference and is revalidated against acti
 
 test("new company bootstrap supersedes an older in-flight bootstrap", () => {
   assert.match(moduleSource, /async function myshiftCompanyBootstrap\(preferredOrganizationId=""\)\{\s*\/\/ Az új bootstrap mindig felülírja/);
-  assert.match(moduleSource, /const sessionGeneration=\+\+myshiftCompanySessionGeneration;\s*myshiftCompanyBootstrapRunning=true;/);
+  assert.match(moduleSource, /const sessionGeneration=\+\+myshiftCompanySessionGeneration;\s*const bootstrapAuthRevision=window\.MYSHIFT_RUNTIME\?\.revision;\s*myshiftCompanyBootstrapRunning=true;/);
   assert.doesNotMatch(moduleSource, /async function myshiftCompanyBootstrap\(preferredOrganizationId=""\)\{\s*if\(myshiftCompanyBootstrapRunning\)return;/);
 });
 
