@@ -275,7 +275,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v36"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v37"/);
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
@@ -302,7 +302,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.ok(runtimeAt>=0&&domAt>runtimeAt&&domAt<inlineAt);
  assert.match(html,/const myshiftFetchAllRows=\(\.\.\.args\)=>window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v36"/);
+ assert.match(worker,/const CACHE_VERSION = "v37"/);
 });
 
 
@@ -339,7 +339,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v36"/);
+ assert.match(worker,/CACHE_VERSION = "v37"/);
 });
 
 
@@ -356,20 +356,20 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v36"/);
+ assert.match(worker,/CACHE_VERSION = "v37"/);
 });
 
 
-test("SAJÁT cloud sync keeps lifecycle authorization guard without persisting a company workspace",()=>{
+test("SAJÁT cloud sync is independent from legacy company workspace access",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const syncStart=html.indexOf("async function myshiftCloudCheckRemoteCore(context)");
  const syncEnd=html.indexOf("\n}",syncStart)+2;
  const syncSource=html.slice(syncStart,syncEnd);
- assert.ok(syncSource.includes('if(myshiftCurrentWorkspace()==="company")'));
- assert.ok(syncSource.includes("myshiftCompanyVerifyActiveAccess"));
- assert.ok(html.includes('function myshiftCurrentWorkspace(){return "personal";}'));
+ assert.ok(!syncSource.includes("myshiftCompanyVerifyActiveAccess"));
+ assert.ok(!syncSource.includes("myshiftCurrentWorkspace"));
+ assert.ok(!html.includes("function myshiftCurrentWorkspace"));
+ assert.ok(!html.includes("async function myshiftCompanyVerifyActiveAccess"));
  assert.ok(!html.includes("MYSHIFT_WORKSPACE_KEY"));
- assert.ok(html.includes("async function myshiftCompanyVerifyActiveAccess(){return true;}"));
 });
 
 test("SAJÁT company notification entry opens the standalone CÉGES PWA",()=>{
