@@ -296,3 +296,69 @@ test("late successful open after aborted upgrade closes the unexpected connectio
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(closed, 1);
 });
+
+
+test("Map and Set records compare by content regardless of insertion order", async () => {
+  const api = load();
+  const leftMap = new Map([
+    [{ key: "first" }, { value: 1 }],
+    [{ key: "second" }, { value: 2 }]
+  ]);
+  const rightMap = new Map([
+    [{ key: "second" }, { value: 2 }],
+    [{ key: "first" }, { value: 1 }]
+  ]);
+  const leftSet = new Set([{ tag: "a" }, { tag: "b" }]);
+  const rightSet = new Set([{ tag: "b" }, { tag: "a" }]);
+  assert.equal((await api.compareRecords([{ id: "map", data: leftMap }], [{ id: "map", data: rightMap }])).ok, true);
+  assert.equal((await api.compareRecords([{ id: "set", data: leftSet }], [{ id: "set", data: rightSet }])).ok, true);
+});
+
+test("Map and Set comparison detects changed nested values", async () => {
+  const api = load();
+  assert.equal((await api.compareRecords(
+    [{ id: "map", data: new Map([["key", { value: 1 }]]) }],
+    [{ id: "map", data: new Map([["key", { value: 2 }]]) }]
+  )).ok, false);
+  assert.equal((await api.compareRecords(
+    [{ id: "set", data: new Set([{ value: 1 }]) }],
+    [{ id: "set", data: new Set([{ value: 2 }]) }]
+  )).ok, false);
+});
+
+test("Map and Set comparison handles self-referential collections", async () => {
+  const api = load();
+  const leftMap = new Map();
+  leftMap.set("self", leftMap);
+  const rightMap = new Map();
+  rightMap.set("self", rightMap);
+  const leftSet = new Set();
+  leftSet.add(leftSet);
+  const rightSet = new Set();
+  rightSet.add(rightSet);
+  assert.equal((await api.compareRecords([{ id: "map", data: leftMap }], [{ id: "map", data: rightMap }])).ok, true);
+  assert.equal((await api.compareRecords([{ id: "set", data: leftSet }], [{ id: "set", data: rightSet }])).ok, true);
+});
+
+test("failed Map and Set candidates do not contaminate later candidate comparisons", async () => {
+  const api = load();
+  const leftMap = new Map([
+    [{ id: "same" }, { nested: { expected: true } }],
+    [{ id: "same" }, { nested: { expected: false } }]
+  ]);
+  const rightMap = new Map([
+    [{ id: "same" }, { nested: { expected: false } }],
+    [{ id: "same" }, { nested: { expected: true } }]
+  ]);
+  const leftSet = new Set([{ nested: { value: 1 }, extra: "x" }, { nested: { value: 1 }, extra: "y" }]);
+  const rightSet = new Set([{ nested: { value: 1 }, extra: "y" }, { nested: { value: 1 }, extra: "x" }]);
+  assert.equal((await api.compareRecords([{ id: "map", data: leftMap }], [{ id: "map", data: rightMap }])).ok, true);
+  assert.equal((await api.compareRecords([{ id: "set", data: leftSet }], [{ id: "set", data: rightSet }])).ok, true);
+});
+
+test("Map entry keys and values support nested typed data", async () => {
+  const api = load();
+  const left = new Map([[{ key: new Uint8Array([1, 2, 3]) }, { date: new Date("2026-01-02T03:04:05Z") }]]);
+  const right = new Map([[{ key: new Uint8Array([1, 2, 3]) }, { date: new Date("2026-01-02T03:04:05Z") }]]);
+  assert.equal((await api.compareRecords([{ id: "complex", data: left }], [{ id: "complex", data: right }])).ok, true);
+});
