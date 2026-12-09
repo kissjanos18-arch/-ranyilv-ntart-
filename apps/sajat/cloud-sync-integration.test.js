@@ -61,12 +61,14 @@ test("personal sign-out waits and clears state only while its originating accoun
 });
 
 
-test("personal account deletion never clears local data after the active account changes",()=>{
+test("personal account deletion binds server completion to the original Auth revision and requires sign-out before local cleanup",()=>{
  const start=source.indexOf("async function myshiftCloudDeleteAccount()");
  const end=source.indexOf("\nlet myshiftPasswordRecovery",start);
  const body=source.slice(start,end);
- assert.match(body,/const deletingUserId=myshiftCloudUser\.id/);
- assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user\?\.id!==deletingUserId\)return/);
- assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user&&window\.MYSHIFT_RUNTIME\.user\.id!==deletingUserId\)return/);
- assert.ok(body.indexOf("if(window.MYSHIFT_RUNTIME.user?.id!==deletingUserId)return")<body.indexOf('if(deleteLocal){'));
+ assert.match(body,/const deletingUserId=myshiftCloudUser\.id,deletingAuthRevision=window\.MYSHIFT_RUNTIME\.revision/);
+ assert.match(body,/const isDeletingSessionCurrent=\(\)=>window\.MYSHIFT_RUNTIME\.user\?\.id===deletingUserId&&window\.MYSHIFT_RUNTIME\.revision===deletingAuthRevision&&myshiftCloudUser\?\.id===deletingUserId/);
+ assert.match(body,/await myshiftSupabase\.functions\.invoke\("delete-myshift-account"/);
+ assert.match(body,/if\(!isDeletingSessionCurrent\(\)\)return;[\s\S]*?await window\.MYSHIFT_RUNTIME\.signOut\(\{scope:"local"\}\)/);
+ assert.match(body,/await window\.MYSHIFT_RUNTIME\.signOut\(\{scope:"local"\}\);[\s\S]*?if\(window\.MYSHIFT_RUNTIME\.user\)return;[\s\S]*?if\(deleteLocal\)\{/);
+ assert.doesNotMatch(body,/catch\(_\)\{\}/);
 });
