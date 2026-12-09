@@ -5993,7 +5993,7 @@ header #saveStatus{
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
+const $=id=>window.MYSHIFT_DOM.getElementById(id);
 const myshiftFetchAllRows=(...args)=>window.MYSHIFT_DOM.fetchAllRows(...args);
 
 // Supabase/PostgREST oldalankénti maximumát betartva minden találatot betöltünk.
