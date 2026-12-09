@@ -82,3 +82,24 @@ test("central PWA service worker registration is isolated and precached",()=>{
   assert.match(worker,/"\.\/central-pwa-install\.js"/);
   assert.match(worker,/CACHE_VERSION\s*=\s*"v4"/);
 });
+
+
+test("central data loaders bind every response and error state to the current Auth revision", () => {
+  assert.match(app, /function isCurrentAdminContext\(generation, userId, revision\)/);
+  for (const name of ["loadDashboard","loadCompanies","loadUsers","loadInvitations"]) {
+    const start = app.indexOf("async function " + name + "()");
+    assert.notEqual(start, -1, name + " exists");
+    const next = app.indexOf("\n      async function ", start + 10);
+    const body = app.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /authRevision = window\.MYSHIFT_RUNTIME\.revision/);
+    assert.match(body, /isCurrentAdminContext\(/);
+  }
+});
+
+test("central account mutations cannot render results into a replaced Auth session", () => {
+  const start = app.indexOf("async function changeUserAccount");
+  const end = app.indexOf("\n      function updateRoleFilter", start);
+  const body = app.slice(start, end);
+  assert.match(body, /authRevision = window\.MYSHIFT_RUNTIME\.revision/);
+  assert.match(body, /if \(!isCurrentAdminContext\(generation, userId, authRevision\)\) return;/);
+});
