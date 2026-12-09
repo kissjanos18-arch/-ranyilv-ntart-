@@ -139,3 +139,23 @@ A projekt-hozzárendelések élő adatbázis-auditja megerősítette a szerverol
 
 ### JOB FILE SQL-jogosultságok
 A JOB FILE mappák és fájlmetaadatok RLS-védelme mellett a 210-es migráció a táblaszintű jogosultságokat is szűkíti: az `anon`, a `PUBLIC` és a korábban széles default grantot kapó `authenticated` szerepkör összes korábbi táblajogosultságát visszavonja, majd az alkalmazásnak szükséges `SELECT/INSERT/UPDATE/DELETE` műveleteket kizárólag az `authenticated` szerepkörnek adja vissza. Így a RLS-t megkerülő `TRUNCATE`, valamint a szükségtelen `TRIGGER` és `REFERENCES` jogosultságok nem maradnak a kliensszerepkörnél. A migráció a service_role és a táblatulajdonos adminisztratív jogosultságait nem módosítja. A módosítás az adatbázisba csak a migráció telepítésekor kerül; a PR-ben egyelőre forrásként szerepel.
+
+
+## Projekt- és JOB FILE-hozzáférés külön policy rétege
+
+A JOB FILE felületi jogosultságai a `company-permissions.js` két tiszta függvényére támaszkodnak:
+
+- `myshiftCompanyCanAccessProjectFiles`: aktív céges tagság mellett csak a felhasználóhoz rendelt projekthez ad hozzáférést; a céges adminisztrátorok és tulajdonosok szervezeti szinten hozzáférhetnek.
+- `myshiftCompanyCanManageProjectFiles`: a mappák kezelését a céges admin/tulajdonos vagy az adott projekt aktív projektfelelőse végezheti.
+
+A munkatárs másik projektjének hozzárendelése nem jogosít hozzáférésre, és a projektfelelősi jog sem terjed át más projektre. A UI policy önmagában nem biztonsági határ: a tényleges projekt- és fájlhozzáférést az élő adatbázis RLS és a privát Storage bucket szabályai ellenőrzik. A CÉGES boundary és permission tesztek külön fedik le a keresztprojekt-hozzáférés tiltását.
+
+### Élő projekt- és fájlhozzáférési audit
+
+Az aktív Supabase projektben ellenőrizve:
+- az `organization_work_entries` SELECT policy a projektfelelős olvasását a `myshift_is_project_manager(project_id)` feltételhez köti;
+- a `myshift_is_project_manager` és `myshift_is_project_member` függvény aktív céges tagságot és az adott projektben fennálló saját hozzárendelést ellenőriz;
+- az `organization_job_files` és `organization_job_folders` SELECT policy csak céges admin vagy az adott projekt aktív tagja számára enged olvasást;
+- a `myshift-job-files` Storage bucket privát, 25 MB korláttal, és a fájl objektumútvonalát a projektmetaadathoz köti.
+
+A jelenlegi élő táblajogosultságok között a JOB FILE táblákon az `anon` és `authenticated` szerepkörnek a szükségesnél szélesebb jogosultságai is láthatók (köztük `TRUNCATE`, `TRIGGER`, `REFERENCES`). A 210-es migráció forrása már szűkíti ezeket, de a migrációt az élő adatbázison külön, jóváhagyott telepítési lépésben kell végrehajtani. Ebben a fejlesztési körben az élő adatbázist nem módosítottuk.
