@@ -49,7 +49,7 @@
           if (!isCurrent()) return;
           if (error) throw error;
           if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
-          const organizations = data.organizations;
+          const organizations = window.MYSHIFT_CENTRAL_ACCESS.normalizeOrganizationOverview(data.organizations);
           $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
           list.innerHTML = organizations.length ? organizations.map(org => `
             <article class="central-company" data-active-memberships="${Number(org.active_memberships)||0}" data-pending-invitations="${Number(org.pending_invitations)||0}">
@@ -85,12 +85,7 @@
         deleted:{label:"Törölt",kind:"danger",detail:"A fiók töröltként szerepel."},
         anonymous:{label:"Anonim fiók",kind:"neutral",detail:"Anonim hitelesítési fiók."}
       };
-      const invitationMeta = value => ({
-        pending:{label:"Meghívás függőben",kind:"pending"},
-        accepted:{label:"Meghívás elfogadva",kind:"active"},
-        expired:{label:"Meghívás lejárt",kind:"danger"},
-        revoked:{label:"Meghívás visszavonva",kind:"danger"}
-      }[String(value||"").toLowerCase()] || {label:"Meghívás állapota ismeretlen",kind:"neutral"});
+      const invitationMeta = value => window.MYSHIFT_CENTRAL_ACCESS.getInvitationStatusMeta(value);
       async function loadUsers() {
         const generation = ++userListGeneration;
         const sessionGeneration = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
