@@ -99,7 +99,7 @@ test("central PWA service worker registration is isolated and precached",()=>{
   assert.match(installer,/navigator\.serviceWorker\.register\("\.\/service-worker\.js",\s*\{scope:"\.\/"\}\)/);
   assert.match(installer,/MYSHIFT KÖZPONTI Service Worker/);
   assert.match(worker,/"\.\/central-pwa-install\.js"/);
-  assert.match(worker,/CACHE_VERSION\s*=\s*"v6"/);
+  assert.match(worker,/CACHE_VERSION\s*=\s*"v7"/);
   assert.match(worker,/"\.\/central\.js"/);
 });
 
