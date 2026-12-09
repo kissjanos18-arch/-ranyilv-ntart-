@@ -231,3 +231,8 @@ test("SAJÁT watchdog renderer is isolated in the dashboard utility module",()=>
  assert.match(entry,/function renderWatchdog\(\)\s*\{\s*const host=\$\("watchdogHint"\);if\(!host\)return;\s*host\.innerHTML=window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.watchdogHTML\(getWatchdogIssues\(\)\);/);
  assert.match(dashboardUtils,/function watchdogHTML\(issues\)/);
 });
+
+test("SAJÁT watchdog issue analysis is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function getWatchdogIssues\(\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.getWatchdogIssues\(\s*works,drives,hours,duration\s*\);\s*\}/);
+ assert.match(dashboardUtils,/function getWatchdogIssues\(works, drives, hours, duration\)/);
+});

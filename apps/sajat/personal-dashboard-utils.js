@@ -88,6 +88,31 @@ function achievementPreviewHTML(enabled, works, drives, hours, fmt) {
   ).join("") + '</div>';
 }
 
+function getWatchdogIssues(works, drives, hours, duration) {
+  const issues = [];
+  const seen = new Set();
+  (Array.isArray(works) ? works : []).forEach(entry => {
+    if (!entry || !entry.date) return;
+    if (seen.has(entry.date)) issues.push(entry.date + ": több munkabejegyzés ugyanarra a napra.");
+    seen.add(entry.date);
+    if (entry.category === "Munka") {
+      if (!entry.start || !entry.end) {
+        issues.push(entry.date + ": hiányzik a kezdés vagy a befejezés.");
+      } else if (Number(entry.breakMinutes || 0) > (hours(entry) * 60 + Number(entry.breakMinutes || 0))) {
+        issues.push(entry.date + ": a szünet hosszabb a teljes időtartamnál.");
+      }
+    }
+  });
+  (Array.isArray(drives) ? drives : []).forEach(entry => {
+    if (!entry) return;
+    if (Number(entry.km) < 0) issues.push((entry.date || "Vezetési napló") + ": negatív kilométerérték.");
+    if (entry.departure && entry.arrival && duration(entry.departure, entry.arrival) < 0) {
+      issues.push((entry.date || "Vezetési napló") + ": ellenőrizendő vezetési idő.");
+    }
+  });
+  return [...new Set(issues)];
+}
+
 function watchdogHTML(issues) {
   const rows = Array.isArray(issues) ? issues : [];
   if (!rows.length) {
@@ -103,4 +128,4 @@ function watchdogHTML(issues) {
 
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues });

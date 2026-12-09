@@ -11437,22 +11437,9 @@ function exportStatisticsReport(){
 }
 
 function getWatchdogIssues(){
- const issues=[];
- const seen=new Set();
- works.forEach(e=>{
-  if(!e?.date)return;
-  if(seen.has(e.date))issues.push(e.date+": több munkabejegyzés ugyanarra a napra.");
-  seen.add(e.date);
-  if(e.category==="Munka"){
-   if(!e.start||!e.end)issues.push(e.date+": hiányzik a kezdés vagy a befejezés.");
-   else if(Number(e.breakMinutes||0)>(hours(e)*60+Number(e.breakMinutes||0)))issues.push(e.date+": a szünet hosszabb a teljes időtartamnál.");
-  }
- });
- drives.forEach(e=>{
-  if(Number(e.km)<0)issues.push((e.date||"Vezetési napló")+": negatív kilométerérték.");
-  if(e.departure&&e.arrival&&duration(e.departure,e.arrival)<0)issues.push((e.date||"Vezetési napló")+": ellenőrizendő vezetési idő.");
- });
- return [...new Set(issues)];
+ return window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.getWatchdogIssues(
+  works,drives,hours,duration
+ );
 }
 function renderWatchdog(){
  const host=$("watchdogHint");if(!host)return;

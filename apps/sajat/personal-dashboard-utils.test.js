@@ -159,3 +159,40 @@ test("watchdog renderer treats missing issue collections as an empty state", () 
   const { window } = loadModule();
   assert.match(window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.watchdogHTML(null), /Adatok ellenőrizve/);
 });
+
+test("watchdog issue analysis detects duplicate work dates and incomplete work entries", () => {
+  const { window } = loadModule();
+  const works = [
+    { date: "2026-12-01", category: "Munka", start: "08:00", end: "16:00", breakMinutes: 30 },
+    { date: "2026-12-01", category: "Szabadság" },
+    { date: "2026-12-02", category: "Munka", start: "", end: "16:00" }
+  ];
+  const issues = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.getWatchdogIssues(
+    works, [], () => 7.5, () => 0
+  );
+  assert.equal(issues.length, 2);
+  assert.match(issues[0], /2026-12-01: több munkabejegyzés/);
+  assert.match(issues[1], /2026-12-02: hiányzik a kezdés/);
+});
+
+test("watchdog issue analysis detects invalid driving values and deduplicates messages", () => {
+  const { window } = loadModule();
+  const drives = [
+    { date: "2026-12-03", km: -2, departure: "08:00", arrival: "07:00" },
+    { date: "2026-12-03", km: -2, departure: "08:00", arrival: "07:00" }
+  ];
+  const issues = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.getWatchdogIssues(
+    [], drives, () => 0, () => -1
+  );
+  assert.equal(issues.length, 2);
+  assert.match(issues[0], /negatív kilométerérték/);
+  assert.match(issues[1], /ellenőrizendő vezetési idő/);
+});
+
+test("watchdog issue analysis safely accepts missing data collections", () => {
+  const { window } = loadModule();
+  assert.deepEqual(
+    window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.getWatchdogIssues(null, null, () => 0, () => 0),
+    []
+  );
+});
