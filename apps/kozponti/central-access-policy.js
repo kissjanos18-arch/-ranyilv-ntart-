@@ -69,6 +69,30 @@
       invitations:Array.isArray(user.invitations)?user.invitations.filter(item=>item&&typeof item==="object"&&!Array.isArray(item)).map(item=>({...item})):[],
     }));
   }
+  function getPlatformUserRoleOptions(users){
+    const roles=new Set();
+    (Array.isArray(users)?users:[]).forEach(user=>{
+      (Array.isArray(user?.memberships)?user.memberships:[]).forEach(membership=>{
+        const role=String(membership?.role||"").trim();
+        if(role)roles.add(role);
+      });
+    });
+    return [...roles].sort((a,b)=>a.localeCompare(b,"hu"));
+  }
+  function normalizePlatformInvitationOverview(users){
+    const rank={pending:0,accepted:1,expired:2,revoked:3};
+    return (Array.isArray(users)?users:[]).flatMap(user=>
+      (Array.isArray(user?.invitations)?user.invitations:[]).filter(inv=>inv&&typeof inv==="object"&&!Array.isArray(inv)).map(inv=>({
+        ...inv,
+        status:String(inv.status||"").toLowerCase(),
+        invitedUser:String(user.name||user.email||user.public_id||"Ismeretlen felhasználó")
+      }))
+    ).sort((a,b)=>(rank[a.status]??4)-(rank[b.status]??4));
+  }
+  function getInvitationStatusKey(value){
+    const key=String(value||"").toLowerCase();
+    return ["pending","accepted","expired","revoked"].includes(key)?key:"unknown";
+  }
   function getPlatformUserAccountAction(user){
     if(!user||typeof user!=="object"||user.is_platform_admin===true||user.account_status_key==="deleted")return null;
     return user.account_status_key==="suspended"?"restore":"suspend";
@@ -81,6 +105,9 @@
     isAcceptedPlatformAdminResult,
     isFreshSessionRevision,
     getPlatformUserAccountAction,
+    getPlatformUserRoleOptions,
+    normalizePlatformInvitationOverview,
+    getInvitationStatusKey,
     normalizePlatformUserOverview,
     getAccountStatusMeta,
     normalizeDashboardStats,
