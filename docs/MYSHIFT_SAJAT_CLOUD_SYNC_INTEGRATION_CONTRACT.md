@@ -166,7 +166,7 @@ A lifecycle adapter új `waitForIdle(timeout)` és `waitForQuiescence(timeout)` 
 
 A SAJÁT PWA Auth eseménykezelése most azonosítja a tényleges felhasználóváltást. Felhasználóváltáskor leállítja a függő mentési/polling várakozásokat, érvényteleníti a korábbi generációt, törli az előző fiók memóriabeli konfliktus- és baseline állapotát, majd csak a korábbi műveletek lezárása után köti át a lifecycle sessiont. Az induló session, a kézi bejelentkezés és a regisztráció ugyanazt a session-előkészítő utat használja.
 
-A kijelentkezés az aktív felhőműveletek kiürüléséig vár; időtúllépés esetén nem hajtja végre a kijelentkezést. A helyi adatokhoz nem nyúl.
+A konfliktusfeloldás az alkalmazásra kerülő helyi változtatás előtt és a távoli verzió lekérése után is ellenőrzi a műveleti tokent és a tényleges bejelentkezett felhasználó azonosságát, így egy közben bekövetkező fiókváltás nem engedi a régi fiók konfliktusának késői alkalmazását.\n\nA kijelentkezés az aktív felhőműveletek kiürüléséig vár; időtúllépés esetén nem hajtja végre a kijelentkezést. A helyi adatokhoz nem nyúl.
 
 Az „archiválás és fiókváltás” először quiesce állapotba lép, megszakítja a regisztrált időzítőket, és megvárja az összes aktív lifecycle művelet végét. Ezután read-only `indexedDB.databases()` leltárt kér. Ha a két régi vagy két új névtérhez tartozó személyes IndexedDB-adatbázis bármelyike létezik, a fiókváltást blokkolja, visszaállítja a legacy sync állapotot, és nem töröl helyi adatot. Ez szándékos: a JOB FILE Blobok és az automatikus mentések teljes, tulajdonosonkénti archiválása még nincs bekötve. Ha a leltár API nem érhető el, szintén fail-closed módon leáll.
 
