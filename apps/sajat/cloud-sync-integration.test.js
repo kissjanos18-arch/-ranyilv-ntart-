@@ -83,29 +83,30 @@ test("personal account deletion binds server completion to the original Auth rev
  assert.doesNotMatch(body,/catch\(_\)\{\}/);
 });
 
-test("remote polling captures its originating lifecycle owner before every asynchronous access check",()=>{
+test("remote polling captures its originating lifecycle owner before remote access",()=>{
  const start=source.indexOf("async function myshiftCloudCheckRemoteCore(context)");
  const end=source.indexOf("\nasync function myshiftCloudCheckRemote()",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  assert.match(body,/const checkUserId=myshiftCloudUser\?\.id,checkGeneration=myshiftCloudRetryGeneration/);
  assert.match(body,/const isCurrent=\(\)=>!!checkUserId&&!!context\?\.isCurrent\(\)&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId/);
- assert.match(body,/if\(!isCurrent\(\)\|\|document\.visibilityState==="hidden"\)return;[\s\S]*?const access=await myshiftCompanyVerifyActiveAccess\(\);[\s\S]*?if\(!isCurrent\(\)\|\|!access\)return;/);
+ assert.match(body,/if\(!isCurrent\(\)\|\|document\.visibilityState==="hidden"\)return;[\s\S]*?if\(!isCurrent\(\)\|\|!myshiftCloudReady/);
+ assert.doesNotMatch(body,/myshiftCompanyVerifyActiveAccess|myshiftCurrentWorkspace/);
  assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.readRemote\(myshiftSupabase,checkUserId\);[\s\S]*?if\(!isCurrent\(\)\|\|!myshiftCloudReady/);
  assert.match(source,/myshiftCloudLifecycle\.run\("poll",userId,context=>myshiftCloudCheckRemoteCore\(context\)\)/);
 });
-test("delayed polling authorization cannot continue under a replacement account",()=>{
+test("remote polling cannot continue under a replacement account",()=>{
  const start=source.indexOf("async function myshiftCloudCheckRemoteCore(context)");
  const end=source.indexOf("\nasync function myshiftCloudCheckRemote()",start);
  const body=source.slice(start,end);
  const capture=body.indexOf("const checkUserId=myshiftCloudUser?.id");
- const access=body.indexOf("await myshiftCompanyVerifyActiveAccess()");
- const guard=body.indexOf("if(!isCurrent()||!access)return;",access);
+ const guard=body.indexOf('if(!isCurrent()||document.visibilityState==="hidden")return;');
  const remote=body.indexOf("readRemote(myshiftSupabase,checkUserId)");
- assert.ok(capture>=0&&access>capture&&guard>access&&remote>guard);
+ assert.ok(capture>=0&&guard>capture&&remote>guard);
+ assert.match(body,/const isCurrent=\(\)=>!!checkUserId&&!!context\?\.isCurrent\(\)&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId/);
+ assert.doesNotMatch(body,/myshiftCompanyVerifyActiveAccess|myshiftCurrentWorkspace/);
  assert.match(body,/catch\(error\)\{if\(isCurrent\(\)&&myshiftCloudReady\)/);
 });
-
 test("initial cloud pull checks lifecycle ownership after every remote wait before applying or saving data",()=>{
  const start=source.indexOf("async function myshiftCloudSyncNowCore(context)");
  const end=source.indexOf("\nasync function myshiftCloudSyncNow()",start);
