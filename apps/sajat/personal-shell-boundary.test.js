@@ -354,10 +354,10 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
  const start=html.indexOf("async function myshiftSelectWorkspace(workspace)");
- const end=html.indexOf("\n}",start)+2;
+ const end=html.indexOf("\\n}",start)+2;
  const source=html.slice(start,end);
- assert.match(source,/workspace===\\"company\\"/);
- assert.match(source,/window\.location\.assign\(\\"\.\.\/ceges\/\\"\)/);
- assert.match(source,/workspace!==\\"personal\\"/);
+ assert.ok(source.includes('workspace==="company"'));
+ assert.ok(source.includes('window.location.assign("../ceges/")'));
+ assert.ok(source.includes('workspace!=="personal"'));
  assert.match(worker,/CACHE_VERSION = "v33"/);
 });
