@@ -16,7 +16,7 @@ function loadModule() {
 
 test("Hungarian Easter helper returns known Gregorian Easter Sundays", () => {
   const { getHungarianEasterSunday } = loadModule().MYSHIFT_PERSONAL_CALENDAR_UTILS;
-  for (const [year, month, day] of [[2024, 3, 31], [2025, 3, 20], [2026, 3, 5], [2027, 3, 28]]) {
+  for (const [year, month, day] of [[2024, 2, 31], [2025, 3, 20], [2026, 3, 5], [2027, 2, 28]]) {
     const actual = getHungarianEasterSunday(year);
     assert.equal(actual.getFullYear(), year);
     assert.equal(actual.getMonth(), month);
