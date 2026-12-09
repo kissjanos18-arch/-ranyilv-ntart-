@@ -1000,3 +1000,28 @@ test("migration journal alone never proves completion without fresh exact verifi
   const partial = { ...journal, events: [event(1, "backups")] };
   assert.equal(api.isMigrationJournalConsistentWithVerification(partial, verification), false);
 });
+
+
+test("migration verification must be newer than journal events and match recorded revisions", () => {
+  const api = load();
+  const journal = {
+    schemaVersion: 1, attemptId: "attempt-fresh",
+    events: [
+      { sequence: 1, eventId: "v1", step: "backups", type: "verification-finished", verified: true, timestamp: "2026-12-09T09:00:00Z", sourceRevision: "source-a", targetRevision: "target-a" },
+      { sequence: 2, eventId: "v2", step: "jobFiles", type: "verification-finished", verified: true, timestamp: "2026-12-09T09:00:01Z", sourceRevision: "source-a", targetRevision: "target-a" }
+    ]
+  };
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const target = count => ({ exists: true, inspected: true, recordCount: count, uniqueIdCount: count, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 });
+  const verification = {
+    verificationId: "fresh-001", inspectedAt: "2026-12-09T09:00:02Z",
+    sourceRevision: "source-a", targetRevision: "target-a",
+    comparisons: { backups: exact(2), jobFiles: exact(3) },
+    targetInventories: { backups: target(2), jobFiles: target(3) }
+  };
+  assert.equal(api.isMigrationVerificationFresh(journal, verification), true);
+  assert.equal(api.isMigrationVerificationFresh(journal, { ...verification, inspectedAt: "2026-12-09T08:59:59Z" }), false);
+  assert.equal(api.isMigrationVerificationFresh(journal, { ...verification, targetRevision: "target-old" }), false);
+  assert.equal(api.isMigrationVerificationFresh(journal, { ...verification, sourceRevision: "source-old" }), false);
+  assert.equal(api.isMigrationVerificationFresh(journal, { ...verification, verificationId: "" }), false);
+});
