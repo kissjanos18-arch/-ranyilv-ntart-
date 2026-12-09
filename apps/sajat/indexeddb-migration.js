@@ -309,6 +309,113 @@
     return report;
   }
 
+  function isStableMigrationProtectionSnapshot(snapshot, ownerUserId) {
+    return Boolean(snapshot && snapshot.status === "quiesced" &&
+      snapshot.pendingWrites === 0 && snapshot.pendingRetries === 0 &&
+      snapshot.pendingPulls === 0 && snapshot.sessionUserId === ownerUserId &&
+      snapshot.ownerUserId === ownerUserId &&
+      typeof snapshot.generation === "string" && snapshot.generation.trim());
+  }
+
+  async function buildIndexedDBCopyPlan(factory, input) {
+    const blocked = (code, details) => ({
+      ok: false, code, details: details || null, readOnly: true,
+      executesMigration: false, createsTargets: false, deletesLegacyData: false
+    });
+    if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
+        typeof input.getProtectionSnapshot !== "function") {
+      return blocked("invalid-copy-plan-input");
+    }
+    const archive = input.ownerArchive;
+    if (!archive || archive.verified !== true || archive.persisted !== true ||
+        archive.journalStatus !== "verified" || archive.ownerUserId !== input.ownerUserId ||
+        typeof archive.archiveId !== "string" || !archive.archiveId.trim()) {
+      return blocked("persisted-owner-archive-required");
+    }
+    let before;
+    try {
+      before = await input.getProtectionSnapshot();
+    } catch (error) {
+      return blocked("cloud-protection-snapshot-unavailable", String(error && error.message || error));
+    }
+    if (!isStableMigrationProtectionSnapshot(before, input.ownerUserId)) {
+      return blocked("cloud-sync-not-quiesced");
+    }
+    const inventory = await inspectIndexedDB(factory);
+    if (!inventory.supported) return blocked("indexeddb-inventory-unavailable", inventory.reason);
+    const plan = [];
+    for (const item of inventory.databases) {
+      if (!item.sourceExists || item.targetExists) {
+        return blocked(item.targetExists ? "migration-target-already-exists" : "migration-source-missing", {
+          sourceName: item.sourceName, targetName: item.targetName
+        });
+      }
+      try {
+        const source = await readDatabaseRecords(factory, item.sourceName, item.storeName);
+        if (source.databaseVersion !== item.sourceVersion) {
+          return blocked("source-version-changed-during-copy-plan", { sourceName: item.sourceName });
+        }
+        const summary = inspectRecordSet(source.records);
+        const schema = source.storeSchema;
+        if (!summary.ok || !schema || schema.keyPath === null ||
+            !Array.isArray(schema.indexes)) {
+          return blocked("source-schema-or-record-integrity-review-required", {
+            sourceName: item.sourceName, recordCount: summary.recordCount,
+            missingIdCount: summary.missingIdCount, duplicateIds: summary.duplicateIds
+          });
+        }
+        const expectedCount = item.storeName === "snapshots"
+          ? archive.backupsRecordCount : archive.jobFilesRecordCount;
+        const expectedBlobs = item.storeName === "files"
+          ? { count: archive.jobFilesBlobCount, bytes: archive.jobFilesBlobBytes }
+          : { count: summary.blobCount, bytes: summary.blobBytes };
+        if (summary.recordCount !== expectedCount ||
+            summary.blobCount !== expectedBlobs.count ||
+            summary.blobBytes !== expectedBlobs.bytes) {
+          return blocked("persisted-owner-archive-inventory-mismatch", { sourceName: item.sourceName });
+        }
+        plan.push({
+          sourceName: item.sourceName,
+          targetName: item.targetName,
+          storeName: item.storeName,
+          sourceVersion: source.databaseVersion,
+          storeSchema: schema,
+          recordCount: summary.recordCount,
+          blobCount: summary.blobCount,
+          blobBytes: summary.blobBytes
+        });
+      } catch (error) {
+        return blocked("source-copy-plan-inspection-failed", {
+          sourceName: item.sourceName, message: String(error && error.message || error)
+        });
+      }
+    }
+    let after;
+    try {
+      after = await input.getProtectionSnapshot();
+    } catch (error) {
+      return blocked("cloud-protection-snapshot-recheck-failed", String(error && error.message || error));
+    }
+    if (!isStableMigrationProtectionSnapshot(after, input.ownerUserId) ||
+        before.generation !== after.generation ||
+        before.sessionUserId !== after.sessionUserId ||
+        before.ownerUserId !== after.ownerUserId) {
+      return blocked("cloud-session-changed-during-copy-plan");
+    }
+    return {
+      ok: true,
+      code: "indexeddb-copy-plan-ready",
+      ownerUserId: input.ownerUserId,
+      archiveId: archive.archiveId,
+      protectionGeneration: before.generation,
+      databases: plan,
+      readOnly: true,
+      executesMigration: false,
+      createsTargets: false,
+      deletesLegacyData: false
+    };
+  }
+
   function equalBytes(left, right) {
     if (left.byteLength !== right.byteLength) return false;
     const a = new Uint8Array(left);
@@ -1655,5 +1762,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
