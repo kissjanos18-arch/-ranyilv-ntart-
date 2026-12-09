@@ -668,3 +668,43 @@ test("Map and Set candidate indexing respects the work budget", async () => {
   assert.equal(result.incomplete, true);
   assert.equal(result.status, "limit-exceeded");
 });
+
+
+test("migration safety gate accepts only complete exact matches", async () => {
+  const api = load();
+  const exact = await api.compareRecords(
+    [{ id: "safe", value: { payload: new Uint8Array([1, 2, 3]) } }],
+    [{ id: "safe", value: { payload: new Uint8Array([1, 2, 3]) } }]
+  );
+  assert.equal(api.isComparisonSafeForMigration(exact), true);
+
+  const mismatch = await api.compareRecords(
+    [{ id: "different", value: 1 }],
+    [{ id: "different", value: 2 }]
+  );
+  assert.equal(api.isComparisonSafeForMigration(mismatch), false);
+
+  const incomplete = await api.compareRecords(
+    [{ id: "limited", value: { a: 1 } }],
+    [{ id: "limited", value: { a: 1 } }],
+    { maxComparisons: 1 }
+  );
+  assert.equal(incomplete.incomplete, true);
+  assert.equal(api.isComparisonSafeForMigration(incomplete), false);
+  assert.equal(api.isComparisonSafeForMigration({ ok: true, status: "complete" }), false);
+  assert.equal(api.isComparisonSafeForMigration(null), false);
+});
+
+test("migration safety gate rejects missing, extra, and mismatched records", async () => {
+  const api = load();
+  const cases = [
+    [[{ id: "source", value: 1 }], []],
+    [[], [{ id: "target", value: 1 }]],
+    [[{ id: "same", value: 1 }], [{ id: "same", value: 2 }]]
+  ];
+  for (const [source, target] of cases) {
+    const result = await api.compareRecords(source, target);
+    assert.equal(result.ok, false);
+    assert.equal(api.isComparisonSafeForMigration(result), false);
+  }
+});
