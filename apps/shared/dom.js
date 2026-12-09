@@ -6,6 +6,7 @@
 (function(global){
  "use strict";
  function getElementById(id){return document.getElementById(id);}
+ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));}
  function querySelectorAll(selector){return document.querySelectorAll(selector);}
  async function fetchAllRows(queryFactory,pageSize=1000){
   if(typeof queryFactory!=="function")throw new TypeError("A lapozott lekérdezéshez függvény szükséges.");
@@ -20,5 +21,5 @@
   }
   return {data:rows,error:null};
  }
- global.MYSHIFT_DOM=Object.freeze({getElementById,querySelectorAll,fetchAllRows});
+ global.MYSHIFT_DOM=Object.freeze({getElementById,querySelectorAll,fetchAllRows,escapeHtml});
 })(window);
