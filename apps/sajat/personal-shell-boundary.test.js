@@ -336,7 +336,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  const localAt=html.indexOf('<script src="./personal-company-utils.js"></script>');
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
  assert.ok(sharedAt>=0&&localAt>sharedAt);
- assert.match(utils,/root\.MYSHIFT_COMPANY_INVITATION_UTILS\.getInvitationStatus\(invitation,now\)/);
+ assert.match(utils,/invitationPolicy\\.getInvitationStatus\\(invitation,now\\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
  assert.match(worker,/CACHE_VERSION = "v31"/);
