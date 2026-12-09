@@ -941,5 +941,95 @@
     return "fresh-recovery-inspection-required";
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  function createOwnerArchiveEnvelope(input) {
+    if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
+        typeof input.archiveId !== "string" || !input.archiveId.trim() ||
+        typeof input.createdAt !== "string" || !Number.isFinite(Date.parse(input.createdAt))) {
+      return { ok: false, code: "invalid-archive-identity" };
+    }
+    const backups = input.backups;
+    const jobFiles = input.jobFiles;
+    if (!backups || backups.databaseName !== "myshift_auto_backups_v1" ||
+        backups.storeName !== "snapshots" || !Array.isArray(backups.records) ||
+        !jobFiles || jobFiles.databaseName !== "myshift_job_file_v1" ||
+        jobFiles.storeName !== "files" || !Array.isArray(jobFiles.records)) {
+      return { ok: false, code: "invalid-archive-sources" };
+    }
+    const backupInventory = inspectRecordSet(backups.records);
+    const jobFileInventory = inspectRecordSet(jobFiles.records);
+    if (!backupInventory.ok || !jobFileInventory.ok) {
+      return { ok: false, code: "archive-record-identifiers-invalid", backups: backupInventory, jobFiles: jobFileInventory };
+    }
+    return {
+      ok: true,
+      readOnly: true,
+      envelope: Object.freeze({
+        schemaVersion: 1,
+        archiveId: input.archiveId,
+        ownerUserId: input.ownerUserId,
+        createdAt: input.createdAt,
+        sources: Object.freeze({
+          backups: Object.freeze({
+            databaseName: backups.databaseName, storeName: backups.storeName,
+            recordCount: backupInventory.recordCount, uniqueIdCount: backupInventory.uniqueIdCount,
+            blobCount: backupInventory.blobCount, blobBytes: backupInventory.blobBytes
+          }),
+          jobFiles: Object.freeze({
+            databaseName: jobFiles.databaseName, storeName: jobFiles.storeName,
+            recordCount: jobFileInventory.recordCount, uniqueIdCount: jobFileInventory.uniqueIdCount,
+            blobCount: jobFileInventory.blobCount, blobBytes: jobFileInventory.blobBytes
+          })
+        }),
+        records: Object.freeze({
+          backups: backups.records.slice(),
+          jobFiles: jobFiles.records.slice()
+        })
+      })
+    };
+  }
+
+  async function verifyOwnerArchiveEnvelope(envelope, expected) {
+    if (!envelope || envelope.schemaVersion !== 1 || !expected ||
+        typeof expected.ownerUserId !== "string" || envelope.ownerUserId !== expected.ownerUserId ||
+        typeof expected.archiveId !== "string" || envelope.archiveId !== expected.archiveId ||
+        !Array.isArray(envelope.records && envelope.records.backups) ||
+        !Array.isArray(envelope.records && envelope.records.jobFiles)) {
+      return { ok: false, code: "archive-identity-or-shape-mismatch" };
+    }
+    const source = expected.sources;
+    if (!source || !Array.isArray(source.backups) || !Array.isArray(source.jobFiles)) {
+      return { ok: false, code: "archive-source-snapshot-required" };
+    }
+    try {
+      const [backups, jobFiles] = await Promise.all([
+        compareRecords(source.backups, envelope.records.backups),
+        compareRecords(source.jobFiles, envelope.records.jobFiles)
+      ]);
+      const backupInventory = inspectRecordSet(envelope.records.backups);
+      const jobFileInventory = inspectRecordSet(envelope.records.jobFiles);
+      const backupMeta = envelope.sources && envelope.sources.backups;
+      const jobMeta = envelope.sources && envelope.sources.jobFiles;
+      const metadataMatches = backupMeta && jobMeta &&
+        backupMeta.recordCount === backupInventory.recordCount &&
+        backupMeta.uniqueIdCount === backupInventory.uniqueIdCount &&
+        backupMeta.blobCount === backupInventory.blobCount &&
+        backupMeta.blobBytes === backupInventory.blobBytes &&
+        jobMeta.recordCount === jobFileInventory.recordCount &&
+        jobMeta.uniqueIdCount === jobFileInventory.uniqueIdCount &&
+        jobMeta.blobCount === jobFileInventory.blobCount &&
+        jobMeta.blobBytes === jobFileInventory.blobBytes;
+      return {
+        ok: backups.ok && jobFiles.ok && backupInventory.ok && jobInventory.ok && metadataMatches &&
+          backups.missingIds.length === 0 && backups.mismatchedIds.length === 0 && backups.extraIds.length === 0 &&
+          jobFiles.missingIds.length === 0 && jobFiles.mismatchedIds.length === 0 && jobFiles.extraIds.length === 0,
+        code: backups.ok && jobFiles.ok && metadataMatches ? "archive-verified" : "archive-content-mismatch",
+        backups, jobFiles, backupInventory, jobFileInventory, metadataMatches,
+        readOnly: true
+      };
+    } catch (error) {
+      return { ok: false, code: "archive-verification-failed", message: error && error.message ? error.message : "Archive verification failed.", readOnly: true };
+    }
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, verifyOwnerArchiveEnvelope, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
