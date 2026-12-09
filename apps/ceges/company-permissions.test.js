@@ -62,7 +62,8 @@ test("member management protects self and privileged members except for platform
 test("work approval requires active authorized membership, pending entry and another user",()=>{
  const m=(role,status="active")=>({role,status}),e={user_id:"worker",approval_status:"pending",project_id:"p"},ids=new Set(["p"]);
  assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("admin"),e,{userId:"manager",managerProjectIds:ids}),true);
- assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("group_leader"),e,{userId:"manager",managerProjectIds:new Set()}),true);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("group_leader"),e,{userId:"manager",groupMember:true,managerProjectIds:new Set()}),true);
+ assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("group_leader"),e,{userId:"manager",groupMember:false,managerProjectIds:new Set()}),false);
  assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("worker"),e,{userId:"manager",managerProjectIds:ids}),true);
  assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("office_admin"),e,{userId:"manager",managerProjectIds:ids}),false);
  assert.equal(context.myshiftCompanyCanApproveWorkEntry(m("admin"),e,{userId:"worker",managerProjectIds:ids}),false);
