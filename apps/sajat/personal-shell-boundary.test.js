@@ -149,6 +149,20 @@ test("SAJÁT platform administration styles remain isolated and available offlin
 });
 
 
+test("SAJÁT work utilities load after time helpers and before legacy consumers",()=>{
+ const moduleTag='<script src="./personal-work-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const timePosition=entry.indexOf('<script src="./personal-time-utils.js"></script>');
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>timePosition,"work utilities must follow the time utility module");
+ assert.ok(mainPosition>modulePosition,"work utilities must load before their legacy consumers");
+ for(const declaration of ["function fmt(n){","function money(n){","function hours(e){","function overtime(e){"]){
+  assert.equal(entry.includes(declaration),false,"legacy inline declaration removed: "+declaration);
+ }
+ assert.ok(serviceWorker.includes('const CACHE_VERSION = "v10"'));
+ assert.ok(serviceWorker.includes('"./personal-work-utils.js"'));
+});
+
 test("SAJÁT time utilities load before the legacy application script and are cached offline",()=>{
  const moduleTag='<script src="./personal-time-utils.js"></script>';
  const modulePosition=entry.indexOf(moduleTag);
