@@ -1122,9 +1122,18 @@ test("migration journal transition validator requires inspection, copy, and veri
   [reordered.events[0], reordered.events[1]] = [reordered.events[1], reordered.events[0]];
   reordered.events.forEach((event, index) => { event.sequence = index + 1; event.timestamp = "2026-12-09T12:00:" + String(index + 1).padStart(2, "0") + "Z"; });
   assert.equal(api.validateMigrationJournalTransitions(reordered).status, "invalid-transition");
-  const failedEvents = journal.events.map(event => event.step === "jobFiles" && event.type === "verification-finished"
-    ? { ...event, type: "failed", verified: undefined, sourceRevision: undefined, targetRevision: undefined }
-    : { ...event });
+  const failedEvents = journal.events
+    .filter(event => !(event.step === "jobFiles" && event.type === "verification-finished"))
+    .map(event => ({ ...event }));
+  failedEvents.push({
+    sequence: failedEvents.length + 1,
+    eventId: "transition-failed",
+    attemptId: "transition-attempt",
+    verificationId: "transition-verification",
+    step: "jobFiles",
+    type: "failed",
+    timestamp: "2026-12-09T12:01:00Z"
+  });
   const failed = { ...journal, events: failedEvents };
   assert.equal(api.validateMigrationJournalTransitions(failed).status, "recovery-required");
   const continuedAfterFailure = {
