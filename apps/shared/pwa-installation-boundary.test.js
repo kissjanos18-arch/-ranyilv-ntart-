@@ -15,8 +15,10 @@ const entries = Object.fromEntries(apps.map(app => [
   app,
   fs.readFileSync(path.join(root, app, "index.html"), "utf8")
 ]));
-const bootstraps = {
-  ceges: fs.readFileSync(path.join(root, "ceges", "company-bootstrap.js"), "utf8")
+const installers = {
+  sajat: entries.sajat,
+  ceges: fs.readFileSync(path.join(root, "ceges", "company-pwa-install.js"), "utf8"),
+  kozponti: fs.readFileSync(path.join(root, "kozponti", "central-pwa-install.js"), "utf8")
 };
 
 test("each PWA manifest has an app-local start URL and scope", () => {
@@ -38,7 +40,7 @@ test("manifest IDs and start URLs resolve to distinct app paths", () => {
 test("each PWA references its own manifest and registers its own service worker", () => {
   for (const app of apps) {
     assert.ok(entries[app].includes('href="./manifest.webmanifest"'), app + " manifest link");
-    const registrationSource = app === "ceges" ? bootstraps.ceges : entries[app];
+    const registrationSource = installers[app];
     assert.ok(registrationSource.includes('serviceWorker.register("./service-worker.js"'), app + " service worker registration");
   }
 });
