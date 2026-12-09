@@ -43,6 +43,7 @@ test("personal sign-out waits and clears state only while its originating accoun
  const end=source.indexOf("async function myshiftCloudDeleteAccount()",start);
  const body=source.slice(start,end);
  assert.match(body,/const userId=myshiftCloudUser\?\.id\|\|\"\",authRevision=window\.MYSHIFT_RUNTIME\.revision/);
- assert.match(body,/window\.MYSHIFT_RUNTIME\.revision!==authRevision\|\|window\.MYSHIFT_RUNTIME\.user\?\.id!==userId/);
+ assert.match(body,/window\.MYSHIFT_RUNTIME\.user\?\.id!==userId\|\|myshiftCloudUser\?\.id!==userId/);
+ assert.match(body,/authRevision=window\.MYSHIFT_RUNTIME\.revision;if\(!idle\)/);
  assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user\|\|window\.MYSHIFT_RUNTIME\.revision<=authRevision\)return/);
 });
