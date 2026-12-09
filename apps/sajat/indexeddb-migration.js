@@ -564,6 +564,20 @@
     });
   }
 
+  function classifyMigrationAttempt(input) {
+    if (!input || !isCompleteMigrationPreflight(input.preflight) ||
+        !input.steps || typeof input.steps !== "object") return "blocked-preflight";
+    const keys = Object.keys(input.steps).sort();
+    if (keys.length !== 2 || keys[0] !== "backups" || keys[1] !== "jobFiles") return "invalid-attempt";
+    const allowed = new Set(["not-started", "copying", "copied", "verified", "failed"]);
+    const states = [input.steps.backups, input.steps.jobFiles];
+    if (states.some(state => !allowed.has(state))) return "invalid-attempt";
+    if (states.includes("failed")) return "recovery-required";
+    if (states.every(state => state === "verified")) return "verified-complete";
+    if (states.every(state => state === "not-started")) return "not-started";
+    return "partial-recovery-required";
+  }
+
   function isMigrationPreflightRevalidated(previous, current) {
     if (!isCompleteMigrationPreflight(previous) ||
         !isCompleteMigrationPreflight(current) ||
@@ -605,5 +619,5 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt });
 })(window);
