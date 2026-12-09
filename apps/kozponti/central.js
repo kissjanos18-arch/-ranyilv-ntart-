@@ -294,7 +294,7 @@
       }
       async function applySession(state) {
         const revision = Number(state?.revision);
-        if (!Number.isSafeInteger(revision) || revision < lastSessionRevision) return;
+        if (!Number.isSafeInteger(revision) || revision < lastSessionRevision || revision !== window.MYSHIFT_RUNTIME.revision) return;
         lastSessionRevision = revision;
         const user = state.user;
         if (!user) {
