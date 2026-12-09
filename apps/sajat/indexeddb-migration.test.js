@@ -5,7 +5,74 @@ const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
-function load(factory) {
+
+function createFakeArchiveIndexedDB() {
+  const databases = new Map();
+  return {
+    open(name) {
+      const request = {};
+      queueMicrotask(() => {
+        let db = databases.get(name);
+        if (!db) {
+          const stores = new Map();
+          const names = { contains: value => stores.has(value) };
+          db = {
+            objectStoreNames: names,
+            createObjectStore(storeName, options) {
+              stores.set(storeName, { keyPath: options.keyPath, records: new Map() });
+            },
+            transaction(storeName) {
+              const definition = stores.get(storeName);
+              const tx = {};
+              let finished = false;
+              const finish = () => { if (!finished) { finished = true; queueMicrotask(() => tx.oncomplete && tx.oncomplete()); } };
+              tx.objectStore = () => ({
+                add(value) {
+                  const req = {};
+                  queueMicrotask(() => {
+                    if (definition.records.has(value[definition.keyPath])) {
+                      req.error = new Error("ConstraintError");
+                      if (req.onerror) req.onerror();
+                      tx.error = req.error;
+                      if (tx.onerror) tx.onerror();
+                      return;
+                    }
+                    definition.records.set(value[definition.keyPath], value);
+                    req.result = value[definition.keyPath];
+                    if (req.onsuccess) req.onsuccess();
+                    finish();
+                  });
+                  return req;
+                },
+                get(key) {
+                  const req = {};
+                  queueMicrotask(() => {
+                    req.result = definition.records.get(key);
+                    if (req.onsuccess) req.onsuccess();
+                    finish();
+                  });
+                  return req;
+                }
+              });
+              tx.abort = () => { tx.error = new Error("AbortError"); if (tx.onabort) tx.onabort(); };
+              return tx;
+            },
+            close() {}
+          };
+          databases.set(name, db);
+          request.result = db;
+          if (request.onupgradeneeded) request.onupgradeneeded();
+          if (request.onsuccess) request.onsuccess();
+        } else {
+          request.result = db;
+          if (request.onsuccess) request.onsuccess();
+        }
+      });
+      return request;
+    }
+  };
+}
+\nfunction load(factory) {
   const window = {};
   vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Date, Map, Set, RegExp });
   return window.MYSHIFT_INDEXEDDB_MIGRATION;
@@ -1235,3 +1302,6 @@ test("recovery attempt policy requires a new attempt, revalidated preflight, and
 test("owner archive envelope preserves backup records and JOB FILE Blob payloads",()=>{const api=load();const backups=[{id:"b1",createdAt:"2026-12-09",payload:{value:1}}];const fileBlob=new Blob(["job-file-content"],{type:"application/pdf"});const jobFiles=[{id:"f1",name:"invoice.pdf",folder:"Invoices",blob:fileBlob}];const result=api.createOwnerArchiveEnvelope({ownerUserId:"user-1",archiveId:"archive-1",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});assert.equal(result.ok,true);assert.equal(result.readOnly,true);assert.equal(result.envelope.records.jobFiles[0].blob,fileBlob);assert.equal(result.envelope.sources.jobFiles.blobCount,1);assert.equal(result.envelope.sources.jobFiles.blobBytes,fileBlob.size);assert.notEqual(result.envelope.records.jobFiles,jobFiles);});
 test("owner archive envelope rejects missing identity, wrong stores and duplicate record IDs",()=>{const api=load();const base={ownerUserId:"user-1",archiveId:"archive-1",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:[]},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:[]}};assert.equal(api.createOwnerArchiveEnvelope({...base,ownerUserId:" "}).code,"invalid-archive-identity");assert.equal(api.createOwnerArchiveEnvelope({...base,jobFiles:{...base.jobFiles,storeName:"wrong"}}).code,"invalid-archive-sources");assert.equal(api.createOwnerArchiveEnvelope({...base,jobFiles:{...base.jobFiles,records:[{id:"x"},{id:"x"}]}}).code,"archive-record-identifiers-invalid");});
 test("owner archive verification checks exact records, metadata, Blob bytes and account binding",async()=>{const api=load();const backups=[{id:"b1",payload:{value:"backup"}}];const jobFiles=[{id:"f1",blob:new Blob(["abc"],{type:"application/pdf"}),name:"a.pdf"}];const built=api.createOwnerArchiveEnvelope({ownerUserId:"user-1",archiveId:"archive-1",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});const expected={ownerUserId:"user-1",archiveId:"archive-1",sources:{backups,jobFiles}};assert.equal((await api.verifyOwnerArchiveEnvelope(built.envelope,expected)).ok,true);assert.equal((await api.verifyOwnerArchiveEnvelope(built.envelope,{...expected,ownerUserId:"user-2"})).code,"archive-identity-or-shape-mismatch");const tampered={...built.envelope,sources:{...built.envelope.sources,jobFiles:{...built.envelope.sources.jobFiles,blobBytes:999}}};assert.equal((await api.verifyOwnerArchiveEnvelope(tampered,expected)).ok,false);});
+
+test("owner archive storage writes atomically and reads back only for the matching owner",async()=>{const api=load();const indexedDB=createFakeArchiveIndexedDB();const backups=[{id:"b1",payload:{value:1}}];const jobFiles=[{id:"f1",name:"job.pdf",folder:"Invoices",blob:new Blob(["binary"],{type:"application/pdf"})}];const built=api.createOwnerArchiveEnvelope({ownerUserId:"owner-a",archiveId:"archive-a",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});const expected={ownerUserId:"owner-a",archiveId:"archive-a",sources:{backups,jobFiles}};const stored=await api.storeOwnerArchiveEnvelope(indexedDB,built.envelope,expected);assert.equal(stored.ok,true);assert.equal(stored.code,"archive-stored-and-verified");assert.equal(stored.persisted,true);const read=await api.readOwnerArchiveEnvelope(indexedDB,"owner-a","archive-a");assert.equal(read.ok,true);assert.equal(read.envelope.records.jobFiles[0].blob.size,6);assert.equal(read.envelope.records.jobFiles[0].blob.type,"application/pdf");assert.equal((await api.readOwnerArchiveEnvelope(indexedDB,"owner-b","archive-a")).code,"archive-not-found");});
+test("owner archive storage refuses an unverified envelope without opening IndexedDB",async()=>{const api=load();let opened=false;const indexedDB={open(){opened=true;throw new Error("must not open");}};const result=await api.storeOwnerArchiveEnvelope(indexedDB,{schemaVersion:1,ownerUserId:"owner-a",archiveId:"archive-a",records:{backups:[],jobFiles:[]}},{});assert.equal(result.ok,false);assert.equal(result.code,"source-envelope-not-verified");assert.equal(opened,false);});
