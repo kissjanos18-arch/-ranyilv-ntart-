@@ -50,3 +50,19 @@ test("time utility module exposes stable global and namespace references", () =>
   assert.equal(window.timeText, window.MYSHIFT_PERSONAL_TIME_UTILS.timeText);
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_TIME_UTILS));
 });
+
+test("driveGpsClock formats elapsed milliseconds as HH:MM:SS", () => {
+  const { driveGpsClock } = loadModule().MYSHIFT_PERSONAL_TIME_UTILS;
+  assert.equal(driveGpsClock(0), "00:00:00");
+  assert.equal(driveGpsClock(999), "00:00:00");
+  assert.equal(driveGpsClock(1000), "00:00:01");
+  assert.equal(driveGpsClock(61000), "00:01:01");
+  assert.equal(driveGpsClock(3661000), "01:01:01");
+  assert.equal(driveGpsClock(90061000), "25:01:01");
+});
+
+test("driveGpsClock clamps negative elapsed time and preserves global compatibility", () => {
+  const window = loadModule();
+  assert.equal(window.driveGpsClock(-5000), "00:00:00");
+  assert.equal(window.driveGpsClock, window.MYSHIFT_PERSONAL_TIME_UTILS.driveGpsClock);
+});
