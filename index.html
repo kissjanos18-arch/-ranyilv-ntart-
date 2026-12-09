@@ -10419,7 +10419,7 @@ async function myshiftCompanyJobFilePreview(fileId){
  }catch(error){if(sequence===myshiftCompanyJobFilePreviewSequence&&myshiftCompanyJobFileContextMatches(context))content.innerHTML='<div class="company-audit-empty">Az előnézet nem tölthető be: '+myshiftCompanyJobFileEscape(error?.message||"Ismeretlen hiba")+'</div>';}
 }
 function myshiftCompanyJobFileClosePreview(){
- myshiftCompanyJobFilePreviewSequence++;
+ myshiftCompanyJobFilePreviewSequence++;myshiftCompanyVaultPreviewSequence++;
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent");
  if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
  if(content)content.innerHTML="";
@@ -10695,6 +10695,7 @@ async function myshiftCompanyVaultDownload(fileId){
  }catch(error){try{popup.close();}catch(_){}if(myshiftCompanyVaultContextMatches(context)&&$("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
 }
 function myshiftCompanyShowPage(page){
+ myshiftCompanyJobFileClosePreview();
  void myshiftCompanyRefreshNotificationBadge();
  if(page==="garage"&&!myshiftCompanyCanManageVehicles()){page="home";}
  if(page==="inspection-expiries"&&!myshiftCompanyCanViewInspectionDashboard()){page="home";}
