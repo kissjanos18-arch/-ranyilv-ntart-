@@ -1156,28 +1156,44 @@
       }
       const writing = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "writing", { sourceVerified: true, retry: existingJournal.ok });
       if (!writing.ok) return { ok: false, code: "archive-journal-start-failed", journal: writing, readOnly: false };
-      const tx = db.transaction(OWNER_ARCHIVE_STORE, "readwrite");
-      const done = idbTransactionDone(tx);
-      const store = tx.objectStore(OWNER_ARCHIVE_STORE);
       const record = Object.assign({}, envelope, { archiveKey: archiveKeyFor(envelope), storedAt: new Date().toISOString() });
-      let request;
-      try {
-        request = store.add(record);
-      } catch (error) {
-        try { tx.abort(); } catch (_) {}
-        await done.catch(() => {});
-        throw error;
+      const existingTx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
+      const existingDone = idbTransactionDone(existingTx);
+      const existingRecord = await idbRequest(existingTx.objectStore(OWNER_ARCHIVE_STORE).get(record.archiveKey));
+      await existingDone;
+      if (existingRecord) {
+        const existingEnvelope = Object.assign({}, existingRecord);
+        delete existingEnvelope.archiveKey;
+        delete existingEnvelope.storedAt;
+        const existingVerification = await verifyOwnerArchiveEnvelope(existingEnvelope, expected);
+        if (!existingVerification.ok) {
+          const recovery = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "recovery-required", { existingArchiveMismatch: true });
+          return { ok: false, code: "existing-archive-content-mismatch", persisted: true, verification: existingVerification, journal: recovery, readOnly: false };
+        }
+        archivePersisted = true;
+      } else {
+        const tx = db.transaction(OWNER_ARCHIVE_STORE, "readwrite");
+        const done = idbTransactionDone(tx);
+        const store = tx.objectStore(OWNER_ARCHIVE_STORE);
+        let request;
+        try {
+          request = store.add(record);
+        } catch (error) {
+          try { tx.abort(); } catch (_) {}
+          await done.catch(() => {});
+          throw error;
+        }
+        await idbRequest(request);
+        await done;
+        archivePersisted = true;
       }
-      await idbRequest(request);
-      await done;
-      archivePersisted = true;
       const storedJournal = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "stored", { archivePersisted: true });
       if (!storedJournal.ok) return { ok: false, code: "archive-journal-store-failed", persisted: true, journal: storedJournal, readOnly: false };
       const readTx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
       const readDone = idbTransactionDone(readTx);
       const stored = await idbRequest(readTx.objectStore(OWNER_ARCHIVE_STORE).get(record.archiveKey));
       await readDone;
-      if (!stored) return { ok: false, code: "archive-readback-missing", persisted: true, readOnly: false };
+      if (!stored) { const recovery = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "recovery-required", { readbackMissing: true }); return { ok: false, code: "archive-readback-missing", persisted: true, journal: recovery, readOnly: false }; }
       const storedEnvelope = Object.assign({}, stored);
       delete storedEnvelope.archiveKey;
       delete storedEnvelope.storedAt;
