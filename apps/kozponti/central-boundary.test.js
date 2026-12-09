@@ -218,3 +218,14 @@ test("KÖZPONTI role options and invitation ordering are delegated to the access
  assert.match(app,/getInvitationStatusKey\(rawStatus\)/);
  assert.doesNotMatch(app,/const rank = \{pending:0,accepted:1,expired:2,revoked:3\}/);
 });
+
+
+test("KÖZPONTI user role and dashboard tile definitions are delegated to policy",()=>{
+ const policy=fs.readFileSync(path.join(__dirname,"central-access-policy.js"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"central.js"),"utf8");
+ assert.match(policy,/function getPlatformUserMembershipRoles\(memberships\)/);
+ assert.match(policy,/function getDashboardStatDefinitions\(\)/);
+ assert.match(app,/getPlatformUserMembershipRoles\(memberships\)/);
+ assert.match(app,/getDashboardStatDefinitions\(\)/);
+ assert.doesNotMatch(app,/const roleValues = \[\.\.\.new Set\(memberships\.map/);
+});
