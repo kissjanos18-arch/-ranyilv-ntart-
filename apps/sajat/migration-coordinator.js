@@ -83,6 +83,19 @@
         typeof sync.generation !== "string" || !sync.generation.trim()) {
       reasons.push("cloud-sync-not-quiesced");
     }
+    const ownerArchive = input.ownerArchive;
+    if (!ownerArchive || ownerArchive.verified !== true || ownerArchive.persisted !== true ||
+        ownerArchive.journalStatus !== "verified" ||
+        typeof ownerArchive.ownerUserId !== "string" ||
+        ownerArchive.ownerUserId !== (sync && sync.sessionUserId) ||
+        typeof ownerArchive.archiveId !== "string" || !ownerArchive.archiveId.trim() ||
+        !indexedDB || !Array.isArray(indexedDB.databases) ||
+        ownerArchive.backupsRecordCount !== indexedDB.databases[0]?.recordCount ||
+        ownerArchive.jobFilesRecordCount !== indexedDB.databases[1]?.recordCount ||
+        ownerArchive.jobFilesBlobCount !== indexedDB.databases[1]?.blobCount ||
+        ownerArchive.jobFilesBlobBytes !== indexedDB.databases[1]?.blobBytes) {
+      reasons.push("persisted-owner-archive-not-verified");
+    }
     const ownership = input.ownerBaseline;
     if (!ownership || ownership.verified !== true ||
         ownership.ownerUserId !== (sync && sync.sessionUserId) ||
