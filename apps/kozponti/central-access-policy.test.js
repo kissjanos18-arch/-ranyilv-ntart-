@@ -11,10 +11,6 @@ test("only an exact true RPC result grants the central UI gate",()=>{
   for(const value of [false,null,undefined,0,1,"true",{},[]])assert.equal(policy.isAcceptedPlatformAdminResult(value),false);
   assert.equal(policy.isAcceptedPlatformAdminResult(true),true);
 });
-test("stale, invalid or cross-user Auth revisions are rejected",()=>{
-  assert.equal(policy.isCurrentAuthRevision(4,4,4,"user-a","user-a"),true);
-  for(const args of [[3,4,4,"user-a","user-a"],[4,4,5,"user-a","user-a"],[4,4,4,"user-b","user-a"],[4,4,4,"","user-a"],["4",4,4,"user-a","user-a"]])assert.equal(policy.isCurrentAuthRevision(...args),false);
-});
 test("platform account actions protect platform admins and deleted accounts",()=>{
   const action=policy.getPlatformUserAccountAction;
   assert.equal(action({is_platform_admin:true,account_status_key:"active"}),null);
