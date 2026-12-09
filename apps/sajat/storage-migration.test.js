@@ -45,6 +45,38 @@ function loadMigration() {
   return window.MYSHIFT_STORAGE_MIGRATION;
 }
 
+test("personal storage readiness inventory is read-only and hides values", () => {
+  const migration = loadMigration();
+  let writes = 0;
+  const values = new Map([
+    ["works", '[{"hours":8}]'],
+    ["settings", '{"rate":3000}'],
+    ["myshift_sajat_settings", '{"rate":3200}']
+  ]);
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem() { writes += 1; },
+    removeItem() { writes += 1; }
+  };
+  const report = migration.inspectPersonalStorageReadiness(storage);
+  assert.equal(report.readOnly, true);
+  assert.equal(report.contentExposed, false);
+  assert.equal(report.ok, false);
+  assert.equal(report.rows.find(row => row.legacyKey === "works").legacyLength, 12);
+  assert.equal(report.rows.find(row => row.legacyKey === "settings").status, "target-conflict");
+  assert.equal(writes, 0);
+  assert.equal(values.get("works"), '[{"hours":8}]');
+});
+
+test("personal storage readiness includes the approved seven-key mapping", () => {
+  const migration = loadMigration();
+  const storage = createStorage({});
+  const report = migration.inspectPersonalStorageReadiness(storage);
+  assert.equal(report.rows.length, 7);
+  assert.ok(report.rows.every(row => row.status === "legacy-missing"));
+  assert.equal(report.readOnly, true);
+});
+
 test("copies legacy values and preserves every legacy key", () => {
   const migration = loadMigration();
   const storage = createStorage({ works: '[{"hours":8}]', settings: '{"rate":3000}' });
