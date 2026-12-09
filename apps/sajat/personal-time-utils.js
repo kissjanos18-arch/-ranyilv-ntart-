@@ -4,12 +4,7 @@ function timeMinutes(value) {
   return (hours || 0) * 60 + (minutes || 0);
 }
 
-function isValidMyshiftDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
+function isValidMyshiftDate(value) { return window.MYSHIFT_DATE.isValidDateKey(String(value || "")); }
 
 function isValidMyshiftTime(value) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
