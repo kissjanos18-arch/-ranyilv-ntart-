@@ -357,24 +357,38 @@
         const email = $("central-email").value.trim();
         const password = $("central-password").value;
         if (!email || !password) return;
+        const authRevision = window.MYSHIFT_RUNTIME.revision;
         $("central-login-button").disabled = true;
         status("Bejelentkezés…");
         try {
           await window.MYSHIFT_RUNTIME.signIn(email, password);
         } catch (error) {
+          if (window.MYSHIFT_RUNTIME.revision !== authRevision) return;
           $("central-login-button").disabled = false;
           status(error?.message || "A bejelentkezés nem sikerült.", true);
         }
       });
       $("central-signout-button").addEventListener("click", async () => {
+        const userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
         $("central-signout-button").disabled = true;
         try {
           await window.MYSHIFT_RUNTIME.signOut();
-          showSignedOut("Sikeres kijelentkezés.");
+          // A közös runtime elutasíthat egy elavult kijelentkezési választ,
+          // ha közben másik fiók jelentkezett be. Ilyenkor a központi UI-t
+          // sem szabad az új munkamenettől függetlenül lezárni.
+          if (!window.MYSHIFT_RUNTIME.user && window.MYSHIFT_RUNTIME.revision > authRevision) {
+            showSignedOut("Sikeres kijelentkezés.");
+          }
         } catch (error) {
-          status(error?.message || "A kijelentkezés nem sikerült.", true);
+          if (window.MYSHIFT_RUNTIME.revision === authRevision &&
+              window.MYSHIFT_RUNTIME.user?.id === userId) {
+            status(error?.message || "A kijelentkezés nem sikerült.", true);
+          }
         } finally {
-          $("central-signout-button").disabled = false;
+          if (window.MYSHIFT_RUNTIME.revision === authRevision &&
+              window.MYSHIFT_RUNTIME.user?.id === userId) {
+            $("central-signout-button").disabled = false;
+          }
         }
       });
       window.MYSHIFT_RUNTIME.subscribe(applySession);
