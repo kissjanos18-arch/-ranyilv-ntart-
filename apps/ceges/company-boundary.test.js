@@ -518,7 +518,7 @@ test("timeline renderer discards delayed results after workspace, account, or Au
  const body=moduleSource.slice(moduleSource.indexOf("async function myshiftCompanyRenderTimeline("),moduleSource.indexOf("\nasync function ",moduleSource.indexOf("async function myshiftCompanyRenderTimeline(")+10));
  assert.match(body,/const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser\?\.id,authRevision=window\.MYSHIFT_RUNTIME\?\.revision/);
  assert.match(body,/const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(workspaceGeneration,organizationId,sessionUserId,authRevision\)/);
- assert.match(body,/\.eq\("organization_id",organizationId\)[\s\S]*?await myshiftFetchAllRows[\s\S]*?if\(!isCurrent\(\)\)return;/);
+ assert.match(body,/await myshiftFetchAllRows\([\s\S]*?\.eq\("organization_id",organizationId\)[\s\S]*?if\(!isCurrent\(\)\)return;/);
  assert.match(body,/members=\[\.\.\.myshiftCompanyTimelineMembers\]/);
 });
 
