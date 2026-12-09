@@ -173,3 +173,8 @@ A céges munkaterület létrehozásának aszinkron RPC-válasza is a közös run
 
 
 A céges bootstrap Auth-hibakezelése és a tagság-/szervezetbetöltés utáni érvényességi kapu is a közös runtime `isCurrentRevision` szabályát használja. A bootstrap emellett minden hálózati lépés után ellenőrzi a runtime aktuális felhasználóazonosítóját és saját session-generációját. Ez egységesíti a bejelentkezési hibák és a késleltetett tagsági válaszok stale-session védelmét.
+
+
+## Egységes céges bootstrap Auth-revízió kapu
+
+A céges tagsági bootstrap minden hálózati válaszát a közös runtime `isCurrentRevision` API-jával ellenőrzi. A tagsági, platform-admin és szervezeti lekérdezések után már nem használ külön nyers revízió-egyenlőségvizsgálatot; a regisztrációs hibaág is ugyanazt a közös ellenőrzést alkalmazza. A workspace/session generáció és a runtime felhasználóazonosító ellenőrzése változatlanul megmarad. Ez az elavult válaszok kliensoldali elutasítása, nem helyettesíti az RLS/RPC jogosultsági ellenőrzést.
