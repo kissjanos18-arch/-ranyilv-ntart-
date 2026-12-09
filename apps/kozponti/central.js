@@ -35,7 +35,7 @@
           if (error) throw error;
           const stats = window.MYSHIFT_CENTRAL_ACCESS.normalizeDashboardStats(data);
           const fields = window.MYSHIFT_CENTRAL_ACCESS.getDashboardStatDefinitions();
-          fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(stats[key]); });
+          fields.forEach(({id,key}) => { $(id).textContent = numberFormat.format(stats[key]); });
           if (node) node.textContent = "A statisztikák sikeresen frissültek.";
         } catch (error) {
           if (isCurrent() && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
