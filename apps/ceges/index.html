@@ -11,25 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="./myshift-icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./company.css">
-  <style>
-    :root{color-scheme:dark;--bg:#090b12;--surface:#171d28;--surface2:#111722;--border:rgba(255,255,255,.09);--red:#ff304f;--red-glow:rgba(255,48,79,.25);--text:#f4f5fa;--muted:#9da3b5}
-    *{box-sizing:border-box}
-    body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 15% 0%,rgba(150,15,45,.2),transparent 38%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .company-app-header{display:flex;align-items:center;gap:18px;padding:clamp(18px,4vw,32px);border-bottom:1px solid var(--border);background:linear-gradient(125deg,#170b16,#251321 60%,#391326)}
-    .company-app-logo{display:block;width:min(230px,48vw);height:auto}
-    .company-app-header-copy{min-width:0}
-    .company-app-kicker{display:block;margin-bottom:5px;color:#ff8295;font-size:10px;font-weight:850;letter-spacing:2px}
-    .company-app-header h1{margin:0;color:#fff;font-size:clamp(19px,3vw,27px);font-weight:850;letter-spacing:-.6px}
-    .company-app-header p{margin:6px 0 0;color:#b9aeb8;font-size:12px}
-    .company-app-main{width:min(920px,100%);margin:0 auto;padding:clamp(18px,4vw,36px)}
-    .company-app-card{padding:clamp(18px,3vw,28px);border:1px solid var(--border);border-radius:18px;background:linear-gradient(145deg,rgba(31,35,49,.94),rgba(17,20,30,.94));box-shadow:0 12px 35px rgba(0,0,0,.28)}
-    .company-app-card h2{margin:0 0 10px;font-size:19px}
-    .company-app-card p{color:var(--muted);font-size:13px;line-height:1.7}
-    .company-app-status{display:inline-flex;align-items:center;gap:8px;margin:12px 0 0;padding:8px 11px;border:1px solid rgba(255,190,90,.2);border-radius:99px;background:rgba(255,190,90,.07);color:#ffd18b;font-size:11px;font-weight:750}
-    .company-app-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#f5b553;box-shadow:0 0 8px #f5b553}
-    .company-app-footer{margin-top:18px;color:#727b8d;font-size:10px;text-align:center}
-    @media(max-width:560px){.company-app-header{align-items:flex-start;flex-direction:column;gap:10px}.company-app-logo{width:180px}}
-  </style>
+  <link rel="stylesheet" href="./company-base.css">
 </head>
 <body class="myshift-company-active">
   <header class="company-shell-header">
@@ -81,19 +63,7 @@
     </div>
     <p class="company-shell-footer">MYSHIFT CÉGES · A céges adatok és jogosultságok elkülönített munkaterületen működnek.</p>
   </main>
-  <style>
-    :root{color-scheme:dark;--bg:#090b12;--surface:#171d28;--surface2:#111722;--border:rgba(255,255,255,.09);--red:#ff304f;--red-glow:rgba(255,48,79,.25);--text:#f4f5fa;--muted:#9da3b5}
-    *{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 15% 0%,rgba(150,15,45,.2),transparent 38%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .company-shell-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px clamp(16px,4vw,36px);border-bottom:1px solid var(--border);background:linear-gradient(125deg,#170b16,#251321 60%,#391326)}
-    .company-shell-brand{display:flex;align-items:center;gap:15px;min-width:0}.company-shell-brand img{width:160px;max-width:38vw;height:auto}.company-shell-brand div{display:grid;gap:4px}.company-shell-brand span,.company-shell-kicker{color:#ff8295;font-size:10px;font-weight:850;letter-spacing:1.8px}.company-shell-brand strong{font-size:15px}.company-shell-account{display:flex;align-items:center;gap:12px;color:#c5c8d2;font-size:12px}.company-shell-logout{padding:9px 13px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff09;color:#fff}
-    .company-shell-main{width:min(1440px,100%);margin:0 auto;padding:clamp(14px,3vw,30px)}.company-shell-card{max-width:600px;margin:6vh auto;padding:clamp(20px,4vw,34px);border:1px solid var(--border);border-radius:20px;background:linear-gradient(145deg,rgba(31,35,49,.96),rgba(17,20,30,.96));box-shadow:0 12px 35px #0006}
-    .company-shell-card h1,.company-shell-card h2{margin:8px 0;font-size:clamp(21px,3vw,28px)}.company-shell-card p{color:var(--muted);font-size:13px;line-height:1.65}.company-shell-card label,.company-shell-toolbar label{display:block;margin:14px 0 6px;color:#b8bfcc;font-size:12px;font-weight:700}.company-shell-card input,.company-shell-toolbar select{width:100%;padding:12px 13px;border:1px solid #ffffff20;border-radius:11px;background:#0d121c;color:#fff;font-size:15px}
-    .company-shell-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.company-shell-primary,.company-shell-secondary{padding:12px 15px;border-radius:11px;font-weight:800}.company-shell-primary{border:0;background:linear-gradient(135deg,#c51f3b,#ff304f);color:#fff}.company-shell-secondary{border:1px solid #ffffff1a;background:#ffffff0b;color:#e8eaf0}.company-shell-status{min-height:22px;margin:14px 0 0;color:#aab2c0;font-size:12px;line-height:1.5}.company-shell-toolbar{display:grid;grid-template-columns:minmax(0,320px);gap:6px;margin:0 0 14px}.company-shell-toolbar label{margin:0}.company-shell-nav{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:8px 0 14px;margin-bottom:12px;scrollbar-width:thin}.company-shell-nav .garage-nav-group{display:flex;gap:7px;flex:0 0 auto}.company-shell-nav .garage-nav-group.hidden{display:none!important}.company-shell-nav button{flex:0 0 auto;padding:10px 13px;border:1px solid #ffffff12;border-radius:11px;background:#171d28;color:#cbd0da;font-size:12px;font-weight:750;white-space:nowrap}.company-shell-nav button.active{border-color:#ff304f88;background:linear-gradient(135deg,#4b1524,#24151f);color:#fff;box-shadow:0 4px 14px #ff304f18}.company-shell-footer{margin:28px 0 8px;color:#697284;font-size:10px;text-align:center}
-    #company-workspace{display:block}#company-workspace.hidden{display:none!important}#company-workspace .company-route-panel,#company-workspace .panel{min-width:0}
-    @media(min-width:761px){body.myshift-company-active>.company-shell-header{left:0!important;width:100%!important;max-width:none!important;margin-left:0!important}body.myshift-company-active>.company-shell-main{left:auto!important;width:min(1440px,100%)!important;max-width:1440px!important;margin:0 auto!important}}
-    [hidden]{display:none!important}
-    @media(max-width:600px){.company-shell-header{align-items:flex-start;flex-direction:column}.company-shell-brand img{width:135px}.company-shell-account{width:100%;justify-content:space-between}.company-shell-actions{grid-template-columns:1fr}.company-shell-main{padding:12px}.company-shell-card{margin:3vh auto;padding:19px}}
-  </style>
+  <link rel="stylesheet" href="./company-shell.css">
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../shared/runtime.js"></script>
