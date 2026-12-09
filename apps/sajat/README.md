@@ -669,3 +669,8 @@ A SAJÁT alkalmazás meghívásállapotát az apps/shared/company-invitation-uti
 
 
 A védett céges tagok felismerése szintén a közös meghívás- és tagsági segédmodul része. Az adminisztrátori és cégvezetői szerepkörök, valamint a company_owner jogosultsági flag ugyanazon tesztelt szabály szerint védettek a SAJÁT és CÉGES felületen.
+
+
+## SAJÁT → CÉGES munkaterület-átadás
+
+A SAJÁT PWA nem jelenít meg beágyazott céges munkaterületet. Ha a régi munkaterület-váltó kód céges célpontot kap, a felhasználót a relatív `../ceges/` útvonalon a külön CÉGES PWA-ba irányítja. A CÉGES alkalmazás saját bootstrapje és szerveroldali tagsági/RLS ellenőrzése dönt a hozzáférésről; a SAJÁT nem ad át vagy tárol céges jogosultságot. A shell cache v33, a viselkedést boundary teszt ellenőrzi.
