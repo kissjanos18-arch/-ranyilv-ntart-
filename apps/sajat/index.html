@@ -6014,7 +6014,8 @@ function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthS
 
 function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
 function myshiftCloudHasLocalData(){return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys:["works","drives","projects","settings","myshift_garage_vehicles_v1"].filter(key=>localStorage.getItem(key)!==null)});}
-function myshiftCloudApply(data){const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);try{const preApplyBackup=myshiftAutoBackupCapture();setTimeout(()=>{void myshiftAutoBackupSave(preApplyBackup);},0);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
+function myshiftCloudQueuePreApplyBackup(backup,sourceContext){const ownerId=myshiftCloudUser?.id;if(!backup||!ownerId||typeof sourceContext?.isCurrent!=="function"||!sourceContext.isCurrent())return;void myshiftCloudLifecycle.run("apply",ownerId,async backupContext=>{if(!backupContext.isCurrent()||!sourceContext.isCurrent())return false;await myshiftAutoBackupSave(backup);return backupContext.isCurrent()&&sourceContext.isCurrent();});}
+function myshiftCloudApply(data,lifecycleContext=null){const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
 function myshiftCloudEnsureDriveIds(list){
  // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
  // provide a durable identity across devices. The merge layer handles these conservatively.
@@ -6117,7 +6118,7 @@ async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleCon
     myshiftCloudStatus(merged?.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":merged?.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"A közös szinkron-alapállapot hiányzik. Biztonságos összevezetés előtt ellenőrzés szükséges.",true);
     return;
    }
-   myshiftCloudApply(merged.value);
+   myshiftCloudApply(merged.value,lifecycleContext);
    snapshot=myshiftCloudSnapshot();
   }
   if(!uploadIsCurrent())return;
@@ -6176,18 +6177,18 @@ async function myshiftCloudSyncNowCore(context){
   if(localContent===remoteContent){
    myshiftCloudReady=true;localStorage.setItem(myshiftCloudOwnerKey,syncUserId);myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Az adatok naprakészek · "+new Date().toLocaleTimeString("hu-HU"));myshiftCloudStartPolling();return;
   }
-  if(!hasLocal){myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);myshiftCloudStatus("A felhőadatok betöltve erre az eszközre.");myshiftCloudStartPolling();return;}
+  if(!hasLocal){myshiftCloudApply(remote,context);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);myshiftCloudStatus("A felhőadatok betöltve erre az eszközre.");myshiftCloudStartPolling();return;}
   const merged=myshiftCloudMergeWithBaseline(remote);
   const adoptionBlocker=merged.reason==="missing-baseline"?myshiftCloudRemoteAdoptionBlocker(remote):"";
   if(merged.reason==="missing-baseline"&&!adoptionBlocker){
-   myshiftCloudApply(remote);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
+   myshiftCloudApply(remote,context);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
    myshiftCloudPending=null;myshiftCloudBaseline=localStorage.getItem(myshiftCloudBaselineKey)||myshiftCloudBaseline;
    $("cloudConflict")?.classList.add("hidden");
    myshiftCloudStatus("A helyi régi adatok mind megtalálhatók a felhőben. A frissebb adatok biztonságosan betöltve; közös alapállapot létrehozva.");
    myshiftCloudStartPolling();return;
   }
   if(merged.ok){
-   myshiftCloudApply(merged.value);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;
+   myshiftCloudApply(merged.value,context);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;
    await myshiftCloudUpload(false,{generation:syncGeneration,userId:syncUserId});
    if(!syncIsCurrent())return;
    myshiftCloudStartPolling();return;
@@ -6214,7 +6215,7 @@ async function myshiftCloudCheckRemoteCore(context){
   if(!row?.data||row.updated_at===myshiftCloudLastRemoteUpdatedAt)return;
   const localContent=myshiftCloudContent();
   if(localContent===myshiftCloudBaseline){
-   myshiftCloudApply(row.data);myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(row.data);myshiftCloudStatus("Új felhőadatok automatikusan betöltve · "+new Date().toLocaleTimeString("hu-HU"));return;
+   myshiftCloudApply(row.data,context);myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(row.data);myshiftCloudStatus("Új felhőadatok automatikusan betöltve · "+new Date().toLocaleTimeString("hu-HU"));return;
   }
   const merged=myshiftCloudMergeWithBaseline(row.data);
   if(!merged.ok){
@@ -6222,7 +6223,7 @@ async function myshiftCloudCheckRemoteCore(context){
    myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Hiányzik a közös szinkron-alapállapot. Ellenőrzés szükséges.",true);return;
   }
   if(!isCurrent())return;
-  myshiftCloudApply(merged.value);myshiftCloudLastRemoteUpdatedAt=row.updated_at;
+  myshiftCloudApply(merged.value,context);myshiftCloudLastRemoteUpdatedAt=row.updated_at;
   const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;
   myshiftCloudStatus("A két eszköz módosításainak összevezetése és mentése…");
   void myshiftCloudUploadWithRetry(generation);
@@ -6231,7 +6232,7 @@ async function myshiftCloudCheckRemoteCore(context){
 }
 async function myshiftCloudCheckRemote(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftCloudReady||document.visibilityState==="hidden")return;if(!myshiftCloudEnsureLifecycleSession(userId))return;const result=await myshiftCloudLifecycle.run("poll",userId,context=>myshiftCloudCheckRemoteCore(context));if(result.code==="operation-failed")myshiftCloudStatus("Felhőellenőrzési hiba: "+(result.error?.message||"Ismeretlen hiba"),true);}
 function myshiftCloudStartPolling(){if(!myshiftCloudLifecycle.snapshot().syncAllowed)return;if(myshiftCloudPollTimerRegistration){myshiftCloudPollTimerRegistration.cancel();myshiftCloudPollTimerRegistration=null;}else if(myshiftCloudPollTimer)myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.stopPolling(myshiftCloudPollTimer);myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.startPolling(()=>{void myshiftCloudCheckRemote();},null,20000);myshiftCloudPollTimerRegistration=myshiftCloudLifecycle.registerTimer(myshiftCloudPollTimer,handle=>{window.MYSHIFT_SYNC_ENGINE.stopPolling(handle);if(myshiftCloudPollTimer===handle)myshiftCloudPollTimer=null;});if(!myshiftCloudPollTimerRegistration.ok){myshiftCloudPollTimer=window.MYSHIFT_SYNC_ENGINE.stopPolling(myshiftCloudPollTimer);myshiftCloudPollTimerRegistration=null;}}
-async function myshiftCloudResolveCore(choice,context,userId){try{if(!myshiftCloudPending||myshiftCloudUser?.id!==userId||!context?.isCurrent())return;if(choice==="cloud"){const pending=myshiftCloudPending;myshiftCloudApply(pending);myshiftCloudReady=true;const check=await window.MYSHIFT_SYNC_ENGINE.readRemoteVersion(myshiftSupabase,userId);if(check.error)throw check.error;if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;myshiftCloudLastRemoteUpdatedAt=check.data?.updated_at||null;myshiftCloudSetBaseline(myshiftCloudSnapshot());myshiftCloudStatus("A felhőadatok betöltve.");}else{myshiftCloudLastRemoteUpdatedAt=null;await myshiftCloudUpload(true);if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;}myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");myshiftCloudStartPolling();}catch(error){if(context?.isCurrent()&&myshiftCloudUser?.id===userId)myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
+async function myshiftCloudResolveCore(choice,context,userId){try{if(!myshiftCloudPending||myshiftCloudUser?.id!==userId||!context?.isCurrent())return;if(choice==="cloud"){const pending=myshiftCloudPending;myshiftCloudApply(pending,context);myshiftCloudReady=true;const check=await window.MYSHIFT_SYNC_ENGINE.readRemoteVersion(myshiftSupabase,userId);if(check.error)throw check.error;if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;myshiftCloudLastRemoteUpdatedAt=check.data?.updated_at||null;myshiftCloudSetBaseline(myshiftCloudSnapshot());myshiftCloudStatus("A felhőadatok betöltve.");}else{myshiftCloudLastRemoteUpdatedAt=null;await myshiftCloudUpload(true);if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;}myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");myshiftCloudStartPolling();}catch(error){if(context?.isCurrent()&&myshiftCloudUser?.id===userId)myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
 async function myshiftCloudResolve(choice){const userId=myshiftCloudUser?.id;if(!userId||!myshiftCloudPending)return;if(!myshiftCloudEnsureLifecycleSession(userId))return;const result=await myshiftCloudLifecycle.run("apply",userId,context=>myshiftCloudResolveCore(choice,context,userId));if(result.code==="operation-failed")myshiftCloudStatus("Nem sikerült: "+(result.error?.message||"Ismeretlen hiba"),true);}
 function myshiftCloudShowOwnershipPrompt(mode){const panel=$("cloudOwnershipPrompt");if(!panel)return;panel.dataset.mode=mode;panel.classList.remove("hidden");$("cloudConflict")?.classList.add("hidden");const title=$("cloudOwnershipTitle"),detail=$("cloudOwnershipDetail"),claim=$("cloudClaimLocalButton");if(mode==="legacy"){if(title)title.textContent="A helyi adatok még nincsenek fiókhoz rendelve.";if(detail)detail.textContent="Csak akkor rendeld ehhez a fiókhoz, ha biztosan ehhez a felhasználóhoz tartoznak. Tesztfióknál válaszd az elkülönítést.";if(claim)claim.classList.remove("hidden");}else{if(title)title.textContent="Ezen az eszközön egy másik fiók adatai vannak.";if(detail)detail.textContent="Ezeket az adatokat nem töltjük fel az új fiókba. Az elkülönítés előtt külön helyi biztonsági másolat készül.";if(claim)claim.classList.add("hidden");}myshiftCloudReady=false;myshiftCloudStatus("Fiókhoz rendelés szükséges. A szinkronizálás szünetel.",true);}
 function myshiftCloudClaimLegacy(){if(!myshiftCloudUser||localStorage.getItem(myshiftCloudOwnerKey)){myshiftCloudStatus("A helyi adatok nem rendelhetők ehhez a fiókhoz.",true);return;}localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);$("cloudOwnershipPrompt")?.classList.add("hidden");myshiftCloudStatus("Helyi adatok hozzárendelve. Felhőadatok ellenőrzése…");myshiftCloudSyncNow();}
