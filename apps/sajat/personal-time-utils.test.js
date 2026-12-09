@@ -7,9 +7,11 @@ const vm = require("node:vm");
 const test = require("node:test");
 
 const source = fs.readFileSync(path.join(__dirname, "personal-time-utils.js"), "utf8");
+const sharedDateSource = fs.readFileSync(path.join(__dirname, "../shared/date.js"), "utf8");
 
 function loadModule() {
   const window = {};
+  vm.runInNewContext(sharedDateSource, { window, Date, Number, String, Object, TypeError }, { filename: "shared/date.js" });
   vm.runInNewContext(source, { window, String, Number, Object }, { filename: "personal-time-utils.js" });
   return window;
 }
@@ -65,4 +67,12 @@ test("driveGpsClock clamps negative elapsed time and preserves global compatibil
   const window = loadModule();
   assert.equal(window.driveGpsClock(-5000), "00:00:00");
   assert.equal(window.driveGpsClock, window.MYSHIFT_PERSONAL_TIME_UTILS.driveGpsClock);
+});
+
+test("personal date validation delegates strict calendar validation",()=>{
+ const {isValidMyshiftDate}=loadModule().MYSHIFT_PERSONAL_TIME_UTILS;
+ assert.equal(isValidMyshiftDate("2024-02-29"),true);
+ assert.equal(isValidMyshiftDate("2026-02-29"),false);
+ assert.equal(isValidMyshiftDate("2026-13-01"),false);
+ assert.equal(isValidMyshiftDate("2026-2-01"),false);
 });
