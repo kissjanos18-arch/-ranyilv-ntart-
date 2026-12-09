@@ -30,9 +30,15 @@ function minutesTime(value) {
     String(normalized % 60).padStart(2, "0");
 }
 
+function timeText(date) {
+  return String(date.getHours()).padStart(2, "0") + ":" +
+    String(date.getMinutes()).padStart(2, "0");
+}
+
+window.timeText = timeText;
 window.timeMinutes = timeMinutes;
 window.minutesTime = minutesTime;
 window.isValidMyshiftDate = isValidMyshiftDate;
 window.isValidMyshiftTime = isValidMyshiftTime;
 window.myshiftDurationMinutes = myshiftDurationMinutes;
-window.MYSHIFT_PERSONAL_TIME_UTILS = Object.freeze({ timeMinutes, minutesTime, isValidMyshiftDate, isValidMyshiftTime, myshiftDurationMinutes });
+window.MYSHIFT_PERSONAL_TIME_UTILS = Object.freeze({ timeMinutes, minutesTime, isValidMyshiftDate, isValidMyshiftTime, myshiftDurationMinutes, timeText });
