@@ -1,6 +1,6 @@
 /* Fail-closed, in-memory lifecycle gate for the personal PWA migration.
  * This module performs no storage, network, timer, or migration operations.
- * It is intentionally not loaded by the production PWA yet.
+ * It is loaded by the SAJÁT PWA as a policy gate; migration activation remains explicit and disabled until verified.
  */
 (function (global) {
   "use strict";

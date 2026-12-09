@@ -1,6 +1,7 @@
 /* MYSHIFT SAJÁT cloud-sync lifecycle adapter.
- * Tracks sync operations and owned timers without starting migration or touching storage.
- * Opt-in only: legacy timers must be routed through this adapter before PWA activation.
+ * Tracks wrapped sync operations and registered timers without starting migration or touching storage.
+ * The SAJÁT PWA currently routes upload, pull, poll, apply, retry waits, save debounce and polling through this adapter.
+ * Quiesce and data migration remain explicitly disabled until every legacy path is covered.
  */
 (function(global){
 "use strict";
