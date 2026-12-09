@@ -10336,26 +10336,28 @@ function myshiftCompanyJobFileRender(){
 function myshiftCompanyJobFileSelectFolder(folderId){myshiftCompanyJobFileFolderId=folderId||"";myshiftCompanyJobFileRender();}
 async function myshiftCompanyJobFileAddFolder(){
  const project=myshiftCompanyJobFileCurrentProject();if(!project||!myshiftCompanyJobFileCanManage(project.id))return;
- const name=(prompt("Új projektmappa neve:")||"").trim();if(!name)return;
+ const context=myshiftCompanyJobFileCaptureContext(project.id),name=(prompt("Új projektmappa neve:")||"").trim();if(!name||!myshiftCompanyJobFileContextMatches(context))return;
  if(name.length>120){alert("A mappanév legfeljebb 120 karakter lehet.");return;}
- try{const {error}=await myshiftSupabase.from("organization_job_folders").insert({organization_id:myshiftCompanyOrganizationId,project_id:project.id,name,created_by:myshiftCloudUser.id});if(error)throw error;await myshiftCompanyJobFileLoadData();}
- catch(error){myshiftCompanyJobFileSetStatus("A mappa létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+ try{const {error}=await context.client.from("organization_job_folders").insert({organization_id:context.organizationId,project_id:context.projectId,name,created_by:context.userId});if(error)throw error;if(myshiftCompanyJobFileContextMatches(context))await myshiftCompanyJobFileLoadData();}
+ catch(error){if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A mappa létrehozása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileDeleteFolder(folderId){
  const folder=myshiftCompanyJobFileFolders.find(f=>f.id===folderId),project=myshiftCompanyJobFileCurrentProject();if(!folder||!project||!myshiftCompanyJobFileCanManage(project.id))return;
+ const context=myshiftCompanyJobFileCaptureContext(project.id);if(folder.organization_id!==context.organizationId||folder.project_id!==context.projectId)return;
  if(!confirm('Törlöd a(z) "'+folder.name+'" mappát? A benne lévő fájlok megmaradnak a projektben, csak mappa nélkül.'))return;
- try{const {error}=await myshiftSupabase.from("organization_job_folders").delete().eq("id",folderId).eq("organization_id",myshiftCompanyOrganizationId).eq("project_id",project.id);if(error)throw error;myshiftCompanyJobFileFolderId="";await myshiftCompanyJobFileLoadData();}
- catch(error){myshiftCompanyJobFileSetStatus("A mappa törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+ try{if(!myshiftCompanyJobFileContextMatches(context))return;const {error}=await context.client.from("organization_job_folders").delete().eq("id",folderId).eq("organization_id",context.organizationId).eq("project_id",context.projectId);if(error)throw error;if(myshiftCompanyJobFileContextMatches(context)){myshiftCompanyJobFileFolderId="";await myshiftCompanyJobFileLoadData();}}
+ catch(error){if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A mappa törlése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileAddNote(){
- const project=myshiftCompanyJobFileCurrentProject(),input=$("companyJobFileNote"),note=(input?.value||"").trim();if(!project||!note)return;if(!myshiftCompanyJobFileCanAccessProject(project.id)){myshiftCompanyJobFileSetStatus("Jegyzet mentéséhez aktív projekt-hozzárendelés vagy céges adminisztrátori jogosultság szükséges.",true);return;}
+ const project=myshiftCompanyJobFileCurrentProject(),input=$("companyJobFileNote"),note=(input?.value||"").trim();if(!project||!note)return;
+ const context=myshiftCompanyJobFileCaptureContext(project.id);if(!myshiftCompanyJobFileContextMatches(context)||!myshiftCompanyJobFileCanAccessProject(project.id)){myshiftCompanyJobFileSetStatus("Jegyzet mentéséhez aktív projekt-hozzárendelés vagy céges adminisztrátori jogosultság szükséges.",true);return;}
  if(note.length>20000){alert("A jegyzet legfeljebb 20 000 karakter lehet.");return;}
- const id=myshiftCompanyJobFileUuid(),path=myshiftCompanyOrganizationId+"/"+project.id+"/"+id,folderId=myshiftCompanyJobFileFolderId||(myshiftCompanyJobFileFolders.find(f=>f.name==="Munkalapok")?.id||null);
+ const id=myshiftCompanyJobFileUuid(),path=context.organizationId+"/"+context.projectId+"/"+id,folderId=myshiftCompanyJobFileFolderId||(myshiftCompanyJobFileFolders.find(f=>f.name==="Munkalapok")?.id||null);
  myshiftCompanyJobFileSetStatus("Jegyzet mentése…");
  try{
-  const {error}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:folderId,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:"Jegyzet – "+new Date().toLocaleString("hu-HU"),mime_type:"text/plain",size_bytes:0,file_kind:"note",note_text:note});
-  if(error)throw error;if(input)input.value="";await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("A projektjegyzet elmentve.");
- }catch(error){myshiftCompanyJobFileSetStatus("A jegyzet mentése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+  const {error}=await context.client.from("organization_job_files").insert({id,organization_id:context.organizationId,project_id:context.projectId,folder_id:folderId,uploaded_by:context.userId,storage_path:path,file_name:"Jegyzet – "+new Date().toLocaleString("hu-HU"),mime_type:"text/plain",size_bytes:0,file_kind:"note",note_text:note});
+  if(error)throw error;if(myshiftCompanyJobFileContextMatches(context)){if(input)input.value="";await myshiftCompanyJobFileLoadData();if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A projektjegyzet elmentve.");}
+ }catch(error){if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A jegyzet mentése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileUpload(fileList){
  const project=myshiftCompanyJobFileCurrentProject(),context=myshiftCompanyJobFileCaptureContext(project?.id||""),files=Array.from(fileList||[]),input=$("companyJobFileUpload");
