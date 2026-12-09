@@ -92,3 +92,25 @@ test("project managers can assign and remove workers but cannot appoint or remov
  assert.equal(context.myshiftCompanyCanRemoveProjectAssignment(admin,"manager",{}),true);
  assert.equal(context.myshiftCompanyCanAssignProjectRole(admin,{requestedRole:"manager"}),true);
 });
+
+
+test("JOB FILE access is isolated to the assigned project and active membership",()=>{
+ const worker={role:"worker",status:"active"},suspended={role:"worker",status:"suspended"},admin={role:"company_admin",status:"active"};
+ const assignments=[{project_id:"project-a",user_id:"user-1",project_role:"worker"},{project_id:"project-b",user_id:"user-2",project_role:"manager"}];
+ const ctx={userId:"user-1"};
+ assert.equal(context.myshiftCompanyCanAccessProjectFiles(worker,"project-a",assignments,ctx),true);
+ assert.equal(context.myshiftCompanyCanAccessProjectFiles(worker,"project-b",assignments,ctx),false);
+ assert.equal(context.myshiftCompanyCanAccessProjectFiles(worker,"project-c",assignments,ctx),false);
+ assert.equal(context.myshiftCompanyCanAccessProjectFiles(suspended,"project-a",assignments,ctx),false);
+ assert.equal(context.myshiftCompanyCanAccessProjectFiles(admin,"project-c",assignments,ctx),true);
+});
+test("JOB FILE management is limited to the assigned project's manager or active company admin",()=>{
+ const worker={role:"worker",status:"active"},manager={role:"worker",status:"active"},admin={role:"admin",status:"active"};
+ const assignments=[{project_id:"project-a",user_id:"user-1",project_role:"worker"},{project_id:"project-b",user_id:"user-1",project_role:"manager"}];
+ const ctx={userId:"user-1"};
+ assert.equal(context.myshiftCompanyCanManageProjectFiles(worker,"project-a",assignments,ctx),false);
+ assert.equal(context.myshiftCompanyCanManageProjectFiles(manager,"project-b",assignments,ctx),true);
+ assert.equal(context.myshiftCompanyCanManageProjectFiles(manager,"project-a",assignments,ctx),false);
+ assert.equal(context.myshiftCompanyCanManageProjectFiles({...manager,status:"suspended"},"project-b",assignments,ctx),false);
+ assert.equal(context.myshiftCompanyCanManageProjectFiles(admin,"project-a",assignments,ctx),true);
+});
