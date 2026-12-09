@@ -410,7 +410,7 @@ test("company drive list discards delayed results after workspace or Auth change
   const start = moduleSource.indexOf("async function myshiftCompanyLoadDrives(");
   const next = moduleSource.indexOf("\nfunction myshiftCompanyRenderDriveCalendar", start);
   const body = moduleSource.slice(start, next);
-  assert.match(body, /const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\.id,authRevision:window\.MYSHIFT_RUNTIME\?\.revision\}/);
+  assert.match(body, /const audit=\\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\\?\\.id,authRevision:window\\.MYSHIFT_RUNTIME\\?\\.revision\\}/);
   assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace\(audit\.generation,audit\.organizationId,audit\.userId,audit\.authRevision\)/);
   assert.match(body, /\.eq\("organization_id",audit\.organizationId\)/);
   assert.match(body, /await myshiftFetchAllRows\([\s\S]*?if\(!isCurrent\(\)\)return;/);
@@ -422,7 +422,7 @@ test("GPS restore keeps every delayed recovery and point read inside its origina
   const start = moduleSource.indexOf("async function myshiftCompanyGpsRestore(");
   const next = moduleSource.indexOf("\nasync function ", start + 10);
   const body = moduleSource.slice(start, next < 0 ? undefined : next);
-  assert.match(body, /const audit=\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\.id,authRevision:window\.MYSHIFT_RUNTIME\?\.revision\}/);
+  assert.match(body, /const audit=\\{generation:myshiftCompanyWorkspaceGeneration,organizationId:myshiftCompanyOrganizationId,userId:myshiftCloudUser\\?\\.id,authRevision:window\\.MYSHIFT_RUNTIME\\?\\.revision\\}/);
   assert.match(body, /\.eq\("organization_id",audit\.organizationId\)\.eq\("user_id",audit\.userId\)/);
   assert.match(body, /myshiftCompanyGpsFinalizeDrive\(pending,audit\)/);
   assert.match(body, /myshiftCompanyGpsLoadPoints\(data\.id,audit\)/);
