@@ -32,8 +32,9 @@
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_dashboard_stats");
           if (!isCurrent()) return;
           if (error) throw error;
+          const stats = window.MYSHIFT_CENTRAL_ACCESS.normalizeDashboardStats(data);
           const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
-          fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
+          fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(stats[key]); });
           if (node) node.textContent = "A statisztikák sikeresen frissültek.";
         } catch (error) {
           if (isCurrent() && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
@@ -51,13 +52,13 @@
           if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
           const organizations = window.MYSHIFT_CENTRAL_ACCESS.normalizeOrganizationOverview(data.organizations);
           $("central-company-count").textContent = numberFormat.format(organizations.length) + " vállalkozás";
-          list.innerHTML = organizations.length ? organizations.map(org => `
+          list.innerHTML = organizations.length ? organizations.map(org => { const overview = window.MYSHIFT_CENTRAL_ACCESS.getOrganizationOverviewMeta(org); return `
             <article class="central-company" data-active-memberships="${Number(org.active_memberships)||0}" data-pending-invitations="${Number(org.pending_invitations)||0}">
-              <div class="central-company-head"><div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>Szervezeti azonosító: ${escapeHtml(org.id || "–")}</span></div><span class="central-company-state ${Number(org.active_memberships)>0?"is-active":"is-inactive"}">${Number(org.active_memberships)>0?"Aktív tagság":"Nincs aktív tagság"}</span></div>
+              <div class="central-company-head"><div><h3>${escapeHtml(org.name || "Névtelen vállalkozás")}</h3><span>Szervezeti azonosító: ${escapeHtml(org.id || "–")}</span></div><span class="central-company-state ${overview.hasActiveMemberships?"is-active":"is-inactive"}">${overview.hasActiveMemberships?"Aktív tagság":"Nincs aktív tagság"}</span></div>
               <div class="central-company-metrics">
-                <span>Összes tagság <strong>${numberFormat.format(Number(org.total_memberships)||0)}</strong></span>
-                <span>Aktív <strong>${numberFormat.format(Number(org.active_memberships)||0)}</strong></span>
-                <span>Meghívás <strong>${numberFormat.format(Number(org.pending_invitations)||0)}</strong></span>
+                <span>Összes tagság <strong>${numberFormat.format(overview.totalMemberships)}</strong></span>
+                <span>Aktív <strong>${numberFormat.format(overview.activeMemberships)}</strong></span>
+                <span>Meghívás <strong>${numberFormat.format(overview.pendingInvitations)}</strong></span>
               </div>
               <details class="central-company-details">
                 <summary>Összesítő részletei</summary>
@@ -68,7 +69,7 @@
                 </div>
                 <p class="central-muted">Ez az adatlap a központi összesítő RPC által visszaadott adatokat mutatja. Egyéni tagsági adatok és szerepkörök a felhasználói listában tekinthetők át.</p>
               </details>
-            </article>`).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
+            </article>`; }).join("") : '<p class="central-muted">Még nincs regisztrált vállalkozás.</p>';
           filterCentralCards("central-company-search","central-company-list",".central-company");
           if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
         } catch (error) {
