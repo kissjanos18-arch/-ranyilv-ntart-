@@ -126,3 +126,4 @@ A céges belépési pont indítási, Auth-session feliratkozási, bejelentkezés
 ## Céges szervezetválasztó saját névtérbe helyezése (30.1.31)
 
 A CÉGES PWA a kiválasztott szervezetet mostantól a `myshift_ceges_org_<user-id>` kulcsba menti. Első indításkor, ha az új kulcs hiányzik, a régi `myshift_company_org_<user-id>` kulcsból olvassa át az értéket, majd ellenőrzi az új kulcs visszaolvasását. A régi kulcsot nem törli. A szervezetválasztó mentése és visszaállítása így már a céges névtérhez kötődik. A SAJÁT alkalmazás régi kompatibilitási írása még megmaradt, ezért a teljes kódszintű leválasztás nem tekinthető befejezettnek.
+\nA céges jogosultsági modul a meghívások állapotát (`myshiftCompanyGetInvitationState`) és a védett munkatársak kezelhetőségét (`myshiftCompanyCanManageMember`) is központilag számítja. Ezek kliensoldali felületi szabályok; a meghívó- és tagságmódosító Edge Function/RPC és az RLS szerveroldali ellenőrzései továbbra is kötelezők.\n
