@@ -1,0 +1,55 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const root = path.join(__dirname, "..");
+const apps = ["sajat", "ceges", "kozponti"];
+const workers = Object.fromEntries(apps.map(app => [
+  app,
+  fs.readFileSync(path.join(root, app, "service-worker.js"), "utf8")
+]));
+
+test("each PWA has a unique cache namespace and version", () => {
+  const prefixes = apps.map(app => workers[app].match(/const CACHE_PREFIX = "([^"]+)"/)?.[1]);
+  const versions = apps.map(app => workers[app].match(/const CACHE_VERSION = "([^"]+)"/)?.[1]);
+  assert.ok(prefixes.every(Boolean));
+  assert.equal(new Set(prefixes).size, apps.length);
+  assert.ok(versions.every(Boolean));
+});
+
+test("each service worker only deletes caches in its own namespace", () => {
+  for (const app of apps) {
+    const source = workers[app];
+    assert.match(source, /key\.startsWith\(CACHE_PREFIX\) && key !== APP_CACHE/);
+    assert.match(source, /caches\.delete\(key\)/);
+  }
+});
+
+test("all PWA shells preload their own required entry modules", () => {
+  assert.match(workers.sajat, /\.\/index\.html/);
+  assert.match(workers.sajat, /\.\.\/shared\/runtime\.js/);
+  assert.match(workers.sajat, /\.\/cloud-sync-engine\.js/);
+  assert.match(workers.ceges, /\.\/company-bootstrap\.js/);
+  assert.match(workers.ceges, /\.\/company-workspace\.html/);
+  assert.match(workers.ceges, /\.\.\/shared\/runtime\.js/);
+  assert.match(workers.kozponti, /\.\/central\.css/);
+  assert.match(workers.kozponti, /\.\.\/shared\/runtime\.js/);
+});
+
+test("all service workers skip non-GET requests and bypass Supabase", () => {
+  for (const app of apps) {
+    assert.match(workers[app], /request\.method\s*!==\s*"GET"/);
+    assert.match(workers[app], /url\.hostname\.endsWith\("\.supabase\.co"\)/);
+  }
+});
+
+test("all service workers provide an offline navigation fallback", () => {
+  for (const app of apps) {
+    assert.match(workers[app], /request\.mode\s*===\s*"navigate"/);
+    assert.match(workers[app], /\.catch\(/);
+    assert.match(workers[app], /cache\.match\(new URL\("\.\/index\.html"/);
+  }
+});
