@@ -1,5 +1,6 @@
     window.MYSHIFT_APP_KIND="company";
     let myshiftSupabase=null,myshiftCloudUser=null,myshiftIsPlatformAdmin=false;
+    let myshiftCompanyLastAuthRevision=-1;
     const myshiftCurrentWorkspace=()=> "company";
     function myshiftCloudStatus(message,isError=false){const el=document.getElementById("companyCloudStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b99":"";}}
     function syncMobileActiveGroup(page){document.querySelectorAll(".company-shell-nav button[data-page]").forEach(button=>{const active=button.dataset.page===page;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});}
@@ -22,6 +23,9 @@
       catch(error){myshiftCloudStatus(error?.message||"A kijelentkezés nem sikerült.",true);}
     }
     function myshiftCompanyApplySession(state){
+      const revision=Number(state?.revision);
+      if(!Number.isSafeInteger(revision)||revision<myshiftCompanyLastAuthRevision||revision!==window.MYSHIFT_RUNTIME?.revision)return;
+      myshiftCompanyLastAuthRevision=revision;
       const previousUserId=myshiftCloudUser?.id||"";
       const nextUserId=state.user?.id||"";
       if(previousUserId!==nextUserId&&typeof myshiftCompanyResetSessionState==="function")myshiftCompanyResetSessionState();
