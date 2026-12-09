@@ -802,7 +802,7 @@ async function myshiftCompanyLoadWorkEntryProjects(){
 
 async function myshiftCompanySaveWorkEntry(event){
  event?.preventDefault();
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
  if(!isCurrent())return;
  const status=$("companyWorkSaveStatus"),button=$("companyWorkSaveButton");
@@ -830,12 +830,12 @@ async function myshiftCompanySaveWorkEntry(event){
  const hasAssignedActiveProject=isWork&&workLocation==="workshop"&&!!projectSelect&&[...projectSelect.options].some(option=>!!option.value);
  const selectedProjectId=isWork?(projectSelect?.value||null):null;
  if(hasAssignedActiveProject&&!selectedProjectId){if(status)status.textContent="Műhelymunka esetén válassz a hozzád rendelt aktív projektek közül, ha van ilyen projekt.";return;}
- const payload={organization_id:organizationId,user_id:userId,created_by:userId,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:selectedProjectId,work_location:workLocation||null};
+ const payload={organization_id:organizationId,user_id:sessionUserId,created_by:sessionUserId,work_date:date,category:myshiftCompanyCategoryToDb(category),start_time:start,end_time:end,break_minutes:breakMinutes,leave_hours:leaveHours,note:($("companyWorkNote")?.value||"").trim(),project_id:selectedProjectId,work_location:workLocation||null};
  if(button){button.disabled=true;button.textContent="Mentés…";}
  if(status)status.textContent="Céges bejegyzés mentése…";
  try{
   const {data:existingEntries,error:existingError}=await myshiftSupabase.from("organization_work_entries").select("id,approval_status")
-   .eq("organization_id",organizationId).eq("user_id",userId).eq("work_date",date).limit(2);
+   .eq("organization_id",organizationId).eq("user_id",sessionUserId).eq("work_date",date).limit(2);
   if(existingError)throw existingError;
   if(!isCurrent())return;
   if(existingEntries?.length)throw new Error(existingEntries.length>1
