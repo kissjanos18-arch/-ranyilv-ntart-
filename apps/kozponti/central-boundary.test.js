@@ -189,3 +189,9 @@ test("KÖZPONTI dashboard and organization rendering delegate RPC normalization 
  assert.match(app,/getOrganizationOverviewMeta\(org\)/);
  assert.doesNotMatch(app,/Number\(org\.(?:total_memberships|active_memberships|pending_invitations)\)/);
 });
+
+test("KÖZPONTI account cards use centralized account status metadata",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"central.js"),"utf8");
+ assert.match(app,/getAccountStatusMeta\(key,fallback\)/);
+ assert.match(app,/accountMeta\(user\.account_status_key,user\.account_status\)/);
+});
