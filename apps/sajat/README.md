@@ -516,3 +516,17 @@ A teszt a kihagyott másolási lépést szerkezetileg érvényes, újrasorszámo
 A `failed` esemény az adott adattár állapotát az aktuális migrációs kísérleten belül végleg `failed` állapotba viszi. Ugyanazon naplóban további inspection, copy vagy verification esemény nem folytathatja ezt a kísérletet. Újrakezdéshez új `attemptId`-val és új naplóval kell új, friss read-only előellenőrzést és célállapot-vizsgálatot készíteni; a korábbi napló csak előzményként marad meg.
 
 Ez az állapotgép-szabály nem töröl és nem állít vissza adatbázist, nem nyit IndexedDB-kapcsolatot, és nem indít migrációt.
+
+
+## Összetett helyreállítási döntési kapu (30.1.99)
+
+A `classifyMigrationRecoveryAttempt()` egyetlen tiszta döntési pontban kapcsolja össze a korábbi napló állapotát, az új kísérlet azonosítóját, az új kísérlet üres induló naplóját, a két előellenőrzés frissességét és mindkét céladatbázis állapotát.
+
+Lehetséges eredmények:
+- `safe-to-restart-from-empty`: új kísérlet, friss előellenőrzés, mindkét cél hiányzik.
+- `already-migrated-verified`: mindkét cél pontosan egyezik a forrással.
+- `manual-recovery-review-required`: legalább egy cél ütközést mutat.
+- `fresh-recovery-inspection-required`: a célvizsgálat nem teljes vagy nem egyértelmű.
+- külön blokkoló eredmények jelzik a hibás előző naplót, az újrahasznált kísérletazonosítót, a már elindított új kísérletet és a nem friss előellenőrzést.
+
+A helper kizárólag átadott, memóriabeli bizonyítékokat értékel. Nem olvas vagy ír IndexedDB-t, nem másol, nem töröl, és nem indít migrációt. A hívónak kell biztosítania, hogy az előellenőrzések valódi, friss, read-only vizsgálatból származzanak.
