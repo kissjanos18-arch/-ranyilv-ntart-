@@ -29,6 +29,21 @@
       pending_invitations:count(row.pending_invitations)
     }));
   }
+
+  function normalizeDashboardStats(data){
+    const source=data&&typeof data==="object"?data:{};
+    const keys=["registered_users","registered_organizations","active_memberships","pending_invitations","platform_admins","platform_audit_entries"];
+    return Object.fromEntries(keys.map(key=>{
+      const value=Number(source[key]);
+      return [key,Number.isFinite(value)?Math.max(0,Math.floor(value)):0];
+    }));
+  }
+  function getOrganizationOverviewMeta(organization){
+    const row=organization&&typeof organization==="object"?organization:{};
+    const count=value=>{const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;};
+    const totalMemberships=count(row.total_memberships),activeMemberships=count(row.active_memberships),pendingInvitations=count(row.pending_invitations);
+    return {totalMemberships,activeMemberships,pendingInvitations,hasActiveMemberships:activeMemberships>0};
+  }
   function getPlatformUserAccountAction(user){
     if(!user||typeof user!=="object"||user.is_platform_admin===true||user.account_status_key==="deleted")return null;
     return user.account_status_key==="suspended"?"restore":"suspend";
@@ -41,6 +56,8 @@
     isAcceptedPlatformAdminResult,
     isFreshSessionRevision,
     getPlatformUserAccountAction,
+    normalizeDashboardStats,
+    getOrganizationOverviewMeta,
     getInvitationStatusMeta,
     normalizeOrganizationOverview
   });
