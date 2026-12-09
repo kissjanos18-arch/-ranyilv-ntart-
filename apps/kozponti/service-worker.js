@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "myshift-kozponti-pwa-";
-const CACHE_VERSION = "v6";
+const CACHE_VERSION = "v7";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = ["./","./index.html","./manifest.webmanifest","./central.css","./central.js","./central-access-policy.js","./myshift-icon.svg","./myshift-logo.svg","../shared/runtime.js","./central-pwa-install.js"];
 self.addEventListener("install", event => event.waitUntil(caches.open(APP_CACHE).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())));
