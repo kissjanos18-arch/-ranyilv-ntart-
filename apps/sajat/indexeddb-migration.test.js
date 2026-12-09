@@ -132,6 +132,24 @@ test("record comparison verifies Blob MIME type and exact bytes", async () => {
   assert.equal((await compare.compareRecords([{ id: "f1", blob: sourceBlob }], [{ id: "f1", blob: differentType }])).ok, false);
 });
 
+test("record comparison handles cyclic structured-clone values", async () => {
+  const api = load();
+  const left = { id: "cycle", details: { label: "JOB FILE" } };
+  left.details.parent = left;
+  const right = { id: "cycle", details: { label: "JOB FILE" } };
+  right.details.parent = right;
+  const changed = { id: "cycle", details: { label: "changed" } };
+  changed.details.parent = changed;
+  assert.equal((await api.compareRecords([left], [right])).ok, true);
+  assert.equal((await api.compareRecords([left], [changed])).ok, false);
+});
+
+test("record comparison rejects null identifiers consistently with inventory", async () => {
+  const api = load();
+  await assert.rejects(() => api.compareRecords([{ id: null }], []), /hiányzó vagy duplikált id/);
+  await assert.rejects(() => api.compareRecords([], [{ id: null }]), /hiányzó vagy duplikált id/);
+});
+
 test("record comparison rejects duplicate or missing record identifiers", async () => {
   const compare = load({ async databases() { return []; } });
   await assert.rejects(() => compare.compareRecords([{ id: "x" }, { id: "x" }], []), /duplikált id/);
