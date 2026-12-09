@@ -37,6 +37,9 @@ jobs:
           node --check apps/sajat/personal-time-utils.js
           node --check apps/sajat/personal-time-utils.test.js
           node --test apps/sajat/personal-time-utils.test.js
+          node --check apps/sajat/personal-work-utils.js
+          node --check apps/sajat/personal-work-utils.test.js
+          node --test apps/sajat/personal-work-utils.test.js
           node --check apps/sajat/personal-shell-boundary.test.js
           node --test apps/sajat/personal-shell-boundary.test.js
           node --check apps/sajat/cloud-sync-engine.js
