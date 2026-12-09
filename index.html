@@ -12557,16 +12557,19 @@ async function jobFileAddAttachments(input){
  if(saveCompleted&&sequence===myshiftJobFileRenderSequence&&$("jobFileProject")?.value===projectName&&jobFileSelectedProject===projectName)await renderJobFileAttachments(projectName);
 }
 async function downloadJobFileAttachment(id){
+ const projectName=jobFileSelectedProject;
  let db;
  try{
   db=await myshiftJobFileOpen();
+  if(!projectName||projectName!==jobFileSelectedProject||$("jobFileProject")?.value!==projectName)return;
   const request=db.transaction("files","readonly").objectStore("files").get(id);
   const item=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
-  if(!item||!item.blob){alert("A fájl nem található ezen az eszközön.");return;}
+  if(projectName!==jobFileSelectedProject||$("jobFileProject")?.value!==projectName)return;
+  if(!item||item.projectName!==projectName||!item.blob){alert("A fájl nem található ebben a projektben ezen az eszközön.");return;}
   const url=URL.createObjectURL(item.blob),a=document.createElement("a");
   a.href=url;a.download=item.name||"myshift-fajl";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
- }catch(error){console.error("MYSHIFT JOB FILE download:",error);alert("A fájl letöltése nem sikerült.");}
+ }catch(error){if(projectName===jobFileSelectedProject){console.error("MYSHIFT JOB FILE download:",error);alert("A fájl letöltése nem sikerült.");}}
  finally{if(db)db.close();}
 }
 
@@ -12602,6 +12605,7 @@ async function openJobFilePreview(id){
  finally{if(db)db.close();}
 }
 function closeJobFilePreview(){
+ myshiftJobFilePreviewSequence++;
  const modal=$("jobFilePreviewModal"),content=$("jobFilePreviewContent");
  if(jobFilePreviewEscapeHandler){document.removeEventListener("keydown",jobFilePreviewEscapeHandler);jobFilePreviewEscapeHandler=null;}
  if(content)content.replaceChildren();
