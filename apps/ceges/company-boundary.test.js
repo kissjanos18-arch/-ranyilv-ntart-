@@ -9,6 +9,7 @@ const root = __dirname;
 const entry = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const workspace = fs.readFileSync(path.join(root, "company-workspace.html"), "utf8");
 const moduleSource = fs.readFileSync(path.join(root, "company.js"), "utf8");
+const domainUtils = fs.readFileSync(path.join(root, "company-domain-utils.js"), "utf8");
 const bootstrap = fs.readFileSync(path.join(root, "company-bootstrap.js"), "utf8");
 const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
 
