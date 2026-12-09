@@ -41,30 +41,31 @@
 
   function canApproveWorkEntry(membership,entry,context){
     const m=membership&&typeof membership==="object"?membership:{},e=entry&&typeof entry==="object"?entry:{},c=context&&typeof context==="object"?context:{};
-    const owner=m.role==="company_owner"||m.permissions?.company_owner===true,manager=["admin","company_admin"].includes(m.role),groupLeader=m.role==="group_leader"&&c.groupMember===true;
-    return m.status==="active"&&m.role!=="office_admin"&&e.user_id!==c.userId&&e.approval_status==="pending"&&(owner||manager||groupLeader||(!!e.project_id&&typeof c.managerProjectIds?.has==="function"&&c.managerProjectIds.has(e.project_id)));
+    const groupLeader=membershipPolicy.isGroupLeader(m)&&c.groupMember===true;
+    const projectManager=!!e.project_id&&typeof c.managerProjectIds?.has==="function"&&c.managerProjectIds.has(e.project_id);
+    return membershipPolicy.isActiveMembership(m)&&m.role!=="office_admin"&&e.user_id!==c.userId&&e.approval_status==="pending"&&(membershipPolicy.hasAdminOrOwnerRole(m)||groupLeader||projectManager);
   }
   function canReadEditRequests(membership,context){
     const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{};
-    return m.status==="active"&&(m.role==="office_admin"||m.role==="company_owner"||m.permissions?.company_owner===true||["admin","company_admin","group_leader"].includes(m.role)||(Number(c.managerProjectCount)||0)>0);
+    return membershipPolicy.isActiveMembership(m)&&(m.role==="office_admin"||membershipPolicy.hasAdminOrOwnerRole(m)||membershipPolicy.isGroupLeader(m)||(Number(c.managerProjectCount)||0)>0);
   }
   function canReviewEditRequest(membership,requestContext){
     const m=membership&&typeof membership==="object"?membership:{},c=requestContext&&typeof requestContext==="object"?requestContext:{};
-    if(m.status!=="active"||m.role==="office_admin")return false;
-    const owner=m.role==="company_owner"||m.permissions?.company_owner===true,admin=["admin","company_admin"].includes(m.role),group=m.role==="group_leader"&&c.groupMember===true,project=!!c.projectId&&typeof c.managerProjectIds?.has==="function"&&c.managerProjectIds.has(c.projectId);
-    return owner||admin||group||project;
+    if(!membershipPolicy.isActiveMembership(m)||m.role==="office_admin")return false;
+    const group=membershipPolicy.isGroupLeader(m)&&c.groupMember===true,project=!!c.projectId&&typeof c.managerProjectIds?.has==="function"&&c.managerProjectIds.has(c.projectId);
+    return membershipPolicy.hasAdminOrOwnerRole(m)||group||project;
   }
   function canManageProjectAssignments(membership,context){
-    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},admin=m.status==="active"&&(["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true);
-    return !!(admin||(m.status==="active"&&c.projectManagerAccess===true));
+    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{};
+    return !!(membershipPolicy.isActiveMembership(m)&&(membershipPolicy.hasAdminOrOwnerRole(m)||c.projectManagerAccess===true));
   }
   function canAssignProjectRole(membership,context){
-    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},admin=m.status==="active"&&(["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true);
-    return !!(admin||(m.status==="active"&&c.projectManagerAccess===true&&c.requestedRole==="worker"));
+    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{};
+    return !!(membershipPolicy.isActiveMembership(m)&&(membershipPolicy.hasAdminOrOwnerRole(m)||(c.projectManagerAccess===true&&c.requestedRole==="worker")));
   }
   function canRemoveProjectAssignment(membership,targetRole,context){
-    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},admin=m.status==="active"&&(["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true);
-    return !!(admin||(m.status==="active"&&c.projectManagerAccess===true&&targetRole==="worker"));
+    const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{};
+    return !!(membershipPolicy.isActiveMembership(m)&&(membershipPolicy.hasAdminOrOwnerRole(m)||(c.projectManagerAccess===true&&targetRole==="worker")));
   }
   root.myshiftCompanyCanApproveWorkEntry=canApproveWorkEntry;
   root.myshiftCompanyCanReadEditRequests=canReadEditRequests;
@@ -75,15 +76,13 @@
 
   function canAccessProjectFiles(membership,projectId,assignments,context){
     const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},rows=Array.isArray(assignments)?assignments:[];
-    if(m.status!=="active"||!projectId||!c.userId)return false;
-    const admin=["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true;
-    return !!(admin||rows.some(a=>a&&a.project_id===projectId&&a.user_id===c.userId));
+    if(!membershipPolicy.isActiveMembership(m)||!projectId||!c.userId)return false;
+    return !!(membershipPolicy.hasAdminOrOwnerRole(m)||rows.some(a=>a&&a.project_id===projectId&&a.user_id===c.userId));
   }
   function canManageProjectFiles(membership,projectId,assignments,context){
     const m=membership&&typeof membership==="object"?membership:{},c=context&&typeof context==="object"?context:{},rows=Array.isArray(assignments)?assignments:[];
-    if(m.status!=="active"||!projectId||!c.userId)return false;
-    const admin=["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true;
-    return !!(admin||rows.some(a=>a&&a.project_id===projectId&&a.user_id===c.userId&&a.project_role==="manager"));
+    if(!membershipPolicy.isActiveMembership(m)||!projectId||!c.userId)return false;
+    return !!(membershipPolicy.hasAdminOrOwnerRole(m)||rows.some(a=>a&&a.project_id===projectId&&a.user_id===c.userId&&a.project_role==="manager"));
   }
   root.myshiftCompanyCanAccessProjectFiles=canAccessProjectFiles;
   root.myshiftCompanyCanManageProjectFiles=canManageProjectFiles;
