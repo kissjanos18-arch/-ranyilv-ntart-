@@ -67,3 +67,97 @@ test("record comparison rejects duplicate or missing record identifiers", async 
   await assert.rejects(() => compare.compareRecords([{ id: "x" }, { id: "x" }], []), /duplikált id/);
   await assert.rejects(() => compare.compareRecords([{}], []), /hiányzó vagy duplikált id/);
 });
+
+
+function createIndexedDBMock({ exists = true, stores = ["snapshots"], records = [{ id: "one", value: 8 }], upgrade = false } = {}) {
+  const calls = { opened: 0, modes: [], closed: 0, aborted: 0 };
+  const db = {
+    version: 3,
+    objectStoreNames: stores,
+    onversionchange: null,
+    close() { calls.closed += 1; },
+    transaction(storeName, mode) {
+      calls.modes.push(mode);
+      return {
+        objectStore() {
+          return { getAll() {
+            const request = {};
+            queueMicrotask(() => {
+              request.result = records;
+              if (request.onsuccess) request.onsuccess();
+              queueMicrotask(() => thisTransaction.oncomplete && thisTransaction.oncomplete());
+            });
+            return request;
+          } };
+        },
+        abort() { calls.aborted += 1; }
+      };
+      var thisTransaction;
+    }
+  };
+  // Build transaction separately so request completion is observable.
+  db.transaction = (storeName, mode) => {
+    calls.modes.push(mode);
+    const tx = {
+      objectStore() {
+        return { getAll() {
+          const request = {};
+          queueMicrotask(() => {
+            request.result = records;
+            if (request.onsuccess) request.onsuccess();
+            queueMicrotask(() => tx.oncomplete && tx.oncomplete());
+          });
+          return request;
+        } };
+      }
+    };
+    return tx;
+  };
+  const factory = {
+    async databases() { return exists ? [{ name: "myshift_auto_backups_v1", version: 3 }] : []; },
+    open() {
+      calls.opened += 1;
+      const request = {};
+      queueMicrotask(() => {
+        if (upgrade) {
+          const transaction = { abort() { calls.aborted += 1; } };
+          request.onupgradeneeded && request.onupgradeneeded({ target: { transaction } });
+        } else {
+          request.result = db;
+          request.onsuccess && request.onsuccess();
+        }
+      });
+      return request;
+    }
+  };
+  return { factory, calls };
+}
+
+test("read-only record inspection returns records and closes the database", async () => {
+  const { factory, calls } = createIndexedDBMock();
+  const result = await load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots");
+  assert.equal(result.readOnly, true);
+  assert.equal(result.databaseVersion, 3);
+  assert.equal(result.storeName, "snapshots");
+  assert.equal(result.records[0].id, "one");
+  assert.deepEqual(calls.modes, ["readonly"]);
+  assert.equal(calls.closed, 1);
+});
+
+test("missing database is never opened or created", async () => {
+  const { factory, calls } = createIndexedDBMock({ exists: false });
+  await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /nem létezik/);
+  assert.equal(calls.opened, 0);
+});
+
+test("missing object store fails and closes the database", async () => {
+  const { factory, calls } = createIndexedDBMock({ stores: ["other"] });
+  await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /object store/);
+  assert.equal(calls.closed, 1);
+});
+
+test("database upgrade is aborted rather than creating or modifying a database", async () => {
+  const { factory, calls } = createIndexedDBMock({ upgrade: true });
+  await assert.rejects(() => load().readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"), /verziófrissítést/);
+  assert.equal(calls.aborted, 1);
+});
