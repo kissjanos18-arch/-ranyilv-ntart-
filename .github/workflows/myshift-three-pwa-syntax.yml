@@ -58,6 +58,9 @@ jobs:
           node --check apps/ceges/company-domain-utils.js
           node --check apps/ceges/company-permissions.js
           node --check apps/ceges/company-report-utils.js
+          node --check apps/ceges/company-report-aggregates.js
+          node --check apps/ceges/company-report-aggregates.test.js
+          node --test apps/ceges/company-report-aggregates.test.js
           node --check apps/ceges/company-report-utils.test.js
           node --test apps/ceges/company-report-utils.test.js
           node --check apps/ceges/company-permissions.test.js
