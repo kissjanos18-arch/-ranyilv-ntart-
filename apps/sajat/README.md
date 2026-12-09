@@ -625,3 +625,10 @@ A Service Worker cache v16-ra frissült. Ez a módosítás kizárólag HTML-szö
 A SAJÁT alkalmazás magyar ünnepnaptárának Meeus/Jones/Butcher algoritmust használó `getHungarianEasterSunday` függvénye külön `personal-calendar-utils.js` modulba került. A korábbi globális függvénynév változatlanul elérhető, a modul emellett fagyasztott `MYSHIFT_PERSONAL_CALENDAR_UTILS` névteret biztosít. Az új modul a személyes alkalmazás HTML-betöltési sorrendjében a time-utils után, a Service Worker offline shellben is szerepel.
 
 Új egységtesztek ellenőrzik a 2024–2027-es ismert húsvétvasárnapokat és a globális/névtér hivatkozás azonosságát. A Service Worker cache v17-re frissült. A meglévő ünnepnap- és naptárfeldolgozás, a munkaidő/bérszámítás, a tárolás és a felhőszinkron logikája nem változott. A teljes regressziós tesztelés a fejlesztési kör végére marad.
+
+
+## Magyar ünnepnaptár napi besorolásának leválasztása (30.1.57)
+
+A `getHungarianCalendarDayInfo` tiszta naptársegéd is átkerült a `personal-calendar-utils.js` modulba a húsvétdátum-számítás mellé. A régi globális függvénynév megmaradt, ezért a naptárrenderelő változatlanul hívhatja. Az egységtesztek ellenőrzik a 2026-os újévet, nagypénteket, húsvéthétfőt, pünkösdhétfőt, valamint a jelenlegi 2026-os áthelyezett munkanapokat és a visszavont decemberi nap kihagyását.
+
+A Service Worker cache v18-ra frissült. A naptár besorolási szabályai nem változtak, csak a kód helye; a munkaidő/bérszámítás, adatmentés és felhőszinkron érintetlen. A teljes tesztkör továbbra is a fejlesztések végére marad.
