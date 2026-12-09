@@ -659,3 +659,8 @@ test("company invitation lifecycle and protected-member decisions are delegated 
  for(const api of ["myshiftCompanyGetInvitationState","myshiftCompanyCanManageMember"])assert.ok(company.includes(api+"("),api+" used by company UI");
  assert.ok(company.includes("myshiftCompanyResolveCapabilities(callerMembership,{}).manageMembers"));
 });
+
+test("CÉGES approval and project-manager decisions are delegated to permission policy",()=>{
+ const company=fs.readFileSync(path.join(__dirname,"company.js"),"utf8");
+ for(const api of ["myshiftCompanyCanApproveWorkEntry","myshiftCompanyCanReadEditRequests","myshiftCompanyCanReviewEditRequest","myshiftCompanyCanManageProjectAssignments","myshiftCompanyCanAssignProjectRole","myshiftCompanyCanRemoveProjectAssignment"])assert.ok(company.includes(api+"("),api+" must be used");
+});
