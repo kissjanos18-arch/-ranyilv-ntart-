@@ -3,6 +3,7 @@
       window.MYSHIFT_APP_KIND = "central";
       const $ = id => document.getElementById(id);
       let activeUserId = "";
+      let lastSessionRevision = -1;
       let checkGeneration = 0;
       let adminDataGeneration = 0;
       const numberFormat = new Intl.NumberFormat("hu-HU");
@@ -276,7 +277,16 @@
         $("central-login-button").disabled = false;
         if (message) status(message);
       }
+      function isCurrentAuthRevision(revision, userId) {
+        return Number.isSafeInteger(revision) &&
+          revision === lastSessionRevision &&
+          window.MYSHIFT_RUNTIME.revision === revision &&
+          window.MYSHIFT_RUNTIME.user?.id === userId;
+      }
       async function applySession(state) {
+        const revision = Number(state?.revision);
+        if (!Number.isSafeInteger(revision) || revision < lastSessionRevision) return;
+        lastSessionRevision = revision;
         const user = state.user;
         if (!user) {
           // A közös session hiánya esetén csak a központi felület állapotát
@@ -298,7 +308,7 @@
         status("Platform-főadmin jogosultság ellenőrzése…");
         try {
           const { data, error } = await state.client.rpc("myshift_is_platform_admin");
-          if (generation !== checkGeneration || activeUserId !== user.id) return;
+          if (generation !== checkGeneration || activeUserId !== user.id || !isCurrentAuthRevision(revision, user.id)) return;
           if (error) throw error;
           if (data !== true) {
             // A közös Auth-sessiont a SAJÁT és CÉGES PWA is használja.
@@ -313,7 +323,7 @@
           setPane("overview");
           loadDashboard();
         } catch (error) {
-          if (generation !== checkGeneration || activeUserId !== user.id) return;
+          if (generation !== checkGeneration || activeUserId !== user.id || !isCurrentAuthRevision(revision, user.id)) return;
           showSignedOut("A jogosultság nem ellenőrizhető. A központi felület zárolva maradt.");
           console.error("MYSHIFT központi jogosultságellenőrzés:", error);
         }
