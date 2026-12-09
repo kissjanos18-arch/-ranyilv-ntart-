@@ -838,3 +838,24 @@ test("membership status notifications are idempotent and do not leak to ordinary
   assert.match(invitationLifecycleSql,/recipient_user_id = \(SELECT auth\.uid\(\)\)/);
   assert.match(invitationLifecycleSql,/myshift_is_organization_restore_context\(NEW\.organization_id\)/);
 });
+
+
+const invitationAuthGate = fs.readFileSync(path.join(root, "..", "..", "supabase", "migrations", "20261209220000_myshift_209_invitation_accept_active_auth_gate.sql"), "utf8");
+
+test("invitation acceptance locks and validates the canonical Auth account before membership writes",()=>{
+  const start=invitationAuthGate.indexOf("CREATE OR REPLACE FUNCTION public.myshift_accept_company_invitation");
+  const end=invitationAuthGate.indexOf("$function$;",start);
+  const body=invitationAuthGate.slice(start,end);
+  const authLock=body.indexOf("FROM auth.users");
+  const invitationLock=body.indexOf("FROM public.organization_invitations");
+  const memberWrite=body.indexOf("UPDATE public.organization_members");
+  const memberInsert=body.indexOf("INSERT INTO public.organization_members");
+  assert.ok(authLock>=0&&body.indexOf("FOR UPDATE",authLock)>authLock);
+  assert.match(body,/v_auth_user\.deleted_at IS NOT NULL/);
+  assert.match(body,/v_auth_user\.banned_until > pg_catalog\.clock_timestamp\(\)/);
+  assert.match(body,/v_auth_user\.email_confirmed_at IS NULL/);
+  assert.match(body,/pg_catalog\.lower\(v_auth_user\.email\)[\s\S]*?pg_catalog\.lower\(pg_catalog\.btrim\(p_email\)\)/);
+  assert.ok(invitationLock>authLock);
+  assert.ok(memberWrite>invitationLock&&memberInsert>invitationLock);
+  assert.match(body,/v_now := pg_catalog\.clock_timestamp\(\)/);
+});
