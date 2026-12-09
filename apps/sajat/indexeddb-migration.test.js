@@ -1386,8 +1386,8 @@ test("source archive preparation reads both legacy databases under a stable quie
   assert.equal(result.envelope.records.jobFiles.length, 1);
   assert.equal(result.envelope.sources.jobFiles.blobCount, 1);
   assert.equal(result.envelope.sources.jobFiles.blobBytes, 9);
-  assert.deepEqual(Array.from(factory.calls.modes), ["readonly", "readonly", "readonly", "readonly"]);
-  assert.equal(factory.calls.opened.length, 4);
+  assert.deepEqual(Array.from(factory.calls.modes), ["readonly", "readonly", "readonly", "readonly", "readonly", "readonly"]);
+  assert.equal(factory.calls.opened.length, 6);
   assert.equal(result.persistsArchive, false);
   assert.equal(result.executesMigration, false);
 });
