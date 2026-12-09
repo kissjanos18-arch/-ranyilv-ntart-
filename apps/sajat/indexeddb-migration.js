@@ -750,7 +750,14 @@
     const base = validateMigrationJournal(journal);
     if (!base.ok) return { ok: false, status: "invalid-journal", verifiedSteps: [] };
     const states = { backups: "new", jobFiles: "new" };
+    let journalVerificationId = null;
     for (const event of journal.events) {
+      if (event.attemptId !== journal.attemptId ||
+          typeof event.verificationId !== "string" || !event.verificationId.trim() ||
+          (journalVerificationId !== null && event.verificationId !== journalVerificationId)) {
+        return { ok: false, status: "invalid-transition", step: event.step, sequence: event.sequence, verifiedSteps: [] };
+      }
+      journalVerificationId = event.verificationId;
       const state = states[event.step];
       let next = null;
       if (event.type === "inspection-started" && state === "new") next = "inspecting";
