@@ -128,3 +128,8 @@ A SAJÁT PWA két, külön céllal használt IndexedDB-adatbázist nyit meg. Min
 A közös ellenőrző workflow lefuttatja a különálló céges és központi HTML belső JavaScript-blokkjainak szintaktikai vizsgálatát, valamint a különálló JavaScript-modulok `node --check` ellenőrzését. A SAJÁT monolitikus HTML inline kódját ez a módszer szándékosan kihagyja: a fájl futás közben generált, beágyazott nyomtatási HTML-t tartalmaz JavaScript-sztringekben, amelyet az egyszerű HTML-parser hibásan vágna szét. A SAJÁT különálló külső JavaScript-moduljai továbbra is ellenőrzöttek.
 
 Ez a workflow nem böngészős futásidejű, PWA telepítési, Service Worker/offline vagy adatbázis-regressziós teszt. Ezek a teljes, későbbi tesztkör részei.
+
+
+## Céges szervezetválasztó állapot leválasztása (30.1.32)
+
+A SAJÁT PWA régi céges munkaterület-kódja már nem írja a `myshift_company_org_<user-id>` kulcsot. A céges szervezetválasztási preferencia kizárólag a CÉGES alkalmazás hatáskörébe tartozik. A régi kulcs megőrzött kompatibilitási adat; automatikus törlés nem történik.
