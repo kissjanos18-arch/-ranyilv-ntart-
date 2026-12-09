@@ -279,3 +279,24 @@ Az automatizált tesztek lefedik:
 A Node `vm` tesztkörnyezet a natív `Map`, `Set` és `RegExp` konstruktorokat is megosztja a betöltött segéddel, így a típusfelismerés ugyanazon beépített típusokon történik, mint a tesztadatok létrehozásakor.
 
 **30.1.74–30.1.75 alatt a segéd és a tesztek változtak, de a migráció továbbra sincs a PWA indításába bekötve. Nem történt IndexedDB-megnyitás, rekordmásolás, tárolókulcs-átnevezés, helyi adatváltoztatás vagy Supabase-adatbázis-módosítás.**
+
+
+## IndexedDB rekordhivatkozási gráf integritása (30.1.76)
+
+A rekord-összehasonlítás a strukturált klónozással tárolható objektumok közötti hivatkozásokat is ellenőrzi. Nem elegendő, hogy két külön objektumfa mezői külön-külön azonosak legyenek: a megosztott objektumhivatkozások szerkezetének is egyeznie kell.
+
+A vizsgálat ezért kétirányú objektumleképezést tart fenn:
+- forrásobjektum → célobjektum;
+- célobjektum → forrásobjektum.
+
+Ez megakadályozza, hogy egy forrásban kétszer használt közös objektum a célban két külön, de azonos tartalmú objektumnak feleljen meg, vagy fordítva. Az azonos objektumreferencia akkor is bekerül a leképezésbe, ha a forrás- és célrekord ugyanazt a JavaScript-objektumot tartalmazza.
+
+A Map és Set bejegyzéseinek illesztése teljes visszalépéses keresést használ. Ha egy helyi jelölt egyezőnek tűnik, de a későbbi bejegyzések vagy hivatkozások miatt a teljes kollekció nem illeszthető, a keresés másik jelölttel próbálkozik. A sikertelen jelölt állapota nem szivárog át a következő próbába.
+
+Új regressziós esetek:
+- közös objektumhivatkozás megőrzése;
+- közös és különálló, de azonos tartalmú objektumok megkülönböztetése;
+- ugyanazon objektum forrás- és céloldali megosztott használata;
+- Map és Set több bejegyzésén átívelő közös hivatkozások.
+
+**Ez továbbra is kizárólag read-only összehasonlító és tesztkód. A PWA indulása, a tényleges helyi tárolás, az IndexedDB-adatbázisok és a Supabase-adatok nem változnak.**
