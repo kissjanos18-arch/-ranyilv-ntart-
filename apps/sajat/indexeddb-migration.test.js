@@ -66,6 +66,50 @@ test("record inventory handles empty record sets and rejects invalid input", () 
   assert.throws(() => api.inspectRecordSet(null), /rekordtömb/);
 });
 
+test("readiness report inspects existing legacy stores without writes", async () => {
+  const { factory, calls } = createIndexedDBMock({
+    records: [
+      { id: "backup-1", payload: { version: 1 } },
+      { id: "backup-2", file: new Blob(["backup"], { type: "application/json" }) }
+    ]
+  });
+  const api = load();
+  const report = await api.inspectMigrationReadiness(factory);
+  assert.equal(report.readOnly, true);
+  assert.equal(report.ready, false);
+  assert.equal(report.databases.length, 2);
+  assert.equal(report.databases[0].status, "inspected-ready");
+  assert.equal(report.databases[0].recordCount, 2);
+  assert.equal(report.databases[0].blobCount, 1);
+  assert.equal(report.databases[0].blobBytes, 6);
+  assert.equal(report.databases[1].status, "source-missing");
+  assert.deepEqual(Array.from(calls.modes), ["readonly"]);
+  assert.equal(calls.closed, 1);
+});
+
+test("readiness report fails closed when target already exists", async () => {
+  const factory = {
+    async databases() {
+      return [
+        { name: "myshift_auto_backups_v1", version: 1 },
+        { name: "myshift_sajat_auto_backups_v1", version: 1 }
+      ];
+    },
+    open() { throw new Error("existing target must prevent source open"); }
+  };
+  const report = await load().inspectMigrationReadiness(factory);
+  assert.equal(report.ready, false);
+  assert.equal(report.databases[0].status, "target-exists-review-required");
+});
+
+test("readiness report marks invalid source records for review", async () => {
+  const { factory } = createIndexedDBMock({ records: [{ value: "no id" }] });
+  const report = await load().inspectMigrationReadiness(factory);
+  assert.equal(report.ready, false);
+  assert.equal(report.databases[0].status, "record-integrity-review-required");
+  assert.equal(report.databases[0].missingIdCount, 1);
+});
+
 test("record comparison detects missing, extra and changed records", async () => {
   const compare = load();
   const result = await compare.compareRecords(
