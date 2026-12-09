@@ -10447,17 +10447,19 @@ async function myshiftCompanyJobFileDownload(fileId){
 async function myshiftCompanyJobFileEditNote(fileId){
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();
  if(!file||file.file_kind!=="note"||!project)return;
- if(!myshiftCompanyJobFileCanAccessProject(project.id)||(!myshiftCompanyJobFileCanManage(project.id)&&file.uploaded_by!==myshiftCloudUser?.id))return;
+ const context=myshiftCompanyJobFileCaptureContext(project.id);
+ if(file.organization_id!==context.organizationId||file.project_id!==context.projectId||!myshiftCompanyJobFileContextMatches(context))return;
+ if(!myshiftCompanyJobFileCanAccessProject(project.id)||(!myshiftCompanyJobFileCanManage(project.id)&&file.uploaded_by!==context.userId))return;
  const next=prompt("Projektjegyzet szerkesztése:",file.note_text||"");
- if(next===null)return;
+ if(next===null||!myshiftCompanyJobFileContextMatches(context))return;
  const note=next.trim();
  if(!note){alert("A jegyzet nem lehet üres. Törléshez használd a Törlés gombot.");return;}
  if(note.length>20000){alert("A jegyzet legfeljebb 20 000 karakter lehet.");return;}
  try{
-  const {error}=await myshiftSupabase.from("organization_job_files").update({note_text:note}).eq("id",fileId).eq("organization_id",myshiftCompanyOrganizationId).eq("file_kind","note");
+  const {error}=await context.client.from("organization_job_files").update({note_text:note}).eq("id",fileId).eq("organization_id",context.organizationId).eq("project_id",context.projectId).eq("file_kind","note");
   if(error)throw error;
-  await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("A projektjegyzet frissítve.");
- }catch(error){myshiftCompanyJobFileSetStatus("A jegyzet módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+  if(myshiftCompanyJobFileContextMatches(context)){await myshiftCompanyJobFileLoadData();if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A projektjegyzet frissítve.");}
+ }catch(error){if(myshiftCompanyJobFileContextMatches(context))myshiftCompanyJobFileSetStatus("A jegyzet módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileDelete(fileId){
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId),project=myshiftCompanyJobFileCurrentProject();
