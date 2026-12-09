@@ -509,3 +509,10 @@ A korábbi `validateMigrationJournal` változatlanul megmarad általános szerke
 Az állapotátmenet-ellenőrző most minden eseménynél megköveteli a napló `attemptId` értékével egyező kísérletazonosítót és az egész naplón át egységes, nem üres `verificationId` értéket. Ezzel az eseménysor nem keverhet másik migrációs kísérletből vagy ellenőrzési munkamenetből származó lépéseket.
 
 A teszt a kihagyott másolási lépést szerkezetileg érvényes, újrasorszámozott naplóval vizsgálja, így ténylegesen az állapotgép hibáját ellenőrzi, nem a napló formátumhibáját.
+
+
+## Megszakított állapotátmenet és helyreállítás (30.1.98)
+
+A `failed` esemény az adott adattár állapotát az aktuális migrációs kísérleten belül végleg `failed` állapotba viszi. Ugyanazon naplóban további inspection, copy vagy verification esemény nem folytathatja ezt a kísérletet. Újrakezdéshez új `attemptId`-val és új naplóval kell új, friss read-only előellenőrzést és célállapot-vizsgálatot készíteni; a korábbi napló csak előzményként marad meg.
+
+Ez az állapotgép-szabály nem töröl és nem állít vissza adatbázist, nem nyit IndexedDB-kapcsolatot, és nem indít migrációt.
