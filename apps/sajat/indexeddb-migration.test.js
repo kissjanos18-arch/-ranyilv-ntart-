@@ -777,3 +777,23 @@ test("IndexedDB inventory migration gate rejects conflicts and incomplete JOB FI
   incomplete.databases[1].status = "inspection-error";
   assert.equal(api.isIndexedDBInventorySafeForMigration(incomplete), false);
 });
+
+
+test("combined migration preflight requires safe inventory and exact comparisons for both stores", () => {
+  const api = load();
+  const inventory = {
+    supported: true, readOnly: true, ready: true,
+    databases: [
+      { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+      { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 2048 }
+    ]
+  };
+  const exact = count => ({ ok: true, incomplete: false, status: "complete", sourceCount: count, targetCount: count, missingIds: [], mismatchedIds: [], extraIds: [] });
+  const input = { inventory, comparisons: { backups: exact(2), jobFiles: exact(1) } };
+  assert.equal(api.isCompleteMigrationPreflight(input), true);
+  assert.equal(api.isCompleteMigrationPreflight({ ...input, comparisons: { backups: exact(2) } }), false);
+  assert.equal(api.isCompleteMigrationPreflight({ ...input, comparisons: { backups: exact(2), jobFiles: { ...exact(1), incomplete: true } } }), false);
+  assert.equal(api.isCompleteMigrationPreflight({ ...input, comparisons: { backups: exact(1), jobFiles: exact(1) } }), false);
+  assert.equal(api.isCompleteMigrationPreflight({ ...input, inventory: { ...inventory, ready: false } }), false);
+  assert.equal(api.isCompleteMigrationPreflight({ ...input, comparisons: { backups: exact(2), jobFiles: exact(1), extra: exact(0) } }), false);
+});
