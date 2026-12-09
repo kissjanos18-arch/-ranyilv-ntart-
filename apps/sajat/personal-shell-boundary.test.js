@@ -268,3 +268,12 @@ test("personal app contains no platform-admin company-role override",()=>{
   assert.match(html,/const canManageMember=canEditMembers&&!protectedMember/);
   assert.match(html,/return myshiftCompanyCanManageWorkGroups\(\);/);
 });
+
+test("SAJÁT company invitation state is extracted, loaded and independently tested",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const serviceWorker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
+ assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
+ assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v26"/);
+});
