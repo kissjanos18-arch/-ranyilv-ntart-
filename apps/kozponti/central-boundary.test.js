@@ -66,8 +66,8 @@ test("central app does not directly use browser storage for privileges or app st
   assert.doesNotMatch(app, /\b(?:localStorage|sessionStorage)\b|indexedDB\.open\s*\(/);
 });
 
-test("central PWA has its own service worker and does not import personal or company app modules", () => {
-  assert.ok(html.includes("service-worker.js"));
+test("central PWA has its own service worker installer and does not import personal or company app modules", () => {
+  assert.ok(html.includes("./central-pwa-install.js"));
   assert.doesNotMatch(html + app, /apps\/(?:sajat|ceges)|company\.js|cloud-sync-engine\.js/);
 });
 
