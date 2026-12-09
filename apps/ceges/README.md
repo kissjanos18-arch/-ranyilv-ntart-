@@ -164,3 +164,6 @@ A jelenlegi élő táblajogosultságok között a JOB FILE táblákon az `anon` 
 ### Projekt-térkép munkaidő-lekérdezésének további szűkítése
 
 A projekt-térkép a munkaidő-bejegyzéseket már nem pusztán szervezeti azonosító alapján kéri le. Előbb a szerver RLS-szabályaival szűrt, a felhasználó számára látható projektlistából állítja össze az engedélyezett projektazonosítókat, majd a munkaidő-lekérdezést ezekre a `project_id` értékekre korlátozza. Üres projektlista esetén nem indít széles lekérdezést, és az eredményeket kliensoldalon is ugyanennek a listának megfelelően szűri. Ez védelmi mélységet ad; a valódi hozzáférési határ továbbra is az adatbázis RLS.
+
+
+A céges munkaterület-válaszok elfogadásakor a generáció- és szervezetazonosító mellett a közös runtime `isCurrentRevision` függvénye és az aktuális runtime-felhasználó azonosítója is ellenőrzésre kerül. Ez egységesíti a session-váltás utáni érvénytelenítést a SAJÁT és KÖZPONTI alkalmazással.
