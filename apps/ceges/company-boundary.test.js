@@ -908,3 +908,12 @@ test("company notification badge ignores responses from a previous workspace or 
   assert.match(body,/\.eq\("organization_id",org\)\.eq\("recipient_user_id",user\)/);
   assert.match(body,/await myshiftSupabase\.from\("organization_notifications"\)[\s\S]*?if\(!isCurrent\(\)\)return;/);
 });
+
+test("CÉGES napi jelentés második lekérdezése is az eredeti munkaterülethez kötött és eldobja az elavult választ",()=>{
+ const start=app.indexOf("async function myshiftCompanyLoadDailyReport()");
+ const end=app.indexOf("\nfunction myshiftCompanyDailyReportMove",start);
+ const body=app.slice(start,end);
+ assert.match(body,/if\(!isCurrent\(\)\|\|!input\|\|!target\|\|!summary\|\|!myshiftSupabase\|\|!myshiftCloudUser\|\|!organizationId\)return/);
+ assert.match(body,/\.eq\("organization_id",organizationId\)\.eq\("work_date",date\)/);
+ assert.match(body,/\.eq\("organization_id",organizationId\)\.in\("id",pids\);if\(!isCurrent\(\)\)return;if\(p\.error\)/);
+});
