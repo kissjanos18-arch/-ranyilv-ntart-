@@ -1509,7 +1509,7 @@ function myshiftCompanyStatisticsMove(delta){
  void myshiftCompanyLoadStatistics();
 }
 async function myshiftCompanyLoadStatistics(){
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,userId=userId,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
 
  const yearInput=$("companyStatisticsYear"),summary=$("companyStatisticsSummary"),monthsHost=$("companyStatisticsMonths"),projectsHost=$("companyStatisticsProjects"),categoriesHost=$("companyStatisticsCategories");
@@ -1538,7 +1538,7 @@ async function myshiftCompanyLoadStatistics(){
  if(!rows.length){monthsHost.innerHTML="<p class='muted'>"+year+" évben még nincs elérhető munkaidő-bejegyzés.</p>";projectsHost.innerHTML="<p class='muted'>Nincs projektadat.</p>";}
 }
 async function myshiftCompanyLoadYearlyReport(){
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,userId=userId,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
 
  const yearInput=$("companyYearlyReportYear"),out=$("companyYearlyReportContent"),sum=$("companyYearlyReportSummary"),monthsHost=$("companyYearlyReportMonths"),sel=$("companyYearlyReportMemberSelect");
@@ -1571,7 +1571,7 @@ async function myshiftCompanyLoadYearlyReport(){
 }
 function myshiftCompanyMonthlyReportMove(delta){const el=$("companyMonthlyReportMonth"),v=(el?.value||myshiftCompanyDateKey(new Date()).slice(0,7)).split("-").map(Number),d=new Date(v[0],v[1]-1+delta,1);if(el)el.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");void myshiftCompanyLoadMonthlyReport();}
 async function myshiftCompanyLoadMonthlyReport(){
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,userId=userId,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
 
  const el=$("companyMonthlyReportMonth"),out=$("companyMonthlyReportContent"),sum=$("companyMonthlyReportSummary"),sel=$("companyMonthlyReportMemberSelect");if(!isCurrent()||!el||!out||!sum||!myshiftSupabase||!myshiftCloudUser||!organizationId)return;
@@ -1651,7 +1651,7 @@ async function myshiftCompanyExportPayrollCsv(){
  }
 }
 async function myshiftCompanyLoadPayrollReport(){
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,userId=userId,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
 
  const out=$("companyPayrollContent"),access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
@@ -1695,7 +1695,7 @@ function myshiftCompanyMyPayrollMove(delta){
  void myshiftCompanyLoadMyPayroll();
 }
 async function myshiftCompanyLoadMyPayroll(){
- const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=organizationId,userId=userId,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
 
  const out=$("companyMyPayrollContent");if(!isCurrent()||!out||!myshiftSupabase||!myshiftCloudUser||!organizationId)return;
