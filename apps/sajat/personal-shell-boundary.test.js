@@ -301,7 +301,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  const inlineAt=html.indexOf('const $=id=>window.MYSHIFT_DOM.getElementById(id);');
  assert.ok(runtimeAt>=0&&domAt>runtimeAt&&domAt<inlineAt);
  assert.match(html,/const myshiftFetchAllRows=\(\.\.\.args\)=>window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
- assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\\(selector\\)/);
+ assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
  assert.match(worker,/const CACHE_VERSION = "v39"/);
