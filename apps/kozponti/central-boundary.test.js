@@ -68,9 +68,10 @@ test("central session handler rejects revisions that are not the current shared 
 
 test("central admin access requires the same Auth revision after the authorization RPC", () => {
   assert.match(app, /function isCurrentAuthRevision\(revision, userId\)/);
-  assert.match(app, /revision === lastSessionRevision/);
-  assert.match(app, /window\.MYSHIFT_RUNTIME\.revision === revision/);
-  assert.match(app, /window\.MYSHIFT_RUNTIME\.user\?\.id === userId/);
+  assert.match(app, /MYSHIFT_CENTRAL_ACCESS\.isCurrentAuthRevision\(/);
+  assert.match(accessPolicy, /revision===lastRevision/);
+  assert.match(accessPolicy, /runtimeRevision===revision/);
+  assert.match(accessPolicy, /runtimeUserId===userId/);
   assert.match(app, /generation !== checkGeneration \|\| activeUserId !== user\.id \|\| !isCurrentAuthRevision\(revision, user\.id\)/);
 });
 
