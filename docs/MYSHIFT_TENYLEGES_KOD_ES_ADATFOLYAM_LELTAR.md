@@ -294,3 +294,8 @@ A névtér-prefixek nem biztosítanak biztonsági izolációt azonos originen. E
 A SAJÁT PWA korábbi céges munkaterület-kódjából eltávolítottuk a `myshift_company_org_<user-id>` kulcs írását. A SAJÁT személyes felülete többé nem módosítja a céges szervezetválasztási preferenciát. A CÉGES PWA az új `myshift_ceges_org_<user-id>` kulcsot használja, és csak olvasási/migrációs fallbackként veszi át a régi kulcsot. A régi kulcsot egyik alkalmazás sem törli automatikusan.
 
 Ez a módosítás kizárólag a szervezetválasztó helyi preferenciáját választja szét. A SAJÁT HTML-ben maradó egyéb céges üzleti függvények eltávolítása továbbra is külön, böngészős ellenőrzéshez kötött feladat.
+
+
+## 4/G. Személyes localStorage névtérterv (30.1.33)
+
+A tervezett prefix `myshift_sajat_`. A részletes régi→új kulcsleképezés, ütközéskezelés, idempotencia és a felhőszinkron metaadatainak sorrendje az `apps/sajat/README.md` fájl „Személyes localStorage névtér – migrációs terv” szakaszában található. A terv külön kezeli a localStorage-adatokat és a két IndexedDB-adatbázist. A tényleges migráció nem indult el, a régi kulcsok változatlanok.
