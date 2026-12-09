@@ -6202,11 +6202,12 @@ async function myshiftCloudUploadCore(force=false,retryContext=null){
   myshiftCloudStatus("Sikeres kétirányú felhőszinkron · "+new Date().toLocaleTimeString("hu-HU"));
  }finally{myshiftCloudUploading=false;}
 }
-function myshiftCloudEnsureLifecycleSession(userId){if(!userId)return false;const state=myshiftCloudLifecycle.snapshot();if(state.sessionUserId===userId)return state.activeOperations===0||state.sessionUserId===userId;if(state.activeOperations!==0)return false;const bound=myshiftCloudLifecycle.bindSession(userId);return bound.ok===true;}
+function myshiftCloudEnsureLifecycleSession(userId){if(!userId)return false;const state=myshiftCloudLifecycle.snapshot();if(!state.syncAllowed)return false;if(state.sessionUserId===userId)return true;if(state.activeOperations!==0)return false;const bound=myshiftCloudLifecycle.bindSession(userId);return bound.ok===true&&myshiftCloudLifecycle.snapshot().syncAllowed;}
 let myshiftCloudSessionRebindPromise=null,myshiftCloudSessionRebindTarget=null;
 async function myshiftCloudPrepareLifecycleSession(userId){
  if(!userId)return false;
- if(myshiftCloudLifecycle.snapshot().sessionUserId===userId)return true;
+ const currentLifecycle=myshiftCloudLifecycle.snapshot();
+ if(currentLifecycle.sessionUserId===userId)return currentLifecycle.syncAllowed;
  if(myshiftCloudSessionRebindPromise&&myshiftCloudSessionRebindTarget===userId)return myshiftCloudSessionRebindPromise;
  const pending=(async()=>{const idle=await myshiftCloudLifecycle.waitForIdle(10000);if(!idle||myshiftCloudUser?.id!==userId)return false;return myshiftCloudEnsureLifecycleSession(userId);})();
  myshiftCloudSessionRebindTarget=userId;myshiftCloudSessionRebindPromise=pending;
