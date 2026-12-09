@@ -1379,6 +1379,27 @@
     );
     if (!stored.ok) return Object.assign({ prepared: true, persisted: !!stored.persisted }, stored);
 
+    const persistedVerification = await verifyPersistedOwnerArchive(
+      archiveIndexedDBApi,
+      indexedDBFactory,
+      prepared.envelope.ownerUserId,
+      prepared.envelope.archiveId,
+      protectionProvider
+    );
+    if (!persistedVerification.ok) {
+      return {
+        ok: false,
+        code: persistedVerification.code,
+        archiveId: prepared.envelope.archiveId,
+        ownerUserId: prepared.envelope.ownerUserId,
+        persisted: true,
+        verification: persistedVerification,
+        readOnly: true,
+        executesMigration: false,
+        deletesLegacyData: false
+      };
+    }
+
     const afterPersist = await protectionProvider();
     const sessionStillOwned = Boolean(afterPersist &&
       afterPersist.status === "quiesced" &&
@@ -1394,7 +1415,7 @@
       archiveId: prepared.envelope.archiveId,
       ownerUserId: prepared.envelope.ownerUserId,
       persisted: true,
-      verification: stored.verification,
+      verification: persistedVerification,
       journalStatus: sessionStillOwned ? "verified" : "verified-owner-bound-session-review-required",
       readOnly: false,
       executesMigration: false,
