@@ -6519,6 +6519,12 @@ if(window.MYSHIFT_APP_KIND==="sajat")return true;
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function myshiftCompanyRoleLabel(role){return ({admin:"Céges rendszergazda",company_admin:"Céges rendszergazda",company_owner:"Cégvezető",group_leader:"Csoportvezető",manager:"Csoportvezető",worker:"Dolgozó",office_admin:"Irodai ügyintéző",accountant:"Irodai ügyintéző"})[role]||role||"Cégtag";}
 async function myshiftSelectWorkspace(workspace){
+ if(workspace==="company"){
+  // A SAJÁT alkalmazás nem nyit meg beágyazott céges nézetet.
+  // A céges munkaterület kizárólag a külön CÉGES PWA-ban érhető el.
+  window.location.assign("../ceges/");
+  return;
+ }
  if(workspace!=="personal")return;
  try{localStorage.setItem(MYSHIFT_WORKSPACE_KEY,"personal");}catch(error){}
  document.body.classList.remove("myshift-company-active","myshift-platform-active");
