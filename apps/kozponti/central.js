@@ -159,15 +159,11 @@
           if (error) throw error;
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
           const users = window.MYSHIFT_CENTRAL_ACCESS.normalizePlatformUserOverview(data);
-          const invitations = users.flatMap(user => user.invitations.map(inv => ({
-            ...inv, invitedUser: user.name || user.email || user.public_id || "Ismeretlen felhasználó"
-          })));
-          const rank = {pending:0,accepted:1,expired:2,revoked:3};
-          invitations.sort((a,b) => (rank[String(a.status||"").toLowerCase()] ?? 4) - (rank[String(b.status||"").toLowerCase()] ?? 4));
+          const invitations = window.MYSHIFT_CENTRAL_ACCESS.normalizePlatformInvitationOverview(users);
           list.innerHTML = invitations.length ? invitations.map(inv => {
             const rawStatus = String(inv.status || "").toLowerCase();
             const meta = invitationMeta(rawStatus);
-            const stateKey = ["pending","accepted","expired","revoked"].includes(rawStatus) ? rawStatus : "unknown";
+            const stateKey = window.MYSHIFT_CENTRAL_ACCESS.getInvitationStatusKey(rawStatus);
             return '<article class="central-invitation-card" data-invitation-status="'+stateKey+'"><div class="central-invitation-head"><div><h3>'+escapeHtml(inv.organization || "Ismeretlen vállalkozás")+'</h3><p>'+escapeHtml(inv.email || "E-mail nincs megadva")+'</p></div><span class="central-user-tag is-'+meta.kind+'">'+escapeHtml(meta.label)+'</span></div><div class="central-invitation-meta"><span>Kapcsolódó fiók <strong>'+escapeHtml(inv.invitedUser)+'</strong></span><span>Lejárat <strong>'+escapeHtml(dateLabel(inv.expires_at))+'</strong></span></div></article>';
           }).join("") : '<p class="central-muted">Jelenleg nincs megjeleníthető meghívás.</p>';
           filterInvitationCards();
@@ -208,9 +204,7 @@
         const select = $("central-user-role-filter");
         if (!select) return;
         const previous = select.value;
-        const roles = [...new Set((Array.isArray(users) ? users : [])
-          .flatMap(user => Array.isArray(user.memberships) ? user.memberships.map(m => String(m.role || "").trim()) : [])
-          .filter(Boolean))].sort((a,b) => a.localeCompare(b,"hu"));
+        const roles = window.MYSHIFT_CENTRAL_ACCESS.getPlatformUserRoleOptions(users);
         select.innerHTML = '<option value="">Minden céges szerepkör</option>' +
           roles.map(role => '<option value="'+escapeHtml(role)+'">'+escapeHtml(role)+'</option>').join("");
         select.value = roles.includes(previous) ? previous : "";
