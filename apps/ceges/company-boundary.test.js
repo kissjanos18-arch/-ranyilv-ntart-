@@ -9,6 +9,7 @@ const root = __dirname;
 const entry = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const workspace = fs.readFileSync(path.join(root, "company-workspace.html"), "utf8");
 const moduleSource = fs.readFileSync(path.join(root, "company.js"), "utf8");
+const bootstrap = fs.readFileSync(path.join(root, "company-bootstrap.js"), "utf8");
 const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
 
 const ids = new Set(
@@ -62,8 +63,9 @@ test("company module does not reference the removed personal workspace switcher"
 test("standalone company entry loads the shared runtime and its own module", () => {
   assert.match(entry, /\.\.\/shared\/runtime\.js/);
   assert.match(entry, /\.\.\/shared\/dom\.js/);
-  assert.match(entry, /\.\/company\.js/);
-  assert.match(entry, /MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)/);
+  assert.match(entry, /\.\/company-bootstrap\.js/);
+  assert.match(bootstrap, /script\.src="\.\/company\.js"/);
+  assert.match(bootstrap, /MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)/);
 });
 
 test("company selected organization uses its own namespace and preserves legacy fallback", () => {
