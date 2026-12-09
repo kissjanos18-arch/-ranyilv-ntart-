@@ -122,7 +122,7 @@ test("company workspace creation cannot continue or report errors in a newer Aut
   const body = moduleSource.slice(start, next < 0 ? undefined : next);
   assert.match(body, /const userId=myshiftCloudUser\.id;/);
   assert.match(body, /const authRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
-  assert.match(body, /const isCurrent=\(\)=>myshiftCloudUser\?\.id===userId&&window\.MYSHIFT_RUNTIME\?\.revision===authRevision;/);
+  assert.match(body, /const isCurrent=\(\)=>myshiftCloudUser\?\.id===userId&&window\.MYSHIFT_RUNTIME\?\.user\?\.id===userId&&window\.MYSHIFT_RUNTIME\?\.isCurrentRevision\(authRevision,authRevision\)===true;/);
   assert.match(body, /if\(!isCurrent\(\)\)return;[\s\S]*?await myshiftSupabase\.rpc\("myshift_create_initial_organization"/);
   assert.match(body, /await myshiftSupabase\.rpc\("myshift_create_initial_organization"[\s\S]*?if\(!isCurrent\(\)\)return;/);
   assert.match(body, /catch\(error\)\{\s*if\(!isCurrent\(\)\)return;/);
@@ -490,7 +490,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
-   assert.ok(worker.includes('const CACHE_VERSION = "v16"'));
+   assert.ok(worker.includes('const CACHE_VERSION = "v17"'));
 
 });
 
