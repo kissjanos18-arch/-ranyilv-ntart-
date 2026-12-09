@@ -345,3 +345,16 @@ Az összehasonlító továbbra is ellenőrzi:
 - a Map/Set sorrendtől független illesztését.
 
 A 30.1.78 teszt 20 000 szint mély rekordokat hasonlít össze, először egyező, majd eltérő beágyazott bájttartalommal. A migrációs folyamat továbbra sem automatikus, és ez a változás csak az összehasonlító segédet érinti.
+
+## 30.1.80 – Korlátozott és megszakítható IndexedDB-rekord-összehasonlítás
+
+A `compareRecords(sourceRecords, targetRecords, options)` opcionális harmadik paraméterrel bővült; a korábbi kétparaméteres hívások változatlanul használhatók.
+
+- `signal`: AbortSignal-kompatibilis megszakításjelző.
+- `maxComparisons`: maximális összehasonlítási lépésszám; alapérték 50 000.
+- `maxCollectionSize`: Map/Set maximális elemszáma; alapérték 64.
+- Bármely korlát elérése vagy megszakítás esetén `ok: false`, `incomplete: true`, valamint `status: "limit-exceeded"` vagy `status: "aborted"` érkezik. A részleges eredmény soha nem minősül egyezésnek.
+- A Map/Set visszalépéses keresése továbbra is pontos, de a munkakeret és a kollekcióméret korlátozza a szélsőséges eseteket.
+- Új tesztek ellenőrzik a Map/Set méretkorlátot, a munkakeretet, az előzetes megszakítást és a korábbi API-hívás kompatibilitását.
+
+A segéd továbbra is csak összehasonlít; nem ír IndexedDB-adatbázist, nem végez tényleges migrációt, és nincs PWA-indításba bekötve.
