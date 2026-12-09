@@ -511,3 +511,52 @@ test("record comparison handles deeply nested values without recursive stack gro
   assert.equal(changed.ok, false);
   assert.deepEqual(Array.from(changed.mismatchedIds), ["deep"]);
 });
+
+
+test("Map and Set comparisons stop safely at the configured collection-size bound", async () => {
+  const api = load();
+  const mapResult = await api.compareRecords(
+    [{ id: "large-map", value: new Map(Array.from({ length: 65 }, (_, i) => [i, i])) }],
+    [{ id: "large-map", value: new Map(Array.from({ length: 65 }, (_, i) => [i, i])) }]
+  );
+  assert.equal(mapResult.ok, false);
+  assert.equal(mapResult.incomplete, true);
+  assert.equal(mapResult.status, "limit-exceeded");
+  const setResult = await api.compareRecords(
+    [{ id: "large-set", value: new Set(Array.from({ length: 65 }, (_, i) => i)) }],
+    [{ id: "large-set", value: new Set(Array.from({ length: 65 }, (_, i) => i)) }]
+  );
+  assert.equal(setResult.ok, false);
+  assert.equal(setResult.incomplete, true);
+  assert.equal(setResult.status, "limit-exceeded");
+});
+
+test("comparison work budget returns an explicit incomplete result, never a match", async () => {
+  const api = load();
+  const result = await api.compareRecords(
+    [{ id: "budget", value: new Set([{ a: 1 }, { a: 2 }, { a: 3 }]) }],
+    [{ id: "budget", value: new Set([{ a: 1 }, { a: 2 }, { a: 3 }]) }],
+    { maxComparisons: 2 }
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.incomplete, true);
+  assert.equal(result.status, "limit-exceeded");
+});
+
+test("pre-aborted comparison returns an explicit aborted result", async () => {
+  const api = load();
+  const controller = new AbortController();
+  controller.abort();
+  const result = await api.compareRecords([{ id: "aborted", value: { a: 1 } }], [{ id: "aborted", value: { a: 1 } }], { signal: controller.signal });
+  assert.equal(result.ok, false);
+  assert.equal(result.incomplete, true);
+  assert.equal(result.status, "aborted");
+});
+
+test("comparison defaults remain backward compatible and report completion metadata", async () => {
+  const result = await load().compareRecords([{ id: "legacy", value: new Map([[1, 2]]) }], [{ id: "legacy", value: new Map([[1, 2]]) }]);
+  assert.equal(result.ok, true);
+  assert.equal(result.incomplete, false);
+  assert.equal(result.status, "complete");
+  assert.ok(result.comparisons > 0);
+});
