@@ -30,3 +30,19 @@ test("conflict resolution checks session identity before and after remote await"
 test("polling cannot be restarted after lifecycle quiesce",()=>{assert.match(source,/function myshiftCloudStartPolling\(\)\{if\(!myshiftCloudLifecycle\.snapshot\(\)\.syncAllowed\)return/);});
 test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(syncGeneration!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==syncUserId\)return/);});
 test("local archive readback must match before legacy keys are cleared",()=>{const write=source.indexOf("localStorage.setItem(localArchiveKey,localArchivePayload)");const verify=source.indexOf("localStorage.getItem(localArchiveKey)!==localArchivePayload",write);const clear=source.indexOf("myshiftCloudBaselineKey].forEach",verify);assert.ok(write>=0&&verify>write&&clear>verify);});
+
+
+test("personal sign-in and signup continuations are bound to their originating Auth session",()=>{
+ assert.match(source,/let attemptRevision=window\.MYSHIFT_RUNTIME\.revision;try\{const data=await window\.MYSHIFT_RUNTIME\.signIn/);
+ assert.match(source,/window\.MYSHIFT_RUNTIME\.user\?\.id!==userId\|\|myshiftCloudUser\?\.id!==userId/);
+ assert.match(source,/else if\(window\.MYSHIFT_RUNTIME\.revision===attemptRevision\)myshiftCloudStatus\("Fiók létrehozva/);
+});
+
+test("personal sign-out waits and clears state only while its originating account remains current",()=>{
+ const start=source.indexOf("async function myshiftCloudSignOut()");
+ const end=source.indexOf("async function myshiftCloudDeleteAccount()",start);
+ const body=source.slice(start,end);
+ assert.match(body,/const userId=myshiftCloudUser\?\.id\|\|\"\",authRevision=window\.MYSHIFT_RUNTIME\.revision/);
+ assert.match(body,/window\.MYSHIFT_RUNTIME\.revision!==authRevision\|\|window\.MYSHIFT_RUNTIME\.user\?\.id!==userId/);
+ assert.match(body,/if\(window\.MYSHIFT_RUNTIME\.user\|\|window\.MYSHIFT_RUNTIME\.revision<=authRevision\)return/);
+});
