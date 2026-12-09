@@ -30,15 +30,24 @@ function minutesTime(value) {
     String(normalized % 60).padStart(2, "0");
 }
 
+function driveGpsClock(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const hours = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const minutes = String(Math.floor(sec % 3600 / 60)).padStart(2, "0");
+  const seconds = String(sec % 60).padStart(2, "0");
+  return hours + ":" + minutes + ":" + seconds;
+}
+
 function timeText(date) {
   return String(date.getHours()).padStart(2, "0") + ":" +
     String(date.getMinutes()).padStart(2, "0");
 }
 
+window.driveGpsClock = driveGpsClock;
 window.timeText = timeText;
 window.timeMinutes = timeMinutes;
 window.minutesTime = minutesTime;
 window.isValidMyshiftDate = isValidMyshiftDate;
 window.isValidMyshiftTime = isValidMyshiftTime;
 window.myshiftDurationMinutes = myshiftDurationMinutes;
-window.MYSHIFT_PERSONAL_TIME_UTILS = Object.freeze({ timeMinutes, minutesTime, isValidMyshiftDate, isValidMyshiftTime, myshiftDurationMinutes, timeText });
+window.MYSHIFT_PERSONAL_TIME_UTILS = Object.freeze({ timeMinutes, minutesTime, isValidMyshiftDate, isValidMyshiftTime, myshiftDurationMinutes, driveGpsClock, timeText });
