@@ -29,10 +29,10 @@ test("conflict resolution checks session identity before and after remote await"
 
 test("polling cannot be restarted after lifecycle quiesce",()=>{assert.match(source,/function myshiftCloudStartPolling\(\)\{if\(!myshiftCloudLifecycle\.snapshot\(\)\.syncAllowed\)return/);});
 test("late initial-sync and polling errors cannot overwrite a newer account status",()=>{
- const syncStart=source.indexOf("async function myshiftCloudSyncNowCore()");
+ const syncStart=source.indexOf("async function myshiftCloudSyncNowCore(context)");
  const syncEnd=source.indexOf("\nasync function myshiftCloudSyncNow()",syncStart);
  const syncBody=source.slice(syncStart,syncEnd);
- assert.match(syncBody,/catch\(error\)\{if\(syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===syncUserId\)myshiftCloudStatus/);
+ assert.match(syncBody,/catch\(error\)\{if\(syncIsCurrent\(\)\)myshiftCloudStatus/);
  const pollStart=source.indexOf("async function myshiftCloudCheckRemoteCore(context)");
  const pollEnd=source.indexOf("\nasync function myshiftCloudCheckRemote()",pollStart);
  const pollBody=source.slice(pollStart,pollEnd);
@@ -40,7 +40,7 @@ test("late initial-sync and polling errors cannot overwrite a newer account stat
  assert.match(pollBody,/finally\{myshiftCloudChecking=false;\}/);
 });
 
-test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(syncGeneration!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==syncUserId\)return/);});
+test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(!syncIsCurrent\(\)\)return/);});
 test("local archive readback must match before legacy keys are cleared",()=>{const write=source.indexOf("localStorage.setItem(localArchiveKey,localArchivePayload)");const verify=source.indexOf("localStorage.getItem(localArchiveKey)!==localArchivePayload",write);const clear=source.indexOf("myshiftCloudBaselineKey].forEach",verify);assert.ok(write>=0&&verify>write&&clear>verify);});
 
 
