@@ -271,3 +271,23 @@ test("central UI policy protects platform-admin and deleted accounts from suspen
   assert.match(accessPolicy,/user\\.account_status_key==="deleted"/);
   assert.match(app,/getPlatformUserAccountAction\\(user\\)/);
 });
+
+const platformAccountFunction = fs.readFileSync(path.join(root, "..", "..", "supabase", "functions", "manage-platform-user-account", "index.ts"), "utf8");
+
+test("platform account Edge Function verifies caller identity and platform-admin authority before service-role access",()=>{
+  const actorCheck=platformAccountFunction.indexOf("await userClient.auth.getUser(token)");
+  const permissionCheck=platformAccountFunction.indexOf('rpc("myshift_is_platform_admin")');
+  const serviceRole=platformAccountFunction.indexOf("createClient(supabaseUrl, serviceRoleKey");
+  assert.ok(actorCheck>=0&&permissionCheck>actorCheck&&serviceRole>permissionCheck);
+  assert.match(platformAccountFunction,/isPlatformAdmin !== true/);
+  assert.match(platformAccountFunction,/targetUserId === actor\.id/);
+  assert.match(platformAccountFunction,/if \(protectedAdmin\)/);
+});
+
+test("platform account restore cannot clear an unrelated Auth ban and audit failure triggers rollback",()=>{
+  assert.match(platformAccountFunction,/Never clear a ban that was not created by this platform suspension workflow/);
+  assert.match(platformAccountFunction,/platformSuspended[\s\S]*?auditedBanUntil[\s\S]*?previousBan/);
+  assert.match(platformAccountFunction,/action === "restore" && !platformSuspended && wasSuspended/);
+  assert.match(platformAccountFunction,/if \(auditError\)[\s\S]*?updateUserById\(targetUserId, \{ ban_duration: rollbackDuration \}\)/);
+  assert.match(platformAccountFunction,/myshift_platform_audit_log/);
+});
