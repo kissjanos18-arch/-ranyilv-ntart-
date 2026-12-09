@@ -228,7 +228,7 @@ test("the obsolete shared Supabase helper cannot reintroduce app authorization o
 
 test("all three PWAs use the shared runtime for current Auth revision decisions", () => {
   for (const source of [personal, companyBootstrap, central]) {
-    assert.match(source, /MYSHIFT_RUNTIME\\.isCurrentRevision\\(/);
+    assert.ok(source.includes("MYSHIFT_RUNTIME.isCurrentRevision("));
   }
-  assert.match(runtime, /function isCurrentRevision\\(revision,lastRevision\\)/);
+  assert.ok(runtime.includes("function isCurrentRevision(revision,lastRevision)"));
 });
