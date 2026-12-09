@@ -154,7 +154,8 @@ test("company organization changes invalidate stale in-flight workspace work", (
   assert.match(moduleSource, /let myshiftCompanyWorkspaceGeneration=0;/);
   assert.match(moduleSource, /function myshiftCompanyIsCurrentWorkspace\(generation,organizationId,userId,authRevision\)/);
   assert.match(moduleSource, /generation===myshiftCompanyWorkspaceGeneration/);
-  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.revision===authRevision/);
+  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.user\?\.id===userId/);
+  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.isCurrentRevision\(authRevision,authRevision\)===true/);
   assert.match(moduleSource, /const workspaceGeneration=\+\+myshiftCompanyWorkspaceGeneration/);
   assert.match(moduleSource, /if\(!await myshiftCompanyVerifyActiveAccess\(workspaceGeneration\)\|\|!isCurrent\(\)\)return;/);
 });
@@ -475,7 +476,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
-   assert.match(worker,/CACHE_VERSION\s*=\s*"v15"/);
+   assert.match(worker,/CACHE_VERSION\s*=\s*"v16"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
