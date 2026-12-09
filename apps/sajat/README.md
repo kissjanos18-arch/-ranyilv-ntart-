@@ -133,3 +133,38 @@ Ez a workflow nem böngészős futásidejű, PWA telepítési, Service Worker/of
 ## Céges szervezetválasztó állapot leválasztása (30.1.32)
 
 A SAJÁT PWA régi céges munkaterület-kódja már nem írja a `myshift_company_org_<user-id>` kulcsot. A céges szervezetválasztási preferencia kizárólag a CÉGES alkalmazás hatáskörébe tartozik. A régi kulcs megőrzött kompatibilitási adat; automatikus törlés nem történik.
+
+
+## Személyes localStorage névtér – migrációs terv (30.1.33)
+
+A tervezett személyes prefix: `myshift_sajat_`. Ez a szakasz terv, nem futó migráció.
+
+| Régi kulcs | Tervezett új kulcs | Megjegyzés |
+|---|---|---|
+| `works` | `myshift_sajat_works` | személyes munkaidő-bejegyzések |
+| `drives` | `myshift_sajat_drives` | személyes vezetési napló |
+| `projects` | `myshift_sajat_projects` | személyes projektek |
+| `settings` | `myshift_sajat_settings` | személyes beállítások |
+| `myshift_garage_vehicles_v1` | `myshift_sajat_garage_vehicles_v1` | GARAGE járművek |
+| `myshift_local_owner_v1` | `myshift_sajat_local_owner_v1` | felhőszinkron tulajdonosjelző |
+| `myshift_cloud_baseline_v1` | `myshift_sajat_cloud_baseline_v1` | szinkron összehasonlítási alap |
+
+A régi `mp_works` és `mp_settings` kulcsok továbbra is csak történeti fallbackként szerepelnek. A `mp_last_reminder_date` és `mp_timer` használatát a tényleges kód alapján külön kell lezárni; nem szabad automatikusan aktív adatként migrálni.
+
+### Migrációs sorrend
+
+1. A személyes app indulásakor előbb csak ellenőrzés készül: régi és új kulcsok jelenléte, mérete és ütközése.
+2. Ha a célkulcs hiányzik, a régi érték másolható; a régi kulcs megmarad.
+3. Ha a célkulcs már azonos értéket tartalmaz, a migráció idempotens módon kihagyja.
+4. Ha a célkulcs eltérő értéket tartalmaz, a migráció leáll és kézi egyeztetést kér; automatikus felülírás tilos.
+5. A teljes négyes adatcsomag és a sync-metaadatok ellenőrzése után külön lépésben állhat át az alkalmazás olvasása/írása az új kulcsokra.
+6. A felhőszinkron tulajdonos- és baseline-kulcsai csak a személyes rekordokkal összehangoltan állhatnak át; az új baseline nem generálható úgy, hogy a régi felhőállapotot véletlenül felülírja.
+
+### Nem része ennek a localStorage-migrációnak
+
+- `myshift_auto_backups_v1` IndexedDB adatbázis és `snapshots` object store.
+- `myshift_job_file_v1` IndexedDB adatbázis és `files` object store, különösen a Blob-ok.
+- A két IndexedDB adatbázis átnevezése külön, rekord- és Blob-szintű másolási/ellenőrzési feladat.
+- Régi kulcsok vagy adatbázisok törlése.
+
+**30.1.33 alatt a személyes alkalmazás tárolókulcsai nem változtak. A migrációs segéd továbbra sincs betöltve a futó PWA-ba.**
