@@ -91,3 +91,26 @@ test("cache version changes cannot collide across application namespaces", () =>
   });
   assert.equal(new Set(names).size, apps.length);
 });
+
+
+test("each PWA precache contains only app-local files and explicitly approved shared runtime assets", () => {
+  for (const app of apps) {
+    const source = workers[app];
+    const shellMatch = source.match(/const APP_SHELL = \\[(.*?)\\];/s);
+    assert.ok(shellMatch, app + " app shell exists");
+    const assets = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+    assert.ok(assets.includes("./index.html"), app + " caches its own entry point");
+    for (const asset of assets) {
+      assert.ok(asset.startsWith("./") || asset.startsWith("../shared/"), app + " asset uses an allowed path: " + asset);
+      assert.ok(!asset.includes("../sajat/") && !asset.includes("../ceges/") && !asset.includes("../kozponti/"), app + " does not precache another app");
+    }
+  }
+});
+
+test("each PWA precaches its own standalone installer and app-specific bootstrap", () => {
+  assert.ok(workers.sajat.includes('"./personal-bootstrap.js"'));
+  assert.ok(workers.sajat.includes('"./personal-shell.js"'));
+  assert.ok(workers.ceges.includes('"./company-bootstrap.js"'));
+  assert.ok(workers.ceges.includes('"./company-pwa-install.js"'));
+  assert.ok(workers.kozponti.includes('"./central-pwa-install.js"'));
+});
