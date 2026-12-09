@@ -112,3 +112,10 @@ A platformfiókok státuszfeliratai, vizuális kategóriái és magyarázatai is
 A platformfelhasználók és a hozzájuk tartozó céges tagságok/meghívások feldolgozása a `central-access-policy.js` `normalizePlatformUserOverview` függvényébe került. A függvény csak objektumként értelmezhető felhasználói sorokat tart meg, a hiányzó vagy hibás azonosító-/név-/e-mail mezőket biztonságos üres értékre állítja, a tagság- és meghíváslistákat pedig kizárólag érvényes objektumokra szűri. A felhasználói és a külön meghívási nézet ugyanazt a normalizált adatot használja.
 
 Ez a kliensoldali adatminőség-védelem nem változtatja meg az RPC jogosultságát, nem ad hozzáférést új rekordokhoz, és nem helyettesíti a szerveroldali platform-admin ellenőrzést.
+
+
+## Központi tagsági szerepkör- és meghíváslista-számítás
+
+A `central-access-policy.js` végzi a platformfelhasználók egyedi céges szerepköreinek összegyűjtését és magyar nyelvi rendezését (`getPlatformUserRoleOptions`), továbbá a felhasználói rekordok meghívásainak kilapítását, felhasználóhoz rendelését és állapot szerinti rendezését (`normalizePlatformInvitationOverview`). A meghívás-szűrő állapotkulcsa szintén közös helperből származik (`getInvitationStatusKey`), az ismeretlen értékek külön semleges kategóriába kerülnek.
+
+Ezek kizárólag megjelenítési és adatnormalizálási szabályok. A meghívások tényleges státuszát és az adminisztratív műveletek jogosultságát továbbra is a szerveroldali RPC/RLS és Edge Function ellenőrzi.
