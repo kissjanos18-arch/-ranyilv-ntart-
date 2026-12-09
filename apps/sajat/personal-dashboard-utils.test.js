@@ -191,10 +191,8 @@ test("watchdog issue analysis detects invalid driving values and deduplicates me
 
 test("watchdog issue analysis safely accepts missing data collections", () => {
   const { window } = loadModule();
-  assert.deepEqual(
-    window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.getWatchdogIssues(null, null, () => 0, () => 0),
-    []
-  );
+  const issues = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.getWatchdogIssues(null, null, () => 0, () => 0);
+  assert.equal(issues.length, 0);
 });
 
 test("daily timeline view sorts work and driving events chronologically", () => {
