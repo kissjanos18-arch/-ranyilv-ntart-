@@ -564,6 +564,32 @@
     });
   }
 
+  function isMigrationPreflightRevalidated(previous, current) {
+    if (!isCompleteMigrationPreflight(previous) ||
+        !isCompleteMigrationPreflight(current) ||
+        previous === current ||
+        previous.inventory === current.inventory ||
+        previous.comparisons === current.comparisons) return false;
+
+    const previousEntries = previous.inventory.databases;
+    const currentEntries = current.inventory.databases;
+    return previousEntries.every((entry, index) => {
+      const fresh = currentEntries[index];
+      return Boolean(
+        fresh &&
+        entry.sourceName === fresh.sourceName &&
+        entry.targetName === fresh.targetName &&
+        entry.storeName === fresh.storeName &&
+        entry.sourceVersion === fresh.sourceVersion &&
+        entry.recordCount === fresh.recordCount &&
+        entry.blobCount === fresh.blobCount &&
+        entry.blobBytes === fresh.blobBytes &&
+        previous.comparisons[entry.storeName === "snapshots" ? "backups" : "jobFiles"] !==
+          current.comparisons[entry.storeName === "snapshots" ? "backups" : "jobFiles"]
+      );
+    });
+  }
+
   function isComparisonSafeForMigration(result) {
     return Boolean(
       result &&
@@ -579,5 +605,5 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated });
 })(window);
