@@ -383,3 +383,10 @@ A Map/Set kollekcióméret-korlát továbbra is 64 elem, ezért a kollekcióille
 Az `isComparisonSafeForMigration(result)` segédfüggvény kizárólag akkor ad `true` értéket, ha az összehasonlítás teljes (`incomplete === false`, `status === "complete"`), sikeres (`ok === true`), a forrás- és célrekordok száma azonos, valamint a hiányzó, eltérő és többletrekord-listák mind üresek. Hiányos, megszakított, korláton megállt, eltérő vagy hibás alakú eredmény nem engedhető tovább migrációs egyezésként.
 
 Ez egy külön, szigorú döntési segéd; a tényleges migrációs végrehajtó továbbra sincs megvalósítva és nincs a PWA indulásához kötve. A tesztek lefedik a pontos egyezést, eltérést, megszakított/korlátozott eredményt, hiányzó és többletrekordokat, valamint a hibás eredményobjektumokat. A segéd nem ír és nem töröl böngészőadatot.
+
+
+## IndexedDB-leltár migrációs eredménykapuja (30.1.84)
+
+Az `isIndexedDBInventorySafeForMigration(report)` kizárólag akkor engedi tovább a leltárt, ha mindkét elvárt régi adatbázis (`snapshots` és JOB FILE `files`) létezik, a céladatbázis még nem létezik, mindkét forrás teljes, csak olvasható vizsgálata `inspected-ready` állapotú, és a rekordazonosítók, Blob-darabszámok, valamint Blob-bájtösszegek érvényesek. Hiányos leltár, célütközés, duplikált vagy hiányzó rekordazonosító, illetve olvasási hiba esetén az eredmény elutasított.
+
+A JOB FILE fájloknál ez a kapu a Blob-leltár meglétét és számszerű teljességét követeli meg; a tényleges fájltartalom forrás–cél bájtszintű egyezését továbbra is az `isComparisonSafeForMigration()` által védett rekord-összehasonlításnak kell igazolnia. A két kapu különálló, egyik sem indít migrációt, és egyik sem módosít vagy töröl adatot.
