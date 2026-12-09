@@ -605,3 +605,11 @@ test("CÉGES work and notification RPC errors are discarded after workspace chan
  }
 });
 
+test("owner capability controls are restored only while the originating workspace remains current",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanySetOwnerCapability(");
+ const next=moduleSource.indexOf("\nasync function ",start+10);
+ const body=moduleSource.slice(start,next<0?undefined:next);
+ assert.match(body,/target\.querySelectorAll\("\.company-owner-capability input"\)\.forEach\(input=>input\.disabled=true\)/);
+ assert.match(body,/finally\{\s*if\(isCurrent\(\)&&target\)target\.querySelectorAll\("\.company-owner-capability input"\)\.forEach\(input=>input\.disabled=false\);\s*\}/);
+});
+
