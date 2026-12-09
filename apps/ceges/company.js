@@ -1601,25 +1601,32 @@ function myshiftCompanyDownloadCsv(filename,rows){
  setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 async function myshiftCompanyExportPayrollCsv(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
+ if(!isCurrent())return;
  const access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
+ if(!isCurrent())return;
  if(!myshiftCompanyCanViewPayroll()){if(access)access.textContent="A bérkimutatás megtekintéséhez megfelelő céges jogosultság szükséges.";return;}
- if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
+ if(!myshiftSupabase||!myshiftCloudUser||!organizationId)return;
  if(!/^\d{4}-\d{2}$/.test(month)){if(access)access.textContent="Érvénytelen hónap.";return;}
  const [y,m]=month.split("-").map(Number),from=month+"-01",to=month+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");
  if(access)access.textContent="Bérkimutatás export előkészítése…";
  try{
   await myshiftCompanyLoadTimeline();
+  if(!isCurrent())return;
   const members=(myshiftCompanyTimelineMembers||[]).filter(x=>x?.user_id);
   if(!members.length)throw new Error("Nincs exportálható munkatárs.");
   const ids=members.map(x=>x.user_id);
   const [sr,ar]=await Promise.all([
-   myshiftSupabase.from("organization_payroll_settings").select("user_id,hourly_rate,pay_basis,overtime_percent,sick_leave_percent,holiday_percent").eq("organization_id",myshiftCompanyOrganizationId).in("user_id",ids),
+   myshiftSupabase.from("organization_payroll_settings").select("user_id,hourly_rate,pay_basis,overtime_percent,sick_leave_percent,holiday_percent").eq("organization_id",organizationId).in("user_id",ids),
    myshiftSupabase.from("organization_payroll_monthly_adjustments").select("user_id,overtime_hours,holiday_hours,other_allowance").eq("organization_id",myshiftCompanyOrganizationId).eq("payroll_month",from).in("user_id",ids)
   ]);
+  if(!isCurrent())return;
   if(sr.error||ar.error)throw (sr.error||ar.error);
   let entries=[],start=0,chunk=1000;
   while(true){
    const page=await myshiftSupabase.from("organization_work_entries").select("user_id,category,start_time,end_time,break_minutes,leave_hours").eq("organization_id",myshiftCompanyOrganizationId).eq("approval_status","approved").gte("work_date",from).lte("work_date",to).in("user_id",ids).order("work_date").order("id",{ascending:true}).range(start,start+chunk-1);
+   if(!isCurrent())return;
    if(page.error)throw page.error;
    entries=entries.concat(page.data||[]);
    if(!page.data||page.data.length<chunk)break;
@@ -1634,10 +1641,12 @@ async function myshiftCompanyExportPayrollCsv(){
    const {work,sick,vacation:vac,overtime,holiday,regular,rate,overtimePercent:otPct,sickPercent:sickPct,holidayPercent:holidayPct,otherAllowance:other,vacationPay,total}=calculation;
    rows.push([month,member.name||"Munkatárs",s.pay_basis==="gross"?"Bruttó":"Nettó",rate,work,regular,overtime,otPct,holiday,holidayPct,vac,Math.round(vacationPay),sick,sickPct,other,Math.round(total),"Csak jóváhagyott bejegyzések"]);
   }
+  if(!isCurrent())return;
   const filename="MYSHIFT-berkimutatas-"+month+".csv";
   myshiftCompanyDownloadCsv(filename,rows);
   if(access)access.textContent="CSV export elkészült · "+month+" · "+members.length+" dolgozó · csak jóváhagyott bejegyzések.";
  }catch(error){
+  if(!isCurrent())return;
   if(access)access.textContent="A CSV export nem sikerült: "+(error?.message||"Ismeretlen hiba");
  }
 }
@@ -2000,10 +2009,13 @@ async function myshiftCompanyCheckInspectionAlerts(){
  if(!isCurrent())return;await myshiftCompanyRefreshNotificationBadge();
 }
 async function myshiftCompanyRefreshNotificationBadge(){
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
  if(window.MYSHIFT_APP_KIND==="sajat")return;
- const el=$("companyNotificationBadge"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;
+ const el=$("companyNotificationBadge"),org=organizationId,user=userId;
  if(!org||!user||!myshiftSupabase)return;
  const {count,error}=await myshiftSupabase.from("organization_notifications").select("id",{count:"exact",head:true}).eq("organization_id",org).eq("recipient_user_id",user).is("read_at",null);
+ if(!isCurrent())return;
  if(error){if(el)el.classList.add("hidden");return;}
  const next=Number(count)||0;
  if(el){
@@ -2759,16 +2771,19 @@ let myshiftCompanyProjectMapPeriod="all";
 let myshiftCompanyProjectMapWorkEntries=[];
 let myshiftCompanyProjectDetailId="";
 async function myshiftCompanyProjectLoadWorkEntries(){
- if(!myshiftSupabase||!myshiftCompanyOrganizationId)return;
+ const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
+ if(!isCurrent()||!myshiftSupabase||!organizationId)return;
  // A projektlista már RLS-sel szűrt: csak az itt látható projektek kerülhetnek a térkép adatkörébe.
  const accessibleProjectIds=[...new Set((myshiftCompanyProjects||[])
-  .filter(project=>project?.organization_id===myshiftCompanyOrganizationId&&project?.id)
+  .filter(project=>project?.organization_id===organizationId&&project?.id)
   .map(project=>project.id))];
  if(!accessibleProjectIds.length){myshiftCompanyProjectMapWorkEntries=[];return;}
  const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_work_entries")
   .select("id,project_id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status")
-  .eq("organization_id",myshiftCompanyOrganizationId).in("project_id",accessibleProjectIds)
+  .eq("organization_id",organizationId).in("project_id",accessibleProjectIds)
   .eq("approval_status","approved").order("work_date",{ascending:false}).order("id",{ascending:true}));
+ if(!isCurrent())return;
  if(error)throw error;
  myshiftCompanyProjectMapWorkEntries=(data||[]).filter(entry=>accessibleProjectIds.includes(entry.project_id));
 }
