@@ -72,3 +72,10 @@ test("company project administration is restricted to active admin or owner memb
  assert.equal(utils.canManageCompanyApproval(m("company_owner")),true);
  assert.equal(utils.canManageCompanyApproval(m("admin")),false);
 });
+
+test("SAJÁT company capabilities are direct aliases of the shared membership policy",()=>{
+ const shared=require("../shared/company-membership-policy.js");
+ for(const key of ["isActiveMembership","canManageMembers","canManageWorkGroups","canManagePayroll","canViewPayroll","canManageShiftSchedule","canViewWorkEntries","canReviewWork","canManageApproval","isCompanyAdmin","isCompanyOwner","isGroupLeader","canViewAudit","canManageCompanyProjects","canManageCompanyApproval"]){
+  assert.equal(utils[key],shared[key],key+" must use the shared implementation");
+ }
+});
