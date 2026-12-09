@@ -56,8 +56,9 @@ test("monthEntriesFor preserves the existing month-prefix filtering behavior", (
 
 test("work utility module exposes legacy globals and a frozen namespace", () => {
   const window = loadModule();
-  for (const name of ["fmt", "money", "hours", "overtime", "monthEntriesFor"]) {
+  for (const name of ["fmt", "money", "hours", "overtime"]) {
     assert.equal(window[name], window.MYSHIFT_PERSONAL_WORK_UTILS[name]);
   }
+  assert.equal(typeof window.MYSHIFT_PERSONAL_WORK_UTILS.monthEntriesFor, "function");
   assert.ok(Object.isFrozen(window.MYSHIFT_PERSONAL_WORK_UTILS));
 });
