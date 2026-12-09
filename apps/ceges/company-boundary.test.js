@@ -106,6 +106,6 @@ test("company access verification cannot revoke a newer selected organization", 
 
 test("saved company organization is a preference and is revalidated against active membership", () => {
   assert.ok(moduleSource.includes("myshiftCompanyMemberships.some(item=>item.organization_id===preferredOrganizationId)"));
-  assert.ok(moduleSource.includes("async function myshiftCompanyVerifyActiveAccess()"));
+  assert.match(moduleSource, /async function myshiftCompanyVerifyActiveAccess\(/);
   assert.match(moduleSource, /organization_members/);
 });
