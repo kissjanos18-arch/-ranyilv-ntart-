@@ -41,6 +41,8 @@ jobs:
           node --test apps/shared/runtime-boundary.test.js
           node --check apps/shared/service-worker-boundary.test.js
           node --test apps/shared/service-worker-boundary.test.js
+          node --check apps/shared/pwa-installation-boundary.test.js
+          node --test apps/shared/pwa-installation-boundary.test.js
       - name: Extract and check inline JavaScript in all PWA HTML files
         shell: bash
         run: |
