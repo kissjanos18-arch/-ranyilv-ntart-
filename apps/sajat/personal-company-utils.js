@@ -7,7 +7,7 @@
     return {status,label:labels[status],pending:status==="pending"};
   }
   function isActiveMembership(membership){return !!membership&&membership.status==="active";}
-  function isProtectedMember(member){return !!member&&(["admin","company_admin","company_owner"].includes(member.role)||member.permissions?.company_owner===true);}
+  function isProtectedMember(member){return invitationPolicy.isProtectedMember(member);}
   function canManageMembers(membership){return isActiveMembership(membership)&&(["admin","company_admin","company_owner"].includes(membership.role)||membership.permissions?.company_owner===true);}
   function canManageWorkGroups(membership){return isActiveMembership(membership)&&(membership.role==="company_owner"||membership.permissions?.company_owner===true||["admin","company_admin"].includes(membership.role));}
   function canManageVehicles(membership){return canManageWorkGroups(membership);}
