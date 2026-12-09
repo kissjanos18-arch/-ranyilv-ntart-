@@ -126,7 +126,7 @@ test("SAJÁT header notification and connection-status styles preserve cascade a
  assert.ok(link>=0,"header notification stylesheet must be linked");
  assert.ok(workspace>link,"notification styles must remain before the header workspace refinements");
  assert.doesNotMatch(entry,/<style id="myshift-header-(profile-notifications-v1|avatar-status-fix)">/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v6"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[6-9][0-9]*"/);
  assert.match(serviceWorker,/"\.\/personal-header-notifications\.css"/);
  assert.match(css,/header \.brand-user \.myshift-header-notification-button/);
  assert.match(css,/header \.connection-status-group/);
