@@ -304,3 +304,16 @@ test("SAJÁT loads the shared DOM namespace before its inline company reporting 
  assert.ok(worker.includes('"../shared/dom.js"'));
  assert.match(worker,/const CACHE_VERSION = "v28"/);
 });
+
+
+test("SAJÁT pagination delegates to shared DOM loaded before personal data utilities",()=>{
+ const sharedDom=fs.readFileSync(path.join(root,"..","shared","dom.js"),"utf8");
+ const dataUtils=fs.readFileSync(path.join(root,"personal-data-utils.js"),"utf8");
+ const sharedDomTag=entry.indexOf('<script src="../shared/dom.js"></script>');
+ const dataUtilsTag=entry.indexOf('<script src="./personal-data-utils.js"></script>');
+ assert.ok(sharedDomTag>=0&&dataUtilsTag>sharedDomTag,"shared DOM must load before personal data utilities");
+ assert.match(dataUtils,/window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
+ assert.match(dataUtils,/window\.MYSHIFT_PERSONAL_DATA_UTILS = Object\.freeze\(\{ fetchAllRows, escapeHtml \}\)/);
+ assert.match(sharedDom,/async function fetchAllRows\(queryFactory,pageSize=1000\)/);
+ assert.doesNotMatch(dataUtils,/for\s*\(let from\s*=\s*0/);
+});
