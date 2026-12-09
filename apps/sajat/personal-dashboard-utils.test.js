@@ -196,3 +196,52 @@ test("watchdog issue analysis safely accepts missing data collections", () => {
     []
   );
 });
+
+test("daily timeline view sorts work and driving events chronologically", () => {
+  const { window } = loadModule();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildDailyTimelineView(
+    "2026-12-01",
+    [{ date: "2026-12-01", category: "Munka", start: "08:00", end: "16:00", breakMinutes: 30, workplace: "Műhely" }],
+    [
+      { date: "2026-12-01", departure: "17:00", arrival: "17:30", km: 12, note: "Hazafelé" },
+      { date: "2026-12-01", departure: "07:00", arrival: "07:30", km: 10, note: "Munkába" }
+    ],
+    {
+      hours: () => 7.5, duration: () => 0.5, overtime: () => 0,
+      fmt: value => String(value).replace(".", ","), timeMinutes: value => {
+        const [h, m] = String(value || "00:00").split(":").map(Number); return h * 60 + m;
+      },
+      minutesTime: value => String(value), escapeHtml: value => String(value)
+    }
+  );
+  assert.equal(view.tripCount, 2);
+  assert.equal(view.eventCount, 7);
+  assert.ok(view.contentHtml.indexOf("Munkába") < view.contentHtml.indexOf("Munkakezdés"));
+  assert.ok(view.contentHtml.indexOf("Munka vége") < view.contentHtml.indexOf("Hazafelé"));
+  assert.match(view.summaryHtml, /Megtett út/);
+});
+
+test("daily timeline hides absence-day trips without mutating original driving records", () => {
+  const { window } = loadModule();
+  const drives = [{ date: "2026-12-02", departure: "08:00", arrival: "08:30", km: 8 }];
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildDailyTimelineView(
+    "2026-12-02",
+    [{ date: "2026-12-02", category: "Szabadság", leaveHours: 8 }],
+    drives,
+    { hours: () => 0, duration: () => 0, overtime: () => 0, fmt: String, timeMinutes: () => 0, minutesTime: String, escapeHtml: String }
+  );
+  assert.equal(view.isAbsence, true);
+  assert.equal(view.tripCount, 0);
+  assert.match(view.contentHtml, /Rögzített távollét/);
+  assert.equal(drives.length, 1);
+});
+
+test("daily timeline shows an empty state when no work or trip exists", () => {
+  const { window } = loadModule();
+  const view = window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildDailyTimelineView(
+    "2026-12-03", [], [],
+    { hours: () => 0, duration: () => 0, overtime: () => 0, fmt: String, timeMinutes: () => 0, minutesTime: String, escapeHtml: String }
+  );
+  assert.equal(view.eventCount, 0);
+  assert.match(view.contentHtml, /Erre a napra még nincs adat/);
+});

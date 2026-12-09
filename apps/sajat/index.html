@@ -6446,49 +6446,12 @@ function renderDailyTimeline(){
  if(!input)return;
  const date=input.value||today();
  input.value=date;
- const entry=works.find(e=>e.date===date);
- const isAbsence=!!entry&&["Szabadság","Betegszabadság"].includes(entry.category);
- // Távolléti napon ne jelenítsünk meg GPS-utakat az idővonalon; az eredeti adatokat nem töröljük.
- const trips=isAbsence?[]:drives.filter(e=>e.date===date).slice().sort((a,b)=>(a.departure||"").localeCompare(b.departure||""));
- const safeTimeline=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
- const dateLabel=new Date(date+"T12:00:00").toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- $("timelineDateTitle").textContent=dateLabel;
- const workHours=entry?hours(entry):0;
- const driveHours=trips.reduce((sum,t)=>sum+duration(t.departure,t.arrival),0);
- const km=trips.reduce((sum,t)=>sum+Number(t.km||0),0);
- const breakHours=entry?Math.max(0,Number(entry.breakMinutes)||0)/60:0;
- const overtimeHours=entry?overtime(entry):0;
- $("timelineSummary").innerHTML=[
-  ["Ledolgozott idő",fmt(workHours)+" óra","◷"],
-  ["Szünet",fmt(breakHours)+" óra","Ⅱ"],
-  ["Vezetés",fmt(driveHours)+" óra","↗"],
-  ["Túlóra",fmt(overtimeHours)+" óra","+"],
-  ["Megtett út",fmt(km)+" km","⌁"]
- ].map(([label,value,icon])=>'<article class="timeline-stat"><span class="timeline-stat-icon">'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong></article>').join("");
- const events=[];
- if(entry&&entry.category==="Munka"){
-  const start=entry.start||"08:00",end=entry.end||"16:00";
-  events.push({time:start,title:"Munkakezdés",detail:entry.workplace||"Munkavégzés",kind:"work",order:timeMinutes(start)});
-  if(Number(entry.breakMinutes)>0){
-   const startMin=timeMinutes(start),endMin=timeMinutes(end);
-   const midpoint=(startMin+((endMin<startMin?endMin+1440:endMin)-startMin)/2);
-   const breakStart=((Math.round(midpoint-Number(entry.breakMinutes)/2)+1440)%1440);
-   events.push({time:minutesTime(breakStart),title:"Szünet",detail:fmt(Number(entry.breakMinutes)/60)+" óra",kind:"break",order:breakStart});
-  }
-  events.push({time:end,title:"Munka vége",detail:fmt(workHours)+" ledolgozott óra",kind:"finish",order:timeMinutes(end)});
- }
- trips.forEach(t=>{
-  events.push({time:t.departure||"—",title:"Indulás",detail:(t.note||"Vezetési nap")+(t.km!=null?" · "+fmt(t.km)+" km":""),kind:"drive",order:timeMinutes(t.departure)});
-  events.push({time:t.arrival||"—",title:"Érkezés",detail:"Vezetés vége",kind:"arrival",order:timeMinutes(t.arrival)});
- });
- events.sort((a,b)=>a.order-b.order);
- if(!entry&&!trips.length){
-  $("dailyTimelineContent").innerHTML='<div class="timeline-empty"><span>◷</span><strong>Erre a napra még nincs adat</strong><p>Rögzíts munkaidőt a Naptárban vagy utat a Vezetés menüben, és itt automatikusan megjelenik.</p><button class="primary" type="button" onclick="showPage(\'calendar\')">Megnyitom a naptárat</button></div>';
-  return;
- }
- const categoryText=entry&&entry.category!=="Munka"?'<div class="timeline-category-note">'+safeTimeline(entry.category)+(entry.leaveHours?' · '+fmt(entry.leaveHours)+' óra':'')+'</div>':"";
- const eventsHtml=events.length?'<div class="timeline-events">'+events.map((e,i)=>'<div class="timeline-event"><div class="timeline-event-time">'+safeTimeline(e.time)+'</div><div class="timeline-event-rail"><i class="timeline-dot dot-'+e.kind+'"></i>'+(i<events.length-1?'<span></span>':"")+'</div><div class="timeline-event-card"><strong>'+safeTimeline(e.title)+'</strong><small>'+safeTimeline(e.detail)+'</small></div></div>').join("")+'</div>':(isAbsence?'<div class="timeline-absence-state"><span>✓</span><strong>Rögzített távollét</strong><small>Erre a napra nincs megjelenítendő munkavégzési vagy utazási esemény.</small></div>':"");
- $("dailyTimelineContent").innerHTML=categoryText+eventsHtml;
+ const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildDailyTimelineView(
+  date,works,drives,{hours,duration,overtime,fmt,timeMinutes,minutesTime,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+ );
+ $("timelineDateTitle").textContent=view.dateLabel;
+ $("timelineSummary").innerHTML=view.summaryHtml;
+ $("dailyTimelineContent").innerHTML=view.contentHtml;
 }
 const MYSHIFT_WORKSPACE_KEY="myshift_sajat_last_workspace_v1";
 function myshiftCurrentWorkspace(){return "personal";}

@@ -236,3 +236,8 @@ test("SAJÁT watchdog issue analysis is isolated in the dashboard utility module
  assert.match(entry,/function getWatchdogIssues\(\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.getWatchdogIssues\(\s*works,drives,hours,duration\s*\);\s*\}/);
  assert.match(dashboardUtils,/function getWatchdogIssues\(works, drives, hours, duration\)/);
 });
+
+test("SAJÁT daily timeline renderer delegates its view to the dashboard utility module",()=>{
+ assert.match(entry,/function renderDailyTimeline\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildDailyTimelineView\(/);
+ assert.match(dashboardUtils,/function buildDailyTimelineView\(date, works, drives, helpers\)/);
+});

@@ -88,6 +88,78 @@ function achievementPreviewHTML(enabled, works, drives, hours, fmt) {
   ).join("") + '</div>';
 }
 
+function buildDailyTimelineView(date, works, drives, helpers) {
+  const tools = helpers || {};
+  const format = typeof tools.fmt === "function" ? tools.fmt : value => String(value);
+  const escape = typeof tools.escapeHtml === "function" ? tools.escapeHtml : value => String(value);
+  const rows = Array.isArray(works) ? works : [];
+  const tripsSource = Array.isArray(drives) ? drives : [];
+  const entry = rows.find(item => item && item.date === date) || null;
+  const isAbsence = !!entry && ["Szabadság", "Betegszabadság"].includes(entry.category);
+  // Távolléti napon a GPS-utak rejtve maradnak, az eredeti rekordok érintetlenek.
+  const trips = isAbsence ? [] : tripsSource.filter(item => item && item.date === date)
+    .slice().sort((a, b) => (a.departure || "").localeCompare(b.departure || ""));
+  const hours = typeof tools.hours === "function" ? tools.hours : () => 0;
+  const duration = typeof tools.duration === "function" ? tools.duration : () => 0;
+  const overtime = typeof tools.overtime === "function" ? tools.overtime : () => 0;
+  const timeMinutes = typeof tools.timeMinutes === "function" ? tools.timeMinutes : () => 0;
+  const minutesTime = typeof tools.minutesTime === "function" ? tools.minutesTime : value => String(value);
+  const dateLabel = new Date(date + "T12:00:00").toLocaleDateString("hu-HU", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric"
+  });
+  const workHours = entry ? hours(entry) : 0;
+  const driveHours = trips.reduce((sum, trip) => sum + duration(trip.departure, trip.arrival), 0);
+  const km = trips.reduce((sum, trip) => sum + Number(trip.km || 0), 0);
+  const breakHours = entry ? Math.max(0, Number(entry.breakMinutes) || 0) / 60 : 0;
+  const overtimeHours = entry ? overtime(entry) : 0;
+  const summaryHtml = [
+    ["Ledolgozott idő", format(workHours) + " óra", "◷"],
+    ["Szünet", format(breakHours) + " óra", "Ⅱ"],
+    ["Vezetés", format(driveHours) + " óra", "↗"],
+    ["Túlóra", format(overtimeHours) + " óra", "+"],
+    ["Megtett út", format(km) + " km", "⌁"]
+  ].map(([label, value, icon]) =>
+    '<article class="timeline-stat"><span class="timeline-stat-icon">' + icon +
+    '</span><small>' + label + '</small><strong>' + value + '</strong></article>'
+  ).join("");
+  const events = [];
+  if (entry && entry.category === "Munka") {
+    const start = entry.start || "08:00", end = entry.end || "16:00";
+    events.push({ time: start, title: "Munkakezdés", detail: entry.workplace || "Munkavégzés", kind: "work", order: timeMinutes(start) });
+    if (Number(entry.breakMinutes) > 0) {
+      const startMin = timeMinutes(start), endMin = timeMinutes(end);
+      const midpoint = startMin + ((endMin < startMin ? endMin + 1440 : endMin) - startMin) / 2;
+      const breakStart = (Math.round(midpoint - Number(entry.breakMinutes) / 2) + 1440) % 1440;
+      events.push({ time: minutesTime(breakStart), title: "Szünet", detail: format(Number(entry.breakMinutes) / 60) + " óra", kind: "break", order: breakStart });
+    }
+    events.push({ time: end, title: "Munka vége", detail: format(workHours) + " ledolgozott óra", kind: "finish", order: timeMinutes(end) });
+  }
+  trips.forEach(trip => {
+    events.push({ time: trip.departure || "—", title: "Indulás", detail: (trip.note || "Vezetési napló") + (trip.km != null ? " · " + format(trip.km) + " km" : ""), kind: "drive", order: timeMinutes(trip.departure) });
+    events.push({ time: trip.arrival || "—", title: "Érkezés", detail: "Vezetés vége", kind: "arrival", order: timeMinutes(trip.arrival) });
+  });
+  events.sort((a, b) => a.order - b.order);
+  let contentHtml = "";
+  if (!entry && !trips.length) {
+    contentHtml = '<div class="timeline-empty"><span>◷</span><strong>Erre a napra még nincs adat</strong><p>Rögzíts munkaidőt a Naptárban vagy utat a Vezetés menüben, és itt automatikusan megjelenik.</p><button class="primary" type="button" onclick="showPage(\'calendar\')">Megnyitom a naptárat</button></div>';
+  } else {
+    const categoryText = entry && entry.category !== "Munka"
+      ? '<div class="timeline-category-note">' + escape(entry.category) + (entry.leaveHours ? " · " + format(entry.leaveHours) + " óra" : "") + "</div>"
+      : "";
+    const eventsHtml = events.length
+      ? '<div class="timeline-events">' + events.map((event, index) =>
+        '<div class="timeline-event"><div class="timeline-event-time">' + escape(event.time) +
+        '</div><div class="timeline-event-rail"><i class="timeline-dot dot-' + event.kind + '"></i>' +
+        (index < events.length - 1 ? "<span></span>" : "") +
+        '</div><div class="timeline-event-card"><strong>' + escape(event.title) +
+        '</strong><small>' + escape(event.detail) + "</small></div></div>"
+      ).join("") + "</div>"
+      : (isAbsence ? '<div class="timeline-absence-state"><span>✓</span><strong>Rögzített távollét</strong><small>Erre a napra nincs megjelenítendő munkavégzési vagy utazási esemény.</small></div>' : "");
+    contentHtml = categoryText + eventsHtml;
+  }
+  return { dateLabel, summaryHtml, contentHtml, eventCount: events.length, tripCount: trips.length, isAbsence };
+}
+
 function getWatchdogIssues(works, drives, hours, duration) {
   const issues = [];
   const seen = new Set();
@@ -128,4 +200,4 @@ function watchdogHTML(issues) {
 
 window.metricHTML = metricHTML;
 window.animateCountUps = animateCountUps;
-window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues });
+window.MYSHIFT_PERSONAL_DASHBOARD_UTILS = Object.freeze({ metricHTML, animateCountUps, buildYearHeatmap, achievementPreviewHTML, watchdogHTML, getWatchdogIssues, buildDailyTimelineView });
