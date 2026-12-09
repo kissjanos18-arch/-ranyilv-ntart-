@@ -564,6 +564,34 @@
     });
   }
 
+  function classifyMigrationTarget(input) {
+    if (!input || !input.sourcePreflight ||
+        !isCompleteMigrationPreflight(input.sourcePreflight)) return "blocked-source-preflight";
+    const source = input.sourcePreflight.inventory.databases.find(entry => entry.sourceName === input.sourceName);
+    if (!source) return "invalid-target-report";
+    const target = input.targetInventory;
+    if (!target || typeof target !== "object" || typeof target.exists !== "boolean") return "target-inspection-required";
+    if (target.exists === false) {
+      return input.comparison === undefined || input.comparison === null
+        ? "target-missing"
+        : "invalid-target-report";
+    }
+    if (target.inspected !== true ||
+        !Number.isSafeInteger(target.recordCount) || target.recordCount < 0 ||
+        !Number.isSafeInteger(target.uniqueIdCount) || target.uniqueIdCount !== target.recordCount ||
+        target.missingIdCount !== 0 ||
+        !Array.isArray(target.duplicateIds) || target.duplicateIds.length !== 0 ||
+        !Number.isSafeInteger(target.blobCount) || target.blobCount < 0 ||
+        !Number.isSafeInteger(target.blobBytes) || target.blobBytes < 0) return "target-inspection-required";
+    if (!isComparisonSafeForMigration(input.comparison) ||
+        input.comparison.sourceCount !== source.recordCount ||
+        input.comparison.targetCount !== target.recordCount ||
+        target.recordCount !== source.recordCount ||
+        target.blobCount !== source.blobCount ||
+        target.blobBytes !== source.blobBytes) return "target-conflict-review-required";
+    return "target-exact-match";
+  }
+
   function classifyMigrationAttempt(input) {
     if (!input || !isCompleteMigrationPreflight(input.preflight) ||
         !input.steps || typeof input.steps !== "object") return "blocked-preflight";
@@ -619,5 +647,5 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget });
 })(window);
