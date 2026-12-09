@@ -112,3 +112,23 @@ test("invitation filter keys normalize unknown statuses to a neutral bucket",()=
  assert.equal(policy.getInvitationStatusKey("unexpected"),"unknown");
  assert.equal(policy.getInvitationStatusKey(null),"unknown");
 });
+
+
+test("platform user membership roles are unique, trimmed and locale sorted",()=>{
+ const roles=policy.getPlatformUserMembershipRoles([
+  {role:" worker "},{role:"admin"},{role:"worker"},{role:""},null
+ ]);
+ assert.deepEqual([...roles],["admin","worker"]);
+ assert.equal(policy.getPlatformUserMembershipRoles(null).length,0);
+});
+test("dashboard stat definitions map each dashboard tile to its RPC field",()=>{
+ const fields=policy.getDashboardStatDefinitions();
+ assert.deepEqual(fields.map(item=>[item.id,item.key]),[
+  ["central-stat-users","registered_users"],
+  ["central-stat-orgs","registered_organizations"],
+  ["central-stat-members","active_memberships"],
+  ["central-stat-invites","pending_invitations"],
+  ["central-stat-admins","platform_admins"],
+  ["central-stat-audit","platform_audit_entries"]
+ ]);
+});
