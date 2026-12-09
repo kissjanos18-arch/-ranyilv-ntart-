@@ -9,6 +9,7 @@ const root=__dirname;
 const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const moduleSource=fs.readFileSync(path.join(root,"personal-shell.js"),"utf8");
 const bootstrap=fs.readFileSync(path.join(root,"personal-bootstrap.js"),"utf8");
+const appLock=fs.readFileSync(path.join(root,"personal-app-lock.js"),"utf8");
 const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
 
 test("SAJÁT entry loads the extracted desktop shell script at its original point",()=>{
@@ -41,4 +42,19 @@ test("desktop shell keeps its desktop-only and navigation-group behavior",()=>{
 
 test("SAJÁT service worker precaches the extracted shell module",()=>{
  assert.match(serviceWorker,/\"\.\/personal-shell\.js\"/);
+});
+
+test("SAJÁT app lock is loaded at the original end-of-body execution point",()=>{
+ const lockTag=entry.indexOf('<script src="./personal-app-lock.js"></script>');
+ const bodyEnd=entry.indexOf("</body>");
+ assert.ok(lockTag>=0,"personal app lock module must be loaded");
+ assert.ok(bodyEnd>lockTag,"personal app lock must run after the page markup");
+ assert.doesNotMatch(entry,/<script id="myshift-personal-app-lock">/);
+ assert.match(serviceWorker,/"\.\/personal-app-lock\.js"/);
+ assert.match(appLock,/myshift_sajat_last_workspace_v1/);
+ assert.match(appLock,/myshift-company-active/);
+ assert.match(appLock,/myshift-platform-active/);
+ assert.match(appLock,/myshiftSelectWorkspace/);
+ assert.match(appLock,/myshiftRestoreWorkspace/);
+ assert.doesNotMatch(appLock,/myshift_company_org_|myshift_platform_/);
 });
