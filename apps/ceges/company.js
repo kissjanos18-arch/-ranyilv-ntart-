@@ -381,8 +381,8 @@ async function myshiftCompanyLoadMembers(){
  if(!isCurrent())return; const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
  const callerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
- const canViewMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
- const canEditMembers=!!callerMembership&&(["admin","company_admin","company_owner"].includes(callerMembership.role)||callerMembership.permissions?.company_owner===true);
+ const canViewMembers=window.myshiftCompanyResolveCapabilities(callerMembership,{}).manageMembers;
+ const canEditMembers=window.myshiftCompanyResolveCapabilities(callerMembership,{}).manageMembers;
  if(!canViewMembers){target.innerHTML='<div class="company-audit-empty">A munkatárslista megtekintéséhez megfelelő céges jogosultság szükséges.</div>';return;}
  const inviteForm=document.querySelector("#companyMembersPanel .company-invite-form");
  if(inviteForm)inviteForm.hidden=!canEditMembers;
@@ -406,8 +406,7 @@ async function myshiftCompanyLoadMembers(){
  }
  target.innerHTML=(data||[]).map(m=>{
   const self=m.user_id===myshiftCloudUser?.id;
-  const protectedMember=["admin","company_admin","company_owner"].includes(m.role)||m.permissions?.company_owner===true;
-  const canManageMember=canEditMembers&&(myshiftIsPlatformAdmin||!protectedMember);
+  const canManageMember=window.myshiftCompanyCanManageMember(callerMembership,m,{userId:myshiftCloudUser?.id,isPlatformAdmin:myshiftIsPlatformAdmin});
   const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]];
   if(myshiftIsPlatformAdmin)roles.push(["company_admin","Céges rendszergazda"],["company_owner","Cégvezető"]);
   if(!roles.some(([v])=>v===m.role))roles.push([m.role,myshiftCompanyRoleLabel(m.role)]);
@@ -421,8 +420,9 @@ async function myshiftCompanyLoadMembers(){
  }).join("")+
  '<section class="company-members-invitations"><h4>Meghívások ('+(invitations||[]).length+')</h4>'+
  ((invitations||[]).map(invite=>{
-  const pending=!invite.accepted_at&&!invite.revoked_at&&new Date(invite.expires_at).getTime()>Date.now();
-  const state=invite.accepted_at?"Elfogadva":invite.revoked_at?"Visszavonva":pending?"Függőben":"Lejárt";
+  const invitationState=window.myshiftCompanyGetInvitationState(invite);
+  const pending=invitationState==="pending";
+  const state=invitationState==="accepted"?"Elfogadva":invitationState==="revoked"?"Visszavonva":pending?"Függőben":"Lejárt";
   const action=pending&&canEditMembers?'<button type="button" class="company-invite-revoke" onclick="myshiftCompanyRevokeInvitation(\''+myshiftCompanyEscape(invite.id)+'\')">Visszavonás</button>':"";
   return '<article class="company-member-item"><div class="company-member-identity"><strong>'+myshiftCompanyEscape(invite.email)+'</strong><small>'+myshiftCompanyEscape(invite.role)+' · '+state+' · Lejár: '+myshiftCompanyEscape(new Date(invite.expires_at).toLocaleDateString("hu-HU"))+'</small></div>'+action+'</article>';
  }).join("")||'<div class="company-audit-empty">Nincs meghívás.</div>')+'</section>';
