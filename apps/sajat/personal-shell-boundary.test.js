@@ -172,7 +172,7 @@ test("SAJÁT time utilities load before the legacy application script and are ca
  assert.ok(mainPosition>modulePosition,"time utilities must load before their legacy consumers");
  assert.equal(entry.includes("function timeMinutes(value){"),false);
  assert.equal(entry.includes("function minutesTime(value){"),false);
- assert.ok(serviceWorker.includes('const CACHE_VERSION = "v9"'));
+ assert.ok(serviceWorker.includes('const CACHE_VERSION = "v10"'));
  assert.ok(serviceWorker.includes('"./personal-time-utils.js"'));
 });
 
@@ -183,6 +183,6 @@ test("SAJÁT paginated data helper loads before the legacy application script an
  assert.ok(modulePosition>=0,"personal data utility module must be loaded");
  assert.ok(mainPosition>modulePosition,"data utility must load before its legacy consumers");
  assert.equal(entry.includes("async function myshiftFetchAllRows("),false);
- assert.ok(serviceWorker.includes('const CACHE_VERSION = "v9"'));
+ assert.ok(serviceWorker.includes('const CACHE_VERSION = "v10"'));
  assert.ok(serviceWorker.includes('"./personal-data-utils.js"'));
 });
