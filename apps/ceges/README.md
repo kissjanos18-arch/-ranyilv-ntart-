@@ -130,3 +130,6 @@ A CÉGES PWA a kiválasztott szervezetet mostantól a `myshift_ceges_org_<user-i
 A jóváhagyási és projektfelelősi műveletek külön policy-függvényeket használnak. A projektfelelős csak dolgozót rendelhet hozzá vagy távolíthat el; projektfelelősi kinevezés és projektadminisztráció továbbra is adminisztrátori szintű. Az irodai adminisztrátor javítási kérelmeket láthat, de nem bírálhat el. A kliensoldali szabályok mellett az RLS és az RPC-k szerveroldali jogosultság-ellenőrzése változatlanul szükséges.
 
 A munkacsoport-vezető munkaidő-jóváhagyási gombjai csak a `myshift_company_work_scope_members` szerveroldali, aktív munkacsoport-tagsági listája alapján jelennek meg. A scope lekérdezés hibája esetén a jóváhagyási lehetőség zárva marad; ugyanaz a lista szolgál a javítási kérelmek csoporthatárának ellenőrzésére is. A végső engedélyezést továbbra is az adatbázis `myshift_approve_organization_work_entry` RPC-je végzi.
+
+
+A projekt-hozzárendelés eltávolításának felületi engedélyezése a `myshiftCompanyCanRemoveProjectAssignment` közös policy helperre támaszkodik. Ez a kliensoldali döntés az élő adatbázis `organization_project_members` RLS-szabályaival összhangban kezeli az aktív admin/tulajdonos és a saját projekt dolgozó-hozzárendelését törölni jogosult projektfelelős szerepét. A végső engedélyezést továbbra is az adatbázis RLS végzi.
