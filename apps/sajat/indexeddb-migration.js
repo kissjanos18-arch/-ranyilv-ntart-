@@ -1033,6 +1033,8 @@
 
   const OWNER_ARCHIVE_DATABASE = "myshift_sajat_owner_archives_v1";
   const OWNER_ARCHIVE_STORE = "archives";
+  const OWNER_ARCHIVE_JOURNAL_STORE = "journal";
+  const ARCHIVE_JOURNAL_TRANSITIONS = Object.freeze({ prepared: ["writing", "recovery-required"], writing: ["stored", "recovery-required"], stored: ["verified", "recovery-required"], "recovery-required": ["writing"], verified: [] });
 
   function idbRequest(request) {
     return new Promise((resolve, reject) => {
@@ -1053,15 +1055,18 @@
     if (!indexedDBApi || typeof indexedDBApi.open !== "function") {
       throw new Error("IndexedDB is unavailable.");
     }
-    const request = indexedDBApi.open(OWNER_ARCHIVE_DATABASE, 1);
+    const request = indexedDBApi.open(OWNER_ARCHIVE_DATABASE, 2);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(OWNER_ARCHIVE_STORE)) {
         db.createObjectStore(OWNER_ARCHIVE_STORE, { keyPath: "archiveKey" });
       }
+      if (!db.objectStoreNames.contains(OWNER_ARCHIVE_JOURNAL_STORE)) {
+        db.createObjectStore(OWNER_ARCHIVE_JOURNAL_STORE, { keyPath: "archiveKey" });
+      }
     };
     const db = await idbRequest(request);
-    if (!db.objectStoreNames.contains(OWNER_ARCHIVE_STORE)) {
+    if (!db.objectStoreNames.contains(OWNER_ARCHIVE_STORE) || !db.objectStoreNames.contains(OWNER_ARCHIVE_JOURNAL_STORE)) {
       db.close();
       throw new Error("Archive database schema is incompatible.");
     }
@@ -1072,12 +1077,75 @@
     return envelope.ownerUserId.length + ":" + envelope.ownerUserId + envelope.archiveId;
   }
 
+
+  function isArchiveJournalTransitionAllowed(fromStatus, toStatus) {
+    if (!Object.prototype.hasOwnProperty.call(ARCHIVE_JOURNAL_TRANSITIONS, toStatus)) return false;
+    if (fromStatus === null || fromStatus === undefined) return toStatus === "prepared";
+    return ARCHIVE_JOURNAL_TRANSITIONS[fromStatus].includes(toStatus);
+  }
+
+  async function transitionOwnerArchiveJournal(indexedDBApi, ownerUserId, archiveId, nextStatus, details) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim() || typeof archiveId !== "string" || !archiveId.trim()) return { ok: false, code: "invalid-archive-identity" };
+    if (!Object.prototype.hasOwnProperty.call(ARCHIVE_JOURNAL_TRANSITIONS, nextStatus)) return { ok: false, code: "invalid-journal-status" };
+    let db;
+    try {
+      db = await openOwnerArchiveDatabase(indexedDBApi);
+      const key = ownerUserId.length + ":" + ownerUserId + archiveId;
+      const tx = db.transaction(OWNER_ARCHIVE_JOURNAL_STORE, "readwrite");
+      const done = idbTransactionDone(tx);
+      const store = tx.objectStore(OWNER_ARCHIVE_JOURNAL_STORE);
+      const currentRequest = store.get(key);
+      const result = await new Promise((resolve, reject) => {
+        currentRequest.onsuccess = () => {
+          const current = currentRequest.result || null;
+          const previousStatus = current ? current.status : null;
+          if (!isArchiveJournalTransitionAllowed(previousStatus, nextStatus)) {
+            try { tx.abort(); } catch (_) {}
+            resolve({ ok: false, code: "invalid-journal-transition", from: previousStatus, to: nextStatus });
+            return;
+          }
+          const record = { archiveKey: key, ownerUserId, archiveId, status: nextStatus, updatedAt: new Date().toISOString(), details: details && typeof details === "object" ? details : null };
+          const putRequest = store.put(record);
+          putRequest.onsuccess = () => resolve({ ok: true, record });
+          putRequest.onerror = () => reject(putRequest.error || new Error("Journal write failed."));
+        };
+        currentRequest.onerror = () => reject(currentRequest.error || new Error("Journal read failed."));
+      });
+      if (!result.ok) { await done.catch(() => {}); return result; }
+      await done;
+      return result;
+    } catch (error) {
+      return { ok: false, code: "journal-write-failed", message: error && error.message ? error.message : "Journal write failed." };
+    } finally { if (db) db.close(); }
+  }
+
+  async function readOwnerArchiveJournal(indexedDBApi, ownerUserId, archiveId) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim() || typeof archiveId !== "string" || !archiveId.trim()) return { ok: false, code: "invalid-archive-identity", readOnly: true };
+    let db;
+    try {
+      db = await openOwnerArchiveDatabase(indexedDBApi);
+      const tx = db.transaction(OWNER_ARCHIVE_JOURNAL_STORE, "readonly");
+      const done = idbTransactionDone(tx);
+      const key = ownerUserId.length + ":" + ownerUserId + archiveId;
+      const record = await idbRequest(tx.objectStore(OWNER_ARCHIVE_JOURNAL_STORE).get(key));
+      await done;
+      if (!record || record.ownerUserId !== ownerUserId || record.archiveId !== archiveId) return { ok: false, code: "journal-not-found", readOnly: true };
+      return { ok: true, record, readOnly: true };
+    } catch (error) {
+      return { ok: false, code: "journal-read-failed", message: error && error.message ? error.message : "Journal read failed.", readOnly: true };
+    } finally { if (db) db.close(); }
+  }
+
   async function storeOwnerArchiveEnvelope(indexedDBApi, envelope, expected) {
     const sourceVerification = await verifyOwnerArchiveEnvelope(envelope, expected);
     if (!sourceVerification.ok) return { ok: false, code: "source-envelope-not-verified", verification: sourceVerification, readOnly: false };
     let db;
     try {
       db = await openOwnerArchiveDatabase(indexedDBApi);
+      const prepared = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "prepared", { sourceVerified: true });
+      if (!prepared.ok) return { ok: false, code: "archive-journal-prepare-failed", journal: prepared, readOnly: false };
+      const writing = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "writing", { sourceVerified: true });
+      if (!writing.ok) return { ok: false, code: "archive-journal-start-failed", journal: writing, readOnly: false };
       const tx = db.transaction(OWNER_ARCHIVE_STORE, "readwrite");
       const done = idbTransactionDone(tx);
       const store = tx.objectStore(OWNER_ARCHIVE_STORE);
@@ -1092,6 +1160,8 @@
       }
       await idbRequest(request);
       await done;
+      const storedJournal = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "stored", { archivePersisted: true });
+      if (!storedJournal.ok) return { ok: false, code: "archive-journal-store-failed", persisted: true, journal: storedJournal, readOnly: false };
       const readTx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
       const readDone = idbTransactionDone(readTx);
       const stored = await idbRequest(readTx.objectStore(OWNER_ARCHIVE_STORE).get(record.archiveKey));
@@ -1101,9 +1171,10 @@
       delete storedEnvelope.archiveKey;
       delete storedEnvelope.storedAt;
       const readback = await verifyOwnerArchiveEnvelope(storedEnvelope, expected);
+      const journal = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, readback.ok ? "verified" : "recovery-required", { readbackVerified: readback.ok });
       return {
-        ok: readback.ok,
-        code: readback.ok ? "archive-stored-and-verified" : "archive-readback-verification-failed",
+        ok: readback.ok && journal.ok,
+        code: readback.ok && journal.ok ? "archive-stored-and-verified" : "archive-readback-verification-failed",
         archiveId: envelope.archiveId,
         ownerUserId: envelope.ownerUserId,
         persisted: true,
@@ -1111,6 +1182,9 @@
         readOnly: false
       };
     } catch (error) {
+      if (envelope && envelope.ownerUserId && envelope.archiveId) {
+        await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "recovery-required", { error: error && error.message ? error.message : "Archive storage failed." }).catch(() => {});
+      }
       return { ok: false, code: "archive-storage-failed", message: error && error.message ? error.message : "Archive storage failed.", persisted: false, readOnly: false };
     } finally {
       if (db) db.close();
@@ -1143,5 +1217,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, createOwnerArchiveEnvelope, verifyOwnerArchiveEnvelope, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
