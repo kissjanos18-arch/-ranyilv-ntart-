@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check apps/sajat/personal-bootstrap.js
           node --check apps/sajat/personal-app-lock.js
+          test -s apps/sajat/personal-app-boundary.css
           node --check apps/sajat/personal-shell.js
           node --check apps/sajat/personal-shell-boundary.test.js
           node --test apps/sajat/personal-shell-boundary.test.js
