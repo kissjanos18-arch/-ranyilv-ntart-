@@ -344,3 +344,27 @@ test("company invitation reactivation is blocked while the global Auth account r
   assert.match(body,/v_auth_user\.deleted_at IS NOT NULL/);
   assert.match(apiSuspensionGate,/v_banned_until > pg_catalog\.now\(\)/);
 });
+
+
+const accountDeletionFunction = fs.readFileSync(path.join(root, "..", "..", "supabase", "functions", "delete-myshift-account", "index.ts"), "utf8");
+
+test("self-service account deletion rejects suspended and already deleted Auth accounts before membership changes",()=>{
+  const authRead=accountDeletionFunction.indexOf("admin.auth.admin.getUserById(userData.user.id)");
+  const deletedGuard=accountDeletionFunction.indexOf("if (currentAuthData.user.deleted_at)");
+  const suspendedGuard=accountDeletionFunction.indexOf("if (bannedUntil &&");
+  const membershipWrite=accountDeletionFunction.indexOf('.from("organization_members")\n      .update({ status: "suspended" })');
+  assert.ok(authRead>=0&&deletedGuard>authRead&&suspendedGuard>deletedGuard&&membershipWrite>suspendedGuard);
+  assert.match(accountDeletionFunction,/A törölt MYSHIFT-fiók nem indíthat fióktörlést/);
+  assert.match(accountDeletionFunction,/A felfüggesztett MYSHIFT-fiók nem indíthat fióktörlést/);
+});
+
+test("self-service account deletion preserves protected leadership and rolls back only memberships changed by this request",()=>{
+  assert.match(accountDeletionFunction,/protectedMemberships\.length > 0/);
+  assert.match(accountDeletionFunction,/\.eq\("status", "active"\)[\s\S]*?\.select\("id"\)/);
+  assert.match(accountDeletionFunction,/const suspendedMembershipIds =/);
+  assert.match(accountDeletionFunction,/\.in\("id", suspendedMembershipIds\)[\s\S]*?\.eq\("status", "suspended"\)/);
+  assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreMembershipsAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreMembershipsAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/deleteUser\(userData\.user\.id, true\)/);
+  assert.match(accountDeletionFunction,/Keep company history intact/);
+});
