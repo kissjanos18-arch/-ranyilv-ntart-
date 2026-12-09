@@ -446,3 +446,15 @@ Lehetséges döntések:
 - `previous-verification-stale`: korábbi ellenőrzésre nem lehet támaszkodni.
 
 A döntési segéd nem folytat és nem indít migrációt, nem töröl részleges céladatbázist, és nem ír böngészőadatot. A friss célleltárt és rekord-összehasonlítást a hívó ténylegesen újra kell, hogy előállítsa; a két külön objektum önmagában nem bizonyítja az újraolvasást. Bármilyen eltérés esetén emberi felülvizsgálat szükséges.
+
+
+## A migráció végső lezárási kapuja (30.1.90)
+
+Az `isMigrationCompletionVerified({ preflight, steps })` csak akkor ad `true` eredményt, ha:
+- a teljes migráció előtti leltár és összehasonlítás biztonságos;
+- a `backups` és a `jobFiles` lépés külön-külön `verified` állapotú;
+- mindkét lépéshez teljes, megszakítás nélküli és pontos rekord-összehasonlítás tartozik;
+- a forrás- és célrekordok száma egyezik az előellenőrzésben rögzített darabszámmal;
+- ha célleltár is szerepel, annak rekord- és Blob-adatai egyeznek a forrásleltárral.
+
+A segéd nem hajt végre migrációt, nem állítja át a lépések állapotát, és nem bizonyítja önmagában, hogy a hívó valóban friss adatbázis-olvasást végzett. A tényleges migrációs folyamatnak kell garantálnia a friss célleltárat, a két adatbázis külön ellenőrzését és a tartós állapotnaplózást. Hiányzó lépés, részleges eredmény vagy eltérés esetén a teljes folyamat nem tekinthető befejezettnek.
