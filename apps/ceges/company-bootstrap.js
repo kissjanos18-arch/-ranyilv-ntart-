@@ -49,4 +49,3 @@
       }catch(error){myshiftCloudStatus(error?.message||"A céges alkalmazás indítása nem sikerült.",true);}
     }
     window.addEventListener("DOMContentLoaded",myshiftCompanyStart);
-    if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).catch(error=>console.warn("MYSHIFT CÉGES Service Worker:",error)));}
