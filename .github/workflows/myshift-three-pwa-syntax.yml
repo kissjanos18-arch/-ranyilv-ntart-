@@ -25,6 +25,7 @@ jobs:
           node-version: 22
       - name: Check standalone JavaScript files
         run: |
+          node --check apps/sajat/personal-bootstrap.js
           node --check apps/sajat/personal-shell.js
           node --check apps/sajat/personal-shell-boundary.test.js
           node --test apps/sajat/personal-shell-boundary.test.js
