@@ -19,6 +19,7 @@ let myshiftCompanyMemberships=[];
 let myshiftCompanyOrganizationId="";
 let myshiftCompanyMemberNames={};
 let myshiftCompanyAccessCheckRunning=false;
+let myshiftCompanyAccessCheckGeneration=0;
 let myshiftCompanyAccessRevoked=false;
 let myshiftCompanyAccessPollTimer=null;
 let myshiftCompanyBootstrapRunning=false;
@@ -33,6 +34,9 @@ function myshiftCompanyResetSessionState(){
  myshiftCompanyBootstrapRunning=false;
  myshiftCompanyAccessRevoked=false;
  myshiftCompanyAccessCheckRunning=false;
+ myshiftCompanyAccessCheckGeneration++;
+ myshiftCompanyAcceptInFlight=false;
+ myshiftCompanyAcceptGeneration++;
  myshiftCompanyOrganizations=[];
  myshiftCompanyMemberships=[];
  myshiftCompanyOrganizationId="";
@@ -151,6 +155,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
  if(!organizationId)return false;
  const userId=myshiftCloudUser.id;
  const authRevision=window.MYSHIFT_RUNTIME?.revision;
+ const accessCheckGeneration=++myshiftCompanyAccessCheckGeneration;
  myshiftCompanyAccessCheckRunning=true;
  try{
   const {data:membership,error}=await myshiftSupabase
@@ -182,7 +187,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
   document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }finally{
-  myshiftCompanyAccessCheckRunning=false;
+  if(accessCheckGeneration===myshiftCompanyAccessCheckGeneration)myshiftCompanyAccessCheckRunning=false;
  }
 }
 function myshiftCompanyEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
@@ -263,7 +268,7 @@ async function myshiftCompanySetWorkApprovalRequired(required){
   control.checked=org.work_approval_required!==false;
   if(status)status.textContent="A beállítás mentése nem sikerült: "+(error?.message||"Ismeretlen hiba");
  }finally{
-  control.disabled=false;
+  if(isCurrent())control.disabled=false;
  }
 }
 let myshiftCompanyAuditAccess=false;
@@ -460,6 +465,7 @@ async function myshiftCompanySendInvite(){
  finally{if(isCurrent()&&button)button.disabled=false;}
 }
 let myshiftCompanyAcceptInFlight=false;
+let myshiftCompanyAcceptGeneration=0;
 function myshiftCompanyClearInviteToken(){
  const params=new URLSearchParams(location.search);
  if(!params.has("company_invite"))return;
@@ -473,6 +479,7 @@ async function myshiftCompanyAcceptPendingInvite(){
 if(window.MYSHIFT_APP_KIND==="sajat")return;
 
  if(myshiftCompanyAcceptInFlight)return;
+ const acceptGeneration=++myshiftCompanyAcceptGeneration;
  const params=new URLSearchParams(location.search),inviteToken=params.get("company_invite");
  if(!myshiftSupabase||!myshiftCloudUser)return;
  const invitationId=myshiftCloudUser.user_metadata?.myshift_company_invitation_id||"";
@@ -509,7 +516,7 @@ if(window.MYSHIFT_APP_KIND==="sajat")return;
   await myshiftSelectWorkspace("company",{restore:true});
   if(!isCurrent())return;
  }catch(error){if(!isCurrent())return;alert("A meghívás elfogadása nem sikerült: "+(error.message||"Ismeretlen hiba"));}
- finally{myshiftCompanyAcceptInFlight=false;}
+ finally{if(acceptGeneration===myshiftCompanyAcceptGeneration)myshiftCompanyAcceptInFlight=false;}
 }
 async function myshiftCompanySetOwnerCapability(userId,enabled){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
@@ -861,7 +868,7 @@ async function myshiftCompanySaveWorkEntry(event){
   if(!isCurrent())return;await myshiftCompanyLoadWorkEntries();
   if(!isCurrent())return;
  }catch(error){if(!isCurrent())return;if(status)status.textContent="A mentés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
- finally{if(button){button.disabled=false;button.textContent="Céges bejegyzés mentése";}}
+ finally{if(isCurrent()&&button){button.disabled=false;button.textContent="Céges bejegyzés mentése";}}
 }
 
 async function myshiftCompanyLoadWorkEntries(){
@@ -2499,7 +2506,7 @@ async function myshiftCompanySaveSchedule(event){
   const message=String(error?.message||"");
   if(status)status.textContent=message.includes("jóváhagyott távollét")?"A dolgozó ezen a napon jóváhagyott távolléten van; a műszak nem menthető.":message.includes("átfedő műszak")?"Ütköző műszak: ennek a dolgozónak ebben az időszakban már van beosztása.":"A mentés nem sikerült: "+(message||"Ismeretlen hiba");
  }
- finally{if(button)button.disabled=false;}
+ finally{if(isCurrent()&&button)button.disabled=false;}
 }
 async function myshiftCompanyDeleteSchedule(id){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
