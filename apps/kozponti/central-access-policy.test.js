@@ -1,0 +1,23 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const context={};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"central-access-policy.js"),"utf8"),context);
+const policy=context.MYSHIFT_CENTRAL_ACCESS;
+const test=require("node:test");
+test("only an exact true RPC result grants the central UI gate",()=>{
+  for(const value of [false,null,undefined,0,1,"true",{},[]])assert.equal(policy.isAcceptedPlatformAdminResult(value),false);
+  assert.equal(policy.isAcceptedPlatformAdminResult(true),true);
+});
+test("stale, invalid or cross-user Auth revisions are rejected",()=>{
+  assert.equal(policy.isCurrentAuthRevision(4,4,4,"user-a","user-a"),true);
+  for(const args of [[3,4,4,"user-a","user-a"],[4,4,5,"user-a","user-a"],[4,4,4,"user-b","user-a"],[4,4,4,"","user-a"],["4",4,4,"user-a","user-a"]])assert.equal(policy.isCurrentAuthRevision(...args),false);
+});
+test("session revisions must be safe integers and current",()=>{
+  assert.equal(policy.isFreshSessionRevision(8,7,8),true);
+  assert.equal(policy.isFreshSessionRevision(7,8,7),false);
+  assert.equal(policy.isFreshSessionRevision(8,7,9),false);
+  assert.equal(policy.isFreshSessionRevision(NaN,7,8),false);
+});
