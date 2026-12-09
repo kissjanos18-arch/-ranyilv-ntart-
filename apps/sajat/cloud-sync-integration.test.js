@@ -28,6 +28,18 @@ test("auth identity changes cancel pending work and rebind after draining",()=>{
 test("conflict resolution checks session identity before and after remote await",()=>{assert.match(source,/async function myshiftCloudResolveCore\(choice,context,userId\)[\s\S]*?myshiftCloudUser\?\.id!==userId\|\|!context\?\.isCurrent\(\)[\s\S]*?if\(!context\.isCurrent\(\)\|\|myshiftCloudUser\?\.id!==userId\)return/);assert.match(source,/myshiftCloudLifecycle\.run\("apply",userId,context=>myshiftCloudResolveCore\(choice,context,userId\)\)/);});
 
 test("polling cannot be restarted after lifecycle quiesce",()=>{assert.match(source,/function myshiftCloudStartPolling\(\)\{if\(!myshiftCloudLifecycle\.snapshot\(\)\.syncAllowed\)return/);});
+test("late initial-sync and polling errors cannot overwrite a newer account status",()=>{
+ const syncStart=source.indexOf("async function myshiftCloudSyncNowCore()");
+ const syncEnd=source.indexOf("\nasync function myshiftCloudSyncNow()",syncStart);
+ const syncBody=source.slice(syncStart,syncEnd);
+ assert.match(syncBody,/catch\(error\)\{if\(syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===syncUserId\)myshiftCloudStatus/);
+ const pollStart=source.indexOf("async function myshiftCloudCheckRemoteCore()");
+ const pollEnd=source.indexOf("\nasync function myshiftCloudCheckRemote()",pollStart);
+ const pollBody=source.slice(pollStart,pollEnd);
+ assert.match(pollBody,/catch\(error\)\{if\(checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId&&myshiftCloudReady\)myshiftCloudStatus/);
+ assert.match(pollBody,/finally\{if\(checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId\)myshiftCloudChecking=false;/);
+});
+
 test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(syncGeneration!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==syncUserId\)return/);});
 test("local archive readback must match before legacy keys are cleared",()=>{const write=source.indexOf("localStorage.setItem(localArchiveKey,localArchivePayload)");const verify=source.indexOf("localStorage.getItem(localArchiveKey)!==localArchivePayload",write);const clear=source.indexOf("myshiftCloudBaselineKey].forEach",verify);assert.ok(write>=0&&verify>write&&clear>verify);});
 
