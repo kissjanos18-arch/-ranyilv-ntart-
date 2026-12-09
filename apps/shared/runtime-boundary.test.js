@@ -216,3 +216,12 @@ test("shared Auth runtime cannot access application tables, storage, or RPCs whi
   assert.ok(!runtime.includes(rpc),"Shared Auth runtime must not contain "+rpc);
  }
 });
+
+test("the obsolete shared Supabase helper cannot reintroduce app authorization or duplicate clients",()=>{
+ assert.equal(fs.existsSync(path.join(root,"supabase-runtime.js")),false,"the unreferenced legacy helper must stay removed");
+ for(const source of [personal,company,centralHtml,personalBootstrap,companyBootstrap,central]){
+  assert.doesNotMatch(source,/supabase-runtime\.js/);
+ }
+ assert.equal((runtime.match(/createClient\s*\(/g)||[]).length,1);
+});
+
