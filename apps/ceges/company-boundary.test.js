@@ -476,7 +476,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/company-shell-main/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
-   assert.match(worker,/CACHE_VERSION\s*=\s*"v17"/);
+   assert.match(worker,/CACHE_VERSION\s*=\s*"v18"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
@@ -503,13 +503,14 @@ test("company session handler rejects stale and non-current shared Auth revision
 
 test("company bootstrap invalidates membership reads when the shared Auth revision changes", () => {
   assert.match(moduleSource, /const bootstrapAuthRevision=window\.MYSHIFT_RUNTIME\?\.revision;/);
-  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.revision!==bootstrapAuthRevision/);
+  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.user\?\.id!==bootstrapUserId/);
+  assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.isCurrentRevision\(bootstrapAuthRevision,bootstrapAuthRevision\)/);
 });
 
 
 test("company login and signup errors cannot overwrite a newer shared Auth session",()=>{
- assert.match(bootstrap,/const authRevision=window\.MYSHIFT_RUNTIME\.revision;[\s\S]*?catch\(error\)\{if\(window\.MYSHIFT_RUNTIME\.revision!==authRevision\)return;/);
- assert.match(bootstrap,/else if\(window\.MYSHIFT_RUNTIME\.revision===authRevision\)myshiftCloudStatus/);
+ assert.match(bootstrap,/const authRevision=window\.MYSHIFT_RUNTIME\.revision;[\s\S]*?catch\(error\)\{if\(!window\.MYSHIFT_RUNTIME\.isCurrentRevision\(authRevision,authRevision\)\)return;/);
+ assert.match(bootstrap,/else if\(window\.MYSHIFT_RUNTIME\.isCurrentRevision\(authRevision,authRevision\)\)myshiftCloudStatus/);
 });
 
 test("company sign-out cannot close a different account session after a delayed response",()=>{
