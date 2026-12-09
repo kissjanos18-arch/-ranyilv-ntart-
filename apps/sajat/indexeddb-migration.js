@@ -289,25 +289,30 @@
     let blobBytes = 0;
     const visited = new WeakSet();
 
-    function inspectValue(value) {
-      if (!value || typeof value !== "object" || visited.has(value)) return;
-      visited.add(value);
-      if (typeof Blob !== "undefined" && value instanceof Blob) {
-        blobCount += 1;
-        blobBytes += value.size;
-        return;
-      }
-      if (Array.isArray(value)) {
-        value.forEach(inspectValue);
-      } else if (value instanceof Map) {
-        value.forEach((entryValue, entryKey) => {
-          inspectValue(entryKey);
-          inspectValue(entryValue);
-        });
-      } else if (value instanceof Set) {
-        value.forEach(inspectValue);
-      } else {
-        Object.keys(value).forEach(key => inspectValue(value[key]));
+    function inspectValue(rootValue) {
+      const pending = [rootValue];
+      while (pending.length) {
+        const value = pending.pop();
+        if (!value || typeof value !== "object" || visited.has(value)) continue;
+        visited.add(value);
+        if (typeof Blob !== "undefined" && value instanceof Blob) {
+          blobCount += 1;
+          blobBytes += value.size;
+          continue;
+        }
+        if (Array.isArray(value)) {
+          for (let i = 0; i < value.length; i += 1) pending.push(value[i]);
+        } else if (value instanceof Map) {
+          value.forEach((entryValue, entryKey) => {
+            pending.push(entryKey);
+            pending.push(entryValue);
+          });
+        } else if (value instanceof Set) {
+          value.forEach(entryValue => pending.push(entryValue));
+        } else {
+          const keys = Object.keys(value);
+          for (let i = 0; i < keys.length; i += 1) pending.push(value[keys[i]]);
+        }
       }
     }
 
