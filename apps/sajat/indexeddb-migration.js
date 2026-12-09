@@ -28,6 +28,78 @@
     };
   }
 
+
+  async function readDatabaseRecords(factory, databaseName, storeName) {
+    if (!factory || typeof factory.databases !== "function" || typeof factory.open !== "function") {
+      throw new Error("A böngésző nem támogatja a biztonságos IndexedDB-olvasást.");
+    }
+    if (typeof databaseName !== "string" || !databaseName || typeof storeName !== "string" || !storeName) {
+      throw new TypeError("Érvényes adatbázis- és tárnév szükséges.");
+    }
+
+    const knownDatabases = await factory.databases();
+    const known = (knownDatabases || []).find(item => item && item.name === databaseName);
+    if (!known) throw new Error("A forrás IndexedDB-adatbázis nem létezik; megnyitása létrehozhatná, ezért a művelet leállt.");
+
+    const db = await new Promise((resolve, reject) => {
+      let request;
+      try { request = factory.open(databaseName); }
+      catch (error) { reject(error); return; }
+      request.onupgradeneeded = event => {
+        try {
+          event.target.transaction.abort();
+        } catch (_) {}
+        reject(new Error("Az adatbázis megnyitása verziófrissítést igényelne; a művelet biztonsági okból megszakadt."));
+      };
+      request.onerror = () => reject(request.error || new Error("Az IndexedDB-adatbázis nem nyitható meg."));
+      request.onsuccess = () => resolve(request.result);
+    });
+
+    db.onversionchange = () => db.close();
+    const storeNames = Array.from(db.objectStoreNames || []);
+    if (!storeNames.includes(storeName)) {
+      db.close();
+      throw new Error("A kért object store nem található: " + storeName);
+    }
+
+    try {
+      return await new Promise((resolve, reject) => {
+        let transaction;
+        let records;
+        let settled = false;
+        const fail = error => {
+          if (settled) return;
+          settled = true;
+          reject(error || new Error("Az IndexedDB olvasása sikertelen."));
+        };
+        try {
+          transaction = db.transaction(storeName, "readonly");
+          const request = transaction.objectStore(storeName).getAll();
+          request.onsuccess = () => { records = request.result || []; };
+          request.onerror = () => fail(request.error);
+          transaction.oncomplete = () => {
+            if (settled) return;
+            settled = true;
+            resolve({
+              databaseName,
+              databaseVersion: db.version,
+              storeName,
+              storeNames,
+              readOnly: true,
+              records
+            });
+          };
+          transaction.onerror = () => fail(transaction.error);
+          transaction.onabort = () => fail(transaction.error || new Error("Az IndexedDB olvasási tranzakció megszakadt."));
+        } catch (error) {
+          fail(error);
+        }
+      });
+    } finally {
+      db.close();
+    }
+  }
+
   function equalBytes(left, right) {
     if (left.byteLength !== right.byteLength) return false;
     const a = new Uint8Array(left);
@@ -102,5 +174,5 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, compareRecords });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, compareRecords });
 })(window);
