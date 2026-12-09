@@ -381,7 +381,7 @@ async function myshiftCompanyLoadMembers(){
  const userId=myshiftCloudUser?.id||"";
  const authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,userId,authRevision);
- if(!isCurrent())return; const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
+ if(!isCurrent())return; const target=$("companyMembersList"),orgId=organizationId;
  if(!target||!orgId||!myshiftSupabase)return;
  const callerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
  const canViewMembers=window.myshiftCompanyResolveCapabilities(callerMembership,{}).manageMembers;
@@ -408,8 +408,8 @@ async function myshiftCompanyLoadMembers(){
   invitations=rows||[];
  }
  target.innerHTML=(data||[]).map(m=>{
-  const self=m.user_id===myshiftCloudUser?.id;
-  const canManageMember=window.myshiftCompanyCanManageMember(callerMembership,m,{userId:myshiftCloudUser?.id,isPlatformAdmin:myshiftIsPlatformAdmin});
+  const self=m.user_id===userId;
+  const canManageMember=window.myshiftCompanyCanManageMember(callerMembership,m,{userId,isPlatformAdmin:myshiftIsPlatformAdmin});
   const roles=self&&m.role==="admin"?[["admin","Céges rendszergazda"],["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]]:[["worker","Dolgozó"],["group_leader","Csoportvezető"],["office_admin","Irodai ügyintéző"]];
   if(myshiftIsPlatformAdmin)roles.push(["company_admin","Céges rendszergazda"],["company_owner","Cégvezető"]);
   if(!roles.some(([v])=>v===m.role))roles.push([m.role,myshiftCompanyRoleLabel(m.role)]);
@@ -1099,7 +1099,8 @@ async function myshiftCompanyLoadWorkGroups(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,orgId=myshiftCompanyOrganizationId,userId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,orgId,userId,authRevision);
  const target=$("companyWorkGroupsList");
- if(!target||!orgId||!myshiftSupabase)return;
+ if(!target||!orgId||!userId||!myshiftSupabase||!isCurrent())return;
+ if(!isCurrent())return;
  if(!myshiftCompanyCanViewWorkGroups()){target.textContent="A munkacsoportok megtekintéséhez nincs jogosultságod.";return;}
  const canManage=myshiftCompanyCanManageWorkGroups();
  const createForm=$("companyWorkGroupsPanel")?.querySelector(".company-invite-form");
@@ -2338,8 +2339,8 @@ function myshiftCompanyUpdateScheduleAbsenceWarning(){
 async function myshiftCompanyLoadSchedule(){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
  const isCurrent=()=>myshiftCompanyIsCurrentWorkspace(workspaceGeneration,organizationId,sessionUserId,authRevision);
- const host=$("companyScheduleList"),status=$("companyScheduleStatus"),orgId=myshiftCompanyOrganizationId;
- if(!host||!myshiftSupabase||!myshiftCloudUser||!orgId){if(host)host.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
+ const host=$("companyScheduleList"),status=$("companyScheduleStatus"),orgId=organizationId;
+ if(!host||!myshiftSupabase||!sessionUserId||!orgId||!isCurrent()){if(host)host.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
  myshiftCompanyScheduleDefaultRange();
  const canManage=myshiftCompanyCanManageShiftSchedule();
  const form=$("companyScheduleForm"),memberSelect=$("companyScheduleMember");
@@ -2370,7 +2371,7 @@ async function myshiftCompanyLoadSchedule(){
  if(memberSelect){
   const previous=memberSelect.value;
   memberSelect.innerHTML=uniqueMembers.map(m=>'<option value="'+myshiftCompanyEscape(m.user_id)+'">'+myshiftCompanyEscape(m.name||m.email||"Munkatárs")+'</option>').join("");
-  memberSelect.value=uniqueMembers.some(m=>m.user_id===previous)?previous:myshiftCloudUser.id;
+  memberSelect.value=uniqueMembers.some(m=>m.user_id===previous)?previous:sessionUserId;
   memberSelect.disabled=!canManage;
  }
  const {data,error}=await myshiftSupabase.from("organization_shift_assignments")
