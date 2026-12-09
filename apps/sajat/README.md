@@ -300,3 +300,14 @@ A Map és Set bejegyzéseinek illesztése teljes visszalépéses keresést haszn
 - Map és Set több bejegyzésén átívelő közös hivatkozások.
 
 **Ez továbbra is kizárólag read-only összehasonlító és tesztkód. A PWA indulása, a tényleges helyi tárolás, az IndexedDB-adatbázisok és a Supabase-adatok nem változnak.**
+
+
+## Map/Set alatti Blob-adatok leltározása (30.1.77)
+
+Az IndexedDB read-only rekordleltára a Blob-adatokat nemcsak tömbökben és egyszerű objektumokban keresi, hanem a Map kulcsaiban és értékeiben, valamint a Set elemeiben is. A bejárás körkörös hivatkozások esetén is biztonságos.
+
+A `blobCount` és `blobBytes` értékek egyedi Blob-objektumokat számolnak: ha ugyanaz a Blob több helyről is elérhető a rekord gráfjában, csak egyszer kerül a leltárba. Külön Blob-objektumok tartalma külön számítandó akkor is, ha a bájtjaik megegyeznek.
+
+A tesztek lefedik a Map/Set-be ágyazott Blob-okat, az ismételt hivatkozásokat és a körkörös kollekciókat.
+
+**A leltár továbbra is kizárólag readonly forrásvizsgálat. Nem ír vagy töröl adatot, nem hoz létre céladatbázist, és nem indít migrációt.**
