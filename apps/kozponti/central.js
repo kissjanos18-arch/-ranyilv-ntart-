@@ -6,6 +6,8 @@
       let lastSessionRevision = -1;
       let checkGeneration = 0;
       let adminDataGeneration = 0;
+      let dashboardRequestGeneration = 0;
+      let companyRequestGeneration = 0;
       const numberFormat = new Intl.NumberFormat("hu-HU");
       const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       function setPane(name) {
@@ -21,28 +23,30 @@
           isCurrentAuthRevision(revision, userId);
       }
       async function loadDashboard() {
-        const generation = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
+        const generation = adminDataGeneration, requestGeneration = ++dashboardRequestGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
+        const isCurrent = () => requestGeneration === dashboardRequestGeneration && isCurrentAdminContext(generation, userId, authRevision);
         const node = $("central-dashboard-status");
         $("central-refresh").disabled = true;
         if (node) node.textContent = "Statisztikák lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_dashboard_stats");
-          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
+          if (!isCurrent()) return;
           if (error) throw error;
           const fields = [["central-stat-users","registered_users"],["central-stat-orgs","registered_organizations"],["central-stat-members","active_memberships"],["central-stat-invites","pending_invitations"],["central-stat-admins","platform_admins"],["central-stat-audit","platform_audit_entries"]];
           fields.forEach(([id,key]) => { $(id).textContent = numberFormat.format(Number(data?.[key] ?? 0)); });
           if (node) node.textContent = "A statisztikák sikeresen frissültek.";
         } catch (error) {
-          if (isCurrentAdminContext(generation, userId, authRevision) && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
-        } finally { if (isCurrentAdminContext(generation, userId, authRevision)) $("central-refresh").disabled = false; }
+          if (isCurrent() && node) node.textContent = "A statisztikák nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+        } finally { if (isCurrent()) $("central-refresh").disabled = false; }
       }
       async function loadCompanies() {
-        const generation = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
+        const generation = adminDataGeneration, requestGeneration = ++companyRequestGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
+        const isCurrent = () => requestGeneration === companyRequestGeneration && isCurrentAdminContext(generation, userId, authRevision);
         const list = $("central-company-list"), statusNode = $("central-company-status");
         if (statusNode) statusNode.textContent = "Vállalkozások lekérése…";
         try {
           const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_organizations_overview");
-          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
+          if (!isCurrent()) return;
           if (error) throw error;
           if (!Array.isArray(data?.organizations)) throw new Error("Érvénytelen céges adatválasz.");
           const organizations = data.organizations;
@@ -68,7 +72,7 @@
           filterCentralCards("central-company-search","central-company-list",".central-company");
           if (statusNode) statusNode.textContent = "A vállalkozási lista frissült.";
         } catch (error) {
-          if (isCurrentAdminContext(generation, userId, authRevision) && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
+          if (isCurrent() && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
         }
       }
       let userListGeneration = 0;
