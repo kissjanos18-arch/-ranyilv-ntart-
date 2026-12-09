@@ -39,3 +39,12 @@ Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI
 - A központi alkalmazás az új bejelentkezési, tokenfrissítési és felhasználófrissítési eseményeknél ismét meghívja a `myshift_is_platform_admin` ellenőrzést.
 - Az új ellenőrzés érvényteleníti a korábban indult központi adatlekéréseket és jogosultságellenőrzéseket.
 - Ez kliensoldali védelem; a platform RPC-k és az érzékeny műveletek szerveroldali jogosultsági ellenőrzése továbbra is kötelező.
+
+
+## Helyi böngészőtárhely audit (30.1.23)
+
+A központi PWA vizsgált `index.html` belépési fájljában nem találtunk közvetlen `localStorage`, `sessionStorage` vagy `indexedDB.open()` használatot. A központi felület platform-admin jogosultságát a szerveroldali `myshift_is_platform_admin` ellenőrzésre alapozza; helyi böngészőkulcs nem tekinthető jogosultsági forrásnak.
+
+A teljes központi modul- és dinamikus betöltési lánc auditja még szükséges, mielőtt végleges kijelentést teszünk az alkalmazás teljes tárhelyhasználatáról. Ha később helyi preferencia vagy cache kerül be, annak cél-névtere `myshift_kozponti_*) legyen.
+
+A böngészőtárhely-névterek nem jelentenek biztonsági izolációt azonos originen futó PWA-k között. A platform-admin műveleteket továbbra is szerveroldali jogosultság-ellenőrzésnek kell védenie.
