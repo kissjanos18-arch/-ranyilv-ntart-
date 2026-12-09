@@ -86,3 +86,29 @@ test("platform user overview normalizes malformed rows and nested collections",(
  assert.equal(policy.normalizePlatformUserOverview(null).length,0);
  assert.equal(policy.normalizePlatformUserOverview({users:"invalid"}).length,0);
 });
+
+
+test("platform user role options are unique, trimmed and locale sorted",()=>{
+ const roles=policy.getPlatformUserRoleOptions([
+  {memberships:[{role:" worker "},{role:"admin"},{role:"worker"},{role:""}]},
+  {memberships:[{role:"company_owner"},null]},
+  null
+ ]);
+ assert.deepEqual(roles,["admin","company_owner","worker"]);
+ assert.equal(policy.getPlatformUserRoleOptions(null).length,0);
+});
+test("platform invitation overview flattens, labels and sorts invitation rows",()=>{
+ const rows=policy.normalizePlatformInvitationOverview([
+  {name:"Anna",invitations:[{status:"revoked",id:4},null,{status:"PENDING",id:1}]},
+  {email:"b@example.com",invitations:[{status:"accepted",id:2},{status:"other",id:5},{status:"expired",id:3}]}
+ ]);
+ assert.deepEqual(rows.map(row=>[row.id,row.status,row.invitedUser]),[
+  [1,"pending","Anna"],[2,"accepted","b@example.com"],[3,"expired","b@example.com"],[4,"revoked","Anna"],[5,"other","b@example.com"]
+ ]);
+ assert.equal(policy.normalizePlatformInvitationOverview(null).length,0);
+});
+test("invitation filter keys normalize unknown statuses to a neutral bucket",()=>{
+ assert.equal(policy.getInvitationStatusKey("PENDING"),"pending");
+ assert.equal(policy.getInvitationStatusKey("unexpected"),"unknown");
+ assert.equal(policy.getInvitationStatusKey(null),"unknown");
+});
