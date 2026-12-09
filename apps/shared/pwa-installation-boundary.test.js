@@ -35,10 +35,11 @@ test("manifest IDs and start URLs resolve to distinct app paths", () => {
   assert.deepEqual(starts, ["/apps/sajat/index.html", "/apps/ceges/index.html", "/apps/kozponti/index.html"]);
 });
 
-test("each PWA references its own manifest and service worker", () => {
+test("each PWA references its own manifest and registers its own service worker", () => {
   for (const app of apps) {
-    assert.match(entries[app], /href=["']\.\/manifest\.webmanifest["']/);
-    assert.match(entries[app], /register\(["']\.\/service-worker\.js["']/);
+    assert.match(entries[app], /href=["']\\.\\/manifest\\.webmanifest["']/);
+    const registrationSource = app === "ceges" ? bootstraps.ceges : entries[app];
+    assert.match(registrationSource, /serviceWorker\\.register\\(["']\\.\\/service-worker\\.js["']/);
   }
 });
 
