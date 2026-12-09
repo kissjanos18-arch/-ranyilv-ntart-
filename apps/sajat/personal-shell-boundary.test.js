@@ -275,7 +275,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v32"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v33"/);
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
@@ -353,11 +353,8 @@ test("SAJÁT protected-member policy delegates to the shared company policy",()=
 test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
- const start=html.indexOf("async function myshiftSelectWorkspace(workspace)");
- const end=html.indexOf("\n}",start)+2;
- const source=html.slice(start,end);
- assert.ok(source.includes('workspace==="company"'));
- assert.ok(source.includes('window.location.assign("../ceges/")'));
- assert.ok(source.includes('workspace!=="personal"'));
+ assert.ok(html.includes('if(workspace==="company"){'));
+ assert.ok(html.includes('window.location.assign("../ceges/")'));
+ assert.ok(html.includes('if(workspace!=="personal")return;'));
  assert.match(worker,/CACHE_VERSION = "v33"/);
 });
