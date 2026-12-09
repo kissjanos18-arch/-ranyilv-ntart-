@@ -285,9 +285,9 @@ test("SAJÁT company membership policy decisions are delegated to the extracted 
  }
 });
 
-test("SAJÁT company role identity and audit rules are delegated to extracted policy",()=>{
+test("SAJÁT active company role identity and audit rules are delegated to extracted policy",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- for(const method of ["isCompanyAdmin","isCompanyOwner","isGroupLeader","canViewAudit","canManageCompanyProjects","canManageCompanyApproval"]) {
+ for(const method of ["isCompanyAdmin","isCompanyOwner","isGroupLeader","canViewAudit","canManageCompanyProjects"]) {
   assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
  }
 });
