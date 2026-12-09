@@ -127,3 +127,28 @@ test("initial pull cannot continue after lifecycle quiesce even when account id 
  assert.ok(read>=0&&guard>read&&apply>guard);
  assert.match(body,/context\?\.isCurrent\(\)/);
 });
+
+test("cloud-apply backup writes are tracked by the originating lifecycle operation",()=>{
+ const start=html.indexOf("function myshiftCloudQueuePreApplyBackup(");
+ const end=html.indexOf("function myshiftCloudApply(",start);
+ const helper=html.slice(start,end);
+ assert.match(helper,/myshiftCloudLifecycle\.run\("apply",ownerId/);
+ assert.match(helper,/!sourceContext\.isCurrent\(\)/);
+ assert.match(helper,/await myshiftAutoBackupSave\(backup\)/);
+ assert.match(helper,/return backupContext\.isCurrent\(\)&&sourceContext\.isCurrent\(\)/);
+ assert.doesNotMatch(html,/setTimeout\(\(\)=>\{void myshiftAutoBackupSave\(preApplyBackup\)/);
+ const applyStart=html.indexOf("function myshiftCloudApply(");
+ const applyEnd=html.indexOf("\nfunction ",applyStart+10);
+ assert.match(html.slice(applyStart,applyEnd),/myshiftCloudQueuePreApplyBackup\(preApplyBackup,lifecycleContext\)/);
+ for(const [name,needle] of [
+  ["myshiftCloudUploadCore","myshiftCloudApply(merged.value,lifecycleContext)"],
+  ["myshiftCloudSyncNowCore","myshiftCloudApply(remote,context)"],
+  ["myshiftCloudCheckRemoteCore","myshiftCloudApply(row.data,context)"],
+  ["myshiftCloudResolveCore","myshiftCloudApply(pending,context)"]
+ ]){
+  const fnStart=html.indexOf("async function "+name+"(");
+  const fnEnd=html.indexOf("\nasync function ",fnStart+10);
+  assert.ok(html.slice(fnStart,fnEnd<0?undefined:fnEnd).includes(needle),name+" must pass its lifecycle context to cloud apply");
+ }
+});
+
