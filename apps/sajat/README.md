@@ -390,3 +390,10 @@ Ez egy külön, szigorú döntési segéd; a tényleges migrációs végrehajtó
 Az `isIndexedDBInventorySafeForMigration(report)` kizárólag akkor engedi tovább a leltárt, ha mindkét elvárt régi adatbázis (`snapshots` és JOB FILE `files`) létezik, a céladatbázis még nem létezik, mindkét forrás teljes, csak olvasható vizsgálata `inspected-ready` állapotú, és a rekordazonosítók, Blob-darabszámok, valamint Blob-bájtösszegek érvényesek. Hiányos leltár, célütközés, duplikált vagy hiányzó rekordazonosító, illetve olvasási hiba esetén az eredmény elutasított.
 
 A JOB FILE fájloknál ez a kapu a Blob-leltár meglétét és számszerű teljességét követeli meg; a tényleges fájltartalom forrás–cél bájtszintű egyezését továbbra is az `isComparisonSafeForMigration()` által védett rekord-összehasonlításnak kell igazolnia. A két kapu különálló, egyik sem indít migrációt, és egyik sem módosít vagy töröl adatot.
+
+
+## Egyesített migráció előtti engedélyezési kapu (30.1.85)
+
+Az `isCompleteMigrationPreflight(input)` összekapcsolja a két korábbi védelmet. Csak akkor ad `true` értéket, ha a teljes, csak olvasható IndexedDB-leltár biztonságos, és mindkét adatbázishoz (`backups`, `jobFiles`) rendelkezésre áll egy teljes, pontos rekord-összehasonlítás. Az összehasonlítás forrás- és célszámának egyeznie kell a leltárban szereplő forrásrekordszámmal. Hiányzó, extra, hiányos vagy hibás összehasonlítás elutasított.
+
+A függvény kizárólag előzetes döntési segéd. Nem másol, nem hoz létre adatbázist, nem töröl, nem ír böngészőadatot, és nincs a PWA indulásához kapcsolva. A JOB FILE tartalomegyezését a rekord-összehasonlítás Blob-bájt szinten is vizsgálja.
