@@ -15,7 +15,7 @@
  * separation and final regression pass are complete.
  */
 const $=window.MYSHIFT_DOM.getElementById;
-const $=selector=>window.MYSHIFT_DOM.querySelectorAll(selector);
+const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll(selector);
 const myshiftFetchAllRows=window.MYSHIFT_DOM.fetchAllRows;
 let myshiftCompanyOrganizations=[];
 let myshiftCompanyMemberships=[];
@@ -185,7 +185,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
   const empty=$("companyWorkspaceEmpty");
   if(empty){empty.classList.remove("hidden");empty.textContent="A céges tagságod nem aktív vagy már nem érvényes. A céges adatokhoz nem férhetsz hozzá.";}
   myshiftCloudStatus("A céges tagság nem aktív. A munkaterület lezárva.",true);
-  $("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
+  queryAll(#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }catch(error){
   if(!myshiftCompanyIsCurrentWorkspace(expectedGeneration,organizationId,userId,authRevision))return false;
@@ -195,7 +195,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
   const empty=$("companyWorkspaceEmpty");
   if(empty){empty.classList.remove("hidden");empty.textContent="A céges hozzáférést nem sikerült ellenőrizni. Biztonsági okból a céges munkaterület lezárult.";}
   myshiftCloudStatus("A céges hozzáférés ellenőrzése nem sikerült. Próbáld újra később.",true);
-  $("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
+  queryAll(#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }finally{
   if(accessCheckGeneration===myshiftCompanyAccessCheckGeneration)myshiftCompanyAccessCheckRunning=false;
@@ -2029,7 +2029,7 @@ function myshiftCompanyNotificationCategory(x){
 }
 function myshiftCompanySetNotificationFilter(filter){
  window.myshiftCompanyNotificationFilter=["all","vehicle","work","approval"].includes(filter)?filter:"all";
- $("[data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===window.myshiftCompanyNotificationFilter));
+ queryAll([data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===window.myshiftCompanyNotificationFilter));
  void myshiftCompanyLoadNotifications();
 }
 async function myshiftCompanyLoadNotifications(){
@@ -2042,7 +2042,7 @@ async function myshiftCompanyLoadNotifications(){
  const {data,error}=await myshiftSupabase.from("organization_notifications").select("id,title,body,notification_type,entity_type,entity_id,metadata,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user).order("created_at",{ascending:false}).limit(100);if(!isCurrent())return;
  if(error){host.textContent="Betöltési hiba: "+error.message;return;}
  const items=data||[],filter=window.myshiftCompanyNotificationFilter||"all",visible=filter==="all"?items:items.filter(x=>myshiftCompanyNotificationCategory(x)===filter),unread=visible.filter(x=>!x.read_at).length;
- $("[data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===filter));
+ queryAll([data-notification-filter]").forEach(button=>button.classList.toggle("is-active",button.dataset.notificationFilter===filter));
  if(sum)sum.textContent=visible.length+" értesítés ebben a nézetben · "+unread+" olvasatlan";
  const all=$("companyNotificationMarkAll");if(all)all.disabled=!items.some(x=>!x.read_at);
  if(!items.length){host.innerHTML='<div class="company-audit-empty">Még nincs céges értesítés.</div>';await myshiftCompanyRefreshNotificationBadge();return;}
@@ -2850,7 +2850,7 @@ function myshiftCompanyProjectCloseLocation(){
 function myshiftCompanyProjectMapSetPeriod(period){
  if(!["all","month","year"].includes(period))return;
  myshiftCompanyProjectMapPeriod=period;
- $("[data-company-period]").forEach(b=>b.classList.toggle("active",b.dataset.companyPeriod===period));
+ queryAll([data-company-period]").forEach(b=>b.classList.toggle("active",b.dataset.companyPeriod===period));
  myshiftCompanyRenderProjectMap();
 }
 async function myshiftCompanyProjectMapSearch(){
@@ -3001,7 +3001,7 @@ function myshiftCompanyShowPage(page){
  if(!routes[page])page="home";
  const pageTitle=$("companyWorkspacePageTitle");
  if(pageTitle)pageTitle.textContent=routes[page].title;
- $(".page").forEach(section=>{
+ queryAll(.page").forEach(section=>{
   section.classList.add("hidden");
   section.style.setProperty("display","none","important");
   section.setAttribute("aria-hidden","true");
@@ -3100,7 +3100,7 @@ function myshiftCompanyShowPage(page){
   if($("companyRouteDescription"))$("companyRouteDescription").textContent=route.description;
   $("companyRoutePlaceholder")?.classList.remove("hidden");
  }
- $("nav button[data-page]").forEach(button=>{
+ queryAll(nav button[data-page]").forEach(button=>{
   if(["garage","inspection-expiries"].includes(button.dataset.page)){const group=button.closest(".garage-nav-group");if(group)group.classList.toggle("hidden",!myshiftCompanyCanManageVehicles());}
   if(button.dataset.page==="inspection-expiries")button.classList.toggle("hidden",!myshiftCompanyCanViewInspectionDashboard());
   const active=button.dataset.page===page;
