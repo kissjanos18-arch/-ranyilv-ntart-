@@ -14,6 +14,8 @@ const company = fs.readFileSync(path.join(root, "..", "ceges", "index.html"), "u
 const centralHtml = fs.readFileSync(path.join(root, "..", "kozponti", "index.html"), "utf8");
 const companyBootstrap = fs.readFileSync(path.join(root, "..", "ceges", "company-bootstrap.js"), "utf8");
 const companyWorker = fs.readFileSync(path.join(root, "..", "ceges", "service-worker.js"), "utf8");
+const companyApp = fs.readFileSync(path.join(root, "..", "ceges", "company.js"), "utf8");
+const personalCloudSync = fs.readFileSync(path.join(root, "..", "sajat", "cloud-sync-engine.js"), "utf8");
 const central = fs.readFileSync(path.join(root, "..", "kozponti", "central.js"), "utf8");
 
 test("shared runtime exposes authentication infrastructure only", () => {
@@ -257,4 +259,16 @@ test("company lazy-loaded workspace and application script remain available offl
  const assets=new Set([...companyWorker.slice(shellStart,shellEnd).matchAll(/"([^"]+)"/g)].map(match=>match[1]));
  assert.ok(assets.has("./company-workspace.html"),"company workspace fragment must be precached");
  assert.ok(assets.has("./company.js"),"dynamically loaded company application must be precached");
+});
+
+
+test("company and central browser storage cannot access personal work data stores",()=>{
+ assert.match(companyApp,/const savedKey="myshift_ceges_org_"\+myshiftCloudUser\.id/);
+ assert.match(companyApp,/const legacySavedKey="myshift_company_org_"\+myshiftCloudUser\.id/);
+ assert.doesNotMatch(companyApp,/\bindexedDB\b/);
+ assert.doesNotMatch(companyApp,/localStorage\.(?:getItem|setItem|removeItem)\(["'](?:works|drives|projects|settings|myshift_job_file_v1|myshift_auto_backups_v1)["']/);
+ assert.doesNotMatch(central,/\b(?:localStorage|sessionStorage|indexedDB)\b/);
+ assert.match(personal,/const myshiftCloudOwnerKey="myshift_local_owner_v1"/);
+ assert.match(personalCloudSync,/\.eq\("user_id",userId\)/);
+ assert.match(personalCloudSync,/\.insert\(\{user_id:userId,data:snapshot/);
 });
