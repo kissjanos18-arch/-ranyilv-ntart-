@@ -502,3 +502,10 @@ A napló szerkezeti validátora továbbra is csak formátumot és sorrendet elle
 A `validateMigrationJournalTransitions(journal)` a meglévő szerkezeti naplóellenőrzés fölött szigorú műveleti sorrendet követel meg mindkét adattárnál: `inspection-started` → `inspection-finished` → `copy-started` → `copy-finished` → `verification-finished`. A kihagyott, felcserélt vagy ismételt lépés `invalid-transition`; a megszakított folyamat `recovery-required` állapotot ad.
 
 A korábbi `validateMigrationJournal` változatlanul megmarad általános szerkezeti ellenőrzésként. Az új átmenetellenőrzés sem hajt végre adatbázis-műveletet, és nem tesz naplóeseményt önmagában hitelessé.
+
+
+## Állapotátmenetek kísérlethez kötése (30.1.97)
+
+Az állapotátmenet-ellenőrző most minden eseménynél megköveteli a napló `attemptId` értékével egyező kísérletazonosítót és az egész naplón át egységes, nem üres `verificationId` értéket. Ezzel az eseménysor nem keverhet másik migrációs kísérletből vagy ellenőrzési munkamenetből származó lépéseket.
+
+A teszt a kihagyott másolási lépést szerkezetileg érvényes, újrasorszámozott naplóval vizsgálja, így ténylegesen az állapotgép hibáját ellenőrzi, nem a napló formátumhibáját.
