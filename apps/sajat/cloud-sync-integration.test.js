@@ -136,7 +136,7 @@ test("cloud-apply backup writes are tracked by the originating lifecycle operati
  assert.match(helper,/!sourceContext\.isCurrent\(\)/);
  assert.match(helper,/await myshiftAutoBackupSave\(backup\)/);
  assert.match(helper,/return backupContext\.isCurrent\(\)&&sourceContext\.isCurrent\(\)/);
- assert.doesNotMatch(html,/setTimeout\(\(\)=>\{void myshiftAutoBackupSave\(preApplyBackup\)/);
+ assert.doesNotMatch(source,/setTimeout\(\(\)=>\{void myshiftAutoBackupSave\(preApplyBackup\)/);
  const applyStart=source.indexOf("function myshiftCloudApply(");
  const applyEnd=source.indexOf("\nfunction ",applyStart+10);
  assert.match(source.slice(applyStart,applyEnd),/myshiftCloudQueuePreApplyBackup\(preApplyBackup,lifecycleContext\)/);
