@@ -2531,8 +2531,8 @@ async function myshiftCompanyJobFileAddNote(){
  try{
   const {error}=await myshiftSupabase.from("organization_job_files").insert({id,organization_id:myshiftCompanyOrganizationId,project_id:project.id,folder_id:folderId,uploaded_by:myshiftCloudUser.id,storage_path:path,file_name:"Jegyzet – "+new Date().toLocaleString("hu-HU"),mime_type:"text/plain",size_bytes:0,file_kind:"note",note_text:note});
   if(error)throw error;
- if(!isCurrent())return;if(input)input.value="";await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("A projektjegyzet elmentve.");
- }catch(error){if(!isCurrent())return;if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A jegyzet mentése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+ if(!isCurrent())return;if(input)input.value="";await myshiftCompanyJobFileLoadData();if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A projektjegyzet elmentve.");
+ }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A jegyzet mentése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileUpload(fileList){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
@@ -2555,7 +2555,7 @@ async function myshiftCompanyJobFileUpload(fileList){
    if(!isCurrent()){await myshiftSupabase.storage.from(MYSHIFT_COMPANY_JOBFILE_BUCKET).remove([path]);await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",organizationId);return;}
    if(uploadError){const {error:cleanupError}=await myshiftSupabase.from("organization_job_files").delete().eq("id",id).eq("organization_id",myshiftCompanyOrganizationId);if(cleanupError)throw new Error("A fájl feltöltése nem sikerült, és az adatbázisrekord takarítása is hibára futott: "+(cleanupError.message||"ismeretlen hiba"));throw uploadError;}
    completed++;
-  }catch(error){if(!isCurrent())return;if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A feltöltés megszakadt ("+completed+"/"+files.length+"): "+(error?.message||"Ismeretlen hiba"),true);if(input)input.value="";await myshiftCompanyJobFileLoadData();return;}
+  }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A feltöltés megszakadt ("+completed+"/"+files.length+"): "+(error?.message||"Ismeretlen hiba"),true);if(input)input.value="";await myshiftCompanyJobFileLoadData();if(!isCurrent())return;return;}
  }
  if(!isCurrent())return;if(input)input.value="";await myshiftCompanyJobFileLoadData();if(!isCurrent())return;myshiftCompanyJobFileSetStatus(completed+" fájl feltöltve a(z) "+project.name+" projekthez.");
 }
@@ -2621,8 +2621,8 @@ async function myshiftCompanyJobFileEditNote(fileId){
   const {error}=await myshiftSupabase.from("organization_job_files").update({note_text:note}).eq("id",fileId).eq("organization_id",myshiftCompanyOrganizationId).eq("file_kind","note");
   if(error)throw error;
  if(!isCurrent())return;
-  await myshiftCompanyJobFileLoadData();myshiftCompanyJobFileSetStatus("A projektjegyzet frissítve.");
- }catch(error){if(!isCurrent())return;if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A jegyzet módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
+  await myshiftCompanyJobFileLoadData();if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A projektjegyzet frissítve.");
+ }catch(error){if(!isCurrent())return;myshiftCompanyJobFileSetStatus("A jegyzet módosítása nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCompanyJobFileDelete(fileId){
  const workspaceGeneration=myshiftCompanyWorkspaceGeneration,organizationId=myshiftCompanyOrganizationId,sessionUserId=myshiftCloudUser?.id,authRevision=window.MYSHIFT_RUNTIME?.revision;
