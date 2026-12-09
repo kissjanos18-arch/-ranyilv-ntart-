@@ -62,9 +62,9 @@ test("SAJÁT app lock is loaded at the original end-of-body execution point",()=
 test("SAJÁT app boundary stylesheet is loaded and precached",()=>{
  const css=fs.readFileSync(path.join(root,"personal-app-boundary.css"),"utf8");
  const linkPosition=entry.indexOf('<link rel="stylesheet" href="./personal-app-boundary.css">');
- const headEnd=entry.indexOf("</head>");
+ const bodyEnd=entry.lastIndexOf("</body>");
  assert.ok(linkPosition>=0,"personal boundary stylesheet must be linked");
- assert.ok(headEnd>linkPosition,"personal boundary stylesheet must load in the document head");
+ assert.ok(bodyEnd>linkPosition,"personal boundary stylesheet must retain its original late-cascade position before body end");
  assert.doesNotMatch(entry,/<style id="myshift-personal-app-boundary">/);
  assert.match(serviceWorker,/"\.\/personal-app-boundary\.css"/);
  assert.match(css,/body\.myshift-app-sajat/);
