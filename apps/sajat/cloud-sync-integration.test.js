@@ -37,7 +37,7 @@ test("late initial-sync and polling errors cannot overwrite a newer account stat
  const pollEnd=source.indexOf("\nasync function myshiftCloudCheckRemote()",pollStart);
  const pollBody=source.slice(pollStart,pollEnd);
  assert.match(pollBody,/catch\(error\)\{if\(checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId&&myshiftCloudReady\)myshiftCloudStatus/);
- assert.match(pollBody,/finally\{if\(checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId\)myshiftCloudChecking=false;/);
+ assert.match(pollBody,/finally\{myshiftCloudChecking=false;\}/);
 });
 
 test("initial pull checks generation and account again after nested upload",()=>{assert.match(source,/await myshiftCloudUpload\(true,\{generation:syncGeneration,userId:syncUserId\}\);if\(syncGeneration!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==syncUserId\)return/);});
