@@ -374,8 +374,10 @@
           if (generation !== checkGeneration || activeUserId !== user.id) return;
           if (error) throw error;
           if (data !== true) {
-            await window.MYSHIFT_RUNTIME.signOut();
-            showSignedOut("Ehhez a fiókhoz nincs központi platform-főadmin jogosultság.");
+            // A közös Auth-sessiont a SAJÁT és CÉGES PWA is használja.
+            // A központi jogosultság hiánya csak ezt az alkalmazást zárja le;
+            // nem jelenthet globális kijelentkeztetést a többi MYSHIFT-ből.
+            showSignedOut("Ehhez a fiókhoz nincs központi platform-főadmin jogosultság. A központi felület zárolva maradt; a közös MYSHIFT-munkamenet nem szakadt meg.");
             return;
           }
           $("central-user-email").textContent = user.email || "Bejelentkezett főadmin";
