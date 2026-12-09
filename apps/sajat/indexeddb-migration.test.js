@@ -362,3 +362,57 @@ test("Map entry keys and values support nested typed data", async () => {
   const right = new Map([[{ key: new Uint8Array([1, 2, 3]) }, { date: new Date("2026-01-02T03:04:05Z") }]]);
   assert.equal((await api.compareRecords([{ id: "complex", data: left }], [{ id: "complex", data: right }])).ok, true);
 });
+
+
+test("record comparison preserves shared-reference topology", async () => {
+  const api = load();
+  const sharedSource = { value: "shared" };
+  const sharedTarget = { value: "shared" };
+  const sameGraph = await api.compareRecords(
+    [{ id: "graph", data: { first: sharedSource, second: sharedSource } }],
+    [{ id: "graph", data: { first: sharedTarget, second: sharedTarget } }]
+  );
+  assert.equal(sameGraph.ok, true);
+
+  const splitTarget = { value: "shared" };
+  const differentGraph = await api.compareRecords(
+    [{ id: "graph", data: { first: sharedSource, second: sharedSource } }],
+    [{ id: "graph", data: { first: sharedTarget, second: splitTarget } }]
+  );
+  assert.equal(differentGraph.ok, false);
+});
+
+test("record comparison tracks identical object references across source and target graphs", async () => {
+  const api = load();
+  const sharedAcrossBoth = { value: "same instance" };
+  const separateTarget = { value: "same instance" };
+  const result = await api.compareRecords(
+    [{ id: "graph", data: { first: sharedAcrossBoth, second: sharedAcrossBoth } }],
+    [{ id: "graph", data: { first: sharedAcrossBoth, second: separateTarget } }]
+  );
+  assert.equal(result.ok, false);
+});
+
+test("Map and Set comparisons preserve shared references across entries", async () => {
+  const api = load();
+  const leftShared = { marker: "shared" };
+  const rightShared = { marker: "shared" };
+  const splitRight = { marker: "shared" };
+  const leftMap = new Map([["one", leftShared], ["two", leftShared]]);
+  const validMap = new Map([["two", rightShared], ["one", rightShared]]);
+  const invalidMap = new Map([["one", rightShared], ["two", splitRight]]);
+  assert.equal((await api.compareRecords([{ id: "map", data: leftMap }], [{ id: "map", data: validMap }])).ok, true);
+  assert.equal((await api.compareRecords([{ id: "map", data: leftMap }], [{ id: "map", data: invalidMap }])).ok, false);
+
+  const leftSetObject = { marker: "set-shared" };
+  const rightSetObject = { marker: "set-shared" };
+  const rightSetSplit = { marker: "set-shared" };
+  assert.equal((await api.compareRecords(
+    [{ id: "set", data: new Set([leftSetObject, { ref: leftSetObject }]) }],
+    [{ id: "set", data: new Set([{ ref: rightSetObject }, rightSetObject]) }]
+  )).ok, true);
+  assert.equal((await api.compareRecords(
+    [{ id: "set", data: new Set([leftSetObject, { ref: leftSetObject }]) }],
+    [{ id: "set", data: new Set([{ ref: rightSetObject }, rightSetSplit]) }]
+  )).ok, false);
+});
