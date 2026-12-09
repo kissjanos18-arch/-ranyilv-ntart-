@@ -32,3 +32,14 @@ Az `apps/sajat/indexeddb-migration.js` most tartalmazza a különálló `myshift
 - A lekérdezés tulajdonoshoz és archívumazonosítóhoz kötött; másik tulajdonos nem olvashatja ki az adott archívumot ezen API-n keresztül.
 
 **Integrációs korlát:** ezek a metódusok még nincsenek bekötve a fiókváltás/archiválás felhasználói folyamatába. Nem történik automatikus forrásadatbázis-olvasás, forrásadatbázis-törlés, cloud-sync quiesce vagy tulajdonosváltás. A fiókváltási korlátozás ezért változatlanul érvényes; a következő lépés a valódi, frissen ellenőrzött forrásleltárból történő archiválási folyamat és recovery-journal integrációja.
+
+
+## Tartós archívum-helyreállítási napló
+
+Az archívum-adatbázis 2-es verziójú sémája külön `journal` objektumtárat tartalmaz. Az archívum mentési folyamata tulajdonoshoz és archívumazonosítóhoz kötött állapotnaplót vezet:
+
+`prepared` → `writing` → `stored` → `verified`
+
+Hiba esetén a folyamat `recovery-required` állapotot rögzíthet. Innen csak új írási kísérlet indítható; a már `verified` állapotú napló nem léptethető vissza. A naplóállapot átmenetét readwrite tranzakcióban, a korábbi állapot lekérdezésével és ellenőrzésével hajtja végre.
+
+A napló külön tulajdonos-ellenőrzött, readonly lekérdezéssel olvasható vissza. Ez jelenleg az archívum tárolási és visszaellenőrzési rétegének része, de még nem a fiókváltás vezérlőfolyamata. A forrásadatbázisok törlése, az automatikus migráció és a felhőszinkron quiesce továbbra sincs engedélyezve.
