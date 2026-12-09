@@ -306,7 +306,7 @@ test("rollback does not delete a target changed by another tab", () => {
     caught = error;
   }
 
-  assert.match(caught.message, /quota\/write failure/);
+  assert.match(caught.message, /ellenőrzése sikertelen/i);
   assert.equal(values.get("myshift_sajat_works"), "concurrent-update");
   assert.equal(caught.rollbackSkipped.length, 1);
   assert.equal(caught.rollbackSkipped[0].targetKey, "myshift_sajat_works");
