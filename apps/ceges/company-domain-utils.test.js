@@ -5,7 +5,10 @@ const path=require("node:path");
 const vm=require("node:vm");
 const test=require("node:test");
 const source=fs.readFileSync(path.join(__dirname,"company-domain-utils.js"),"utf8");
-const context={Date,Math,Number,String,Object,Array,RegExp};
+const sharedDateSource=fs.readFileSync(path.join(__dirname,"../shared/date.js"),"utf8");
+const window={};
+vm.runInNewContext(sharedDateSource,{window,Date,Number,String,Object,TypeError},{filename:"shared/date.js"});
+const context={Date,Math,Number,String,Object,Array,RegExp,window};
 vm.createContext(context);
 vm.runInContext(source,context);
 test("company categories normalize Hungarian and database values",()=>{
@@ -32,4 +35,6 @@ test("company date helpers produce local keys and reject impossible dates",()=>{
  assert.equal(context.myshiftCompanyIsValidDateKey("2026-02-29"),false);
  assert.equal(context.myshiftCompanyIsValidDateKey("2026-13-01"),false);
  assert.equal(context.myshiftCompanyIsValidDateKey("2026-2-01"),false);
+ assert.equal(context.myshiftCompanyIsValidDateKey("2024-02-29"),true);
+ assert.equal(context.myshiftCompanyIsValidDateKey("2026-04-31"),false);
 });
