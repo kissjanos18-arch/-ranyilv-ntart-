@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "myshift-ceges-pwa-";
-const CACHE_VERSION = "v16";
+const CACHE_VERSION = "v17";
 const APP_CACHE = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = ["./", "./index.html", "./company-workspace.html", "./company-bootstrap.js", "./company-pwa-install.js", "./company.js", "./company-domain-utils.js", "./company-permissions.js", "./company-report-utils.js", "./company-report-aggregates.js", "./company.css", "./company-base.css", "./company-shell.css", "./manifest.webmanifest", "./myshift-icon.svg", "./myshift-logo.svg", "./myshift-loading.svg", "../shared/runtime.js", "../shared/dom.js"];
 self.addEventListener("install", event => {
