@@ -117,9 +117,9 @@
               const meta = invitationMeta(inv.status);
               return '<div class="central-user-subrow"><span>'+escapeHtml(inv.organization||"Ismeretlen cég")+'</span><span>'+escapeHtml(inv.email||"E-mail nincs megadva")+'</span><span class="central-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="central-muted">Lejár: '+escapeHtml(dateLabel(inv.expires_at))+'</span></div>';
             }).join("")+'</div>' : "";
-            const canManage = !user.is_platform_admin && user.account_status_key !== "deleted";
-            const action = canManage
-              ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+(user.account_status_key==="suspended"?"restore":"suspend")+'">'+(user.account_status_key==="suspended"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
+            const accountAction = window.MYSHIFT_CENTRAL_ACCESS.getPlatformUserAccountAction(user);
+            const action = accountAction
+              ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+accountAction+'">'+(accountAction==="restore"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
               : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
             return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'" data-membership-roles="'+escapeHtml(JSON.stringify(roleValues))+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
           }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
