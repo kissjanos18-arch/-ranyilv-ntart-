@@ -69,6 +69,24 @@
       invitations:Array.isArray(user.invitations)?user.invitations.filter(item=>item&&typeof item==="object"&&!Array.isArray(item)).map(item=>({...item})):[],
     }));
   }
+  function getPlatformUserMembershipRoles(memberships){
+    const roles=new Set();
+    (Array.isArray(memberships)?memberships:[]).forEach(membership=>{
+      const role=String(membership?.role||"").trim();
+      if(role)roles.add(role);
+    });
+    return [...roles].sort((a,b)=>a.localeCompare(b,"hu"));
+  }
+  function getDashboardStatDefinitions(){
+    return [
+      {id:"central-stat-users",key:"registered_users"},
+      {id:"central-stat-orgs",key:"registered_organizations"},
+      {id:"central-stat-members",key:"active_memberships"},
+      {id:"central-stat-invites",key:"pending_invitations"},
+      {id:"central-stat-admins",key:"platform_admins"},
+      {id:"central-stat-audit",key:"platform_audit_entries"}
+    ];
+  }
   function getPlatformUserRoleOptions(users){
     const roles=new Set();
     (Array.isArray(users)?users:[]).forEach(user=>{
@@ -106,6 +124,8 @@
     isFreshSessionRevision,
     getPlatformUserAccountAction,
     getPlatformUserRoleOptions,
+    getPlatformUserMembershipRoles,
+    getDashboardStatDefinitions,
     normalizePlatformInvitationOverview,
     getInvitationStatusKey,
     normalizePlatformUserOverview,
