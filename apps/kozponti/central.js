@@ -291,14 +291,13 @@
         if (message) status(message);
       }
       function isCurrentAuthRevision(revision, userId) {
-        return Number.isSafeInteger(revision) &&
-          revision === lastSessionRevision &&
-          window.MYSHIFT_RUNTIME.revision === revision &&
-          window.MYSHIFT_RUNTIME.user?.id === userId;
+        return window.MYSHIFT_CENTRAL_ACCESS.isCurrentAuthRevision(
+          revision,lastSessionRevision,window.MYSHIFT_RUNTIME.revision,window.MYSHIFT_RUNTIME.user?.id,userId
+        );
       }
       async function applySession(state) {
         const revision = Number(state?.revision);
-        if (!Number.isSafeInteger(revision) || revision < lastSessionRevision || revision !== window.MYSHIFT_RUNTIME.revision) return;
+        if (!window.MYSHIFT_CENTRAL_ACCESS.isFreshSessionRevision(revision,lastSessionRevision,window.MYSHIFT_RUNTIME.revision)) return;
         lastSessionRevision = revision;
         const user = state.user;
         if (!user) {
@@ -323,7 +322,7 @@
           const { data, error } = await state.client.rpc("myshift_is_platform_admin");
           if (generation !== checkGeneration || activeUserId !== user.id || !isCurrentAuthRevision(revision, user.id)) return;
           if (error) throw error;
-          if (data !== true) {
+          if (!window.MYSHIFT_CENTRAL_ACCESS.isAcceptedPlatformAdminResult(data)) {
             // A közös Auth-sessiont a SAJÁT és CÉGES PWA is használja.
             // A központi jogosultság hiánya csak ezt az alkalmazást zárja le;
             // nem jelenthet globális kijelentkeztetést a többi MYSHIFT-ből.
