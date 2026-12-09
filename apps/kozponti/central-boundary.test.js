@@ -228,3 +228,15 @@ test("KÖZPONTI user role and dashboard tile definitions are delegated to policy
  assert.match(app,/getDashboardStatDefinitions\(\)/);
  assert.doesNotMatch(app,/const roleValues = \[\.\.\.new Set\(memberships\.map/);
 });
+
+
+test("KÖZPONTI DOM element lookup delegates to the shared DOM namespace",()=>{
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ const runtimeAt=html.indexOf('<script src="../shared/runtime.js"></script>');
+ const domAt=html.indexOf('<script src="../shared/dom.js"></script>');
+ const appAt=html.indexOf('<script src="./central.js"></script>');
+ assert.ok(runtimeAt>=0&&domAt>runtimeAt&&appAt>domAt);
+ assert.match(app,/const \$ = id => window\.MYSHIFT_DOM\.getElementById\(id\)/);
+ assert.ok(worker.includes('"../shared/dom.js"'));
+ assert.match(worker,/const CACHE_VERSION = "v16"/);
+});
