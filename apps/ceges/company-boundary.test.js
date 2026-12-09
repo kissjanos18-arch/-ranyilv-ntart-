@@ -288,3 +288,23 @@ test("employee profile handles request errors only inside the error branch", () 
   assert.match(body, /if\(!isCurrent\(\)\)return;\s*if\(workResult\.error\|\|driveResult\.error\)\{/);
   assert.match(body, /\.eq\("organization_id",organizationId\)/);
 });
+
+for (const guardedAction of ["myshiftCompanySetWorkApprovalRequired","myshiftCompanyRevokeInvitation","myshiftCompanySetOwnerCapability","myshiftCompanySaveWorkEntry","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyMarkNotificationRead","myshiftCompanyMarkAllNotificationsRead","myshiftCompanyDeleteNotification","myshiftCompanyDeleteReadNotifications"]) {
+  test(guardedAction + " rejects stale company workspace responses", () => {
+    const start = moduleSource.indexOf("async function " + guardedAction + "(");
+    assert.notEqual(start, -1, "company action must exist");
+    const next = moduleSource.indexOf("\nasync function ", start + 10);
+    const body = moduleSource.slice(start, next < 0 ? undefined : next);
+    assert.match(body, /const workspaceGeneration=myshiftCompanyWorkspaceGeneration/);
+    assert.match(body, /const isCurrent=\(\)=>myshiftCompanyIsCurrentWorkspace/);
+    assert.match(body, /if\(!isCurrent\(\)\)return;/);
+    assert.match(body, /await[\s\S]*?if\(!isCurrent\(\)\)return;/);
+    if (/catch\(error\)/.test(body)) assert.match(body, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
+  });
+}
+test("company work-entry form prevents native submit before checking workspace generation", () => {
+  const start = moduleSource.indexOf("async function myshiftCompanySaveWorkEntry(");
+  const next = moduleSource.indexOf("\nasync function ", start + 10);
+  const body = moduleSource.slice(start, next < 0 ? undefined : next);
+  assert.ok(body.indexOf("event?.preventDefault();") < body.indexOf("if(!isCurrent())return;"));
+});
