@@ -119,3 +119,10 @@ Ez a kliensoldali adatminőség-védelem nem változtatja meg az RPC jogosultsá
 A `central-access-policy.js` végzi a platformfelhasználók egyedi céges szerepköreinek összegyűjtését és magyar nyelvi rendezését (`getPlatformUserRoleOptions`), továbbá a felhasználói rekordok meghívásainak kilapítását, felhasználóhoz rendelését és állapot szerinti rendezését (`normalizePlatformInvitationOverview`). A meghívás-szűrő állapotkulcsa szintén közös helperből származik (`getInvitationStatusKey`), az ismeretlen értékek külön semleges kategóriába kerülnek.
 
 Ezek kizárólag megjelenítési és adatnormalizálási szabályok. A meghívások tényleges státuszát és az adminisztratív műveletek jogosultságát továbbra is a szerveroldali RPC/RLS és Edge Function ellenőrzi.
+
+
+## Központi dashboard- és tagsági szerepkör-megjelenítés
+
+A `central-access-policy.js` tartalmazza a felhasználói tagságok egyedi, rendezett szerepköreinek előállítását (`getPlatformUserMembershipRoles`), valamint a dashboard számlálócsempéi és RPC mezői közötti egységes megfeleltetést (`getDashboardStatDefinitions`). A felület ezekre a helper-ekre delegál, így a szerepkörlista és a dashboard mezők külön unit tesztekkel ellenőrizhetők.
+
+A jelenlegi KÖZPONTI felületen auditnapló-számláló szerepel a dashboardon; külön auditnapló-lista/szűrő UI jelenleg nincs. Ezért ebben a körben nem készült nem létező auditlista-funkciót feltételező refaktor. Az auditadatok tényleges elérésének szerveroldali jogosultsági határa változatlanul RPC/RLS feladat.
