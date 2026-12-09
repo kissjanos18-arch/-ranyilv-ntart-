@@ -8,6 +8,7 @@ const test=require("node:test");
 const root=__dirname;
 const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const moduleSource=fs.readFileSync(path.join(root,"personal-shell.js"),"utf8");
+const bootstrap=fs.readFileSync(path.join(root,"personal-bootstrap.js"),"utf8");
 const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
 
 test("SAJÁT entry loads the extracted desktop shell script at its original point",()=>{
@@ -16,6 +17,16 @@ test("SAJÁT entry loads the extracted desktop shell script at its original poin
  assert.ok(scriptPosition>=0,"personal-shell.js must be loaded by the SAJÁT entry");
  assert.ok(mainPosition>scriptPosition,"desktop shell script must run before main content");
  assert.doesNotMatch(entry,/Desktop sidebar stays permanently expanded/);
+});
+
+test("SAJÁT identity bootstrap executes before external runtime scripts",()=>{
+ const bootstrapTag=entry.indexOf('<script src="./personal-bootstrap.js"></script>');
+ const runtimeTag=entry.indexOf('<script src="../shared/runtime.js"></script>');
+ assert.ok(bootstrapTag>=0,"personal bootstrap must be loaded");
+ assert.ok(runtimeTag>bootstrapTag,"personal identity must be set before shared runtime");
+ assert.match(bootstrap,/window\.MYSHIFT_APP_KIND = "sajat"/);
+ assert.match(bootstrap,/myshift_sajat_last_workspace_v1/);
+ assert.doesNotMatch(bootstrap,/myshift_company_org_|myshift_platform/);
 });
 
 test("desktop shell keeps its desktop-only and navigation-group behavior",()=>{
