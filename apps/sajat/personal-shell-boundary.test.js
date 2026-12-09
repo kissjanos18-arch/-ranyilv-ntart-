@@ -134,3 +134,17 @@ test("SAJÁT header notification and connection-status styles preserve cascade a
  assert.match(css,/@media\(max-width:600px\)/);
 });
 
+test("SAJÁT platform administration styles remain isolated and available offline",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-platform-admin.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-platform-admin.css">');
+ const header=entry.indexOf('<link rel="stylesheet" href="./personal-header-notifications.css">');
+ assert.ok(link>=0,"platform administration stylesheet must be linked");
+ assert.ok(header>link,"platform administration rules must retain their original cascade position");
+ assert.doesNotMatch(entry,/<style id="myshift-platform-(backup-restore-visual-hierarchy|account-actions-v1)">/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v7"/);
+ assert.match(serviceWorker,/"\.\/personal-platform-admin\.css"/);
+ assert.match(css,/#platform-admin \.platform-org-backup/);
+ assert.match(css,/#platform-admin \.platform-user-actions/);
+ assert.match(css,/#platform-admin \.platform-org-restore-execute/);
+});
+
