@@ -123,7 +123,7 @@ test("initial pull cannot continue after lifecycle quiesce even when account id 
  const body=source.slice(start,end);
  const read=body.indexOf("await window.MYSHIFT_SYNC_ENGINE.readRemote");
  const guard=body.indexOf("if(!syncIsCurrent()||myshiftCloudSavePending",read);
- const apply=body.indexOf("myshiftCloudApply(remote)");
+ const apply=body.indexOf("myshiftCloudApply(remote,context)");
  assert.ok(read>=0&&guard>read&&apply>guard);
  assert.match(body,/context\?\.isCurrent\(\)/);
 });
