@@ -141,10 +141,21 @@ test("SAJÁT platform administration styles remain isolated and available offlin
  assert.ok(link>=0,"platform administration stylesheet must be linked");
  assert.ok(header>link,"platform administration rules must retain their original cascade position");
  assert.doesNotMatch(entry,/<style id="myshift-platform-(backup-restore-visual-hierarchy|account-actions-v1)">/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v7"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[7-9][0-9]*"/);
  assert.match(serviceWorker,/"\.\/personal-platform-admin\.css"/);
  assert.match(css,/#platform-admin \.platform-org-backup/);
  assert.match(css,/#platform-admin \.platform-user-actions/);
  assert.match(css,/#platform-admin \.platform-org-restore-execute/);
 });
 
+
+test("SAJÁT paginated data helper loads before the legacy application script and is cached offline",()=>{
+ const moduleTag='<script src="./personal-data-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>=0,"personal data utility module must be loaded");
+ assert.ok(mainPosition>modulePosition,"data utility must load before its legacy consumers");
+ assert.doesNotMatch(entry,/async function myshiftFetchAllRows\\(/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v8"/);
+ assert.match(serviceWorker,/"\\.\\/personal-data-utils\\.js"/);
+});
