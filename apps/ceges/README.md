@@ -183,3 +183,6 @@ A céges tagsági bootstrap minden hálózati válaszát a közös runtime `isCu
 ## Közös DOM és lapozott lekérdezési segédek
 
 A CÉGES alkalmazás az `apps/shared/dom.js` közös modult tölti be a saját bootstrap előtt. A `$` DOM-azonosító lekérő és a `myshiftFetchAllRows` PostgREST-lapozó helper kizárólag technikai segédfunkció: nem kezel tagságot, jogosultságot vagy platform-admin állapotot. A lapozó most már előre elutasítja a hibás lekérdezésgyárat, illetve a nem pozitív vagy nem biztonságos egész oldalméretet, így például nulla oldalmérettel nem indulhat végtelen ciklus. A működés külön Node unit tesztet kapott, a CÉGES boundary teszt ellenőrzi a betöltési sorrendet és a service worker precache-t.
+
+
+A közös DOM modul névütközésmentes `window.MYSHIFT_DOM` névteret exportál. A CÉGES belépőoldal a modult a bootstrap előtt tölti be, a `company.js` pedig helyi aliasokon keresztül használja a DOM- és lapozósegédet. A modul nem definiál általános globális `$` vagy `myshiftFetchAllRows` változót.
