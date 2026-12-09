@@ -11,7 +11,8 @@ const source = fs.readFileSync(path.join(__dirname, "personal-data-utils.js"), "
 function loadModule() {
   const calls = [];
   const sharedFetchAllRows = async (...args) => { calls.push(args); return { data: ["shared"], error: null }; };
-  const window = { MYSHIFT_DOM: { fetchAllRows: sharedFetchAllRows } };
+  const sharedEscapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));
+  const window = { MYSHIFT_DOM: { fetchAllRows: sharedFetchAllRows, escapeHtml: sharedEscapeHtml } };
   vm.runInNewContext(source, { window, Promise, TypeError, RangeError, Number, Array }, {
     filename: "personal-data-utils.js"
   });
