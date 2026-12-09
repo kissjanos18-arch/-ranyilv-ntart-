@@ -218,3 +218,33 @@ A `buildBackupSnapshot()` jelenlegi mezői: `works`, `drives`, `projects`, `sett
 ## 7. Következő kódolási lépés
 
 Először a jelenlegi HTML személyes belépési útvonalát kell leválasztani úgy, hogy a `main` változatlan maradjon. A legkisebb kockázatú első futtatható lépés a három PWA külön belépési pontjának kialakítása és a személyes PWA jelenlegi assetjeinek/állapotának megőrzése; a céges és központi kód tényleges kivágása csak az összes közös függőség azonosítása után következhet.
+
+
+## 4/C. Háromalkalmazásos tárolónév-terv – migráció előtt (30.1.18)
+
+A forráskód-ellenőrzés megerősítette, hogy a három PWA külön Service Worker-cache-prefixet használ, de az azonos origin miatt a localStorage és az IndexedDB továbbra is közös böngésző-tárterület. A Service Worker-cache elkülönítése **nem** jelent adattárolási vagy jogosultsági határt.
+
+### Javasolt cél-névterek
+
+| Alkalmazás | Javasolt localStorage névtér | IndexedDB |
+|---|---|---|
+| SAJÁT | `myshift_sajat_*` | `myshift_sajat_auto_backups_v1`, `myshift_sajat_job_file_v1` |
+| CÉGES | `myshift_ceges_*` | Csak később, ha céges offline adat funkció készül |
+| KÖZPONTI | `myshift_kozponti_*` | Jelenleg nem indokolt |
+
+A SAJÁT alkalmazás jelenlegi fő adatai (`works`, `drives`, `projects`, `settings`) és régi kompatibilitási kulcsai nem nevezhetők át egyszerű keresés-cserével. Az új névtér csak migrációs adapterrel vezethető be, mert a régi adatok betöltését, mentését, visszaállítását, felhőszinkronját és exportját egyaránt érinti.
+
+### Migrációs stratégia
+
+1. **Olvasási kompatibilitás:** az új kód először az új névteret keresi, és csak hiány esetén olvassa a régi kulcsot.
+2. **Ellenőrzött másolás:** a régi értékeket változatlanul hagyva átmásolja az új névtérbe.
+3. **Tartalmi ellenőrzés:** JSON-adatoknál a rekordok és mezők egyezését, IndexedDB-nél a store-ok és Blob-adatok egyezését ellenőrzi.
+4. **Írási átállás:** csak sikeres ellenőrzés után ír az új névtérbe; a régi kulcsok még ekkor is megmaradnak.
+5. **Visszaállítás:** hiba esetén az alkalmazás vissza tud térni a régi olvasási útvonalhoz.
+6. **Régi adatok törlése:** ebben a fejlesztési egységben nem automatikus, és külön felhasználói jóváhagyást igényelne.
+
+### Biztonsági határ
+
+A prefixelt kulcsok a véletlen névütközést és a kódszintű összekeverést csökkentik, de az azonos originen futó alkalmazások egymás localStorage/IndexedDB adataihoz továbbra is hozzáférhetnek. Valódi böngészőoldali elkülönítéshez külön origin szükséges; a szerveroldali hozzáféréshez pedig továbbra is Supabase RLS/RPC védelem kell.
+
+**30.1.18 alatt nem történt tárolókulcs-átnevezés, adatmásolás, IndexedDB-migráció vagy adatbázis-módosítás.** Ez a cél-névtér és a veszteségmentes átállás dokumentált terve.
