@@ -5624,23 +5624,7 @@ header #saveStatus{
 
 </nav>
 
-<script>
-/* Desktop sidebar stays permanently expanded; no dropdown/collapse behavior. */
-(function(){
- const nav=document.querySelector('nav.glass-nav');
- if(!nav || !window.matchMedia('(min-width: 761px)').matches) return;
- nav.querySelectorAll('.nav-group').forEach(group=>{
-  group.classList.remove('is-collapsed');
-  group.classList.add('is-expanded');
-  const label=group.querySelector('.nav-group-label');
-  if(label){
-   label.removeAttribute('role');
-   label.removeAttribute('tabindex');
-   label.removeAttribute('aria-expanded');
-  }
- });
-})();
-</script>
+<script src="./personal-shell.js"></script>
 
 <main>
 <section id="home" class="page">
