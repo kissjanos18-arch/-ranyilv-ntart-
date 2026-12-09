@@ -564,6 +564,33 @@
     });
   }
 
+  function isMigrationCompletionVerified(input) {
+    if (!input || !input.preflight || !isCompleteMigrationPreflight(input.preflight)) return false;
+    const steps = input.steps;
+    if (!steps || typeof steps !== "object") return false;
+    const names = ["backups", "jobFiles"];
+    for (const name of names) {
+      const step = steps[name];
+      if (!step || step.status !== "verified" ||
+          step.comparison === undefined ||
+          !isComparisonSafeForMigration(step.comparison)) return false;
+      const expectedName = name === "backups" ? "myshift_auto_backups_v1" : "myshift_job_file_v1";
+      const source = input.preflight.inventory.databases.find(entry => entry.sourceName === expectedName);
+      if (!source || step.comparison.sourceCount !== source.recordCount ||
+          step.comparison.targetCount !== source.recordCount) return false;
+      if (step.targetInventory !== undefined) {
+        const target = step.targetInventory;
+        if (!target || target.exists !== true || target.inspected !== true ||
+            target.recordCount !== source.recordCount ||
+            target.uniqueIdCount !== source.uniqueIdCount ||
+            target.missingIdCount !== 0 ||
+            !Array.isArray(target.duplicateIds) || target.duplicateIds.length !== 0 ||
+            target.blobCount !== source.blobCount || target.blobBytes !== source.blobBytes) return false;
+      }
+    }
+    return true;
+  }
+
   function classifyMigrationRecovery(input) {
     if (!input || !input.current || !input.previous ||
         input.current === input.previous ||
@@ -666,5 +693,5 @@
     );
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, compareRecords, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, isMigrationCompletionVerified });
 })(window);
