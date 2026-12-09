@@ -25,6 +25,9 @@ jobs:
           node-version: 22
       - name: Check standalone JavaScript files
         run: |
+          node --check apps/shared/company-membership-policy.js
+          node --check apps/shared/company-membership-policy.test.js
+          node --test apps/shared/company-membership-policy.test.js
           node --check apps/shared/company-invitation-utils.js
           node --check apps/shared/company-invitation-utils.test.js
           node --test apps/shared/company-invitation-utils.test.js
