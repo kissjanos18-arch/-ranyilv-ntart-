@@ -826,3 +826,30 @@ test("migration preflight revalidation requires a fresh complete inventory and f
   incomplete.comparisons.jobFiles = { ...incomplete.comparisons.jobFiles, status: "aborted", incomplete: true, ok: false };
   assert.equal(api.isMigrationPreflightRevalidated(first, incomplete), false);
 });
+
+
+test("migration attempt classifier never treats partial or failed work as complete", () => {
+  const api = load();
+  const preflight = {
+    inventory: {
+      supported: true, readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 1, blobBytes: 10 }
+      ]
+    },
+    comparisons: {
+      backups: { ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] },
+      jobFiles: { ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] }
+    }
+  };
+  const classify = steps => api.classifyMigrationAttempt({ preflight, steps });
+  assert.equal(classify({ backups: "not-started", jobFiles: "not-started" }), "not-started");
+  assert.equal(classify({ backups: "verified", jobFiles: "verified" }), "verified-complete");
+  assert.equal(classify({ backups: "verified", jobFiles: "copying" }), "partial-recovery-required");
+  assert.equal(classify({ backups: "copied", jobFiles: "not-started" }), "partial-recovery-required");
+  assert.equal(classify({ backups: "failed", jobFiles: "not-started" }), "recovery-required");
+  assert.equal(classify({ backups: "verified" }), "invalid-attempt");
+  assert.equal(classify({ backups: "unknown", jobFiles: "not-started" }), "invalid-attempt");
+  assert.equal(api.classifyMigrationAttempt({ preflight: {}, steps: { backups: "verified", jobFiles: "verified" } }), "blocked-preflight");
+});
