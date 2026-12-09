@@ -78,6 +78,17 @@ test("company report calculations load before bootstrap and are reused by payrol
   assert.match(moduleSource, /clampAdjustments:true,clampSettings:true/);
 });
 
+test("daily, yearly and statistics reports share the isolated aggregate module", () => {
+  const aggregateModule = fs.readFileSync(path.join(root, "company-report-aggregates.js"), "utf8");
+  assert.ok(entry.includes("./company-report-aggregates.js"));
+  assert.ok(entry.indexOf("./company-report-aggregates.js") < entry.indexOf("./company-bootstrap.js"));
+  assert.ok(aggregateModule.includes("myshiftCompanySummarizeWorkEntries"));
+  assert.match(moduleSource, /myshiftCompanySummarizeWorkEntries\(rows,myshiftCompanyCategoryToDb,mins\)/);
+  assert.match(moduleSource, /report\.byMonthWork/);
+  assert.match(moduleSource, /report\.byMember/);
+  assert.match(moduleSource, /report\.byProject/);
+});
+
 test("standalone company entry loads the shared runtime and its own module", () => {
   assert.match(entry, /\.\.\/shared\/runtime\.js/);
   assert.match(entry, /\.\.\/shared\/dom\.js/);
