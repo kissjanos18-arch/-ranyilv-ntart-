@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const root = __dirname;
 const runtime = fs.readFileSync(path.join(root, "runtime.js"), "utf8");
-const personal = fs.readFileSync(path.join(root, "..", "sajat", "index.html"), "utf8");
+const personal = fs.readFileSync(path.join(root, "..", "sajat", "personal-bootstrap.js"), "utf8");
 const company = fs.readFileSync(path.join(root, "..", "ceges", "index.html"), "utf8");
 const centralHtml = fs.readFileSync(path.join(root, "..", "kozponti", "index.html"), "utf8");
 const companyBootstrap = fs.readFileSync(path.join(root, "..", "ceges", "company-bootstrap.js"), "utf8");
