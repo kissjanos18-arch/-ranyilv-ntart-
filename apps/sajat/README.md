@@ -474,3 +474,10 @@ Ez kizárólag memóriában végzett szerkezeti/policy-ellenőrzés: nem hoz lé
 Az `isMigrationJournalConsistentWithVerification(journal, verification)` megköveteli a mindkét adattárra rögzített, szerkezetileg érvényes naplót, továbbá külön friss és teljes rekord-összehasonlítást, valamint célleltárt mindkét adattárhoz. Ellenőrzi a rekorddarabszámot, az egyedi azonosítók számát, a hiányzó/duplikált rekordokat és a Blob-leltár számszerű érvényességét.
 
 A napló önmagában soha nem bizonyítja az adatok meglétét vagy egyezését. A segéd csak a neki átadott eredmények konzisztenciáját ellenőrzi; nem olvassa újra az IndexedDB-t, nem hitelesíti a napló eredetét, és nem hajt végre írást, másolást vagy törlést. A hívó felelőssége, hogy a verification objektumot közvetlenül a friss, read-only adatbázis-vizsgálatokból állítsa elő.
+
+
+## Frissességi és verziókapu a migráció ellenőrzéséhez (30.1.93)
+
+Az `isMigrationVerificationFresh(journal, verification)` a napló és a friss adatellenőrzés konzisztenciáján túl egyedi ellenőrzésazonosítót, érvényes vizsgálati időpontot, valamint forrás- és célverzió-azonosítót követel. A két sikeres naplóeseménynek ugyanazokat a forrás- és célverzió-azonosítókat kell tartalmaznia, mint az ellenőrzési csomagnak; a vizsgálat időpontja nem lehet korábbi a naplózott ellenőrzéseknél.
+
+Ez a kapu a hívó által szolgáltatott verzióazonosítókat és időbélyegeket ellenőrzi, nem olvassa ki önállóan az IndexedDB belső változásait, és nem hitelesíti a napló eredetét. A végrehajtónak a verzióazonosítókat ténylegesen újraolvasott forrás- és céladatokhoz kell kötnie. Nincs adatírás, másolás vagy törlés.
