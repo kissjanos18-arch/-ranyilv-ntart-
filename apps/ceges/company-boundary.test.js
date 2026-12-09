@@ -707,3 +707,15 @@ test("JOB FILE UI delegates project access and management to the isolated permis
  assert.match(app,/myshiftCompanyCanManageProjectFiles\(myshiftCompanyProjectMembership\(\),projectId,myshiftCompanyProjectAssignments/);
  assert.match(app,/\.eq\("organization_id",orgId\)\.eq\("project_id",project\.id\)/);
 });
+
+
+test("project map work-entry query is restricted to the RLS-visible project list",()=>{
+ const start=moduleSource.indexOf("async function myshiftCompanyProjectLoadWorkEntries()");
+ const end=moduleSource.indexOf("\nlet myshiftCompanyLocationMap",start);
+ const body=moduleSource.slice(start,end);
+ assert.match(body,/accessibleProjectIds=\[\.\.\.new Set\(/);
+ assert.match(body,/project\?\.organization_id===myshiftCompanyOrganizationId&&project\?\.id/);
+ assert.match(body,/if\(!accessibleProjectIds\.length\)\{myshiftCompanyProjectMapWorkEntries=\[\];return;\}/);
+ assert.match(body,/\.eq\("organization_id",myshiftCompanyOrganizationId\)\.in\("project_id",accessibleProjectIds\)/);
+ assert.match(body,/filter\(entry=>accessibleProjectIds\.includes\(entry\.project_id\)\)/);
+});
