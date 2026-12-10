@@ -355,3 +355,10 @@ The existing separate IndexedDB archive and quiescence guards remain in place. T
 
 
 The account-switch archive verification was tightened further: after writing the owner-scoped archive, the flow re-enumerates the complete owner-key inventory and verifies that no key was added/removed and every original value remains unchanged. This catches concurrent additions as well as value drift. The corresponding shell and shared-runtime boundary tests assert this full-inventory check. The SAJÁT service-worker cache is v95.
+
+
+### Account-switch archive and backup-restore combined verification
+
+On the completed code revision, the storage migration workflow passed **429/429 Node tests**, including the updated shared-runtime and SAJÁT shell boundary checks; the native Chromium IndexedDB suite passed **3/3**; and the three-PWA standalone/inline JavaScript syntax workflow passed on the code-containing revision. Total verified test cases: **432 passed, 0 failed**.
+
+The localStorage business-data write paths now write through the authenticated owner namespace. The remaining direct global localStorage writes in the SAJÁT shell are owner/session routing markers, explicit legacy-ownership metadata, and obsolete-key/account-cleanup operations; legacy business-data hydration remains read-only and owner-checked. This is not a same-origin security boundary and does not complete the shared legacy IndexedDB migration or real-device acceptance.
