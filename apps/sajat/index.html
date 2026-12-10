@@ -6012,7 +6012,7 @@ async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleCon
   const owner=localStorage.getItem(myshiftCloudOwnerKey);
   if(owner&&owner!==uploadUserId)throw new Error("A helyi adatok egy másik fiókhoz tartoznak.");
   const check=await window.MYSHIFT_SYNC_ENGINE.readRemote(myshiftSupabase,uploadUserId);
-  if(!uploadIsCurrent())return;
+  if(!uploadIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-read"});
   if(check.error)throw check.error;
   const remote=check.data;
   let snapshot=myshiftCloudSnapshot();
