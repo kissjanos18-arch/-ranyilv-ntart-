@@ -2134,7 +2134,13 @@ test("recovery target inspection rejects unexpected object stores and schema dri
   const backupTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
   const backupTargetStore = backupTarget.createObjectStore("snapshots", { keyPath: "id" });
   backupTargetStore.rows.set("backup-1", { id: "backup-1", value: "source" });
-  backupTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+  const backupMeta = backupTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+  backupMeta.rows.set("owner-bound-copy-v1", {
+    id: "owner-bound-copy-v1", schemaVersion: 1, ownerUserId: "owner-1",
+    archiveId: "archive-1", sourceName: "myshift_auto_backups_v1",
+    targetName: "myshift_sajat_auto_backups_v1", migrationId: "migration-1",
+    sourceSha256: "a".repeat(64), recordCount: 1, createdAt: "2026-12-10T00:00:00.000Z"
+  });
   // This extra store must prevent an exact-match recovery classification.
   backupTarget.createObjectStore("unexpected-store", { keyPath: "id" });
   factory.dbs.set(backupTarget.name, backupTarget);
@@ -2145,10 +2151,18 @@ test("recovery target inspection rejects unexpected object stores and schema dri
 
   const filesTarget = new FakeDatabase("myshift_sajat_job_file_v1", 1);
   filesTarget.createObjectStore("files", { keyPath: "id" });
-  filesTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+  const filesMeta = filesTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+  filesMeta.rows.set("owner-bound-copy-v1", {
+    id: "owner-bound-copy-v1", schemaVersion: 1, ownerUserId: "owner-1",
+    archiveId: "archive-1", sourceName: "myshift_job_file_v1",
+    targetName: "myshift_sajat_job_file_v1", migrationId: "migration-1",
+    sourceSha256: "b".repeat(64), recordCount: 0, createdAt: "2026-12-10T00:00:00.000Z"
+  });
   factory.dbs.set(filesTarget.name, filesTarget);
 
-  const report = await migrationApi.inspectExistingMigrationTargets(factory);
+  const report = await migrationApi.inspectExistingMigrationTargets(factory, {
+    ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
+  });
   assert.equal(report.readOnly, true);
   assert.equal(report.ready, false);
   assert.equal(report.createsDatabases, false);
