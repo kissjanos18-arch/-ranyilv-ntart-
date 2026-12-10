@@ -6,9 +6,17 @@
   "use strict";
 
   const EXPECTED = Object.freeze([
-    Object.freeze({ sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots" }),
-    Object.freeze({ sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files" })
+    Object.freeze({ sourceName: "myshift_auto_backups_v1", targetPrefix: "myshift_sajat_auto_backups_v1:", storeName: "snapshots" }),
+    Object.freeze({ sourceName: "myshift_job_file_v1", targetPrefix: "myshift_sajat_job_file_v1:", storeName: "files" })
   ]);
+  function expectedForOwner(ownerUserId) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim()) throw new Error("copy-plan-owner-required");
+    return EXPECTED.map(row => ({
+      sourceName: row.sourceName,
+      targetName: row.targetPrefix + encodeURIComponent(ownerUserId),
+      storeName: row.storeName
+    }));
+  }
   const META_STORE = "__myshift_migration_meta";
   const META_ID = "owner-bound-copy-v1";
 
@@ -42,8 +50,9 @@
         !Array.isArray(plan.databases) || plan.databases.length !== EXPECTED.length) {
       throw new Error("reviewed-copy-plan-required");
     }
-    for (let i = 0; i < EXPECTED.length; i += 1) {
-      const expected = EXPECTED[i];
+    const ownerExpected = expectedForOwner(plan.ownerUserId);
+    for (let i = 0; i < ownerExpected.length; i += 1) {
+      const expected = ownerExpected[i];
       const row = plan.databases[i];
       if (!row || row.sourceName !== expected.sourceName ||
           row.targetName !== expected.targetName || row.storeName !== expected.storeName ||
@@ -205,13 +214,9 @@
         typeof context.protectionGeneration !== "string" || !context.protectionGeneration.trim() ||
         typeof context.createdAt !== "string" || !Number.isFinite(Date.parse(context.createdAt)) ||
         !Array.isArray(context.targetDbNames) || context.targetDbNames.length !== 2 ||
-        context.targetDbNames[0] !== "myshift_sajat_auto_backups_v1" ||
-        context.targetDbNames[1] !== "myshift_sajat_job_file_v1" ||
         !Array.isArray(context.sourceSnapshots) || context.sourceSnapshots.length !== 2) return false;
-    const expected = [
-      { sourceName: "myshift_auto_backups_v1", storeName: "snapshots", targetName: "myshift_sajat_auto_backups_v1" },
-      { sourceName: "myshift_job_file_v1", storeName: "files", targetName: "myshift_sajat_job_file_v1" }
-    ];
+    const expected = expectedForOwner(ownerUserId);
+    if (context.targetDbNames.some((name, index) => name !== expected[index].targetName)) return false;
     return expected.every((item, index) => {
       const row = context.sourceSnapshots[index];
       return Boolean(row && row.sourceName === item.sourceName &&
