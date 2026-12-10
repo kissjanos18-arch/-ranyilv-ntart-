@@ -62,7 +62,7 @@ Ez célzott, statikus függőségi és forráskód-ellenőrzés. Nem teljes AST-
 
 ## KÖZPONTI markup/CSS függőségi audit
 
-A KÖZPONTI `index.html` 36 statikus DOM-azonosítót tartalmaz; a `central.js` 29 különböző statikus `$("<id>")` hivatkozásából mind a 29 feloldható az entry markupban. Nem találtam feloldatlan statikus ID-hivatkozást. A dinamikusan előállított vállalkozás-, felhasználó- és meghíváskártyák osztályai a külön `central.css` stíluslapban vannak kezelve; az állapotjelölők a közös kártya/osztálystílusokra épülnek.
+A KÖZPONTI `index.html` 36 statikus DOM-azonosítót tartalmaz; a `central.js` 29 különböző statikus `$("<id>")` hivatkozásából mind a 29 feloldható az entry markupban. A `[data-central-tab]` és `[data-central-pane]` navigációs szelektorok is megtalálhatók a markupban. A `central.js` által hívott 13 `MYSHIFT_CENTRAL_ACCESS` segédfüggvény mindegyike exportálva van a külön `central-access-policy.js` modulból; feloldatlan statikus policy-hivatkozást nem találtam. A dinamikusan előállított vállalkozás-, felhasználó- és meghíváskártyák osztályai a külön `central.css` stíluslapban vannak kezelve; az állapotjelölők a közös kártya/osztálystílusokra épülnek.
 
 A betöltési sorrend: Supabase kliens → shared runtime → shared DOM → shared date → `central-access-policy.js` → `central.js` → PWA install modul. A `central.css` a belépési HTML-ben van linkelve, és a Service Worker v18 precache-listájában is szerepel. Ez statikus hivatkozási és sorrendellenőrzés; nem igazolja a hálózati hibák, sessionváltás, szerepkörváltás, dinamikus DOM-frissítés vagy érzékeny admin műveletek böngészős működését.
 
