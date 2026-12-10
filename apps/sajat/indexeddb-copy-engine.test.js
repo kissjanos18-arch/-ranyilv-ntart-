@@ -302,8 +302,8 @@ test("persistent migration journal stores validated owner-bound phase transition
       schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
       archiveId: "archive-a", targetDbNames: ["target-a", "target-b"],
       sourceSnapshots: [
-        { sourceName: "source-a", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "source-b", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -344,6 +344,7 @@ test("persistent migration journal stores validated owner-bound phase transition
   assert.equal(inspected.record.ownerUserId, identity.ownerUserId);
   assert.equal(inspected.record.archiveId, identity.archiveId);
   assert.equal(inspected.record.context.migrationId, "migration-a");
+  assert.equal(inspected.record.migrationId, "migration-a");
   assert.equal(inspected.record.context.sourceSnapshots[0].sha256, "a".repeat(64));
 });
 
