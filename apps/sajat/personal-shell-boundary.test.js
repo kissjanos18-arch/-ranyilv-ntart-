@@ -27,7 +27,7 @@ test("SAJÁT identity bootstrap executes before external runtime scripts",()=>{
  assert.ok(bootstrapTag>=0,"personal bootstrap must be loaded");
  assert.ok(runtimeTag>bootstrapTag,"personal identity must be set before shared runtime");
  assert.match(bootstrap,/window\.MYSHIFT_APP_KIND = "sajat"/);
- assert.match(bootstrap,/myshift_sajat_last_workspace_v1/);
+ assert.doesNotMatch(bootstrap,/myshift_sajat_last_workspace_v1/);
  assert.doesNotMatch(bootstrap,/myshift_company_org_|myshift_platform/);
 });
 
@@ -52,9 +52,9 @@ test("SAJÁT app lock is loaded at the original end-of-body execution point",()=
  assert.ok(bodyEnd>lockTag,"personal app lock must run after the page markup");
  assert.doesNotMatch(entry,/<script id="myshift-personal-app-lock">/);
  assert.match(serviceWorker,/"\.\/personal-app-lock\.js"/);
- assert.match(appLock,/myshift_sajat_last_workspace_v1/);
- assert.match(appLock,/myshift-company-active/);
- assert.match(appLock,/myshift-platform-active/);
+ assert.doesNotMatch(appLock,/myshift_sajat_last_workspace_v1/);
+ assert.doesNotMatch(appLock,/myshift-company-active|myshift-platform-active/);
+ 
  assert.match(appLock,/myshiftSelectWorkspace/);
  assert.match(appLock,/myshiftRestoreWorkspace/);
  assert.doesNotMatch(appLock,/myshift_company_org_|myshift_platform_/);
@@ -99,7 +99,7 @@ test("SAJÁT navigation stylesheet keeps desktop-only personal navigation densit
  assert.doesNotMatch(entry,/<style id="myshift-personal-navigation-density-v2">/);
  assert.match(serviceWorker,/"\.\/personal-navigation\.css"/);
  assert.match(css,/@media\s*\(min-width:\s*761px\)/);
- assert.match(css,/body:not\(\.myshift-company-active\):not\(\.myshift-platform-active\)/);
+ assert.match(css,/body\.myshift-app-sajat nav\.glass-nav/);
  assert.match(css,/nav\.glass-nav \.nav-group/);
  assert.match(css,/nav\.glass-nav button/);
  assert.match(css,/Mobile submenu keeps the original popup panel rules/);
@@ -281,7 +281,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v80"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v81"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -311,7 +311,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v80"/);
+ assert.match(worker,/const CACHE_VERSION = "v81"/);
 });
 
 
@@ -348,7 +348,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v80"/);
+ assert.match(worker,/CACHE_VERSION = "v81"/);
 });
 
 
@@ -365,7 +365,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v80"/);
+ assert.match(worker,/CACHE_VERSION = "v81"/);
 });
 
 
