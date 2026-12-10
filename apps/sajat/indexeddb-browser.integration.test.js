@@ -90,6 +90,7 @@ async function createFixture(page, originUrl, options = {}) {
       { id: "file-new", name: "new.pdf", blob: new Blob(["browser-blob-bytes"], { type: "application/pdf" }) }
     ];
 
+    fixtureStage = "seed source and target databases";
     await Promise.all([
       openDatabase(backupSourceName, "snapshots", backups),
       openDatabase(jobSourceName, "files", jobFiles),
@@ -97,6 +98,7 @@ async function createFixture(page, originUrl, options = {}) {
       openDatabase(jobTargetName, "files", [jobFiles[0]])
     ]);
 
+    fixtureStage = "create archive envelope";
     const api = window.MYSHIFT_INDEXEDDB_MIGRATION;
     const envelopeResult = api.createOwnerArchiveEnvelope({
       ownerUserId, archiveId, createdAt: new Date().toISOString(),
@@ -104,11 +106,13 @@ async function createFixture(page, originUrl, options = {}) {
       jobFiles: { databaseName: jobSourceName, storeName: "files", records: jobFiles }
     });
     if (!envelopeResult.ok) throw new Error("Archive envelope: " + envelopeResult.code);
+    fixtureStage = "persist owner archive";
     const archived = await api.storeOwnerArchiveEnvelope(indexedDB, envelopeResult.envelope, {
       ownerUserId, archiveId, sources: { backups, jobFiles }
     });
     if (!archived.ok) throw new Error("Archive persistence: " + archived.code);
 
+    fixtureStage = "prepare conflict and source-drift scenario";
     if (conflict) {
       await replaceRow(backupTargetName, "snapshots", {
         id: "backup-present", ownerId: ownerUserId, createdAt: "2026-01-01", data: { hours: 999 }
@@ -128,10 +132,12 @@ async function createFixture(page, originUrl, options = {}) {
       migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: ownerUserId, ownerUserId, generation: "chromium-generation"
     });
+    fixtureStage = "execute existing-target merge";
     const result = await api.executeExistingTargetMerge(indexedDB, {
       ownerUserId, archiveId, jobFileOwnerMarker: ownerUserId,
       getProtectionSnapshot: async () => protection()
     });
+    fixtureStage = "read back migrated records";
     const [backupTargetRows, jobTargetRows, sourceJobRows] = await Promise.all([
       readRows(backupTargetName, "snapshots"),
       readRows(jobTargetName, "files"),
@@ -148,10 +154,10 @@ async function createFixture(page, originUrl, options = {}) {
       sourceJobBlobText: await sourceJobRows.find(row => row.id === "file-new").blob.text()
     };
     } catch (error) {
-      return { fixtureError: String(error), fixtureStack: error?.stack || null };
+      return { fixtureError: error == null ? "null rejection" : String(error), fixtureStage, fixtureStack: error?.stack || null };
     }
   }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
-  if (result?.fixtureError) throw new Error("Browser IndexedDB fixture failed: " + result.fixtureError + "\n" + (result.fixtureStack || ""));
+  if (result?.fixtureError) throw new Error("Browser IndexedDB fixture failed at " + result.fixtureStage + ": " + result.fixtureError + "\n" + (result.fixtureStack || ""));
   return result;
 }
 
