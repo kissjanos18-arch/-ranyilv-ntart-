@@ -284,28 +284,62 @@ test("CÉGES browser capability policy grants active owner rights but keeps work
     { role: "worker", status: "active" },
     { role: "company_owner", status: "suspended" }
   ];
-  const expectedCapabilities = capabilityChecks.map(check => {
-    const isOwner = check.role === "company_owner" && check.status === "active";
-    const isActiveWorker = check.role === "worker" && check.status === "active";
-    return {
-      role: check.role,
-      status: check.status,
+  const expectedCapabilities = [
+    {
+      role: "company_owner",
+      status: "active",
       capabilities: {
-        manageWorkGroups: isOwner,
-        viewWorkGroups: isOwner,
-        manageVehicles: isOwner,
-        manageShiftSchedule: isOwner,
-        viewInspectionDashboard: isOwner,
+        manageWorkGroups: true,
+        viewWorkGroups: true,
+        manageVehicles: true,
+        manageShiftSchedule: true,
+        viewInspectionDashboard: true,
         viewAudit: false,
-        viewWorkEntries: isOwner || isActiveWorker,
-        reviewWork: isOwner,
-        manageApproval: isOwner,
-        manageMembers: isOwner,
-        managePayroll: isOwner,
-        viewPayroll: isOwner
+        viewWorkEntries: true,
+        reviewWork: true,
+        manageApproval: true,
+        manageMembers: true,
+        managePayroll: true,
+        viewPayroll: true
       }
-    };
-  });
+    },
+    {
+      role: "worker",
+      status: "active",
+      capabilities: {
+        manageWorkGroups: false,
+        viewWorkGroups: false,
+        manageVehicles: false,
+        manageShiftSchedule: false,
+        viewInspectionDashboard: false,
+        viewAudit: false,
+        viewWorkEntries: true,
+        reviewWork: false,
+        manageApproval: false,
+        manageMembers: false,
+        managePayroll: false,
+        viewPayroll: false
+      }
+    },
+    {
+      role: "company_owner",
+      status: "suspended",
+      capabilities: {
+        manageWorkGroups: false,
+        viewWorkGroups: false,
+        manageVehicles: false,
+        manageShiftSchedule: false,
+        viewInspectionDashboard: false,
+        viewAudit: false,
+        viewWorkEntries: false,
+        reviewWork: false,
+        manageApproval: false,
+        manageMembers: false,
+        managePayroll: false,
+        viewPayroll: false
+      }
+    }
+  ];
   await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace", {
     session: {
       access_token: "smoke-test-company-policy-access-token",
