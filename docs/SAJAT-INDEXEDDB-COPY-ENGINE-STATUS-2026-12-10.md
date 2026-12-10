@@ -23,9 +23,11 @@ A motor külön `restoreOwnerArchiveToIsolatedTargets` műveletet is tartalmaz. 
 
 ## Tartós migrációs journal
 
-Az új motor külön, SAJÁT névterű `myshift_sajat_indexeddb_migration_journal_v1` adatbázisban tárolja a másolási kísérletet. A napló kulcsa a tulajdonos, az archívum és a kísérlet azonosítójához kötött. Minden esemény tranzakciós, növekvő sorszámú és azonos `attemptId` / `verificationId` értékkel kötött. A napló a meglévő migrációs állapotgép validátorát használja; az elfogadott lépések: ellenőrzés indítása/befejezése, másolás indítása/befejezése, cél ellenőrzése és hiba.
+Az új motor külön, SAJÁT névterű `myshift_sajat_indexeddb_migration_journal_v1` adatbázisban tárolja a másolási kísérletet. A napló kulcsa a tulajdonos, az archívum és a kísérlet azonosítójához kötött. A változtathatatlan kontextus tartalmazza a migration ID-t, a két cél-adatbázis nevét, a források sémáját és rekord-/Blob-leltárát, a quiesced session generációját és a létrehozás időpontját. A két forrás rekordhalmazáról SHA-256 hash készül (a Blob-ok saját SHA-256 lenyomatával); a cél hash-ét másolás után külön ellenőrzi, és azonosnak kell lennie a forráséval.
 
-A motor explicit kísérlet- és ellenőrzésazonosítót követel. Már létező azonos kísérletet nem ír felül és nem indít újra automatikusan. A `inspectPersistentMigrationJournal` API olvasási módban visszaadja a naplót és az állapotgép eredményét. Ez a megszakítás utáni friss leltározás és helyreállítási döntés alapja; automatikus folytatás jelenleg szándékosan nincs engedélyezve.
+Minden esemény tranzakciós, növekvő sorszámú és azonos `attemptId` / `verificationId` értékkel kötött. Az események hash-eit a journal visszaolvasásakor ismét összeveti a rögzített forráskontextussal. A motor explicit kísérlet-, migráció- és ellenőrzésazonosítót követel. Már létező azonos kísérletet nem ír felül és nem indít újra automatikusan.
+
+A `inspectPersistentMigrationJournal` API olvasási módban visszaadja a naplót és az állapotgép eredményét. Az `inspectPersistentMigrationRecovery` a korábbi naplót, az új kísérlet ürességét, a két forrás-előellenőrzést és a friss célleltárt a meglévő recovery classifierrel értékeli; nem ír naplót, nem hoz létre céladatbázist és nem töröl semmit. Ez még csak döntési előnézet, nem automatikus folytatás vagy rollback.
 
 ## Megszakítás és helyreállítás
 
@@ -37,7 +39,7 @@ Ez a viselkedés tudatosan fail-closed. A két külön adatbázis nem vonható e
 
 ## Teszt és CI
 
-Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a teljes lépésátmenet, a tulajdonosváltás és a hibás eseménysorrend elutasítása is szerepel. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
+Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a lépésátmenet, a tulajdonosváltás, a hibás eseménysorrend, a forrás hash-ének utólagos módosítása, a Blob SHA-256 stabilitása és az olvasási recovery-inspection is szerepel. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
 
 A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
 
