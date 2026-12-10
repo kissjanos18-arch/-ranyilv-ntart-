@@ -808,7 +808,37 @@ test("SAJÁT retained company data and GPS-location actions fail closed before R
 test("SAJÁT retained company side-effect functions all fail closed at entry",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const names=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
- const sourceOf=name=>{const start=Math.max(html.indexOf("function "+name+"("),html.indexOf("async function "+name+"("));if(start<0)return "";const brace=html.indexOf("{",start);let depth=0,quote="",escape=false;for(let i=brace;i<html.length;i++){const c=html[i];if(quote){if(escape)escape=false;else if(c==="\\")escape=true;else if(c===quote)quote="";continue;}if(c==="'"||c==='"'||c==="\x60"){quote=c;continue;}if(c==="{")depth++;else if(c==="}"&&--depth===0)return html.slice(start,i+1);}return "";};
+ const sourceOf=name=>{
+  const start=Math.max(html.indexOf("function "+name+"("),html.indexOf("async function "+name+"("));
+  if(start<0)return "";
+  const brace=html.indexOf("{",start);
+  let depth=0,quote="",escape=false,lineComment=false,blockComment=false,regex=false,regexClass=false;
+  for(let i=brace;i<html.length;i++){
+   const c=html[i],next=html[i+1];
+   if(lineComment){if(c==="\n")lineComment=false;continue;}
+   if(blockComment){if(c==="*"&&next==="/"){blockComment=false;i++;}continue;}
+   if(quote){if(escape)escape=false;else if(c==="\\")escape=true;else if(c===quote)quote="";continue;}
+   if(regex){
+    if(escape){escape=false;continue;}
+    if(c==="\\"){escape=true;continue;}
+    if(c==="["&&!regexClass){regexClass=true;continue;}
+    if(c==="]"&&regexClass){regexClass=false;continue;}
+    if(c==="/"&&!regexClass){regex=false;while(/[a-z]/i.test(html[i+1]||""))i++;}
+    continue;
+   }
+   if(c==="/"&&next==="/"){lineComment=true;i++;continue;}
+   if(c==="/"&&next==="*"){blockComment=true;i++;continue;}
+   if(c==="/"){
+    const before=html.slice(brace,i).trimEnd();
+    const previous=before[before.length-1]||"";
+    if("([{:;,=!?".includes(previous)||/\b(?:return|throw|case|delete|void|typeof|new|in|of|yield|await)\s*$/.test(before)){regex=true;regexClass=false;continue;}
+   }
+   if(c==="'"||c==='"'||c.charCodeAt(0)===96){quote=c;continue;}
+   if(c==="{")depth++;
+   else if(c==="}"&&--depth===0)return html.slice(start,i+1);
+  }
+  return "";
+ };
  const sideEffect=/myshiftSupabase|myshiftFetchAllRows|(?<![\w$])fetch\s*\(|navigator\.geolocation|\b(?:setTimeout|setInterval|requestAnimationFrame|addEventListener)\s*\(/;
  const unsafe=names.filter(name=>{const body=sourceOf(name);return sideEffect.test(body)&&!/^\s*if\s*\(window\.MYSHIFT_APP_KIND===["']sajat["']\)return;/.test(body.slice(body.indexOf("{")+1));});
  assert.deepEqual(unsafe,[],"all retained SAJÁT company functions with browser/network/database side effects must fail closed");
