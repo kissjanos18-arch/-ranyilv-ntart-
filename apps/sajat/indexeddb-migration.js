@@ -1667,6 +1667,7 @@
     } finally { if (db) db.close(); }
   }
 
+  // Keep legacy Blob sources readable, but persist archive/target copies as ArrayBuffer for WebKit ephemeral storage.
   async function prepareJobFileRecordsForIndexedDB(records) {
     return Promise.all(records.map(async record => {
       if (!record || typeof Blob === "undefined" || !(record.blob instanceof Blob)) return record;
