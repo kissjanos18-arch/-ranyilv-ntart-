@@ -166,18 +166,23 @@ test("cloud-apply backup writes are tracked by the originating lifecycle operati
 });
 
 
-test("prepared copy fails closed until destinations match the live owner-scoped SAJÁT readers",()=>{
+test("prepared copy fails closed until every SAJÁT owner-scoped data path is verified",()=>{
  const start=source.indexOf("async executePreparedCopy()");
  const end=source.indexOf("\nconst myshiftCloudPendingWaits",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  const guard=body.indexOf("ownerTargetNames");
+ const readiness=body.indexOf("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS");
  const ownerRecheck=body.indexOf('localStorage.getItem("myshift_job_file_legacy_owner_v1")!==userId');
  const copy=body.indexOf("copyIndexedDBTargets(");
- assert.ok(guard>=0&&ownerRecheck>=0&&copy>guard&&copy>ownerRecheck);
- assert.match(body,/myshift_sajat_auto_backups_v1:\"\+encodeURIComponent\(userId\)/);
- assert.match(body,/myshift_sajat_job_file_v1:\"\+encodeURIComponent\(userId\)/);
- assert.match(body,/Nem történt adatbázis-létrehozás vagy másolás/);
+ assert.ok(guard>=0&&ownerRecheck>=0&&readiness>guard&&copy>readiness&&copy>ownerRecheck);
+ assert.match(body,/getReadiness\(userId\)/);
+ assert.match(body,/pathReadiness\.ownerId!==userId/);
+ for(const path of ["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles"]){
+  assert.ok(body.includes('"'+path+'"'),"missing owner data path gate: "+path);
+ }
+ assert.match(body,/owner-data-paths-not-ready/);
+ assert.match(body,/A régi adattár és a szinkron változatlanul aktív marad; másolás nem történt/);
 });
 
 test("JOB FILE switches to owner-scoped storage only after target-verified copy and refuses missing targets",()=>{
