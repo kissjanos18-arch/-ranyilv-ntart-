@@ -203,7 +203,8 @@ test("copy engine refuses an unreviewed plan before touching IndexedDB", async (
     migrationId: "migration-a",
     attemptId: "attempt-a",
     verificationId: "verification-a",
-    getProtectionSnapshot: async () => ({})
+    getProtectionSnapshot: async () => ({}),
+    verifyPersistedArchive: async () => ({ ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" } })
   }, {
     readDatabaseRecords: async () => { throw new Error("must not be called"); },
     compareRecords: async () => ({ ok: true }),
@@ -211,8 +212,7 @@ test("copy engine refuses an unreviewed plan before touching IndexedDB", async (
     isSupportedLegacyStoreSchema: () => true,
     isComparisonSafeForMigration: () => true,
     validateMigrationJournalTransitions: () => ({ ok: true }),
-    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal,
-    verifyPersistedArchive: async () => ({ ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" } })
+    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal
   });
   assert.equal(result.ok, false);
   assert.equal(result.code, "indexeddb-copy-recovery-required");
