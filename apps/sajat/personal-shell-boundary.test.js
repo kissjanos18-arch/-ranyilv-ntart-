@@ -790,3 +790,16 @@ test("SAJÁT retained company GPS and map entry points fail closed before side e
  const badge=html.slice(html.indexOf("function myshiftCompanyRefreshNotificationBadge("),html.indexOf("function myshiftCompanyOpenNotifications("));
  assert.match(badge,/if\(window\.MYSHIFT_APP_KIND===["']sajat["']\)return/,"company notification polling must remain disabled in SAJÁT");
 });
+
+
+test("SAJÁT retained company data and GPS-location actions fail closed before RPC or geolocation",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const guarded=["myshiftCompanyLoadMembers","myshiftCompanyRevokeInvitation","myshiftCompanySendInvite","myshiftCompanyLoadCalendarMembers","myshiftCompanyLoadWorkEntries","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyLoadWorkGroups","myshiftCompanyCreateWorkGroup","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup","myshiftCompanyLoadProjects","myshiftCompanyLoadTimeline","myshiftCompanySavePayrollMember","myshiftCompanyGpsFinalizeDrive","myshiftCompanyCheckInspectionAlerts","myshiftCompanyDeleteNotification","myshiftCompanyDeleteReadNotifications","myshiftCompanyLoadVehicleHistory","myshiftCompanyLoadSchedule","myshiftCompanyProjectUseCurrentLocation"];
+ for(const name of guarded){
+  const start=Math.max(html.indexOf("function "+name+"("),html.indexOf("async function "+name+"("));
+  assert.ok(start>=0,name+" declaration must exist");
+  const brace=html.indexOf("{",start);
+  const firstAction=html.indexOf("if(window.MYSHIFT_APP_KIND===\"sajat\")return;",brace);
+  assert.ok(firstAction>=0&&firstAction<brace+120,name+" must fail closed at function entry in SAJÁT");
+ }
+});
