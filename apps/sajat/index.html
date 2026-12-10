@@ -6104,7 +6104,15 @@ function myshiftCloudHasOwnerSnapshot(userId){
 }
 function myshiftCloudAdoptOwnerMarker(userId,route){
  if(!route||!route.isCurrent()||route.ownerId!==userId)return false;
- try{localStorage.setItem(myshiftCloudOwnerKey,userId);return route.isCurrent()&&localStorage.getItem(myshiftCloudOwnerKey)===userId;}catch(_){return false;}
+ try{
+  const previousOwner=localStorage.getItem(myshiftCloudOwnerKey);
+  if(previousOwner!==userId&&localStorage.getItem("myshift_job_file_legacy_owner_v1")===null){
+   localStorage.setItem("myshift_job_file_legacy_owner_v1",previousOwner||"__unowned__");
+   if(localStorage.getItem("myshift_job_file_legacy_owner_v1")!==(previousOwner||"__unowned__"))return false;
+  }
+  localStorage.setItem(myshiftCloudOwnerKey,userId);
+  return route.isCurrent()&&localStorage.getItem(myshiftCloudOwnerKey)===userId;
+ }catch(_){return false;}
 }
 function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
  const route=myshiftCloudResolveOwnerRoute(userId);
@@ -6313,7 +6321,7 @@ async function myshiftCloudSyncNowCore(context){
   const owner=localStorage.getItem(myshiftCloudOwnerKey),hasLocal=myshiftCloudHasLocalData();
   if(owner&&owner!==syncUserId){myshiftCloudShowOwnershipPrompt("switch");return;}
   if(!owner&&hasLocal){myshiftCloudShowOwnershipPrompt("legacy");return;}
-  if(!owner&&!hasLocal)localStorage.setItem(myshiftCloudOwnerKey,syncUserId);
+  if(!owner&&!hasLocal){if(localStorage.getItem("myshift_job_file_legacy_owner_v1")===null)localStorage.setItem("myshift_job_file_legacy_owner_v1","__unowned__");localStorage.setItem(myshiftCloudOwnerKey,syncUserId);}
   const {data:row,error}=await window.MYSHIFT_SYNC_ENGINE.readRemote(myshiftSupabase,syncUserId);
   if(error)throw error;
   if(!syncIsCurrent()||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(myshiftCloudUser?.id===syncUserId&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
@@ -10386,7 +10394,8 @@ if(select.value==="Műhely"){
 }
   
 
-const MYSHIFT_JOBFILE_DB="myshift_job_file_v1";
+const MYSHIFT_JOBFILE_LEGACY_DB="myshift_job_file_v1";
+const MYSHIFT_JOBFILE_DB_PREFIX="myshift_sajat_job_file_v1:";
 const MYSHIFT_JOBFILE_DEFAULT_FOLDERS=["Fotók","Munkalapok","Ajánlatok","Egyéb dokumentumok"];
 let jobFileSelectedProject="";
 let jobFileSelectedFolder="__all__";
@@ -10398,11 +10407,20 @@ function myshiftJobFileDefaultFolder(file){
  return String(file?.type||"").startsWith("image/")?"Fotók":"Egyéb dokumentumok";
 }
 function myshiftJobFileOpen(){
+ const route=myshiftCloudResolveOwnerRoute();
+ if(!route||!route.isCurrent())return Promise.reject(new Error("A JOB FILE csak érvényes, bejelentkezett tulajdonosi munkamenetben érhető el."));
+ let databaseName;
+ try{
+  let legacyOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");
+  const localOwner=localStorage.getItem(myshiftCloudOwnerKey);
+  if(legacyOwner===null&&localOwner===route.ownerId){localStorage.setItem("myshift_job_file_legacy_owner_v1",route.ownerId);legacyOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");if(legacyOwner!==route.ownerId)throw new Error("A régi JOB FILE tulajdonosi jelölése nem menthető.");}
+  databaseName=legacyOwner===route.ownerId?MYSHIFT_JOBFILE_LEGACY_DB:MYSHIFT_JOBFILE_DB_PREFIX+encodeURIComponent(route.ownerId);
+ }catch(error){return Promise.reject(error);}
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("Ezen az eszközön nem érhető el a helyi fájltár."));return;}
-  const request=indexedDB.open(MYSHIFT_JOBFILE_DB,1);
+  const request=indexedDB.open(databaseName,1);
   request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("files"))db.createObjectStore("files",{keyPath:"id"});};
-  request.onsuccess=()=>resolve(request.result);
+  request.onsuccess=()=>{if(!route.isCurrent()){request.result.close();reject(new Error("A JOB FILE tulajdonosi munkamenete időközben megváltozott."));return;}resolve(request.result);};
   request.onerror=()=>reject(request.error||new Error("A JOB FILE helyi tárhelye nem nyitható meg."));
  });
 }
