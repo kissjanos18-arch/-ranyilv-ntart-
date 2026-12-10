@@ -6653,7 +6653,7 @@ async function myshiftAutoBackupSaveCore(backup,route,lifecycleContext){
  }catch(error){console.warn("MYSHIFT automatic backup:",error);return false;}
  finally{if(db)db.close();}
 }
-async function exportLatestAutoBackup(){
+async function exportLatestAutoBackupCore(){
  let db;
  const route=myshiftCloudResolveOwnerRoute();
  if(!route||!route.isCurrent()){alert("Az automatikus mentés megtekintéséhez jelentkezz be a saját fiókodba.");return;}
@@ -8406,7 +8406,7 @@ function addJobFileFolder(){
  persist();
  renderJobFile();
 }
-async function deleteJobFileFolder(index){
+async function deleteJobFileFolderCore(index){
  const projectName=jobFileSelectedProject;
  const project=projects.find(p=>p.name===projectName);
  if(!project||!Array.isArray(project.jobFileFolders))return;
@@ -8449,7 +8449,7 @@ async function deleteJobFileFolder(index){
  }finally{if(db)db.close();}
  renderJobFile();
 }
-async function renderJobFileAttachments(projectName){
+async function renderJobFileAttachmentsCore(projectName){
  const host=$("jobFileFiles");if(!host)return;
  let db;
  try{
@@ -8473,7 +8473,7 @@ async function renderJobFileAttachments(projectName){
  }catch(error){console.error("MYSHIFT JOB FILE list:",error);if(host)host.innerHTML='<div class="jobfile-empty">A helyi fájllista most nem olvasható.</div>';}
  finally{if(db)db.close();}
 }
-async function jobFileAddAttachments(input){
+async function jobFileAddAttachmentsCore(input){
  const projectName=$("jobFileProject")?.value,files=Array.from(input?.files||[]);
  if(!projectName||!files.length){if(input)input.value="";return;}
  const tooLarge=files.filter(file=>file.size>25*1024*1024);
@@ -8493,7 +8493,7 @@ async function jobFileAddAttachments(input){
  finally{if(db)db.close();if(input)input.value="";}
  await renderJobFileAttachments(projectName);
 }
-async function downloadJobFileAttachment(id){
+async function downloadJobFileAttachmentCore(id){
  let db;
  try{
   db=await myshiftJobFileOpen();
@@ -8550,7 +8550,7 @@ function closeJobFilePreview(){
  const focus=jobFilePreviewLastFocus;jobFilePreviewLastFocus=null;
  if(focus&&document.contains(focus))focus.focus({preventScroll:true});
 }
-async function deleteJobFileAttachment(id){
+async function deleteJobFileAttachmentCore(id){
  if(!confirm("Biztosan törlöd ezt a helyi fájlt?"))return;
  let db;
  try{
@@ -9118,6 +9118,47 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.warn("MYSHIFT offline mód nem aktiválható:", error));
   });
 }
+
+/* Owner-scoped IndexedDB operations are counted by the same quiesce gate as cloud sync. */
+async function myshiftSajatRunOwnerStorageOperation(kind,operation){
+ const route=myshiftCloudResolveOwnerRoute();
+ if(!route||!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id)return {ok:false,code:"owner-route-unavailable"};
+ const result=await myshiftCloudLifecycle.run(kind,route.ownerId,context=>{
+  if(!context.isCurrent()||!route.isCurrent())return {ok:false,code:"owner-operation-stale"};
+  return operation(route,context);
+ });
+ if(!result.ok){
+  if(result.code!=="stale-operation-result-discarded"&&result.code!=="sync-blocked-by-lifecycle")
+   console.warn("MYSHIFT owner storage operation blocked:",result.code);
+  return {ok:false,code:result.code||"owner-operation-blocked"};
+ }
+ return {ok:true,value:result.value};
+}
+async function exportLatestAutoBackup(){
+ const result=await myshiftSajatRunOwnerStorageOperation("read",()=>exportLatestAutoBackupCore());
+ return result.ok?result.value:undefined;
+}
+async function deleteJobFileFolder(index){
+ const result=await myshiftSajatRunOwnerStorageOperation("write",()=>deleteJobFileFolderCore(index));
+ return result.ok?result.value:undefined;
+}
+async function renderJobFileAttachments(projectName){
+ const result=await myshiftSajatRunOwnerStorageOperation("read",()=>renderJobFileAttachmentsCore(projectName));
+ return result.ok?result.value:undefined;
+}
+async function jobFileAddAttachments(input){
+ const result=await myshiftSajatRunOwnerStorageOperation("write",()=>jobFileAddAttachmentsCore(input));
+ return result.ok?result.value:undefined;
+}
+async function downloadJobFileAttachment(id){
+ const result=await myshiftSajatRunOwnerStorageOperation("read",()=>downloadJobFileAttachmentCore(id));
+ return result.ok?result.value:undefined;
+}
+async function deleteJobFileAttachment(id){
+ const result=await myshiftSajatRunOwnerStorageOperation("write",()=>deleteJobFileAttachmentCore(id));
+ return result.ok?result.value:undefined;
+}
+
 </script>
 
 
