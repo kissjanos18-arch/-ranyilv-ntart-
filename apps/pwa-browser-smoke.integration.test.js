@@ -1366,7 +1366,7 @@ test("KÖZPONTI invitation cards render untrusted overview fields as text", asyn
     platformUsersOverview: {
       users: [{
         public_id: "MY-XSS-01",
-        name: "Teszt",
+        name: '<script>window.__MYSHIFT_XSS__=true</script>',
         email: "worker@example.invalid",
         invitations: [{
           organization: '<img src=x onerror="window.__MYSHIFT_XSS__=true">',
