@@ -244,4 +244,4 @@ The active GPS drive session now has its own owner namespace key (`drive_active_
 
 ### Owner-scoped reminder and achievement state
 
-The last-reminder date and unlocked work-hour milestones no longer initialize from unowned legacy keys. They are read from the current authenticated owner's namespace first; legacy values are imported only when the legacy owner marker matches the authenticated account (or during the explicit unowned-data claim). Writes are verified in the owner namespace before the compatibility mirror is updated. The reminder date is reset in memory on identity changes. The Service Worker cache was advanced to v61.
+The last-reminder date and unlocked work-hour milestones no longer initialize from unowned legacy keys. They are read from the current authenticated owner's namespace first; legacy values are imported only when the legacy owner marker matches the authenticated account (or during the explicit unowned-data claim). Writes are verified in the owner namespace before the compatibility mirror is updated. The reminder date is reset in memory on identity changes. The Service Worker cache was advanced to v62.
