@@ -5671,18 +5671,6 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const userId=myshiftCloudUser?.id;
   if(!prepared||!userId||prepared.ownerUserId!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("Nincs ehhez a bejelentkezett tulajdonoshoz kötött, friss másolási terv.");
   if(!myshiftCloudLifecycle.snapshot().quiesceComplete)throw new Error("A felhőszinkron már nem teljesen leállított állapotú.");
-  // Never copy into the legacy fixed-name destinations: the live SAJÁT readers
-  // use owner-scoped database names. Until the plan/engine share that exact
-  // naming contract, fail closed before any target DB or journal is opened.
-  const ownerTargetNames=[
-   "myshift_sajat_auto_backups_v1:"+encodeURIComponent(userId),
-   "myshift_sajat_job_file_v1:"+encodeURIComponent(userId)
-  ];
-  if(!prepared.plan||prepared.plan.ownerUserId!==userId||!Array.isArray(prepared.plan.databases)||
-     prepared.plan.databases.length!==2||
-     prepared.plan.databases.some((row,index)=>!row||row.targetName!==ownerTargetNames[index])){
-   throw new Error("A másolás biztonsági zárolása aktív: a terv céladatbázis-nevei még nem egyeznek a SAJÁT alkalmazás tulajdonoshoz kötött tárhelyeivel. Nem történt adatbázis-létrehozás vagy másolás.");
-  }
   const protectionProvider=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
   const verifyPersistedArchive=(ownerId,archiveId)=>window.MYSHIFT_INDEXEDDB_MIGRATION.verifyPersistedOwnerArchive(
    indexedDB,indexedDB,ownerId,archiveId,protectionProvider
