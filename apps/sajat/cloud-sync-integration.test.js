@@ -1,5 +1,5 @@
 /* Run: node --test apps/sajat/cloud-sync-integration.test.js */
-const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),test=require("node:test");
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),test=require("node:test"),vm=require("node:vm");
 const source=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 const panelSource=fs.readFileSync(path.join(__dirname,"personal-migration-panel.js"),"utf8");
 test("personal lifecycle and IndexedDB archive modules load before inline application code",()=>{const runtime=source.indexOf('<script src="../shared/runtime.js"></script>'),migration=source.indexOf('<script src="migration-lifecycle.js"></script>'),adapter=source.indexOf('<script src="cloud-sync-lifecycle.js"></script>'),engine=source.indexOf('<script src="cloud-sync-engine.js"></script>'),archive=source.indexOf('<script src="indexeddb-migration.js"></script>'),inline=source.indexOf("<script>",archive);assert.ok(runtime>=0&&runtime<migration&&migration<adapter&&adapter<engine&&engine<archive&&archive<inline);});
@@ -335,4 +335,33 @@ test("cloud upload reports verified write, conflict, and stale-session outcomes 
  assert.match(upload,/status:"conflict-review-required"/);
  assert.match(upload,/status:"retry-required",code:"stale-after-write"/);
  assert.match(source,/return result\.value\|\|Object\.freeze\(\{status:"retry-required",code:"upload-returned-no-result"\}\)/);
+});
+
+
+test("SAJÁT inline application scripts are syntactically valid JavaScript",()=>{
+ const scripts=[...source.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match=>match[1]).filter(code=>code.trim());
+ assert.ok(scripts.length>0);
+ scripts.forEach((code,index)=>assert.doesNotThrow(()=>new vm.Script(code,{filename:"sajat-inline-"+index+".js"})));
+});
+
+test("cloud conflict resolution re-reads the latest row and preserves changed or failed conflicts",()=>{
+ const start=source.indexOf("async function myshiftCloudResolveCore(choice,context,userId)");
+ const end=source.indexOf("\\nasync function myshiftCloudResolve(choice)",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/readRemote\\(myshiftSupabase,userId\\)/);
+ assert.match(body,/myshiftCloudEqual\\(latest\\.data\\.data,pending\\)/);
+ assert.match(body,/A felhőadat a döntés közben ismét megváltozott/);
+ assert.match(body,/upload\\?\\.status!=="synchronized"/);
+ assert.match(body,/myshiftCloudPending=null/);
+ assert.doesNotMatch(body,/readRemoteVersion/);
+});
+
+test("cloud first-adoption checks contain no account-specific date exceptions",()=>{
+ const start=source.indexOf("function myshiftCloudRemoteAdoptionBlocker(remote)");
+ const end=source.indexOf("\\nfunction ",start+10);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.doesNotMatch(body,/2026-12-01|2026-12-02|expectedLocal|exactLocalTestEntries/);
+ assert.match(body,/myshiftCloudArrayDiff/);
 });
