@@ -1,0 +1,52 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const test=require("node:test");
+const source=fs.readFileSync(path.join(__dirname,"owner-storage-bridge.js"),"utf8");
+const ownerSource=fs.readFileSync(path.join(__dirname,"owner-storage.js"),"utf8");
+function makeStorage(seed={}){
+ const values=new Map(Object.entries(seed));
+ return {getItem:k=>values.has(k)?values.get(k):null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),key:i=>Array.from(values.keys())[i]??null,get length(){return values.size;},dump:()=>Object.fromEntries(values)};
+}
+function setup(seed){
+ const window={};vm.runInNewContext(ownerSource,{window,globalThis:{}});
+ vm.runInNewContext(source,{window,globalThis:{}});
+ const legacy=makeStorage(seed),owner=window.MYSHIFT_SAJAT_OWNER_STORAGE.createOwnerStorage({storage:makeStorage(),ownerId:"user-1"});
+ return {api:window.MYSHIFT_SAJAT_OWNER_STORAGE_BRIDGE,legacy,owner};
+}
+test("capture refuses legacy data without exact authenticated owner match",()=>{
+ const s=setup({works:"[]"});
+ assert.equal(s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"}).code,"legacy-owner-mismatch");
+ assert.equal(s.owner.listKeys().length,0);
+});
+test("capture copies only allowlisted keys and verifies owner-scoped readback",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1",works:"[1]",drives:"[2]",unknown_secret:"no",myshift_local_archive_v1:"ignore"});
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ assert.equal(result.ok,true);assert.equal(result.deletedLegacyData,false);assert.equal(result.activated,false);
+ assert.equal(s.owner.getItem("works"),"[1]");assert.equal(s.owner.getItem("drives"),"[2]");
+ assert.equal(s.owner.getItem("unknown_secret"),null);assert.equal(s.legacy.getItem("works"),"[1]");
+});
+test("capture includes timestamped archives under a safe logical key",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1","myshift_local_archive_v1:user-1:123":"archive-data"});
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ assert.equal(result.ok,true);assert.equal(s.owner.getItem("archive.user-1:123"),"archive-data");
+});
+test("capture is idempotent when the owner namespace already contains exact values",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1",works:"[1]"});
+ s.owner.setItem("works","[1]");
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ assert.equal(result.ok,true);assert.equal(result.written,0);assert.equal(result.alreadyPresent,1);
+});
+test("capture stops on a conflicting owner target without overwriting it",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1",works:"legacy"});
+ s.owner.setItem("works","different");
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ assert.equal(result.code,"owner-target-conflict");assert.equal(s.owner.getItem("works"),"different");
+});
+test("capture never accepts a different owner or deletes legacy data",()=>{
+ const s=setup({myshift_local_owner_v1:"user-2",works:"[1]"});
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ assert.equal(result.code,"legacy-owner-mismatch");assert.equal(s.legacy.getItem("works"),"[1]");
+});
