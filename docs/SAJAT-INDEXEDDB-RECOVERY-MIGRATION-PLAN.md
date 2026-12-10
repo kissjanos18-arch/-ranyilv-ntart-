@@ -27,7 +27,7 @@ A JOB FILE `blob` mezője a tényleges fájltartalom. Ennek teljes byte-tartalm�
 
 A fejlesztési ágon ellenőrzött fájlok alapján:
 
-- `apps/sajat/index.html`: 52 `localStorage` hivatkozás és 9 statikusan megadott kulcs (`works`, `drives`, `projects`, `settings`, `mp_works`, `mp_settings`, `mp_last_reminder_date`, `mp_timer`, `myshift_garage_vehicles_v1`). A dinamikusan összeállított kulcsok miatt a 9 kulcs nem tekinthető teljes leltárnak. Az IndexedDB hivatkozások is a monolitikus belépőben vannak.
+- `apps/sajat/index.html`: 52 `localStorage` hivatkozás. A statikus kulcsok: `works`, `drives`, `projects`, `settings`, `mp_works`, `mp_settings`, `mp_last_reminder_date`, `mp_timer`, `myshift_garage_vehicles_v1`. További névvel ellátott kulcsok: `myshift_local_owner_v1`, `myshift_cloud_baseline_v1`, `myshift_local_archive_v1:<userId>:<timestamp>` (felhasználónkénti archívum), `myshift_drive_active_v1`, valamint a `myshift_sajat_unlocked_workhour_milestones` célkulcs. A `key`, `storageKey` és `previousStorage` változókon keresztül végzett általános műveletek külön hívási útvonal-elemzést igényelnek. Az IndexedDB hivatkozások is a monolitikus belépőben vannak.
 - `apps/sajat/storage-migration.js`: explicit kulcsleképezést, prefixelt archívumvizsgálatot és nem destruktív másolási segédeket tartalmaz, de jelenleg nincs betöltve az `index.html`-be. A helper megléte ezért nem jelenti azt, hogy az alkalmazás már az új kulcsokat használja.
 - `apps/ceges/company.js`: 5 `localStorage` hivatkozás; a statikus kulcselőtag `myshift_ceges_org_`, továbbá legacy `myshift_company_` előtag is szerepel. A céges alkalmazás nem használ IndexedDB-t.
 - `apps/kozponti/central.js`: a vizsgált fájlban nincs `localStorage`, `sessionStorage` vagy IndexedDB hivatkozás.
