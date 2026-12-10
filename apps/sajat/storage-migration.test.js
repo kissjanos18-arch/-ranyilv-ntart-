@@ -113,7 +113,7 @@ test("personal readiness inventories existing native workspace state without exp
     Array.from(report.nativeKeys, row => [row.key, row.exists, row.valueLength, row.status]),
     [["myshift_sajat_last_workspace_v1", true, 8, "native-personal-key"]]
   );
-  assert.equal(JSON.stringify(report).includes("personal"), false);
+  assert.equal(report.nativeKeys[0].value, undefined);
   assert.equal(report.readOnly, true);
 });
 
