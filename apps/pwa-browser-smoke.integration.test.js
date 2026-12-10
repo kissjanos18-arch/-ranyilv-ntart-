@@ -303,8 +303,13 @@ test("CÉGES keeps the newest selected organization when an older membership res
   const result = await page.evaluate(async () => {
     const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
     scenario.deferMembershipChecksEnabled = true;
-    const olderOrganizationLoad = window.myshiftCompanySelectOrganization("org-switch-a");
-    const newerOrganizationLoad = window.myshiftCompanySelectOrganization("org-switch-b");
+    const selectOrganization = organizationId => {
+      const selector = document.querySelector("#companyOrganizationSelect");
+      selector.value = organizationId;
+      return window.myshiftCompanySelectOrganization(organizationId);
+    };
+    const olderOrganizationLoad = selectOrganization("org-switch-a");
+    const newerOrganizationLoad = selectOrganization("org-switch-b");
     await new Promise((resolve, reject) => {
       const started = Date.now();
       const poll = () => {
@@ -323,8 +328,8 @@ test("CÉGES keeps the newest selected organization when an older membership res
     await new Promise(resolve => setTimeout(resolve, 50));
 
     // Ellenkező válaszsorrend: a régi szervezet ellenőrzése zárul le előbb.
-    const olderFirstLoad = window.myshiftCompanySelectOrganization("org-switch-a");
-    const newerSecondLoad = window.myshiftCompanySelectOrganization("org-switch-b");
+    const olderFirstLoad = selectOrganization("org-switch-a");
+    const newerSecondLoad = selectOrganization("org-switch-b");
     await new Promise((resolve, reject) => {
       const started = Date.now();
       const poll = () => {
