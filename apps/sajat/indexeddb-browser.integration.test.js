@@ -1,0 +1,187 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const test = require("node:test");
+const { chromium } = require("playwright");
+
+const migrationScript = path.join(__dirname, "indexeddb-migration.js");
+
+async function createFixture(page, options = {}) {
+  await page.setContent("<!doctype html><html><body>MYSHIFT IndexedDB browser integration</body></html>");
+  await page.addScriptTag({ path: migrationScript });
+  return page.evaluate(async ({ conflict, sourceDrift }) => {
+    const ownerUserId = "chromium-owner";
+    const archiveId = "chromium-archive-" + (conflict ? "conflict" : sourceDrift ? "drift" : "success");
+    const backupSourceName = "myshift_auto_backups_v1";
+    const jobSourceName = "myshift_job_file_v1";
+    const backupTargetName = "myshift_sajat_auto_backups_v1:" + encodeURIComponent(ownerUserId);
+    const jobTargetName = "myshift_sajat_job_file_v1:" + encodeURIComponent(ownerUserId);
+
+    function openDatabase(name, storeName, records) {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(storeName, { keyPath: "id" });
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(storeName, "readwrite");
+          const store = tx.objectStore(storeName);
+          for (const record of records) store.add(record);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error("Seed transaction aborted"));
+        };
+      });
+    }
+
+    function readRows(name, storeName) {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(storeName, "readonly");
+          const read = tx.objectStore(storeName).getAll();
+          read.onsuccess = () => resolve(read.result);
+          read.onerror = () => reject(read.error);
+          tx.oncomplete = () => db.close();
+        };
+      });
+    }
+
+    function replaceRow(name, storeName, record) {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(record);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+    }
+
+    const backups = [
+      { id: "backup-present", ownerId: ownerUserId, createdAt: "2026-01-01", data: { hours: 8 } },
+      { id: "backup-new", ownerId: ownerUserId, createdAt: "2026-01-02", data: { hours: 6 } }
+    ];
+    const jobFiles = [
+      { id: "file-present", name: "present.pdf", blob: new Blob(["present"], { type: "application/pdf" }) },
+      { id: "file-new", name: "new.pdf", blob: new Blob(["browser-blob-bytes"], { type: "application/pdf" }) }
+    ];
+
+    await Promise.all([
+      openDatabase(backupSourceName, "snapshots", backups),
+      openDatabase(jobSourceName, "files", jobFiles),
+      openDatabase(backupTargetName, "snapshots", [backups[0]]),
+      openDatabase(jobTargetName, "files", [jobFiles[0]])
+    ]);
+
+    const api = window.MYSHIFT_INDEXEDDB_MIGRATION;
+    const envelopeResult = api.createOwnerArchiveEnvelope({
+      ownerUserId, archiveId, createdAt: new Date().toISOString(),
+      backups: { databaseName: backupSourceName, storeName: "snapshots", records: backups },
+      jobFiles: { databaseName: jobSourceName, storeName: "files", records: jobFiles }
+    });
+    if (!envelopeResult.ok) throw new Error("Archive envelope: " + envelopeResult.code);
+    const archived = await api.storeOwnerArchiveEnvelope(indexedDB, envelopeResult.envelope, {
+      ownerUserId, archiveId, sources: { backups, jobFiles }
+    });
+    if (!archived.ok) throw new Error("Archive persistence: " + archived.code);
+
+    if (conflict) {
+      await replaceRow(backupTargetName, "snapshots", {
+        id: "backup-present", ownerId: ownerUserId, createdAt: "2026-01-01", data: { hours: 999 }
+      });
+    }
+    if (sourceDrift) {
+      await replaceRow(jobSourceName, "files", {
+        id: "file-new", name: "new.pdf",
+        blob: new Blob(["changed-after-archive"], { type: "application/pdf" })
+      });
+    }
+
+    const protection = () => ({
+      state: "quiesced", status: "quiesced",
+      pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0,
+      pendingPolls: 0, pendingTimers: 0, quiesceComplete: true,
+      migrationAllowed: true, syncAllowed: false, failClosed: true,
+      sessionUserId: ownerUserId, ownerUserId, generation: "chromium-generation"
+    });
+    const result = await api.executeExistingTargetMerge(indexedDB, {
+      ownerUserId, archiveId, jobFileOwnerMarker: ownerUserId,
+      getProtectionSnapshot: async () => protection()
+    });
+    const [backupTargetRows, jobTargetRows, sourceJobRows] = await Promise.all([
+      readRows(backupTargetName, "snapshots"),
+      readRows(jobTargetName, "files"),
+      readRows(jobSourceName, "files")
+    ]);
+    const copied = jobTargetRows.find(row => row.id === "file-new");
+    return {
+      result: { ok: result.ok, code: result.code, backups: result.backups, jobFiles: result.jobFiles },
+      backupTargetIds: backupTargetRows.map(row => row.id).sort(),
+      backupTargetExistingHours: backupTargetRows.find(row => row.id === "backup-present").data.hours,
+      jobTargetIds: jobTargetRows.map(row => row.id).sort(),
+      copiedBlobText: copied ? await copied.blob.text() : null,
+      copiedBlobType: copied ? copied.blob.type : null,
+      sourceJobBlobText: await sourceJobRows.find(row => row.id === "file-new").blob.text()
+    };
+  }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
+}
+
+test("Chromium native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const result = await createFixture(page);
+    assert.equal(result.result.ok, true, result.result.code);
+    assert.equal(result.result.code, "existing-target-merge-verified");
+    assert.deepEqual(result.backupTargetIds, ["backup-new", "backup-present"]);
+    assert.deepEqual(result.jobTargetIds, ["file-new", "file-present"]);
+    assert.equal(result.copiedBlobText, "browser-blob-bytes");
+    assert.equal(result.copiedBlobType, "application/pdf");
+    assert.equal(result.sourceJobBlobText, "browser-blob-bytes");
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Chromium native IndexedDB blocks conflicting target content before either target write", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const result = await createFixture(page, { conflict: true });
+    assert.equal(result.result.ok, false);
+    assert.equal(result.result.code, "existing-target-merge-conflict-or-incomplete-comparison");
+    assert.equal(result.backupTargetExistingHours, 999);
+    assert.deepEqual(result.backupTargetIds, ["backup-present"]);
+    assert.deepEqual(result.jobTargetIds, ["file-present"]);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Chromium native IndexedDB blocks a legacy Blob changed after archive verification", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const result = await createFixture(page, { sourceDrift: true });
+    assert.equal(result.result.ok, false);
+    assert.equal(result.result.code, "existing-target-merge-live-source-differs-from-archive");
+    assert.deepEqual(result.backupTargetIds, ["backup-present"]);
+    assert.deepEqual(result.jobTargetIds, ["file-present"]);
+    assert.equal(result.sourceJobBlobText, "changed-after-archive");
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
