@@ -250,3 +250,8 @@ The last-reminder date and unlocked work-hour milestones no longer initialize fr
 ### Automatic backup records are owner-filtered
 
 New automatic backup records now carry the authenticated owner ID. Saving and exporting require a current owner route; retention cleanup and export queries filter strictly to that owner, and the route is rechecked after asynchronous IndexedDB work. Existing untagged legacy backup records are left untouched but are not exposed through the current account's export flow because their ownership cannot be proven. The shared legacy database itself is not migrated or deleted; the IndexedDB archive/copy/restore guard remains in force. The Service Worker cache was advanced to v63.
+
+
+### Backup restore rollback includes owner-scoped state
+
+The file-based backup restore now snapshots the current owner's personal snapshot and active GPS session before applying an imported backup. If any later step fails, it restores those owner-scoped values and verifies the rollback, in addition to the existing legacy mirror rollback. Settings-save failure also restores the previous in-memory settings before returning. This closes a partial-restore case where the compatibility write could fail after the owner snapshot had already been updated. The Service Worker cache was advanced to v64.
