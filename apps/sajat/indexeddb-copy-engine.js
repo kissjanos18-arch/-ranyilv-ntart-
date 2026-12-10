@@ -100,14 +100,26 @@
     });
   }
 
+  async function prepareIndexedDBRecords(records, storeName) {
+    if (storeName !== "files") return records;
+    return Promise.all(records.map(async record => {
+      if (!record || typeof Blob === "undefined" || !(record.blob instanceof Blob)) return record;
+      return Object.assign({}, record, {
+        blob: await record.blob.arrayBuffer(),
+        blobStorageFormat: "arraybuffer-v1"
+      });
+    }));
+  }
+
   async function writeNewTarget(target, records, metadata) {
     const db = target.db;
+    const storedRecords = await prepareIndexedDBRecords(records, target.storeName);
     return new Promise((resolve, reject) => {
       let tx;
       try {
         tx = db.transaction([target.storeName, META_STORE], "readwrite");
         const store = tx.objectStore(target.storeName);
-        for (const record of records) store.add(record);
+        for (const record of storedRecords) store.add(record);
         tx.objectStore(META_STORE).add({
           id: META_ID,
           schemaVersion: 1,
@@ -165,20 +177,14 @@
     if (typeof value === "undefined") return { $undefined: true };
     if (typeof value === "bigint") return { $bigint: value.toString() };
     if (value instanceof Date) return { $date: value.toISOString() };
-    if (typeof Blob !== "undefined" && value instanceof Blob) {
-      const bytes = await value.arrayBuffer();
+    const isBlob = typeof Blob !== "undefined" && value instanceof Blob;
+    const isBuffer = value instanceof ArrayBuffer;
+    if (isBlob || isBuffer) {
+      const bytes = isBlob ? await value.arrayBuffer() : value;
       const digest = await global.crypto.subtle.digest("SHA-256", bytes);
-      const blobHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-      return {
-        $blob: value.type,
-        size: value.size,
-        sha256: blobHash,
-        ...(typeof File !== "undefined" && value instanceof File
-          ? { name: value.name, lastModified: value.lastModified }
-          : {})
-      };
+      const binaryHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      return { $binary: true, size: bytes.byteLength, sha256: binaryHash };
     }
-    if (value instanceof ArrayBuffer) return { $bytes: Array.from(new Uint8Array(value)) };
     if (ArrayBuffer.isView(value)) return { $view: value.constructor.name, bytes: Array.from(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)) };
     if (seen.has(value)) throw new Error("source-record-cycle-not-supported");
     seen.add(value);
