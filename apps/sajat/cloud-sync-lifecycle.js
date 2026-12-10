@@ -11,7 +11,7 @@ function createPersonalCloudSyncLifecycle(options){
  if(!factory||typeof factory.createPersonalMigrationLifecycle!=="function")throw new Error("personal-migration-lifecycle-unavailable");
  const lifecycle=factory.createPersonalMigrationLifecycle({initialState:"legacy-active",sessionUserId:config.sessionUserId});
  const timers=new Map();let timerSequence=0;
- function snapshot(){const state=lifecycle.snapshot();return Object.freeze({...state,pendingTimers:timers.size,migrationAllowed:state.migrationAllowed&&timers.size===0,quiesceComplete:state.state==="quiesced"&&state.activeOperations===0&&timers.size===0});}
+ function snapshot(){const state=lifecycle.snapshot();return Object.freeze({...state,pendingTimers:timers.size,migrationAllowed:state.migrationAllowed&&timers.size===0,quiesceComplete:(state.state==="quiesced"||state.state==="copying"||state.state==="verification-required")&&state.activeOperations===0&&timers.size===0});}
  function migrationProtectionSnapshot(){const state=snapshot();return Object.freeze({...state,status:state.state,ownerUserId:state.sessionUserId,generation:String(state.generation)});}
  function run(kind,userId,operation){
   if(typeof operation!=="function")return Promise.reject(new TypeError("operation-must-be-function"));
