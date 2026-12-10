@@ -85,6 +85,17 @@ async function openIsolatedApp(pathname, appKind, title, readySelector) {
   assert.deepEqual(diagnostics.registrations.map(registration => registration.scope), [expectedScope],
     appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
+  if (appKind === "central") {
+    await page.waitForFunction(() =>
+      document.querySelector("#central-status")?.textContent.includes("Nincs bejelentkezve.")
+    );
+    const accessState = await page.evaluate(() => ({
+      adminHidden: document.querySelector("#central-admin-panel")?.hidden,
+      loginVisible: !document.querySelector("#central-auth-panel")?.hidden
+    }));
+    assert.deepEqual(accessState, { adminHidden: true, loginVisible: true },
+      "KÖZPONTI must keep its admin workspace locked without an authenticated session");
+  }
   assert.deepEqual(pageErrors, [], appKind + " must not produce uncaught browser errors");
   await context.close();
 }
