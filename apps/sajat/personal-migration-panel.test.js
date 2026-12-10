@@ -177,7 +177,7 @@ test("target copy requires a second explicit confirmation and reports verified r
     confirm: () => { confirms += 1; return true; },
     MYSHIFT_PERSONAL_MIGRATION_PREPARATION: { executePreparedCopy: async () => {
       calls += 1;
-      return { ok: true, code: "indexeddb-targets-copied-and-verified", databases: [
+      return { ok: true, code: "indexeddb-targets-copied-and-verified", cloudSyncStatus: "synchronized", databases: [
         { sourceName: "legacy-a", targetName: "target-a", status: "verified", recordCount: 1, blobCount: 0, blobBytes: 0 },
         { sourceName: "legacy-b", targetName: "target-b", status: "verified", recordCount: 2, blobCount: 1, blobBytes: 512 }
       ] };
@@ -190,4 +190,5 @@ test("target copy requires a second explicit confirmation and reports verified r
   assert.equal(confirms, 1);
   assert.equal(calls, 1);
   assert.match(rendered, /két SAJÁT adatbázis létrejött és teljes tartalmában visszaellenőrzött/);
+  assert.match(rendered, /Felhőszinkron: sikeresen elindult az új, tulajdonoshoz kötött adattérben/);
 });
