@@ -570,6 +570,22 @@
     };
   }
 
+  function isBlobValue(value) {
+    return Boolean(value && (
+      (typeof Blob !== "undefined" && value instanceof Blob) ||
+      (Object.prototype.toString.call(value) === "[object Blob]" &&
+       typeof value.arrayBuffer === "function" && Number.isFinite(value.size))
+    ));
+  }
+
+  function isArrayBufferValue(value) {
+    return Boolean(value && (
+      value instanceof ArrayBuffer ||
+      (Object.prototype.toString.call(value) === "[object ArrayBuffer]" &&
+       Number.isSafeInteger(value.byteLength) && value.byteLength >= 0)
+    ));
+  }
+
   function equalBytes(left, right) {
     if (left.byteLength !== right.byteLength) return false;
     const a = new Uint8Array(left);
@@ -617,8 +633,8 @@
       if (type === "symbol" || type === "function") return type + ":unknown";
       return type + ":" + String(value);
     }
-    if (typeof Blob !== "undefined" && value instanceof Blob) return "binary:" + value.size;
-    if (value instanceof ArrayBuffer) return "binary:" + value.byteLength;
+    if (isBlobValue(value)) return "binary:" + value.size;
+    if (isArrayBufferValue(value)) return "binary:" + value.byteLength;
     if (ArrayBuffer.isView(value)) return "view:" + (value.constructor && value.constructor.name || "unknown") + ":" + value.byteLength;
     if (value instanceof Date) return "date:" + value.getTime();
     if (value instanceof RegExp) return "regexp:" + value.source + "/" + value.flags + "/" + value.lastIndex;
@@ -694,10 +710,10 @@
       pairs.leftToRight.set(currentLeft, currentRight);
       pairs.rightToLeft.set(currentRight, currentLeft);
 
-      const leftIsBlob = typeof Blob !== "undefined" && currentLeft instanceof Blob;
-      const rightIsBlob = typeof Blob !== "undefined" && currentRight instanceof Blob;
-      const leftIsBuffer = currentLeft instanceof ArrayBuffer;
-      const rightIsBuffer = currentRight instanceof ArrayBuffer;
+      const leftIsBlob = isBlobValue(currentLeft);
+      const rightIsBlob = isBlobValue(currentRight);
+      const leftIsBuffer = isArrayBufferValue(currentLeft);
+      const rightIsBuffer = isArrayBufferValue(currentRight);
       if (leftIsBlob || rightIsBlob || leftIsBuffer || rightIsBuffer) {
         if (!(leftIsBlob || leftIsBuffer) || !(rightIsBlob || rightIsBuffer)) return false;
         if (leftIsBlob && rightIsBlob && currentLeft.type !== currentRight.type) return false;
@@ -785,12 +801,12 @@
         const [value, propertyName] = pending.pop();
         if (!value || typeof value !== "object" || visited.has(value)) continue;
         visited.add(value);
-        if (typeof Blob !== "undefined" && value instanceof Blob) {
+        if (isBlobValue(value)) {
           blobCount += 1;
           blobBytes += value.size;
           continue;
         }
-        if (propertyName === "blob" && value instanceof ArrayBuffer) {
+        if (propertyName === "blob" && isArrayBufferValue(value)) {
           blobCount += 1;
           blobBytes += value.byteLength;
           continue;
@@ -1671,7 +1687,7 @@
   // Keep legacy Blob sources readable, but persist archive/target copies as ArrayBuffer for WebKit ephemeral storage.
   async function prepareJobFileRecordsForIndexedDB(records) {
     return Promise.all(records.map(async record => {
-      if (!record || typeof Blob === "undefined" || !(record.blob instanceof Blob)) return record;
+      if (!record || !isBlobValue(record.blob)) return record;
       return Object.assign({}, record, { blob: await record.blob.arrayBuffer() });
     }));
   }
