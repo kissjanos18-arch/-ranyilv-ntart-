@@ -544,6 +544,69 @@ test("persistent journal inspection rejects missing IndexedDB support", async ()
   );
 });
 
+test("persistent migration journal aborts cleanly when transition validation throws", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-validator-throws",
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-validator-throws", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const result = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-validator-throws:1", attemptId: identity.attemptId,
+    verificationId: identity.verificationId, step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+  }, {
+    validateMigrationJournalTransitions() { throw new Error("validator-crashed"); }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "migration-journal-transition-validation-failed");
+  assert.match(result.reason, /validator-crashed/);
+  const read = await api.inspectPersistentMigrationJournal(factory, "owner-a", "archive-a", identity.attemptId, {
+    validateMigrationJournalTransitions: () => ({ ok: true })
+  });
+  assert.equal(read.code, "migration-journal-not-found");
+});
+
+test("persistent migration journal rejects completion events without a recognized source step", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-invalid-step",
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-invalid-step", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const result = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-invalid-step:1", attemptId: identity.attemptId,
+    verificationId: identity.verificationId, step: "unexpected-step",
+    type: "inspection-finished", sourceSha256: "a".repeat(64),
+    sourceRevision: "revision-a", timestamp: "2026-12-10T00:00:00.000Z"
+  }, { validateMigrationJournalTransitions: () => ({ ok: true }) });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "migration-journal-hash-binding-invalid");
+  assert.equal((await api.inspectPersistentMigrationJournal(factory, "owner-a", "archive-a", identity.attemptId, {
+    validateMigrationJournalTransitions: () => ({ ok: true })
+  })).code, "migration-journal-not-found");
+});
+
 test("persistent migration journal stores validated owner-bound phase transitions", async () => {
   const api = load();
   const migrationApi = loadMigrationApi();
