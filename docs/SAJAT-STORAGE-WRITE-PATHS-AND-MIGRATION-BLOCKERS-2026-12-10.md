@@ -280,3 +280,8 @@ This reduces cross-app and cross-account exposure through the shared legacy keys
 ### JOB FILE is owner-routed for new use
 
 The SAJÁT JOB FILE opener now requires a current authenticated owner route. A user with a verified legacy-owner binding continues to use the existing shared legacy database; other accounts use a separate `myshift_sajat_job_file_v1:<owner>` database. When an owner marker is switched, the previous owner is preserved as the legacy JOB FILE owner before the local marker changes. Unowned legacy JOB FILE data is explicitly marked as unowned during first-account initialization or an unowned legacy-data claim, so it is never silently assigned to a new account. The legacy database is not copied, modified or deleted by this change; its migration and restore remain a separate guarded task. The Service Worker cache was advanced to v68.
+
+
+### Final shared-key mirror cleanup in this increment
+
+A follow-up removed the remaining legacy settings import write and cloud-baseline read fallback. The baseline loader now reads only `cloud_baseline_v1` from the current owner namespace; the migration compatibility branch that copied a global baseline is no longer reachable. Routine `persist()`, `saveSettings()`, cloud apply, owner-value writes and GPS active-session writes do not mirror personal records into shared legacy keys. The explicit owner-checked legacy hydration path remains read-only against old keys and writes a verified owner snapshot; the ownership prompt still detects unclaimed legacy data rather than silently discarding it. The SAJÁT Service Worker cache was advanced to v69. No legacy records were deleted and no IndexedDB migration cutover was enabled.
