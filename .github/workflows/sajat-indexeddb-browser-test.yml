@@ -1,9 +1,6 @@
 name: MYSHIFT SAJÁT native IndexedDB browser tests
 
 on:
-  push:
-    branches:
-      - "architecture/three-app-separation-plan"
   pull_request:
     paths:
       - "apps/sajat/indexeddb-migration.js"
