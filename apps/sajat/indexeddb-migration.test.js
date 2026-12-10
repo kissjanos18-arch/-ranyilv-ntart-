@@ -146,6 +146,95 @@ test("owner-scoped existing backup and JOB FILE targets are both review-only", a
   assert.equal(opened, false);
 });
 
+function existingTargetMergeInput(overrides = {}) {
+  const ownerUserId = "owner-merge-test";
+  const protection = {
+    state: "quiesced", status: "quiesced",
+    pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    pendingApplies: 0, pendingPolls: 0, pendingTimers: 0,
+    quiesceComplete: true, migrationAllowed: true,
+    syncAllowed: false, failClosed: true,
+    sessionUserId: ownerUserId, ownerUserId, generation: "generation-1"
+  };
+  const backupsSource = [
+    { id: "b1", ownerId: ownerUserId, createdAt: "2026-01-01", data: { hours: 8 } },
+    { id: "b2", ownerId: ownerUserId, createdAt: "2026-01-02", data: { hours: 6 } }
+  ];
+  const jobFilesSource = [
+    { id: "f1", projectName: "P1", name: "one.pdf", type: "application/pdf", size: 3, createdAt: "2026-01-01", blob: new Blob(["one"], { type: "application/pdf" }) },
+    { id: "f2", projectName: "P2", name: "two.pdf", type: "application/pdf", size: 3, createdAt: "2026-01-02", blob: new Blob(["two"], { type: "application/pdf" }) }
+  ];
+  const schema = { keyPath: "id", autoIncrement: false, indexes: [] };
+  return Object.assign({
+    ownerUserId, archiveId: "archive-1", jobFileOwnerMarker: ownerUserId,
+    protection,
+    archiveVerification: { ok: true, ownerArchive: { verified: true, persisted: true, ownerUserId, archiveId: "archive-1", journalStatus: "verified" } },
+    backups: {
+      sourceName: "myshift_auto_backups_v1",
+      targetName: ownerTargetName("backups", ownerUserId),
+      storeName: "snapshots", sourceVersion: 1, targetVersion: 1,
+      sourceSchema: schema, targetSchema: schema,
+      sourceRecords: backupsSource, targetRecords: [backupsSource[0]]
+    },
+    jobFiles: {
+      sourceName: "myshift_job_file_v1",
+      targetName: ownerTargetName("jobFiles", ownerUserId),
+      storeName: "files", sourceVersion: 1, targetVersion: 1,
+      sourceSchema: schema, targetSchema: schema,
+      sourceRecords: jobFilesSource, targetRecords: [jobFilesSource[0]]
+    }
+  }, overrides);
+}
+
+test("existing-target merge preflight plans add-only backup and JOB FILE records", async () => {
+  const plan = await load().buildExistingTargetMergePlan(existingTargetMergeInput());
+  assert.equal(plan.ok, true);
+  assert.equal(plan.code, "existing-target-merge-preflight-ready");
+  assert.equal(plan.plans.backups.addCount, 1);
+  assert.deepEqual(Array.from(plan.plans.backups.addRecords, row => row.id), ["b2"]);
+  assert.equal(plan.plans.jobFiles.addCount, 1);
+  assert.deepEqual(Array.from(plan.plans.jobFiles.addRecords, row => row.id), ["f2"]);
+  assert.equal(plan.overwritesTargetRecords, false);
+  assert.equal(plan.deletesSourceRecords, false);
+  assert.equal(plan.executesMigration, false);
+});
+
+test("existing-target merge preflight accepts identical IDs as no-op duplicates", async () => {
+  const input = existingTargetMergeInput();
+  input.backups.targetRecords = input.backups.sourceRecords.map(row => ({ ...row }));
+  input.jobFiles.targetRecords = input.jobFiles.sourceRecords.slice();
+  const plan = await load().buildExistingTargetMergePlan(input);
+  assert.equal(plan.ok, true);
+  assert.equal(plan.plans.backups.addCount, 0);
+  assert.equal(plan.plans.jobFiles.addCount, 0);
+});
+
+test("existing-target merge preflight rejects same-ID content conflicts before any write plan", async () => {
+  const input = existingTargetMergeInput();
+  input.backups.targetRecords = [{ ...input.backups.sourceRecords[0], data: { hours: 99 } }];
+  const plan = await load().buildExistingTargetMergePlan(input);
+  assert.equal(plan.ok, false);
+  assert.equal(plan.code, "existing-target-merge-conflict-or-incomplete-comparison");
+});
+
+test("existing-target merge preflight rejects unverified JOB FILE owner marker", async () => {
+  const input = existingTargetMergeInput({ jobFileOwnerMarker: "another-owner" });
+  const plan = await load().buildExistingTargetMergePlan(input);
+  assert.equal(plan.ok, false);
+  assert.equal(plan.code, "existing-target-merge-job-file-owner-mismatch");
+});
+
+test("existing-target merge preflight rejects non-quiesced sessions and unverified archives", async () => {
+  const input = existingTargetMergeInput();
+  input.protection = { ...input.protection, syncAllowed: true };
+  const notQuiesced = await load().buildExistingTargetMergePlan(input);
+  assert.equal(notQuiesced.code, "existing-target-merge-session-not-quiesced");
+  const noArchive = await load().buildExistingTargetMergePlan(existingTargetMergeInput({
+    archiveVerification: { ok: false }
+  }));
+  assert.equal(noArchive.code, "existing-target-merge-archive-not-verified");
+});
+
 test("unsupported browsers fail closed without opening a database", async () => {
   const result = await load().inspectIndexedDB({ open() { throw new Error("must not open"); } });
   assert.equal(result.supported, false);
