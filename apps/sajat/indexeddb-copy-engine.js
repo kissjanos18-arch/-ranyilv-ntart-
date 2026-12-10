@@ -804,10 +804,10 @@
       const results = [];
       for (const item of recordsByTarget) {
         await getStableProtection(provider, ownerUserId, protection.generation);
+        lifecycleStarted = true;
         const target = await openNewTarget(factory, item.target.targetName,
           item.target.storeName, ownerUserId, archiveId, item.target.sourceName);
         created.push(target);
-        lifecycleStarted = true;
         await writeNewTarget(target, item.records, {
           ownerUserId, archiveId,
           sourceName: item.target.sourceName,
