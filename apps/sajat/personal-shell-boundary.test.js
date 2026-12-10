@@ -605,6 +605,9 @@ test("SAJÁT JOB FILE requires the authenticated owner and selects only that own
  assert.match(open,/myshiftCloudResolveOwnerRoute\(\)/);
  assert.match(open,/legacyOwner===route\.ownerId\?MYSHIFT_JOBFILE_LEGACY_DB:MYSHIFT_JOBFILE_DB_PREFIX\+encodeURIComponent\(route\.ownerId\)/);
  assert.match(open,/if\(!route\.isCurrent\(\)\)/);
+ assert.match(open,/const ownerScopedTarget=databaseName===MYSHIFT_JOBFILE_DB_PREFIX\+encodeURIComponent\(route\.ownerId\)/);
+ assert.match(open,/if\(ownerScopedTarget\)[\s\S]*?event\.target\.transaction\.abort\(\)/);
+ assert.match(open,/if\(ownerScopedTarget\)[\s\S]*?return;[\s\S]*?createObjectStore/);
  assert.match(html,/const MYSHIFT_JOBFILE_DB_PREFIX="myshift_sajat_job_file_v1:"/);
  assert.match(html,/myshift_job_file_legacy_owner_v1/);
  assert.match(html,/localStorage\.setItem\("myshift_job_file_legacy_owner_v1","__unowned__"\)/);
