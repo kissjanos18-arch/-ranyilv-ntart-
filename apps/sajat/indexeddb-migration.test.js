@@ -1380,7 +1380,7 @@ test("copy plan independently reads back the persisted owner archive before capt
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-plan", ownerUserId: "owner-plan", generation: "generation-plan"
   };
   const api = load();
@@ -1412,7 +1412,7 @@ test("copy plan rejects absent or tampered persisted archive, existing targets a
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-plan", ownerUserId: "owner-plan", generation: "generation-plan"
   };
   const api = load();
@@ -1517,7 +1517,7 @@ test("existing target inspection fails closed for missing stores and invalid tar
 test("source archive preparation reads both legacy databases under a stable quiesced cloud session", async () => {
   const factory = createTwoSourceArchiveFactory();
   const snapshots = [
-    { status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true, sessionUserId: "owner-1", ownerUserId: "owner-1", generation: "session-generation-1" }
+    { state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true, sessionUserId: "owner-1", ownerUserId: "owner-1", generation: "session-generation-1" }
   ];
   const result = await load().createOwnerArchiveEnvelopeFromSources(factory, {
     ownerUserId: "owner-1",
@@ -1545,7 +1545,7 @@ test("source archive preparation aborts when cloud session changes between sourc
     getProtectionSnapshot: async () => {
       calls += 1;
       return {
-        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+        state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
         sessionUserId: calls >= 3 ? "owner-2" : "owner-1",
         ownerUserId: calls >= 3 ? "owner-2" : "owner-1",
         generation: calls >= 3 ? "generation-2" : "generation-1"
@@ -1577,7 +1577,7 @@ test("owner archive orchestration persists and verifies the live source snapshot
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
   };
   const result = await load().archiveOwnerSources(factory, archiveDB, {
@@ -1609,7 +1609,7 @@ test("owner archive orchestration refuses persistence if the cloud owner changes
       snapshots += 1;
       const owner = snapshots >= 6 ? "owner-switched" : "owner-live";
       return {
-        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+        state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
         sessionUserId: owner, ownerUserId: owner,
         generation: owner === "owner-live" ? "stable-generation" : "new-generation"
       };
@@ -1626,7 +1626,7 @@ test("persisted owner archive verification checks live sources and verified jour
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
   };
   const api = load();
@@ -1651,7 +1651,7 @@ test("persisted owner archive verification rejects source changes after archive 
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
   };
   const api = load();
@@ -1673,7 +1673,7 @@ test("persisted owner archive verification refuses a journal that is not verifie
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-live", ownerUserId: "owner-live", generation: "stable-generation"
   };
   const api = load();
@@ -1713,7 +1713,7 @@ test("copy plan blocks an unrecognized source store schema without writing or cr
   const factory = createTwoSourceArchiveFactory();
   const archiveDB = createFakeArchiveIndexedDB();
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-schema", ownerUserId: "owner-schema", generation: "schema-generation"
   };
   const api = load();
