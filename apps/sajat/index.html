@@ -5472,6 +5472,12 @@ header #saveStatus{
 <p class="muted">A MYSHIFT adatkezeléséről, a helyi tárolásról és a felhőszinkronról részletes tájékoztatót itt olvashatsz.</p>
 <a href="https://github.com/kissjanos18-arch/-ranyilv-ntart-/blob/main/ADATVEDELMI_TAJEKOZTATO.md" target="_blank" rel="noopener noreferrer" class="secondary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:11px 16px;border-radius:12px">Adatkezelési tájékoztató megnyitása ↗</a>
 </div>
+<div class="panel" id="personalMigrationPanel">
+<h3>Adatmigráció állapota</h3>
+<p class="muted">A régi mentési és JOB FILE adatbázisok biztonságos előellenőrzése. Ez a vizsgálat kizárólag olvas: nem másol, nem hoz létre és nem töröl adatbázist.</p>
+<button class="secondary" id="personalMigrationInspect" type="button">IndexedDB-források ellenőrzése</button>
+<div id="personalMigrationReport" class="muted" aria-live="polite" style="margin-top:12px"></div>
+</div>
 <div class="panel">
 <h3>Dolgozó adatai</h3>
 <label>Dolgozó neve</label><input id="employeeName" value="Felhasználó">
@@ -8626,6 +8632,7 @@ if ("serviceWorker" in navigator) {
 
 
 <link rel="stylesheet" href="./personal-app-boundary.css">
+<script src="./personal-migration-panel.js"></script>
 <script src="./personal-app-lock.js"></script>
 </body>
 </html>
