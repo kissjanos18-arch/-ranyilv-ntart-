@@ -59,8 +59,13 @@ window.supabase = {
       },
       from(table) {
         const query = {
+          __table: table,
           select() { return query; },
-          eq() { return query; },
+          update(values) { query.__update = values; return query; },
+          eq(column, value) {
+            (query.__filters ||= []).push([column, value]);
+            return query;
+          },
           in() { return query; },
           order() { return query; },
           limit() { return query; },
@@ -72,11 +77,20 @@ window.supabase = {
             return Promise.resolve({ data: rows[0] || null, error: null });
           },
           then(resolve) {
+            if (query.__update) {
+              const call = { table, values: query.__update, filters: query.__filters || [] };
+              (window.__MYSHIFT_TABLE_UPDATES__ ||= []).push(call);
+              return Promise.resolve({ data: null, error: smokeScenario.projectUpdateError || null }).then(resolve);
+            }
             const rows = table === "organization_members"
               ? (smokeScenario.companyMemberships || [])
               : table === "organizations"
                 ? (smokeScenario.companyOrganizations || [])
-                : [];
+                : table === "organization_projects"
+                  ? (smokeScenario.companyProjects || [])
+                  : table === "organization_project_members"
+                    ? (smokeScenario.companyProjectAssignments || [])
+                    : [];
             return Promise.resolve({ data: rows, error: null }).then(resolve);
           }
         };
@@ -1067,6 +1081,109 @@ test("CÉGES owner can open and close the project-location dialog from project c
   await context.close();
 });
 
+
+
+test("CÉGES owner can update an existing project's saved map location", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(() => {
+    const makeMap = () => ({
+      setView() { return this; },
+      invalidateSize() { return this; },
+      on() { return this; }
+    });
+    window.L = {
+      map: makeMap,
+      tileLayer: () => ({ addTo() { return this; } }),
+      marker: () => ({
+        addTo() { return this; },
+        setLatLng() { return this; },
+        off() { return this; },
+        on() { return this; }
+      }),
+      divIcon: options => options
+    };
+  });
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-existing-project-location-access-token",
+      refresh_token: "smoke-test-existing-project-location-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-existing-project-owner", email: "existing-project-owner@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [{
+      organization_id: "org-existing-project-location-smoke",
+      user_id: "smoke-existing-project-owner",
+      role: "company_owner",
+      status: "active",
+      permissions: {},
+      work_group_id: null
+    }],
+    companyOrganizations: [{
+      id: "org-existing-project-location-smoke",
+      name: "Meglévő projekt helyszín teszt",
+      work_approval_required: true
+    }],
+    companyProjects: [{
+      id: "project-location-existing-01",
+      organization_id: "org-existing-project-location-smoke",
+      name: "Meglévő tesztprojekt",
+      description: "Helyszínmódosítási teszt",
+      address: "Régi cím, Budapest",
+      latitude: 47.4800,
+      longitude: 19.0200,
+      status: "active",
+      default_hours: 8,
+      bonus_percent: 0,
+      created_by: "smoke-existing-project-owner",
+      created_at: "2026-12-01T10:00:00Z",
+      updated_at: "2026-12-01T10:00:00Z"
+    }],
+    companyProjectAssignments: []
+  });
+  await page.route("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "/* Leaflet test double supplied by addInitScript */" })
+  );
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.locator('nav button[data-page="projects"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector("#companyProjectsList")?.textContent.includes("Meglévő tesztprojekt")
+  );
+  await page.locator('#companyProjectsList button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "false"
+  );
+  await page.evaluate(() => window.myshiftCompanyProjectSetLocationPoint({ lat: 47.5012, lng: 19.0554 }));
+  await page.locator('#companyProjectLocationModal button[onclick="myshiftCompanyProjectSaveLocation()"]').click();
+  await page.waitForFunction(() => (window.__MYSHIFT_TABLE_UPDATES__ || []).length === 1);
+  const state = await page.evaluate(() => ({
+    updates: window.__MYSHIFT_TABLE_UPDATES__ || [],
+    modalHidden: document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "true",
+    status: document.querySelector("#companyProjectLocationStatus")?.textContent
+  }));
+  assert.equal(state.updates.length, 1);
+  assert.equal(state.updates[0].table, "organization_projects");
+  assert.deepEqual(state.updates[0].values.address, "Régi cím, Budapest");
+  assert.equal(state.updates[0].values.latitude, 47.5012);
+  assert.equal(state.updates[0].values.longitude, 19.0554);
+  assert.ok(state.updates[0].values.updated_at);
+  assert.deepEqual(state.updates[0].filters, [
+    ["id", "project-location-existing-01"],
+    ["organization_id", "org-existing-project-location-smoke"]
+  ]);
+  assert.equal(state.modalHidden, true);
+  assert.deepEqual(pageErrors, [], "existing project location update must not produce uncaught browser errors");
+  await context.close();
+});
 
 test("CÉGES owner can search and save a new project's map coordinates", async () => {
   const context = await browser.newContext({ serviceWorkers: "allow" });
