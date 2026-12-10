@@ -1480,7 +1480,7 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
   await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
-  await page.route("https://nominatim.openstreetmap.org/search?**", route =>
+  await page.route("https://nominatim.openstreetmap.org/**", route =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
