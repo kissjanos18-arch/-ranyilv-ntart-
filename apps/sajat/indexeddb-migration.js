@@ -857,6 +857,7 @@
 
   // Mismatch descriptors are read-only diagnostics; they never alter source or target records.
   // Keep the mismatch report detailed enough to distinguish byte drift from metadata drift.
+  // Preserve a concise, non-mutating binary diagnostic snapshot for final verification.
   function describeBinaryValue(value) {
     if (!value || typeof value !== "object") return { type: typeof value, value };
     return {
