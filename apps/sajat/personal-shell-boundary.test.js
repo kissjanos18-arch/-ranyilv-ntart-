@@ -381,7 +381,9 @@ test("SAJÁT no longer ships orphan company organization-selection or approval h
 });
 
 test("SAJÁT owner capture remains explicit and storage migration stays inactive",()=>{
- assert.match(entry,/myshiftCloudCaptureLegacyOwnerStorage\(userId\)/);\n assert.match(entry,/sessionApi\.captureLegacySnapshot\(\)/);\n assert.match(entry,/state\?\.ready\|\|state\.ownerId!==userId/);
+ assert.match(entry,/myshiftCloudCaptureLegacyOwnerStorage\(userId\)/);
+ assert.match(entry,/sessionApi\.captureLegacySnapshot\(\)/);
+ assert.match(entry,/state\?\.ready\|\|state\.ownerId!==userId/);
  assert.doesNotMatch(entry,/<script[^>]+storage-migration\.js/i);
  assert.match(entry,/<script src="owner-storage-bridge\.js"><\/script>/);
  assert.match(entry,/<script src="owner-storage-session\.js"><\/script>/);
