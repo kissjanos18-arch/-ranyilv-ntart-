@@ -9306,6 +9306,8 @@ function importBackup(event){
  }
  const reader=new FileReader();
  reader.onload=()=>{
+  const ownerRoute=myshiftCloudResolveOwnerRoute();if(!ownerRoute||!ownerRoute.isCurrent()){myshiftCloudBlockUnownedLocalWrite();input.value="";return;}
+  let previousOwnerSnapshot,previousOwnerDriveSession;try{previousOwnerSnapshot=ownerRoute.storage.getItem("personal_snapshot_v1");previousOwnerDriveSession=ownerRoute.storage.getItem("drive_active_session_v1");}catch(error){myshiftCloudStatus("A tulajdonosi mentés nem olvasható; a visszaállítást megszakítottuk.",true);input.value="";return;}
   const previousState={works,drives,projects,settings,garageVehicles};
   const storageKeys=["works","drives","myshift_garage_vehicles_v1","projects","settings"];
   const previousStorage={};
@@ -9344,6 +9346,13 @@ function importBackup(event){
     garageVehicles=previousState.garageVehicles;
    }
    // Akkor is megpróbáljuk visszaírni az eredeti tárhelytartalmat, ha a mentés közben hiba történt.
+   if(ownerRoute.isCurrent()){
+    try{
+     if(previousOwnerSnapshot===null)ownerRoute.storage.removeItem("personal_snapshot_v1");else ownerRoute.storage.setItem("personal_snapshot_v1",previousOwnerSnapshot);
+     if(previousOwnerDriveSession===null)ownerRoute.storage.removeItem("drive_active_session_v1");else ownerRoute.storage.setItem("drive_active_session_v1",previousOwnerDriveSession);
+     if(!ownerRoute.isCurrent()||ownerRoute.storage.getItem("personal_snapshot_v1")!==previousOwnerSnapshot||ownerRoute.storage.getItem("drive_active_session_v1")!==previousOwnerDriveSession)throw new Error("Owner snapshot rollback readback failed");
+    }catch(ownerRollbackError){console.error("MYSHIFT owner snapshot rollback error:",ownerRollbackError);}
+   }
    storageKeys.forEach(key=>{
     try{
      if(previousStorage[key]===null)localStorage.removeItem(key);
@@ -9374,6 +9383,7 @@ function readValidatedNumber(id,label,min,max){
 }
 function saveSettings(){
  if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const previousSettings=settings;
  let values;
  try{
   values={
@@ -9396,7 +9406,7 @@ function saveSettings(){
   reminderTime:$("reminderTime").value||"18:00",
   achievementsEnabled:$("achievementsEnabled").checked
  };
- const ownerSave=myshiftCloudPersistOwnerSnapshot();if(!ownerSave.ok){myshiftCloudBlockUnownedLocalWrite();return;}
+ const ownerSave=myshiftCloudPersistOwnerSnapshot();if(!ownerSave.ok){settings=previousSettings;loadSettings();myshiftCloudBlockUnownedLocalWrite();return;}
 
  localStorage.setItem("settings",JSON.stringify(settings));
  myshiftAutoBackupSchedule();
