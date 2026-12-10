@@ -175,8 +175,11 @@ window.supabase = {
 };
 `;
 
-async function openIsolatedApp(pathname, appKind, title, readySelector, scenario = null) {
-  const context = await browser.newContext({ serviceWorkers: "allow" });
+async function openIsolatedApp(pathname, appKind, title, readySelector, scenario = null, viewport = null) {
+  const context = await browser.newContext({
+    serviceWorkers: "allow",
+    ...(viewport ? { viewport } : {})
+  });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
@@ -266,6 +269,15 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
   assert.deepEqual(diagnostics.registrations.map(registration => registration.scope), [expectedScope],
     appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
+  if (viewport) {
+    const layout = await page.evaluate(() => ({
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth
+    }));
+    assert.ok(layout.documentWidth <= layout.viewportWidth + 1,
+      appKind + " mobile shell must not create page-level horizontal overflow: " + JSON.stringify(layout));
+  }
   if (appKind === "company" && scenario?.session) {
     await page.waitForFunction(() =>
       document.querySelector("#companyCloudStatus")?.textContent.includes("Aktív céges tagság még nincs.")
@@ -356,6 +368,13 @@ test.before(async () => {
 test.after(async () => {
   if (browser) await browser.close();
   if (server) await new Promise(resolve => server.close(resolve));
+});
+
+test("all three PWA entry shells fit a 390px mobile viewport without page-level horizontal overflow", async () => {
+  const viewport = { width: 390, height: 844 };
+  await openIsolatedApp("/apps/sajat/", "sajat", "MYSHIFT SAJÁT", "#cloudSyncPanel", null, viewport);
+  await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#companyAuthPanel", null, viewport);
+  await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-auth-panel", null, viewport);
 });
 
 test("SAJÁT PWA starts with its own identity and Service Worker scope", async () => {
