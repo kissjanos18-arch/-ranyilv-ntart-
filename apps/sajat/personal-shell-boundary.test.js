@@ -138,6 +138,8 @@ test("SAJÁT header notification and connection-status styles preserve cascade a
 test("SAJÁT no longer loads or precaches platform-admin presentation assets",()=>{
  assert.doesNotMatch(entry,/personal-platform-admin\.css/);
  assert.doesNotMatch(serviceWorker,/"\.\/personal-platform-admin\.css"/);
+ assert.doesNotMatch(entry,/#platform-admin|\.platform-(?:dashboard|org-|user-)/);
+ assert.equal(fs.existsSync(path.join(root,"personal-platform-admin.css")),false,"orphaned platform-admin stylesheet must be removed from SAJÁT");
  assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
 });
 
