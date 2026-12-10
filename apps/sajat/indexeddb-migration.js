@@ -203,7 +203,7 @@
     return report;
   }
 
-  async function inspectExistingMigrationTargets(factory, expectedIdentity) {
+  async function inspectExistingMigrationTargets(factory, expectedIdentity, hashRecordSet) {
     const inventory = await inspectIndexedDB(factory);
     const report = {
       supported: inventory.supported,
@@ -250,7 +250,8 @@
         if (!expectedIdentity ||
             typeof expectedIdentity.ownerUserId !== "string" || !expectedIdentity.ownerUserId.trim() ||
             typeof expectedIdentity.archiveId !== "string" || !expectedIdentity.archiveId.trim() ||
-            typeof expectedIdentity.migrationId !== "string" || !expectedIdentity.migrationId.trim()) {
+            typeof expectedIdentity.migrationId !== "string" || !expectedIdentity.migrationId.trim() ||
+            typeof hashRecordSet !== "function") {
           entry.status = "target-meta-identity-unavailable";
           report.ready = false;
           report.databases.push(entry);
@@ -297,6 +298,7 @@
         }
         const metaRecords = targetMeta.records || [];
         const meta = metaRecords.length === 1 ? metaRecords[0] : null;
+        const sourceSha256 = await hashRecordSet(source.records);
         const metaIdentityValid = Boolean(meta &&
           meta.id === "owner-bound-copy-v1" &&
           meta.schemaVersion === 1 &&
@@ -306,6 +308,7 @@
           meta.targetName === item.targetName &&
           meta.migrationId === expectedIdentity.migrationId &&
           typeof meta.sourceSha256 === "string" && /^[a-f0-9]{64}$/i.test(meta.sourceSha256) &&
+          meta.sourceSha256 === sourceSha256 &&
           Number.isSafeInteger(meta.recordCount) && meta.recordCount >= 0 &&
           typeof meta.createdAt === "string" && Number.isFinite(Date.parse(meta.createdAt)));
         if (!metaIdentityValid) {
@@ -321,7 +324,7 @@
           sourceMatches: true,
           targetMatches: true,
           recordCount: meta.recordCount,
-          sourceSha256Present: true
+          sourceSha256MatchesCurrentSource: true
         };
         const summary = inspectRecordSet(target.records);
         Object.assign(entry, {
