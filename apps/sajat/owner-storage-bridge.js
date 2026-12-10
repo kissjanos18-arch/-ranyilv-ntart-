@@ -4,21 +4,15 @@
 (function(global){
  "use strict";
  const STATIC_KEYS=Object.freeze({
-  works:"works",
-  drives:"drives",
-  projects:"projects",
-  settings:"settings",
-  garageVehicles:"myshift_garage_vehicles_v1",
-  driveActive:"myshift_drive_active_v1",
+  works:"works",drives:"drives",projects:"projects",settings:"settings",
+  garageVehicles:"myshift_garage_vehicles_v1",driveActive:"myshift_drive_active_v1",
   unlockedWorkhourMilestones:"mp_unlocked_workhour_milestones",
-  cloudBaseline:"myshift_cloud_baseline_v1",
-  legacyWorks:"mp_works",
-  legacySettings:"mp_settings",
-  lastReminderDate:"mp_last_reminder_date"
+  cloudBaseline:"myshift_cloud_baseline_v1",legacyWorks:"mp_works",
+  legacySettings:"mp_settings",lastReminderDate:"mp_last_reminder_date"
  });
  const LEGACY_OWNER_KEY="myshift_local_owner_v1";
  const ARCHIVE_PREFIX="myshift_local_archive_v1:";
- function blocked(code,details){return {ok:false,code,details:details||null,readOnly:true,executed:false,deletedLegacyData:false};}
+ function blocked(code,details){return {ok:false,code,details:details||null,readOnly:true,executed:false,deletedLegacyData:false,activated:false};}
  function blockedAfterWrite(code,details,rollbackErrors){return {ok:false,code,details:details||null,readOnly:false,executed:true,rolledBack:Array.isArray(rollbackErrors)&&rollbackErrors.length===0,rollbackErrors:rollbackErrors||[],deletedLegacyData:false,activated:false};}
  function stableRead(storage,key){
   const first=storage.getItem(key),second=storage.getItem(key);
@@ -34,17 +28,15 @@
   return failures;
  }
  function captureLegacySnapshot(input){
-  if(!input||!input.legacyStorage||!input.ownerStorage||typeof input.ownerId!=="string"||!input.ownerId.trim()){
-   return blocked("invalid-capture-input");
-  }
+  if(!input||!input.legacyStorage||!input.ownerStorage||typeof input.ownerId!=="string"||!input.ownerId.trim())return blocked("invalid-capture-input");
   const legacy=input.legacyStorage,owner=input.ownerStorage;
-  if(typeof owner.listKeys!=="function"||typeof owner.getItem!=="function"||typeof owner.writeBatch!=="function"||typeof owner.removeItem!=="function"){
-   return blocked("owner-storage-api-incomplete");
-  }
+  if(typeof owner.listKeys!=="function"||typeof owner.getItem!=="function"||typeof owner.writeBatch!=="function"||typeof owner.removeItem!=="function")return blocked("owner-storage-api-incomplete");
   let confirmedOwner;
-  try{confirmedOwner=stableRead(legacy,LEGACY_OWNER_KEY);}catch(error){return blocked("legacy-owner-read-failed",String(error.message||error));}
+  try{confirmedOwner=stableRead(legacy,LEGACY_OWNER_KEY);}catch(error){return blocked("legacy-owner-read-failed",String(error&&error.message||error));}
   if(confirmedOwner!==input.ownerId)return blocked("legacy-owner-mismatch");
   const sourceEntries=[];
+  let writes=[];
+  let writesApplied=false;
   try{
    for(const [targetKey,legacyKey] of Object.entries(STATIC_KEYS)){
     const value=stableRead(legacy,legacyKey);
@@ -59,18 +51,16 @@
    for(const legacyKey of archiveKeys){
     const value=stableRead(legacy,legacyKey);
     if(value!==null){
-     const archiveSuffix=legacyKey.slice((ARCHIVE_PREFIX+input.ownerId+":").length);
-     if(!/^[0-9]+$/.test(archiveSuffix))return blocked("legacy-archive-key-invalid",{key:legacyKey});
-     sourceEntries.push({key:"archive_"+archiveSuffix,value,legacyKey});
+     const suffix=legacyKey.slice((ARCHIVE_PREFIX+input.ownerId+":").length);
+     if(!/^[0-9]+$/.test(suffix))return blocked("legacy-archive-key-invalid",{key:legacyKey});
+     sourceEntries.push({key:"archive_"+suffix,value,legacyKey});
     }
    }
    if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId)return blocked("legacy-owner-changed-during-capture");
    for(const entry of sourceEntries){
     if(stableRead(legacy,entry.legacyKey)!==entry.value)return blocked("legacy-source-changed-during-capture",{key:entry.legacyKey});
    }
-   const existing=owner.listKeys();
-   const existingSet=new Set(existing);
-   const writes=[];
+   const existingSet=new Set(owner.listKeys());
    for(const entry of sourceEntries){
     const current=owner.getItem(entry.key);
     if(existingSet.has(entry.key)){
@@ -83,17 +73,33 @@
    if(writes.length){
     const result=owner.writeBatch(writes);
     if(!result||result.ok!==true)return blocked("owner-write-failed");
+    writesApplied=true;
    }
    for(const entry of sourceEntries){
-    if(owner.getItem(entry.key)!==entry.value){const rollbackErrors=rollbackNewWrites(owner,writes);writesApplied=false;return blockedAfterWrite("owner-readback-failed",{key:entry.key},rollbackErrors);}
+    if(owner.getItem(entry.key)!==entry.value){
+     const rollbackErrors=rollbackNewWrites(owner,writes);
+     writesApplied=false;
+     return blockedAfterWrite("owner-readback-failed",{key:entry.key},rollbackErrors);
+    }
    }
-   if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId){const rollbackErrors=rollbackNewWrites(owner,writes);writesApplied=false;return blockedAfterWrite("legacy-owner-changed-after-capture",null,rollbackErrors);}
+   if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId){
+    const rollbackErrors=rollbackNewWrites(owner,writes);
+    writesApplied=false;
+    return blockedAfterWrite("legacy-owner-changed-after-capture",null,rollbackErrors);
+   }
    for(const entry of sourceEntries){
-    if(stableRead(legacy,entry.legacyKey)!==entry.value){const rollbackErrors=rollbackNewWrites(owner,writes);writesApplied=false;return blockedAfterWrite("legacy-source-changed-after-capture",{key:entry.legacyKey},rollbackErrors);}
+    if(stableRead(legacy,entry.legacyKey)!==entry.value){
+     const rollbackErrors=rollbackNewWrites(owner,writes);
+     writesApplied=false;
+     return blockedAfterWrite("legacy-source-changed-after-capture",{key:entry.legacyKey},rollbackErrors);
+    }
    }
    return {ok:true,code:"owner-snapshot-captured-and-verified",ownerId:input.ownerId,entries:sourceEntries.length,written:writes.length,alreadyPresent:sourceEntries.length-writes.length,readOnly:false,executed:true,deletedLegacyData:false,activated:false};
   }catch(error){
-   if(writesApplied){const rollbackErrors=rollbackNewWrites(owner,writes);return blockedAfterWrite("capture-exception",String(error&&error.message||error),rollbackErrors);}
+   if(writesApplied){
+    const rollbackErrors=rollbackNewWrites(owner,writes);
+    return blockedAfterWrite("capture-exception",String(error&&error.message||error),rollbackErrors);
+   }
    return blocked("capture-exception",String(error&&error.message||error));
   }
  }
