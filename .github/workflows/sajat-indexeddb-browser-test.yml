@@ -3,6 +3,9 @@ name: MYSHIFT SAJÁT native IndexedDB browser tests
 on:
   pull_request:
     paths:
+      - "apps/sajat/index.html"
+      - "apps/sajat/personal-file-utils.js"
+      - "apps/sajat/personal-file-utils.test.js"
       - "apps/sajat/indexeddb-migration.js"
       - "apps/sajat/indexeddb-browser.integration.test.js"
       - "apps/pwa-browser-smoke.integration.test.js"
@@ -18,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: myshift-sajat-browser-${{ github.head_ref || github.ref_name }}
+  group: myshift-sajat-browser-v2-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
