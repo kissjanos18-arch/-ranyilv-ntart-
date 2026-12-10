@@ -6450,7 +6450,9 @@ async function myshiftCloudArchiveAndSwitch(){
    ownerStorage:ownerState
   });
   ownerRoute.storage.setItem(localArchiveKey,localArchivePayload);
+  const currentOwnerKeys=ownerRoute.storage.listKeys().filter(key=>!key.startsWith("account_archive_v1_"));
   if(!ownerRoute.isCurrent()||ownerRoute.storage.getItem(localArchiveKey)!==localArchivePayload||
+     currentOwnerKeys.length!==ownerKeys.length||currentOwnerKeys.some((key,index)=>key!==ownerKeys[index])||
      ownerKeys.some(key=>ownerRoute.storage.getItem(key)!==ownerState[key]))throw new Error("A tulajdonosi adatok archívumának visszaellenőrzése nem sikerült. A forrásadatokat nem töröltük.");
   // Legacy/global keys are retained as read-only migration inputs. They are not
   // deleted here because the independent legacy-owner marker may name another user.
