@@ -266,7 +266,7 @@ test("existing-target merge rejects a same-ID different-content collision before
     "myshift_sajat_job_file_v1:" + encodeURIComponent(state.ownerUserId), "files"
   ).map(row => row.id), ["file-existing"]);
   assert.equal(state.factory.calls.writes.some(write =>
-    write.database === backupTargetName || write.database.startsWith("myshift_sajat_job_file_v1:")
+    write.database === backupTargetName || String(write.database || "").startsWith("myshift_sajat_job_file_v1:")
   ), false);
 });
 
@@ -287,7 +287,7 @@ test("existing-target merge rejects legacy source drift after the persisted arch
     "myshift_sajat_job_file_v1:" + encodeURIComponent(state.ownerUserId), "files"
   ).map(row => row.id), ["file-existing"]);
   assert.equal(state.factory.calls.writes.some(write =>
-    write.database.startsWith("myshift_sajat_auto_backups_v1:") ||
-    write.database.startsWith("myshift_sajat_job_file_v1:")
+    String(write.database || "").startsWith("myshift_sajat_auto_backups_v1:") ||
+    String(write.database || "").startsWith("myshift_sajat_job_file_v1:")
   ), false);
 });
