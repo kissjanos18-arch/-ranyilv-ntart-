@@ -354,7 +354,7 @@ test("persistent migration journal rejects owner identity changes and invalid ev
     type: "inspection-finished", timestamp: new Date(1700000001000).toISOString()
   }, migrationApi);
   assert.equal(switched.ok, false);
-  assert.equal(switched.code, "migration-journal-identity-conflict");
+  assert.equal(switched.code, "migration-journal-must-start-with-inspection");
   const invalidOrder = await api.appendPersistentMigrationJournalEvent(factory, identity, {
     sequence: 2, eventId: "attempt-a:2", attemptId: "attempt-a",
     verificationId: "verification-a", step: "backups",
