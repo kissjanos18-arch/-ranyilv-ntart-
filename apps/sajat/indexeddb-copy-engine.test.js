@@ -1,0 +1,83 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const test = require("node:test");
+const source = fs.readFileSync(path.join(__dirname, "indexeddb-copy-engine.js"), "utf8");
+
+function load() {
+  const window = {};
+  vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Map, Set, Promise, Date, Error, TypeError, Object, Array, String, Number });
+  return window.MYSHIFT_INDEXEDDB_COPY_ENGINE;
+}
+
+test("copy engine import is inert and exposes only the explicit copy operation", () => {
+  const api = load();
+  assert.deepEqual(Object.keys(api), ["copyIndexedDBTargets"]);
+});
+
+test("copy engine refuses missing dependencies without opening or creating a database", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.copyIndexedDBTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {}, {});
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "copy-engine-dependencies-missing");
+  assert.equal(opens, 0);
+});
+
+test("copy engine refuses an unreviewed plan before touching IndexedDB", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.copyIndexedDBTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    copyPlan: { ok: true, ownerUserId: "owner-a" },
+    getProtectionSnapshot: async () => ({})
+  }, {
+    readDatabaseRecords: async () => { throw new Error("must not be called"); },
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: () => ({ ok: true })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "indexeddb-copy-recovery-required");
+  assert.equal(result.reason, "reviewed-copy-plan-required");
+  assert.equal(opens, 0);
+});
+
+test("copy engine refuses a non-quiesced or switched owner before target creation", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.copyIndexedDBTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    copyPlan: {
+      ok: true, code: "indexeddb-copy-plan-ready", readOnly: true,
+      executesMigration: false, createsTargets: false, deletesLegacyData: false,
+      ownerUserId: "owner-a", archiveId: "archive-a",
+      protectionGeneration: "generation-a",
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+      ]
+    },
+    getProtectionSnapshot: async () => ({
+      status: "syncing", pendingWrites: 1, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-b", ownerUserId: "owner-b", generation: "generation-b"
+    }),
+    verifyPersistedArchive: async () => ({ ok: true })
+  }, {
+    readDatabaseRecords: async () => { throw new Error("must not be called"); },
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: () => ({ ok: true }),
+    isSupportedLegacyStoreSchema: () => true
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "owner-session-or-cloud-sync-not-stable");
+  assert.equal(opens, 0);
+});
