@@ -36,7 +36,8 @@
  function captureLegacySnapshot(){
   const state=getState();
   if(!state.ready||!state.ownerId||!state.storage)return {ok:false,code:"owner-session-not-ready",readOnly:true,executed:false,deletedLegacyData:false};
-  return bridgeApi.captureLegacySnapshot({legacyStorage:global.localStorage,ownerStorage:state.storage,ownerId:state.ownerId});
+  try{return bridgeApi.captureLegacySnapshot({legacyStorage:global.localStorage,ownerStorage:state.storage,ownerId:state.ownerId});}
+  catch(error){return {ok:false,code:"legacy-storage-unavailable",details:String(error&&error.message||error),readOnly:true,executed:false,deletedLegacyData:false,activated:false};}
  }
  global.MYSHIFT_SAJAT_OWNER_SESSION=Object.freeze({getState,subscribe,captureLegacySnapshot,destroy(){unsubscribe();listeners.clear();active=null;}});
 })(window);
