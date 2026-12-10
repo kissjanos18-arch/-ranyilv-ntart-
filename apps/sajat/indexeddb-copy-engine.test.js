@@ -2178,3 +2178,45 @@ test("recovery target inspection rejects unexpected object stores and schema dri
   assert.equal((await factory.databases()).length, 4);
   assert.equal(backupTarget.stores.get("snapshots").rows.get("backup-1").value, "source");
 });
+
+
+test("recovery target inspection rejects owner, archive, or migration metadata mismatch", async () => {
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const pairs = [
+    { source: "myshift_auto_backups_v1", target: "myshift_sajat_auto_backups_v1", store: "snapshots", wrongOwner: true },
+    { source: "myshift_job_file_v1", target: "myshift_sajat_job_file_v1", store: "files", wrongOwner: false }
+  ];
+  for (const pair of pairs) {
+    const source = new FakeDatabase(pair.source, 1);
+    source.createObjectStore(pair.store, { keyPath: "id" });
+    factory.dbs.set(pair.source, source);
+    const target = new FakeDatabase(pair.target, 1);
+    target.createObjectStore(pair.store, { keyPath: "id" });
+    const meta = target.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+    meta.rows.set("owner-bound-copy-v1", {
+      id: "owner-bound-copy-v1", schemaVersion: 1,
+      ownerUserId: pair.wrongOwner ? "different-owner" : "owner-1",
+      archiveId: "archive-1", sourceName: pair.source, targetName: pair.target,
+      migrationId: "migration-1", sourceSha256: "c".repeat(64),
+      recordCount: 0, createdAt: "2026-12-10T00:00:00.000Z"
+    });
+    factory.dbs.set(pair.target, target);
+  }
+  const report = await migrationApi.inspectExistingMigrationTargets(factory, {
+    ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
+  });
+  assert.equal(report.readOnly, true);
+  assert.equal(report.ready, false);
+  assert.equal(
+    report.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    "target-meta-identity-review-required"
+  );
+  assert.equal(
+    report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1").status,
+    "target-exact-match"
+  );
+  assert.equal(factory.dbs.get("myshift_sajat_auto_backups_v1").stores.get("__myshift_migration_meta")
+    .rows.get("owner-bound-copy-v1").ownerUserId, "different-owner");
+  assert.equal((await factory.databases()).length, 4);
+});
