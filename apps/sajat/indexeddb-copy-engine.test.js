@@ -66,6 +66,11 @@ class FakeStore {
     this.tx.enqueue(() => { request.result = this.rows.get(key); if (request.onsuccess) request.onsuccess(); });
     return request;
   }
+  getAll() {
+    const request = {};
+    this.tx.enqueue(() => { request.result = Array.from(this.rows.values()); if (request.onsuccess) request.onsuccess(); });
+    return request;
+  }
   add(value) {
     const request = {};
     this.tx.enqueue(() => {
@@ -606,6 +611,49 @@ test("persistent migration journal stores validated owner-bound phase transition
   );
   assert.equal(rejected.ok, false);
   assert.equal(rejected.code, "migration-journal-owner-binding-mismatch");
+});
+
+test("persistent migration journal rejects a migration ID rebound to another attempt ID", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-first",
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-single-use", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const first = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-first:1", attemptId: identity.attemptId,
+    verificationId: identity.verificationId, step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+  }, migrationApi);
+  assert.equal(first.ok, true);
+  const reboundIdentity = {
+    ...identity,
+    attemptId: "attempt-second",
+    verificationId: "verification-b"
+  };
+  const rebound = await api.appendPersistentMigrationJournalEvent(factory, reboundIdentity, {
+    sequence: 1, eventId: "attempt-second:1", attemptId: reboundIdentity.attemptId,
+    verificationId: reboundIdentity.verificationId, step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:01.000Z"
+  }, migrationApi);
+  assert.equal(rebound.ok, false);
+  assert.equal(rebound.code, "migration-journal-migration-id-already-bound");
+  const journal = await api.inspectPersistentMigrationJournal(
+    factory, identity.ownerUserId, identity.archiveId, identity.attemptId, migrationApi
+  );
+  assert.equal(journal.ok, true);
+  assert.equal(journal.record.migrationId, "migration-single-use");
 });
 
 test("persistent migration journal binds one attempt ID to exactly one migration ID", async () => {
