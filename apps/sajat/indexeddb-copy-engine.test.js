@@ -1731,6 +1731,117 @@ test("restore rejects archive source inventory mismatch before creating targets"
 });
 
 
+
+test("copy engine copies and verifies isolated backup and JOB FILE databases including Blob bytes", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const backupSource = new FakeDatabase("myshift_auto_backups_v1", 1);
+  const backupStore = backupSource.createObjectStore("snapshots", { keyPath: "id" });
+  const backupRecords = [
+    { id: "backup-1", createdAt: "2026-12-10T08:00:00.000Z", payload: { hours: 8, note: "isolated backup fixture" } }
+  ];
+  for (const record of backupRecords) backupStore.rows.set(record.id, record);
+  factory.dbs.set(backupSource.name, backupSource);
+
+  const jobSource = new FakeDatabase("myshift_job_file_v1", 1);
+  const jobStore = jobSource.createObjectStore("files", { keyPath: "id" });
+  const fileBlob = new Blob(["MYSHIFT isolated JOB FILE fixture"], { type: "text/plain" });
+  const jobRecords = [
+    { id: "job-file-1", name: "fixture.txt", mimeType: "text/plain", blob: fileBlob, metadata: { category: "job" } }
+  ];
+  for (const record of jobRecords) jobStore.rows.set(record.id, record);
+  factory.dbs.set(jobSource.name, jobSource);
+
+  const backupSummary = migrationApi.inspectRecordSet(backupRecords);
+  const jobSummary = migrationApi.inspectRecordSet(jobRecords);
+  assert.equal(backupSummary.ok, true);
+  assert.equal(jobSummary.ok, true);
+  assert.equal(jobSummary.blobCount, 1);
+  assert.equal(jobSummary.blobBytes, fileBlob.size);
+
+  const plan = {
+    ok: true, code: "indexeddb-copy-plan-ready", readOnly: true,
+    executesMigration: false, createsTargets: false, deletesLegacyData: false,
+    ownerUserId: "owner-copy-test", archiveId: "archive-copy-test",
+    protectionGeneration: "generation-copy-test",
+    databases: [
+      {
+        sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1",
+        storeName: "snapshots", sourceVersion: 1,
+        storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] },
+        recordCount: backupSummary.recordCount, blobCount: backupSummary.blobCount, blobBytes: backupSummary.blobBytes
+      },
+      {
+        sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1",
+        storeName: "files", sourceVersion: 1,
+        storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] },
+        recordCount: jobSummary.recordCount, blobCount: jobSummary.blobCount, blobBytes: jobSummary.blobBytes
+      }
+    ]
+  };
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    pendingApplies: 0, pendingPolls: 0, pendingTimers: 0,
+    quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
+    sessionUserId: "owner-copy-test", ownerUserId: "owner-copy-test", generation: "generation-copy-test"
+  };
+  const result = await api.copyIndexedDBTargets(factory, {
+    copyPlan: plan,
+    attemptId: "attempt-copy-success",
+    migrationId: "migration-copy-success",
+    verificationId: "verification-copy-success",
+    getProtectionSnapshot: async () => ({ ...protection }),
+    verifyPersistedArchive: async () => ({
+      ok: true, ownerArchive: { ownerUserId: "owner-copy-test", archiveId: "archive-copy-test" }
+    })
+  }, migrationApi);
+
+  assert.equal(result.ok, true, result.reason || result.code);
+  assert.equal(result.code, "indexeddb-targets-copied-and-verified");
+  assert.equal(result.createsTargets, true);
+  assert.equal(result.deletesLegacyData, false);
+  assert.deepEqual(result.databases.map(row => row.status), ["verified", "verified"]);
+  assert.deepEqual(result.databases.map(row => row.recordCount), [1, 1]);
+  assert.equal(result.databases[1].blobCount, 1);
+  assert.equal(result.databases[1].blobBytes, fileBlob.size);
+
+  for (const [sourceName, targetName, storeName, expectedRecords] of [
+    ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots", backupRecords],
+    ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files", jobRecords]
+  ]) {
+    const source = await migrationApi.readDatabaseRecords(factory, sourceName, storeName);
+    const target = await migrationApi.readDatabaseRecords(factory, targetName, storeName);
+    assert.deepEqual(target.records, expectedRecords);
+    assert.equal(target.databaseVersion, 1);
+    assert.deepEqual(target.storeNames.slice().sort(), [storeName, "__myshift_migration_meta"].sort());
+    assert.equal(migrationApi.isComparisonSafeForMigration(
+      await migrationApi.compareRecords(source.records, target.records)
+    ), true);
+    assert.equal(source.records.length, 1);
+  }
+
+  const copiedJob = await migrationApi.readDatabaseRecords(factory, "myshift_sajat_job_file_v1", "files");
+  assert.equal(copiedJob.records[0].blob instanceof Blob, true);
+  assert.equal(copiedJob.records[0].blob.size, fileBlob.size);
+  assert.equal(await copiedJob.records[0].blob.text(), await fileBlob.text());
+
+  const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
+    ownerUserId: "owner-copy-test", archiveId: "archive-copy-test", migrationId: "migration-copy-success"
+  }, migrationApi);
+  assert.equal(lifecycle.ok, true);
+  assert.equal(lifecycle.validation.state, "target-verified");
+  assert.equal(lifecycle.validation.committed, false);
+
+  const names = new Set((await factory.databases()).map(row => row.name));
+  for (const name of [
+    "myshift_auto_backups_v1", "myshift_job_file_v1",
+    "myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"
+  ]) assert.equal(names.has(name), true);
+  assert.deepEqual(Array.from(backupStore.rows.values()), backupRecords);
+  assert.deepEqual(Array.from(jobStore.rows.values()), jobRecords);
+});
+
 function lifecycleJournal(states) {
   return {
     schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
