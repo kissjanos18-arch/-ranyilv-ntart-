@@ -6056,6 +6056,7 @@ function myshiftCloudReadOwnerValue(key,legacyKey,{allowUnclaimed=false}={}){
   if(marker!==route.ownerId&&!(allowUnclaimed&&marker===null))return null;
   if(!legacyKey)return null;
   const legacy=localStorage.getItem(legacyKey);
+  if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId&&!(allowUnclaimed&&localStorage.getItem(myshiftCloudOwnerKey)===null))return null;
   if(legacy!==null){route.storage.setItem(key,legacy);if(!route.isCurrent()||route.storage.getItem(key)!==legacy)return null;}
   return legacy;
  }catch(error){console.warn("MYSHIFT owner value read:",error);return null;}
