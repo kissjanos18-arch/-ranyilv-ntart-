@@ -5919,7 +5919,7 @@ function myshiftCloudPersistOwnerSnapshot(options={}){
  if(!result.ok)return {ok:false,code:result.code||"owner-write-lifecycle-blocked"};
  return result.value||{ok:false,code:"owner-write-empty-result"};
 }
-function myshiftCloudReadOwnerValue(key,legacyKey,{allowUnclaimed=false}={}){
+function myshiftCloudReadOwnerValueCore(key,legacyKey,{allowUnclaimed=false}={}){
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return null;
  try{
   const saved=route.storage.getItem(key);if(saved!==null)return saved;
@@ -5941,6 +5941,11 @@ function myshiftCloudWriteOwnerValueCore(key,value,legacyKey){
   // Personal values remain in the authenticated owner namespace; no shared-key mirror.
   return route.isCurrent();
  }catch(error){console.warn("MYSHIFT owner value write:",error);return false;}
+}
+function myshiftCloudReadOwnerValue(...args){
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return null;
+ const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudReadOwnerValueCore(...args));
+ return result.ok?result.value:null;
 }
 function myshiftCloudWriteOwnerValue(...args){
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
@@ -5981,7 +5986,7 @@ function myshiftCloudHasOwnerSnapshot(userId){
  const route=myshiftCloudResolveOwnerRoute(userId);if(!route||!route.isCurrent())return false;
  try{return route.storage.getItem("personal_snapshot_v1")!==null&&route.isCurrent();}catch(_){return false;}
 }
-function myshiftCloudAdoptOwnerMarker(userId,route){
+function myshiftCloudAdoptOwnerMarkerCore(userId,route){
  if(!route||!route.isCurrent()||route.ownerId!==userId)return false;
  try{
   const previousOwner=localStorage.getItem(myshiftCloudOwnerKey);
@@ -5993,6 +5998,11 @@ function myshiftCloudAdoptOwnerMarker(userId,route){
   localStorage.setItem(myshiftCloudOwnerKey,userId);
   return route.isCurrent()&&localStorage.getItem(myshiftCloudOwnerKey)===userId;
  }catch(_){return false;}
+}
+function myshiftCloudAdoptOwnerMarker(...args){
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
+ const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudAdoptOwnerMarkerCore(...args));
+ return result.ok?result.value:false;
 }
 function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
  const route=myshiftCloudResolveOwnerRoute(userId);
