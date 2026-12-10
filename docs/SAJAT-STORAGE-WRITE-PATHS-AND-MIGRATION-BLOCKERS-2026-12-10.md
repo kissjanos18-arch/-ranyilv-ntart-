@@ -290,3 +290,8 @@ A follow-up removed the remaining legacy settings import write and cloud-baselin
 ### Local-data detection no longer counts another owner's legacy keys
 
 The cloud sync's local-data detection now considers legacy global keys only when the legacy owner marker exactly matches the current authenticated owner and the owner route remains current. If another account's marker is present, only the current in-memory owner snapshot is considered. This avoids treating a previous account's compatibility keys as local changes for the returning account. The Service Worker cache was advanced to v70.
+
+
+### Legacy-data ownership marker is preserved independently
+
+The mutable local owner marker is no longer treated as proof that the remaining shared legacy keys belong to the newly active account. A separate legacy-personal-owner marker preserves the prior owner across account-marker changes. When the legacy marker is absent and no account marker exists, key presence is still detected solely to show the explicit unclaimed-data prompt; values are not loaded until the user confirms. When a different account owns the legacy keys, local-data detection ignores them and uses the returning account's owner snapshot instead. The Service Worker cache was advanced to v71.
