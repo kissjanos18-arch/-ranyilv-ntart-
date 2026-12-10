@@ -3,4 +3,3 @@
  */
 "use strict";
 window.MYSHIFT_APP_KIND = "sajat";
-try { localStorage.setItem("myshift_sajat_last_workspace_v1", "personal"); } catch (error) {}
