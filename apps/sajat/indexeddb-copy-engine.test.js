@@ -1503,7 +1503,7 @@ test("recovery inspector rejects caller-reported missing targets that exist in I
   assert.equal(result.code, "recovery-target-inventory-stale-or-mismatched");
   assert.equal(result.restartFromEmptyAllowed, false);
   assert.equal(result.manualReviewRequired, true);
-  assert.deepEqual(result.actualTargets, { backups: true, jobFiles: false });
+  assert.deepEqual({ ...result.actualTargets }, { backups: true, jobFiles: false });
   assert.equal(result.writesJournal, false);
   assert.equal(result.createsTargets, false);
 });
