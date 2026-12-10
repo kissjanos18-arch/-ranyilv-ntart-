@@ -7079,9 +7079,6 @@ function importBackup(event){
   const ownerRoute=myshiftCloudResolveOwnerRoute();if(!ownerRoute||!ownerRoute.isCurrent()){myshiftCloudBlockUnownedLocalWrite();input.value="";return;}
   let previousOwnerSnapshot,previousOwnerDriveSession;try{previousOwnerSnapshot=ownerRoute.storage.getItem("personal_snapshot_v1");previousOwnerDriveSession=ownerRoute.storage.getItem("drive_active_session_v1");}catch(error){myshiftCloudStatus("A tulajdonosi mentés nem olvasható; a visszaállítást megszakítottuk.",true);input.value="";return;}
   const previousState={works,drives,projects,settings,garageVehicles};
-  const storageKeys=["works","drives","myshift_garage_vehicles_v1","projects","settings"];
-  const previousStorage={};
-  storageKeys.forEach(key=>{previousStorage[key]=localStorage.getItem(key);});
   let applied=false;
   try{
    const data=validateBackupData(JSON.parse(reader.result));
@@ -7102,8 +7099,10 @@ function importBackup(event){
    projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);
    settings=data.settings;
    if(hasGarage)garageVehicles=data.garageVehicles;
+   if(!ownerRoute.isCurrent()||myshiftCloudUser?.id!==ownerRoute.ownerId)throw new Error("A tulajdonosi munkamenet megváltozott a visszaállítás közben.");
    applied=true;
-   persist();
+   const saved=persist();
+   if(saved===false||!ownerRoute.isCurrent()||ownerRoute.storage.getItem("personal_snapshot_v1")===previousOwnerSnapshot)throw new Error("A visszaállított tulajdonosi adatok mentése nem igazolható.");
    alert("A MYSHIFT biztonsági mentés visszaállítása sikerült.\nA visszaállítás előtti állapot külön fájlban is letöltődött: "+safetyFile.name);
    location.reload();
   }catch(error){
@@ -7122,14 +7121,6 @@ function importBackup(event){
      if(!ownerRoute.isCurrent()||ownerRoute.storage.getItem("personal_snapshot_v1")!==previousOwnerSnapshot||ownerRoute.storage.getItem("drive_active_session_v1")!==previousOwnerDriveSession)throw new Error("Owner snapshot rollback readback failed");
     }catch(ownerRollbackError){console.error("MYSHIFT owner snapshot rollback error:",ownerRollbackError);}
    }
-   storageKeys.forEach(key=>{
-    try{
-     if(previousStorage[key]===null)localStorage.removeItem(key);
-     else localStorage.setItem(key,previousStorage[key]);
-    }catch(rollbackError){
-     console.error("MYSHIFT storage rollback error ("+key+"):",rollbackError);
-    }
-   });
    console.error("MYSHIFT backup import error:",error);
    alert("A mentés nem állítható vissza: "+(error?.message||"ismeretlen hiba")+
     "\n\nA jelenlegi adataidat változatlanul hagytuk, amennyiben a böngésző tárhelye engedte a visszaállítást.");
