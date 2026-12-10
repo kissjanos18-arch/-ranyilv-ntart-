@@ -157,7 +157,7 @@ test("Chromium native IndexedDB blocks conflicting target content before either 
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const result = await createFixture(page, { conflict: true });
+    const result = await createFixture(page, origin.url, { conflict: true });
     assert.equal(result.result.ok, false);
     assert.equal(result.result.code, "existing-target-merge-conflict-or-incomplete-comparison");
     assert.equal(result.backupTargetExistingHours, 999);
@@ -174,7 +174,7 @@ test("Chromium native IndexedDB blocks a legacy Blob changed after archive verif
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const result = await createFixture(page, { sourceDrift: true });
+    const result = await createFixture(page, origin.url, { sourceDrift: true });
     assert.equal(result.result.ok, false);
     assert.equal(result.result.code, "existing-target-merge-live-source-differs-from-archive");
     assert.deepEqual(result.backupTargetIds, ["backup-present"]);
