@@ -431,3 +431,23 @@ CI:
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48610913732
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48610913904
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48610913739
+
+
+### Owner readiness valódi függvényfuttatásos regressziós tesztje – 2026-12-10
+
+A readiness blokkot már nem csak szöveges/static assertion teszt ellenőrzi. A cloud-sync integration suite a tényleges getReadiness() függvényt vm környezetben futtatja fake owner sessionnel és owner storage adapterrel. Lefedi:
+- sikeres, 13/13 owner path eredmény a validált, élő alkalmazásállapottal egyező owner snapshot és megfelelő előkészített célterv mellett;
+- blokkolás, ha a mentett owner snapshot eltér az élő works adatoktól;
+- blokkolás, ha a JOB FILE céladatbázis neve nem az aktuális owner névterére mutat; ilyenkor az auto-backup/JOB FILE/archive readiness is hamis;
+- a readiness read-only marad, legacy fallback és storage írás/törlés nélkül.
+
+A tesztfuttatás a 2026-12-10-i e41936177a9f5ee44f64efa2a05ff3a62d0c7b46 kódrevízión zöld:
+- Storage migration + shell/shared boundary + app routing: **432/432 passed, 0 failed**.
+- Storage workflow natív Chromium IndexedDB: **3/3 passed, 0 failed**.
+- Külön Chromium IndexedDB workflow: **3/3 passed, 0 failed**.
+- Három PWA standalone és inline JavaScript syntax: sikeres.
+
+CI:
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611478644
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611478647
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611478754
