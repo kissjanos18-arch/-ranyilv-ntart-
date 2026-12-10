@@ -240,3 +240,20 @@ test("automatic IndexedDB backups are tracked writes and must drain before migra
  assert.match(core,/if\(!isCurrent\(\)\)return false;/);
  assert.match(core,/if\(!isCurrent\(\)\)\{try\{tx\.abort\(\);\}catch\(_\)\{\}return;/);
 });
+
+
+test("legacy owner-scoped key capture is connected to every authenticated SAJÁT entry path",()=>{
+ const helperStart=source.indexOf("async function myshiftCloudCaptureLegacyOwnerStorage(userId)");
+ const helperEnd=source.indexOf("\nfunction myshiftCloudSnapshot()",helperStart);
+ assert.ok(helperStart>=0&&helperEnd>helperStart);
+ const helper=source.slice(helperStart,helperEnd);
+ assert.match(helper,/MYSHIFT_SAJAT_OWNER_SESSION/);
+ assert.match(helper,/myshiftCloudLifecycle\.run\("write",userId/);
+ assert.match(helper,/sessionApi\.captureLegacySnapshot\(\)/);
+ assert.match(helper,/context\.isCurrent\(\)/);
+ assert.match(source,/async function myshiftCloudClaimLegacy\(\)[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(userId\)/);
+ assert.match(source,/async function myshiftCloudSignIn\(\)[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(userId\)/);
+ assert.match(source,/async function myshiftCloudSignUp\(\)[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(userId\)/);
+ assert.match(source,/myshiftCloudPrepareLifecycleSession\(nextUserId\)\.then\(async ok=>[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(nextUserId\)/);
+ assert.match(source,/myshiftCloudPrepareLifecycleSession\(session\.user\.id\)[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(session\.user\.id\)/);
+});
