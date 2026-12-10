@@ -1006,7 +1006,8 @@
   }
 
   async function inspectPersistentMigrationRecovery(factory, input, migrationApi) {
-    if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
+    if (!factory || typeof factory.open !== "function" || typeof factory.databases !== "function" ||
+        !input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
         typeof input.archiveId !== "string" || !input.archiveId.trim() ||
         typeof input.previousAttemptId !== "string" || !input.previousAttemptId.trim() ||
         typeof input.nextAttemptId !== "string" || !input.nextAttemptId.trim() ||
