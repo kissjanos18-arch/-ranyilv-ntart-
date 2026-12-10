@@ -144,6 +144,166 @@
     } finally { db.close(); }
   }
 
+
+  const JOURNAL_DB = "myshift_sajat_indexeddb_migration_journal_v1";
+  const JOURNAL_STORE = "attempts";
+
+  function journalKey(ownerUserId, archiveId, attemptId) {
+    return ownerUserId.length + ":" + ownerUserId + archiveId.length + ":" + archiveId + attemptId;
+  }
+
+  function openJournalDatabase(factory) {
+    return new Promise((resolve, reject) => {
+      let request;
+      try { request = factory.open(JOURNAL_DB, 1); }
+      catch (error) { reject(error); return; }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(JOURNAL_STORE)) {
+          db.createObjectStore(JOURNAL_STORE, { keyPath: "key" });
+        }
+      };
+      request.onerror = () => reject(request.error || new Error("migration-journal-open-failed"));
+      request.onblocked = () => reject(new Error("migration-journal-open-blocked"));
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(JOURNAL_STORE)) {
+          db.close();
+          reject(new Error("migration-journal-schema-invalid"));
+          return;
+        }
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+    });
+  }
+
+  async function readPersistentJournal(factory, ownerUserId, archiveId, attemptId, migrationApi) {
+    if (!migrationApi || typeof migrationApi.validateMigrationJournalTransitions !== "function") {
+      throw new Error("migration-journal-validator-required");
+    }
+    const db = await openJournalDatabase(factory);
+    try {
+      const record = await new Promise((resolve, reject) => {
+        const tx = db.transaction(JOURNAL_STORE, "readonly");
+        const request = tx.objectStore(JOURNAL_STORE).get(journalKey(ownerUserId, archiveId, attemptId));
+        let value = null;
+        request.onsuccess = () => { value = request.result || null; };
+        request.onerror = () => reject(request.error || new Error("migration-journal-read-failed"));
+        tx.oncomplete = () => resolve(value);
+        tx.onabort = () => reject(tx.error || new Error("migration-journal-read-aborted"));
+      });
+      if (!record) return { ok: false, code: "migration-journal-not-found", readOnly: true };
+      if (record.ownerUserId !== ownerUserId || record.archiveId !== archiveId ||
+          record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId)) {
+        return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
+      }
+      const validation = migrationApi.validateMigrationJournalTransitions(record.journal);
+      if (!validation || validation.ok !== true) {
+        return { ok: false, code: "migration-journal-invalid", validation, readOnly: true };
+      }
+      return { ok: true, record, validation, readOnly: true };
+    } finally { db.close(); }
+  }
+
+  async function appendPersistentJournalEvent(factory, identity, event, migrationApi) {
+    if (!identity || !event || !migrationApi ||
+        typeof migrationApi.validateMigrationJournalTransitions !== "function") {
+      throw new Error("migration-journal-append-dependencies-missing");
+    }
+    const db = await openJournalDatabase(factory);
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(JOURNAL_STORE, "readwrite");
+        const store = tx.objectStore(JOURNAL_STORE);
+        const key = journalKey(identity.ownerUserId, identity.archiveId, identity.attemptId);
+        const get = store.get(key);
+        let outcome = null;
+        get.onsuccess = () => {
+          const existing = get.result || null;
+          let journal;
+          if (!existing) {
+            if (event.type !== "inspection-started" || event.sequence !== 1) {
+              outcome = { ok: false, code: "migration-journal-must-start-with-inspection" };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            journal = {
+              schemaVersion: 1,
+              attemptId: identity.attemptId,
+              events: []
+            };
+          } else {
+            if (existing.ownerUserId !== identity.ownerUserId ||
+                existing.archiveId !== identity.archiveId ||
+                existing.attemptId !== identity.attemptId ||
+                existing.verificationId !== identity.verificationId) {
+              outcome = { ok: false, code: "migration-journal-identity-conflict" };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            journal = existing.journal;
+          }
+          if (!journal || event.attemptId !== identity.attemptId ||
+              event.verificationId !== identity.verificationId ||
+              event.sequence !== journal.events.length + 1) {
+            outcome = { ok: false, code: "migration-journal-event-sequence-conflict" };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const next = { schemaVersion: 1, attemptId: identity.attemptId, events: journal.events.concat([event]) };
+          const validation = migrationApi.validateMigrationJournalTransitions(next);
+          if (!validation || validation.ok !== true) {
+            outcome = { ok: false, code: "migration-journal-transition-rejected", validation };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const record = {
+            key,
+            ownerUserId: identity.ownerUserId,
+            archiveId: identity.archiveId,
+            attemptId: identity.attemptId,
+            verificationId: identity.verificationId,
+            updatedAt: new Date().toISOString(),
+            journal: next
+          };
+          const put = store.put(record);
+          put.onsuccess = () => { outcome = { ok: true, record, validation }; };
+          put.onerror = () => {
+            outcome = { ok: false, code: "migration-journal-write-failed" };
+          };
+        };
+        get.onerror = () => reject(get.error || new Error("migration-journal-read-failed"));
+        tx.oncomplete = () => resolve(outcome || { ok: false, code: "migration-journal-empty-commit" });
+        tx.onabort = () => {
+          if (outcome) resolve(outcome);
+          else reject(tx.error || new Error("migration-journal-transaction-aborted"));
+        };
+        tx.onerror = () => reject(tx.error || new Error("migration-journal-transaction-failed"));
+      });
+    } finally { db.close(); }
+  }
+
+  async function appendMigrationEvent(factory, identity, migrationApi, step, type, extra) {
+    const current = await readPersistentJournal(factory, identity.ownerUserId, identity.archiveId, identity.attemptId, migrationApi);
+    const sequence = current.ok ? current.record.journal.events.length + 1 : 1;
+    if (!current.ok && current.code !== "migration-journal-not-found") {
+      throw new Error(current.code);
+    }
+    const event = Object.assign({
+      sequence,
+      eventId: identity.attemptId + ":" + sequence,
+      attemptId: identity.attemptId,
+      verificationId: identity.verificationId,
+      step,
+      type,
+      timestamp: new Date().toISOString()
+    }, extra || {});
+    const result = await appendPersistentJournalEvent(factory, identity, event, migrationApi);
+    if (!result.ok) throw new Error(result.code);
+    return result;
+  }
+
   async function copyIndexedDBTargets(factory, input, migrationApi) {
     const settings = input || {};
     const plan = settings.copyPlan;
