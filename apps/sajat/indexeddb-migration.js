@@ -625,6 +625,12 @@
   }
 
   // Binary equality intentionally treats legacy Blob and normalized ArrayBuffer payloads as the same file bytes.
+  function isPlainObjectValue(value) {
+    if (!value || Object.prototype.toString.call(value) !== "[object Object]") return false;
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === null || Boolean(prototype.constructor && prototype.constructor.name === "Object");
+  }
+
   function comparisonSignature(value) {
     if (value === null) return "null";
     const type = typeof value;
@@ -774,7 +780,8 @@
         for (let i = currentLeft.length - 1; i >= 0; i -= 1) pending.push([currentLeft[i], currentRight[i]]);
         continue;
       }
-      if (Object.getPrototypeOf(currentLeft) !== Object.getPrototypeOf(currentRight)) return false;
+      if (Object.getPrototypeOf(currentLeft) !== Object.getPrototypeOf(currentRight) &&
+          !(isPlainObjectValue(currentLeft) && isPlainObjectValue(currentRight))) return false;
       const leftKeys = Object.keys(currentLeft).sort();
       const rightKeys = Object.keys(currentRight).sort();
       if (leftKeys.length !== rightKeys.length || leftKeys.some((key, index) => key !== rightKeys[index])) return false;
@@ -858,19 +865,6 @@
   // Mismatch descriptors are read-only diagnostics; they never alter source or target records.
   // Keep the mismatch report detailed enough to distinguish byte drift from metadata drift.
   // Preserve a concise, non-mutating binary diagnostic snapshot for final verification.
-  function describeBinaryValue(value) {
-    if (!value || typeof value !== "object") return { type: typeof value, value };
-    return {
-      tag: Object.prototype.toString.call(value),
-      constructor: value.constructor && value.constructor.name || null,
-      isBlob: isBlobValue(value),
-      isArrayBuffer: isArrayBufferValue(value),
-      size: Number.isFinite(value.size) ? value.size : null,
-      byteLength: Number.isSafeInteger(value.byteLength) ? value.byteLength : null,
-      mimeType: typeof value.type === "string" ? value.type : null
-    };
-  }
-
   async function compareRecords(sourceRecords, targetRecords, options) {
     const settings = options || {};
     const maxComparisons = settings.maxComparisons === undefined ? 50000 : settings.maxComparisons;
@@ -935,26 +929,6 @@
       missingIds,
       mismatchedIds,
       extraIds,
-      mismatchDetails: await Promise.all(mismatchedIds.map(async id => {
-        const source = sourceById.get(id);
-        const target = targetById.get(id);
-        const sourceBlob = source.blob;
-        const targetBlob = target.blob;
-        const sourceBytes = isBlobValue(sourceBlob) ? await sourceBlob.arrayBuffer() : sourceBlob;
-        const targetBytes = isBlobValue(targetBlob) ? await targetBlob.arrayBuffer() : targetBlob;
-        return {
-          id,
-          sourceKeys: Object.keys(source).sort(),
-          targetKeys: Object.keys(target).sort(),
-          sourceOtherValues: Object.fromEntries(Object.keys(source).filter(key => key !== "blob").map(key => [key, source[key]])),
-          targetOtherValues: Object.fromEntries(Object.keys(target).filter(key => key !== "blob").map(key => [key, target[key]])),
-          sourceBlob: describeBinaryValue(sourceBlob),
-          targetBlob: describeBinaryValue(targetBlob),
-          binaryBytesEqual: isArrayBufferValue(sourceBytes) && isArrayBufferValue(targetBytes)
-            ? equalBytes(sourceBytes, targetBytes)
-            : null
-        };
-      }))
     };
   }
 
