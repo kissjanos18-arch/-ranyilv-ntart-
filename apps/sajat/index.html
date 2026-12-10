@@ -5694,6 +5694,9 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   if(result.code!=="indexeddb-targets-copied-and-verified"||result.ownerUserId!==userId||result.databases.length!==2||result.databases.some(row=>row.status!=="verified"||!ownerTargetNames.includes(row.targetName)))throw new Error("A céladatbázisok teljes visszaellenőrzése nem igazolt.");
   // The copy engine returns success only after the persistent lifecycle reaches target-verified.
   if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A tulajdonosi munkamenet megváltozott; a JOB FILE átirányítása blokkolva.");
+  if(typeof indexedDB.databases!=="function")throw new Error("A céladatbázisok létezése nem ellenőrizhető; a JOB FILE átirányítása blokkolva.");
+  const liveTargetInventory=await indexedDB.databases();
+  if(ownerTargetNames.some(name=>!liveTargetInventory.some(row=>row&&row.name===name)))throw new Error("A visszaellenőrzött céladatbázisok egyike már nem található; a JOB FILE átirányítása blokkolva.");
   const jobFileOwnerMarker="owner-scoped-v1:"+userId;
   localStorage.setItem("myshift_job_file_legacy_owner_v1",jobFileOwnerMarker);
   if(localStorage.getItem("myshift_job_file_legacy_owner_v1")!==jobFileOwnerMarker)throw new Error("A JOB FILE tulajdonosi átállási jelölése nem ellenőrizhető; kézi ellenőrzés szükséges.");
@@ -7836,7 +7839,7 @@ function myshiftJobFileFolders(project){
 function myshiftJobFileDefaultFolder(file){
  return String(file?.type||"").startsWith("image/")?"Fotók":"Egyéb dokumentumok";
 }
-function myshiftJobFileOpen(){
+async function myshiftJobFileOpen(){
  const route=myshiftCloudResolveOwnerRoute();
  if(!route||!route.isCurrent())return Promise.reject(new Error("A JOB FILE csak érvényes, bejelentkezett tulajdonosi munkamenetben érhető el."));
  let databaseName;
@@ -7846,7 +7849,12 @@ function myshiftJobFileOpen(){
   if(legacyOwner===null&&localOwner===route.ownerId){localStorage.setItem("myshift_job_file_legacy_owner_v1",route.ownerId);legacyOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");if(legacyOwner!==route.ownerId)throw new Error("A régi JOB FILE tulajdonosi jelölése nem menthető.");}
   const ownerScopedMarker="owner-scoped-v1:"+route.ownerId;
   databaseName=legacyOwner===route.ownerId?MYSHIFT_JOBFILE_LEGACY_DB:MYSHIFT_JOBFILE_DB_PREFIX+encodeURIComponent(route.ownerId);
-  if(legacyOwner===ownerScopedMarker)databaseName=MYSHIFT_JOBFILE_DB_PREFIX+encodeURIComponent(route.ownerId);
+  if(legacyOwner===ownerScopedMarker){
+   databaseName=MYSHIFT_JOBFILE_DB_PREFIX+encodeURIComponent(route.ownerId);
+   if(typeof indexedDB.databases!=="function")throw new Error("Az átállított JOB FILE céladatbázis nem ellenőrizhető.");
+   const known=await indexedDB.databases();
+   if(!known.some(row=>row&&row.name===databaseName))throw new Error("Az átállított JOB FILE céladatbázis hiányzik; új, üres tárhely létrehozása helyett kézi ellenőrzés szükséges.");
+  }
  }catch(error){return Promise.reject(error);}
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("Ezen az eszközön nem érhető el a helyi fájltár."));return;}
