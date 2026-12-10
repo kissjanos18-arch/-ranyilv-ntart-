@@ -336,3 +336,10 @@ The restore flow now:
 The `persist()` function now returns its verified owner-save result so callers can distinguish a successful write from a blocked/failed write. The SAJÁT service-worker cache advanced to v93. Regressions are covered by the shell-boundary test, which asserts that backup import contains no direct localStorage access and that owner-bound save verification is required. The storage workflow now runs this boundary test and the app cutover routing test.
 
 This does not delete legacy data or automatically import old browser data. It removes one remaining legacy write/rollback path from the explicit backup restore feature.
+
+
+### Backup-restore owner-only cutover verification
+
+On commit `bb226b74d97cc9ca33b85167a6363882c74dea8f`, the complete storage migration workflow passed **428/428 Node tests and 3/3 native Chromium IndexedDB tests**, with zero failures. The three-PWA standalone and inline JavaScript syntax workflow also passed. The 428-test run includes the expanded shell-boundary assertions for backup import and the existing-target application routing tests.
+
+The preceding first attempt exposed three stale test expectations for service-worker cache v92 after the deliberate v93 bump; the assertions were corrected to v93 and the rerun passed. No live browser profile or user records were migrated or deleted.
