@@ -1185,6 +1185,7 @@
         events: []
       };
       let verifiedRecoveryTargets = input.currentTargets;
+      let recoveryPreflight = input.currentPreflight;
       if (actualTargets.backups || actualTargets.jobFiles) {
         // Existing target databases must be inspected from IndexedDB itself.
         // Caller-supplied counts/comparison reports are not proof of target contents.
@@ -1211,6 +1212,7 @@
           { step: "jobFiles", sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files" }
         ];
         const inspected = {};
+        const inspectedComparisons = {};
         for (const expected of expectedTargets) {
           const entry = targetReport.databases.find(item =>
             item && item.sourceName === expected.sourceName &&
@@ -1223,6 +1225,9 @@
               !Number.isSafeInteger(entry.blobCount) || entry.blobCount < 0 ||
               !Number.isSafeInteger(entry.blobBytes) || entry.blobBytes < 0 ||
               !entry.comparison || entry.comparison.ok !== true ||
+              !Number.isSafeInteger(entry.comparison.sourceCount) ||
+              !Number.isSafeInteger(entry.comparison.targetCount) ||
+              entry.comparison.sourceCount !== entry.comparison.targetCount ||
               !Array.isArray(entry.comparison.missingIds) || entry.comparison.missingIds.length !== 0 ||
               !Array.isArray(entry.comparison.mismatchedIds) || entry.comparison.mismatchedIds.length !== 0 ||
               !Array.isArray(entry.comparison.extraIds) || entry.comparison.extraIds.length !== 0) {
@@ -1234,6 +1239,14 @@
               readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
             };
           }
+          inspectedComparisons[expected.step] = {
+            ok: true, incomplete: false, status: "complete",
+            sourceCount: entry.comparison.sourceCount,
+            targetCount: entry.comparison.targetCount,
+            missingIds: entry.comparison.missingIds,
+            mismatchedIds: entry.comparison.mismatchedIds,
+            extraIds: entry.comparison.extraIds
+          };
           inspected[expected.step] = {
             exists: true, inspected: true,
             recordCount: entry.recordCount, uniqueIdCount: entry.uniqueIdCount,
@@ -1242,12 +1255,19 @@
           };
         }
         verifiedRecoveryTargets = inspected;
+        recoveryPreflight = {
+          ...input.currentPreflight,
+          comparisons: {
+            backups: inspectedComparisons.backups,
+            jobFiles: inspectedComparisons.jobFiles
+          }
+        };
       }
       const classification = migrationApi.classifyMigrationRecoveryAttempt({
         previousJournal: previous.record.journal,
         currentJournal,
         previousPreflight: input.previousPreflight,
-        currentPreflight: input.currentPreflight,
+        currentPreflight: recoveryPreflight,
         currentTargets: verifiedRecoveryTargets
       });
       const canRestartFromEmpty = classification === "safe-to-restart-from-empty" &&
