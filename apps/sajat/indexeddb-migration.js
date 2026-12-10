@@ -160,6 +160,7 @@
     const inventory = await inspectIndexedDB(factory, ownerUserId);
     const report = {
       supported: inventory.supported,
+      ownerUserId: inventory.ownerUserId,
       readOnly: true,
       ready: inventory.supported,
       databases: []
@@ -220,6 +221,7 @@
     const inventory = await inspectIndexedDB(factory, expectedIdentity && expectedIdentity.ownerUserId);
     const report = {
       supported: inventory.supported,
+      ownerUserId: inventory.ownerUserId,
       readOnly: true,
       ready: inventory.supported,
       databases: [],
