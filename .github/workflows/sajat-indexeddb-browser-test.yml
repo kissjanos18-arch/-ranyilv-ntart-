@@ -42,6 +42,26 @@ jobs:
         timeout-minutes: 5
         run: node --test --test-reporter=spec --test-timeout=60000 --test-force-exit apps/pwa-browser-smoke.integration.test.js
 
+  webkit-indexeddb:
+    name: WebKit native IndexedDB integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install WebKit
+        timeout-minutes: 5
+        run: npx playwright install --with-deps webkit
+      - name: Run native IndexedDB integration tests in WebKit
+        env:
+          MYSHIFT_BROWSER: webkit
+        run: node --test --test-reporter=spec apps/sajat/indexeddb-browser.integration.test.js
+
   chromium-indexeddb:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
