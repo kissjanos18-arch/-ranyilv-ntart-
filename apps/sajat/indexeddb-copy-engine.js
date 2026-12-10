@@ -481,6 +481,7 @@
     let activeJournalStep = null;
     let journalIdentity = null;
     let lifecycleIdentity = null;
+    let lifecycleStarted = false;
     try {
       validatePlan(plan);
       journalIdentity = {
@@ -558,9 +559,11 @@
       if (existingLifecycle.ok || existingLifecycle.code !== "migration-lifecycle-not-found") {
         throw new Error("existing-migration-lifecycle-requires-recovery-inspection");
       }
-      await appendPersistentMigrationLifecycleEvent(factory, lifecycleIdentity, "prepared", migrationApi).then(result => {
-        if (!result.ok) throw new Error(result.code);
-      });
+      const preparedEvent = await appendPersistentMigrationLifecycleEvent(
+        factory, lifecycleIdentity, "prepared", migrationApi
+      );
+      if (!preparedEvent.ok) throw new Error(preparedEvent.code);
+      lifecycleStarted = true;
       const results = [];
       for (const row of plan.databases) {
         const step = row.sourceName === "myshift_auto_backups_v1" ? "backups" : "jobFiles";
@@ -675,7 +678,7 @@
       };
     } catch (error) {
       let lifecycleRecoveryError = null;
-      if (lifecycleIdentity) {
+      if (lifecycleIdentity && lifecycleStarted) {
         try {
           const lifecycle = await readPersistentMigrationLifecycle(factory, lifecycleIdentity, migrationApi);
           if (lifecycle.ok && lifecycle.validation.state !== "committed" &&
