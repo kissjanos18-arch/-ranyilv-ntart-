@@ -359,6 +359,11 @@
         // past a read-only pre-check.
         const identityScan = store.getAll();
         identityScan.onsuccess = () => {
+          if (!Array.isArray(identityScan.result)) {
+            outcome = { ok: false, code: "migration-journal-identity-scan-invalid" };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
           const conflictingAttempt = identityScan.result.find(record =>
             record && typeof record.attemptId === "string" &&
             record.ownerUserId === identity.ownerUserId &&
