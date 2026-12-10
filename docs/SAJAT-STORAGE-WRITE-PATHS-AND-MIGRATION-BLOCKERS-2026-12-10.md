@@ -451,3 +451,25 @@ CI:
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611478644
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611478647
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611478754
+
+
+### Automatikus backup IndexedDB owner-switch versenyhelyzetének lezárása – 2026-12-10
+
+Az automatikus backup adatbázis megnyitása korábban csak a kérés indításakor ellenőrizte az owner route-ot. Egy aszinkron IndexedDB open közben bekövetkező fiókváltás után így egy régi ownerhez tartozó DB-kapcsolat későn visszaérkezhetett. A myshiftAutoBackupOpen() most:
+- az open kérés előtt rögzíti az owner route-ot és egy isCurrent ellenőrzést;
+- az onupgradeneeded eseményben még az object store létrehozása előtt újraellenőrzi a tulajdonost, és elavult session esetén abortál;
+- az onsuccess eseményben újraellenőrzi az owner/session állapotot, és elavult session esetén bezárja a DB-kapcsolatot, majd hibával leáll;
+- az IndexedDB.open szinkron kivételeit is kezeli.
+
+Új runtime regressziós teszt lefedi az elavult ownerrel visszaérkező open sikeres eseményét, a stale upgrade abortját és az aktuális owner sikeres megnyitását. A Service Worker cache v98-ról v99-re frissült.
+
+CI a bd95306cbb1db89fb70b91d5d56102b355581c0f revízión:
+- Storage migration + shell/shared boundary + app routing: **433/433 passed, 0 failed**.
+- Storage workflow natív Chromium IndexedDB: **3/3 passed, 0 failed**.
+- Külön Chromium IndexedDB workflow: **3/3 passed, 0 failed**.
+- Három PWA standalone és inline JavaScript syntax: sikeres.
+
+CI:
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611928328
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611928439
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611928336
