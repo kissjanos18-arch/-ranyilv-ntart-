@@ -192,3 +192,48 @@ test("target copy requires a second explicit confirmation and reports verified r
   assert.match(rendered, /két SAJÁT céladatbázis létrejött és teljes tartalmában visszaellenőrzött/);
   assert.match(rendered, /Felhőszinkron: sikeresen elindult az új, tulajdonoshoz kötött adattérben/);
 });
+
+
+test("existing owner targets use add-only merge confirmation and truthful success reporting", async () => {
+  const handlers = {};
+  const confirmations = [];
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const makeButton = key => ({ disabled: false, hidden: false, textContent: "", addEventListener(type, handler) { handlers[key] = handler; } });
+  const window = {
+    confirm: message => { confirmations.push(message); return true; },
+    MYSHIFT_PERSONAL_MIGRATION_PREPARATION: {
+      createArchiveAndReadOnlyPlan: async () => ({
+        ownerUserId: "user-1",
+        archive: { archiveId: "archive-merge" },
+        plan: { code: "existing-target-merge-preflight-ready", mergePlan: { ok: true }, databases: [] }
+      }),
+      executePreparedCopy: async () => ({
+        ok: true, code: "indexeddb-targets-copied-and-verified",
+        strategy: "merge-existing-targets", cloudSyncStatus: "synchronized",
+        databases: [
+          { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1:user-1", status: "verified", recordCount: 4, addedCount: 2, blobCount: 0, blobBytes: 0 },
+          { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1:user-1", status: "verified", recordCount: 7, addedCount: 3, blobCount: 2, blobBytes: 4096 }
+        ]
+      })
+    }
+  };
+  const document = {
+    getElementById(id) {
+      return id === "personalMigrationInspect" ? makeButton("inspect") :
+        id === "personalMigrationReport" ? output :
+        id === "personalMigrationPrepare" ? makeButton("prepare") :
+        id === "personalMigrationExecute" ? makeButton("execute") : null;
+    },
+    createElement() { return { textContent: "", className: "" }; }
+  };
+  vm.runInNewContext(source, { window, document, String, Number, Array, Promise });
+  await handlers.prepare();
+  await handlers.execute();
+  const rendered = output.children.map(node => node.textContent).join("\\n");
+  assert.match(confirmations[1], /már létező SAJÁT IndexedDB-adatbázisokba csak a hiányzó rekordok/);
+  assert.match(confirmations[1], /nem írjuk felül/);
+  assert.match(rendered, /már létező SAJÁT adatbázisok összevezetése befejeződött/);
+  assert.match(rendered, /újonnan hozzáadva: 2/);
+  assert.match(rendered, /újonnan hozzáadva: 3/);
+  assert.doesNotMatch(rendered, /adatbázis létrejött/);
+});
