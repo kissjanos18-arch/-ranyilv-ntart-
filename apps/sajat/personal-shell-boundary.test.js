@@ -716,3 +716,14 @@ test("SAJÁT does not own the platform-admin panel or call privileged platform R
  assert.doesNotMatch(entry,/functions\.invoke\(\s*["']manage-platform-user-account["']/);
  assert.doesNotMatch(entry,/["']platform-admin["']\s*:/);
 });
+
+
+test("SAJÁT workspace lock routes company selection to the standalone CÉGES PWA",()=>{
+ const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
+ assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
+ assert.match(lock,/if\(workspace!=="personal"\)return/);
+ assert.match(lock,/page === "company-workspace" \|\| page === "companyPayrollSection"/);
+ assert.match(lock,/page === "platform-admin"/);
+ assert.match(lock,/startsWith\("platform"\)/);
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/\.\/personal-app-lock\.js/);
+});
