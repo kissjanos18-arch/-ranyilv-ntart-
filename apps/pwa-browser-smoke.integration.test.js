@@ -34,7 +34,7 @@ window.supabase = {
         },
         async getSession() { return { data: { session: null }, error: null }; },
         async signInWithPassword() { return { data: { session: null }, error: { message: "Smoke-test only" } }; },
-        async signUp() { return { data: { session: null }, error: { message: "Smoke-test only" }; },
+        async signUp() { return { data: { session: null }, error: { message: "Smoke-test only" } }; },
         async resetPasswordForEmail() { return { data: {}, error: null }; },
         async updateUser() { return { data: {}, error: null }; },
         async signOut() { return { error: null }; }
@@ -69,7 +69,7 @@ async function openIsolatedApp(pathname, appKind, title, readySelector) {
   await page.waitForFunction(async () => {
     const registrations = await navigator.serviceWorker.getRegistrations();
     return registrations.length > 0 && registrations.some(registration => registration.active);
-  }, { timeout: 15000 });
+  }, null, { timeout: 15000 });
   const registrations = await page.evaluate(async () =>
     (await navigator.serviceWorker.getRegistrations()).map(registration => registration.scope)
   );
