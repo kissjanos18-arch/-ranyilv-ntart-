@@ -171,3 +171,31 @@ A konfliktusfeloldás az alkalmazásra kerülő helyi változtatás előtt és a
 Az „archiválás és fiókváltás” először quiesce állapotba lép, megszakítja a regisztrált időzítőket, és megvárja az összes aktív lifecycle művelet végét. Ezután read-only `indexedDB.databases()` leltárt kér. Ha a két régi vagy két új névtérhez tartozó személyes IndexedDB-adatbázis bármelyike létezik, a fiókváltást blokkolja, visszaállítja a legacy sync állapotot, és nem töröl helyi adatot. Ez szándékos: a JOB FILE Blobok és az automatikus mentések teljes, tulajdonosonkénti archiválása még nincs bekötve. Ha a leltár API nem érhető el, szintén fail-closed módon leáll.
 
 Ha nincs személyes IndexedDB-adatbázis, a JSON-archívum létrehozása után törli a régi fiókhoz tartozó helyi adatkulcsokat és a régi felhő-baseline-t, majd újratölti az alkalmazást. A Supabase táblákhoz, felhőadatokhoz és az éles adatbázishoz ez a lépés nem nyúl.
+
+
+## 30.1.116 – Tulajdonoshoz kötött felhőszinkron lezárása és eredmény-visszajelzés
+
+A kezdeti pull és az első feltöltés most explicit eredményobjektumot ad vissza (synchronized, conflict-review-required, retry-required, illetve tulajdonosi felülvizsgálat). A migráció aktiválása nem a korábbi globális myshiftCloudReady / myshiftCloudPending változókból következtet a sikerre: a sync művelet eredményét ellenőrzi, és csak igazolt synchronized státuszt jelöl sikeresnek.
+
+A feltöltési útvonal ugyancsak explicit eredményt ad vissza a sikeres, verzióellenőrzött remote write, a konfliktus és a stale munkamenet esetére. A feltöltés után a baseline és a tulajdonosi állapot csak az aktuális lifecycle/session ellenőrzésével frissülhet.
+
+A konfliktusfeloldás:
+- a „felhő” választás előtt újra lekéri a teljes legfrissebb rekordot, és csak akkor alkalmazza, ha az még azonos a felhasználónak megmutatott függő változattal;
+- a „helyi” választás csak igazolt, sikeres feltöltés után törli a konfliktusjelzést;
+- közben változott felhőrekord vagy sikertelen feltöltés esetén a konfliktus megmarad.
+
+Az első szinkron helyi-adat felismerése már az owner-scoped personal_snapshot_v1 rekordot is figyelembe veszi. Így egy csak beállításokat vagy más, tömbökben nem megjelenő személyes adatot tartalmazó tulajdonosi snapshot sem minősül üres eszköznek, és nem írható felül automatikusan a felhőből.
+
+Eltávolítottuk a korábbi, két konkrét naptári dátumhoz kötött automatikus örökbefogadási kivételt. Baseline nélküli eltérő helyi és távoli adatoknál az általános különbségvizsgálat és a kézi konfliktusfeloldás érvényesül.
+
+A SAJÁT inline JavaScript teljes parse-ellenőrzése új CI regressziós teszt lett; ez egy korábban hibásan lezárt jelentés-HTML stringet is feltárt és javított.
+
+### Ellenőrzés és határ
+
+A célzott GitHub Actions tárolási/szétválasztási workflow a legutóbbi kódcommiton 342/342 teszttel, 0 hibával zárult.
+
+A Supabase myshift_user_data tábla saját user_id-hoz kötött RLS-szabályait a 2026-12-10-i read-only biztonsági audit már rögzíti; ehhez a munkaszakaszhoz nem kellett élő sémát vagy policy-t módosítani.
+
+Határ: a meglévő felhő payload a munkaidő-bejegyzéseket, vezetési adatokat, projekteket, beállításokat és GARAGE járműveket kezeli. A JOB FILE mellékletek Blobjai külön, tulajdonoshoz kötött IndexedDB-ben maradnak; ez a munkaszakasz nem állítja, hogy ezek már Supabase Storage-ba is szinkronizálódnak. A valódi, felhasználói fiókkal és több eszközzel végzett éles smoke tesztet a kód/CI nem helyettesíti.
+
+A változtatások az architecture/three-app-separation-plan ágon vannak. A main és az éles Supabase-adatok nem módosultak.
