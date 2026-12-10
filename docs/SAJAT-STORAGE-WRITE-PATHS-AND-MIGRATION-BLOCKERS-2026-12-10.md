@@ -204,3 +204,14 @@ Initial Auth restoration, explicit sign-in/sign-up and Auth identity-change call
 The Service Worker cache was advanced to v55. Shell-boundary tests now cover pre-auth empty initialization, owner-gated hydration, stable reads, explicit legacy claim and in-memory clearing on identity changes.
 
 **Scope boundary:** this is a startup and in-memory isolation improvement, not yet the final owner-scoped storage cutover. Normal business edits and cloud apply still use the legacy localStorage keys; the owner-scoped adapter/bridge is not yet the active primary store. Offline startup without an authenticated owner intentionally does not expose unverified legacy personal data. The IndexedDB copy/restore path and full end-to-end regression suite remain outstanding. No legacy key, cloud row, live Supabase setting or database was changed by this step.
+
+
+## SAJÁT local business-write guard – current owner and initial sync required
+
+A shared write predicate now permits local personal-data persistence only while all of these conditions hold: the revision-bound owner route is current, its owner ID matches the active Auth user, the initial cloud synchronization has completed (`myshiftCloudReady === true`), and the legacy local owner marker still exactly matches that owner. A missing/stale route, account switch, unowned local dataset or incomplete initial sync therefore blocks normal local writes.
+
+The guard is applied to the central `persist()` path (work, driving, project and garage changes), settings save, backup restore, work-hour milestone persistence, GPS session creation/update/stop persistence, and reminder-date persistence. GPS tracking cannot start before the owner write guard passes. If a GPS stop occurs after the owner context becomes invalid, the active persisted session is preserved rather than being removed under the wrong account.
+
+The Service Worker cache was advanced to v56. Shell-boundary tests assert that the principal write entry points require the current owner and completed initial sync.
+
+**Remaining limitation:** the active legacy localStorage schema is still the compatibility write target after authorization; the owner-scoped adapter is not yet the primary store. The guard prevents unauthenticated or stale-owner writes but does not itself finish owner-scoped migration. IndexedDB copy/restore, archive lifecycle, baseline ownership and end-to-end account-switch tests remain outstanding. No live Supabase data/configuration was changed.
