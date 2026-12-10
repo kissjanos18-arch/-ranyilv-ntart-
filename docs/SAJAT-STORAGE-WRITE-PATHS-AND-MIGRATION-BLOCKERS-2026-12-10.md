@@ -402,3 +402,32 @@ A create-vs-merge UI javítás utáni CI a következő kódrevízión teljesen s
 - Storage migration: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48609553055
 - Native Chromium IndexedDB: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48609552891
 - Three PWA syntax: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48609553025
+
+
+### Owner-data-path readiness megerősítve – valós snapshot- és tervellenőrzéssel – 2026-12-10
+
+A korábbi readiness-kapu csak a függvények létezését vizsgálta; ez önmagában nem bizonyította, hogy a tényleges személyes adatok az aktuális tulajdonos névterében vannak. Ezt a gyenge ellenőrzést megerősítettük az apps/sajat/index.html fájlban.
+
+A getReadiness(ownerId) most:
+- ellenőrzi a hitelesített cloud route, a session adapter, a runtime user és a helyi owner marker egyezését;
+- beolvassa a personal_snapshot_v1 owner-rekordot, validálja a MYSHIFT snapshot sémáját, majd a kanonikus mentett állapotot összehasonlítja az élő works/drives/projects/settings/garageVehicles adatokkal;
+- külön visszaolvassa és ellenőrzi a cloud_baseline_v1 rekordot (ha létezik), a drive_active_session_v1 GPS-állapotot, a lastReminderDate és unlockedWorkhourMilestones owner-kulcsokat;
+- az auto-backup és JOB FILE készültséget már nem pusztán a függvények alapján jelzi: megköveteli a jelenlegi ownerhez és archiveId-hez kötött, read-only, két céladatbázist tartalmazó előkészített tervet, a pontos owner-scoped adatbázisnevekkel és a megfelelő create-new vagy add-only merge preflight állapottal;
+- a 13 útvonal ellenőrzésének részletes boolean eredményét checks mezőben adja vissza; a readiness továbbra is read-only, nem ír és nem töröl adatot.
+
+A másolási belépési pont változatlanul fail-closed: csak akkor lép a beginCopy() szakaszba, ha mind a 13 útvonal kész, az owner egyezik, és az előkészített terv a két pontos owner célra mutat. A forrásadatok megőrzése és a második explicit felhasználói jóváhagyás változatlan.
+
+A service worker cache v97-ről v98-ra frissült.
+
+CI a 85237f274d541fbd91c00a9513c4b8312716b57b revízión:
+- Storage migration + shell/shared boundary + app routing: **431/431 passed, 0 failed**.
+- A workflow-ban futó natív Chromium IndexedDB: **3/3 passed, 0 failed**.
+- Külön Chromium IndexedDB workflow: **3/3 passed, 0 failed**.
+- Három PWA standalone és inline JavaScript syntax ellenőrzése: sikeres.
+
+Ezek automatizált regressziós eredmények. Nem jelentenek éles személyes böngészőprofilon végrehajtott migrációt, Safari/iPhone elfogadási tesztet vagy két eszközös felhőszinkron végső igazolást.
+
+CI:
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48610913732
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48610913904
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48610913739
