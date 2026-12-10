@@ -6014,8 +6014,8 @@ async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleCon
  const uploadGeneration=retryContext?.generation??myshiftCloudRetryGeneration;
  const ownerRoute=myshiftCloudResolveOwnerRoute(uploadUserId);
  const uploadIsCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!uploadUserId&&!!lifecycleContext?.isCurrent()&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
- if(!uploadIsCurrent())return;
- while(myshiftCloudUploading){const elapsed=await myshiftCloudLifecycleDelay(100);if(elapsed!==true||!uploadIsCurrent())return;}
+ if(!uploadIsCurrent())return Object.freeze({status:"retry-required",code:"stale-upload-session"});
+ while(myshiftCloudUploading){const elapsed=await myshiftCloudLifecycleDelay(100);if(elapsed!==true||!uploadIsCurrent())return Object.freeze({status:"retry-required",code:"upload-wait-cancelled"});}
  myshiftCloudUploading=true;
  try{
   if(!myshiftSupabase||!myshiftCloudUser)throw new Error("Nincs aktív felhőfiók.");
@@ -6032,25 +6032,25 @@ async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleCon
     myshiftCloudPending=remote?.data||null;
     if(myshiftCloudPending)$("cloudConflict")?.classList.remove("hidden");
     myshiftCloudStatus(merged?.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Egyik változatot sem írtuk felül.":merged?.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"A közös szinkron-alapállapot hiányzik. Biztonságos összevezetés előtt ellenőrzés szükséges.",true);
-    return;
+    return Object.freeze({status:"conflict-review-required",code:merged?.reason||"merge-conflict"});
    }
    myshiftCloudApply(merged.value,lifecycleContext);
    snapshot=myshiftCloudSnapshot();
   }
-  if(!uploadIsCurrent())return;
+  if(!uploadIsCurrent())return Object.freeze({status:"retry-required",code:"stale-before-write"});
   const updatedAt=new Date().toISOString();
   let write;
   write=await window.MYSHIFT_SYNC_ENGINE.writeRemote(myshiftSupabase,uploadUserId,snapshot,remote?.updated_at||null,updatedAt);
-  if(!uploadIsCurrent())return;
+  if(!uploadIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-write"});
   if(write.error)throw write.error;
   if(!write.data){
    const latest=await window.MYSHIFT_SYNC_ENGINE.readRemote(myshiftSupabase,uploadUserId);
-   if(!uploadIsCurrent())return;
+   if(!uploadIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-conflict-read"});
    if(latest.error)throw latest.error;
    myshiftCloudPending=latest.data?.data||null;
    if(myshiftCloudPending)$("cloudConflict")?.classList.remove("hidden");
    myshiftCloudStatus("A felhő közben ismét változott. A mentést nem írtuk felül; automatikus újraellenőrzés következik.",true);
-   return;
+   return Object.freeze({status:myshiftCloudPending?"conflict-review-required":"retry-required",code:"remote-version-changed"});
   }
   myshiftCloudReady=true;
   myshiftCloudLastRemoteUpdatedAt=write.data.updated_at||updatedAt;
@@ -6058,6 +6058,7 @@ async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleCon
   localStorage.setItem(myshiftCloudOwnerKey,uploadUserId);
   $("cloudConflict")?.classList.add("hidden");
   myshiftCloudStatus("Sikeres kétirányú felhőszinkron · "+new Date().toLocaleTimeString("hu-HU"));
+  return Object.freeze({status:"synchronized",code:"remote-write-verified",updatedAt:myshiftCloudLastRemoteUpdatedAt});
  }finally{myshiftCloudUploading=false;}
 }
 function myshiftCloudEnsureLifecycleSession(userId){if(!userId)return false;const state=myshiftCloudLifecycle.snapshot();if(!state.syncAllowed)return false;if(state.sessionUserId===userId)return true;if(state.activeOperations!==0)return false;const bound=myshiftCloudLifecycle.bindSession(userId);return bound.ok===true&&myshiftCloudLifecycle.snapshot().syncAllowed;}
@@ -6071,7 +6072,7 @@ async function myshiftCloudPrepareLifecycleSession(userId){
  myshiftCloudSessionRebindTarget=userId;myshiftCloudSessionRebindPromise=pending;
  try{return await pending;}finally{if(myshiftCloudSessionRebindPromise===pending){myshiftCloudSessionRebindPromise=null;myshiftCloudSessionRebindTarget=null;}}
 }
-async function myshiftCloudUpload(force=false,retryContext=null){const userId=retryContext?.userId||myshiftCloudUser?.id;if(!userId)return;if(!myshiftCloudEnsureLifecycleSession(userId)){myshiftCloudStatus("A felhőművelet biztonságos fiók-összehangolásra vár.");return;}const result=await myshiftCloudLifecycle.run("write",userId,context=>myshiftCloudUploadCore(force,retryContext,context));if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;if(result.code!=="stale-operation-result-discarded"&&result.code!=="stale-operation-error-discarded")myshiftCloudStatus("A felhőművelet most nem indítható: "+result.code,true);}
+async function myshiftCloudUpload(force=false,retryContext=null){const userId=retryContext?.userId||myshiftCloudUser?.id;if(!userId)return Object.freeze({status:"retry-required",code:"upload-user-unavailable"});if(!myshiftCloudEnsureLifecycleSession(userId)){myshiftCloudStatus("A felhőművelet biztonságos fiók-összehangolásra vár.");return Object.freeze({status:"retry-required",code:"upload-lifecycle-not-ready"});}const result=await myshiftCloudLifecycle.run("write",userId,context=>myshiftCloudUploadCore(force,retryContext,context));if(result.ok)return result.value||Object.freeze({status:"retry-required",code:"upload-returned-no-result"});if(result.code==="operation-failed")throw result.error;if(result.code!=="stale-operation-result-discarded"&&result.code!=="stale-operation-error-discarded")myshiftCloudStatus("A felhőművelet most nem indítható: "+result.code,true);return Object.freeze({status:"retry-required",code:result.code||"upload-operation-blocked"});}
 async function myshiftCloudSyncNowCore(context){
  const syncUserId=myshiftCloudUser?.id,syncGeneration=myshiftCloudRetryGeneration;
  const ownerRoute=myshiftCloudResolveOwnerRoute(syncUserId);
@@ -6088,7 +6089,7 @@ async function myshiftCloudSyncNowCore(context){
   if(error)throw error;
   if(!syncIsCurrent()||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(myshiftCloudUser?.id===syncUserId&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
   const remote=row?.data;
-  if(!remote){myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;await myshiftCloudUpload(true,{generation:syncGeneration,userId:syncUserId});if(!syncIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-initial-upload"});myshiftCloudStartPolling();return Object.freeze({status:myshiftCloudReady&&!myshiftCloudPending?"synchronized":myshiftCloudPending?"conflict-review-required":"retry-required",code:"initial-upload"}); }
+  if(!remote){myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;const uploadResult=await myshiftCloudUpload(true,{generation:syncGeneration,userId:syncUserId});if(!syncIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-initial-upload"});if(uploadResult?.status==="synchronized")myshiftCloudStartPolling();return Object.freeze({status:uploadResult?.status||"retry-required",code:"initial-upload:"+ (uploadResult?.code||"unknown")}); }
   const localContent=myshiftCloudContent(),remoteContent=JSON.stringify(myshiftCloudCanonical((({updatedAt,...rest})=>rest)(remote)));
   if(localContent===remoteContent){
    myshiftCloudReady=true;localStorage.setItem(myshiftCloudOwnerKey,syncUserId);myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Az adatok naprakészek · "+new Date().toLocaleTimeString("hu-HU"));myshiftCloudStartPolling();return Object.freeze({status:"synchronized",code:"remote-matches-local"});
@@ -6105,9 +6106,9 @@ async function myshiftCloudSyncNowCore(context){
   }
   if(merged.ok){
    myshiftCloudApply(merged.value,context);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;
-   await myshiftCloudUpload(false,{generation:syncGeneration,userId:syncUserId});
+   const uploadResult=await myshiftCloudUpload(false,{generation:syncGeneration,userId:syncUserId});
    if(!syncIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-merge-upload"});
-   myshiftCloudStartPolling();return Object.freeze({status:myshiftCloudReady&&!myshiftCloudPending?"synchronized":myshiftCloudPending?"conflict-review-required":"retry-required",code:"merged-upload"});
+   if(uploadResult?.status==="synchronized")myshiftCloudStartPolling();return Object.freeze({status:uploadResult?.status||"retry-required",code:"merged-upload:"+(uploadResult?.code||"unknown")});
   }
   myshiftCloudPending=remote;$("cloudConflict")?.classList.remove("hidden");
   myshiftCloudStatus(merged.reason==="same-field"?"Ugyanazt az adatmezőt mindkét eszközön módosították. Ellenőrzés szükséges; egyik változatot sem írtuk felül.":merged.reason==="legacy-drive-identity"?"Régi vagy duplikált azonosítójú vezetési bejegyzés miatt kézi ellenőrzés szükséges. Egyik adatot sem írtuk felül.":"Ehhez az eszközhöz még nincs közös szinkron-alapállapot. Az eltérés oka: "+(adoptionBlocker||"ismeretlen")+". Egyik adatot sem írtuk felül.",true);
