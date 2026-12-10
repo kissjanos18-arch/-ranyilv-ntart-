@@ -5,7 +5,6 @@
     function myshiftCloudStatus(message,isError=false){const el=document.getElementById("companyCloudStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b99":"";}}
     function syncMobileActiveGroup(page){document.querySelectorAll(".company-shell-nav button[data-page]").forEach(button=>{const active=button.dataset.page===page;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});}
     function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);}
-    function myshiftCloseWorkspaceSwitcher(){}
     async function myshiftCompanySignIn(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}
