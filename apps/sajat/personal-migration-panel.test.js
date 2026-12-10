@@ -237,3 +237,98 @@ test("existing owner targets use add-only merge confirmation and truthful succes
   assert.match(rendered, /újonnan hozzáadva: 3/);
   assert.doesNotMatch(rendered, /adatbázis létrejött/);
 });
+
+
+test("migration preparation can be safely cancelled and resumes the legacy sync", async () => {
+  const handlers = {};
+  let cancelCalls = 0;
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const makeButton = key => ({ disabled: false, hidden: true, textContent: "", addEventListener(type, handler) { handlers[key] = handler; } });
+  const inspectButton = makeButton("inspect");
+  const prepareButton = makeButton("prepare");
+  const executeButton = makeButton("execute");
+  const cancelButton = makeButton("cancel");
+  const window = {
+    confirm: () => true,
+    MYSHIFT_PERSONAL_MIGRATION_PREPARATION: {
+      createArchiveAndReadOnlyPlan: async () => ({
+        ownerUserId: "user-1",
+        archive: { archiveId: "archive-cancel" },
+        plan: { code: "indexeddb-copy-plan-ready", databases: [
+          { sourceName: "myshift_auto_backups_v1", targetName: "target-a", recordCount: 1, blobCount: 0, blobBytes: 0 },
+          { sourceName: "myshift_job_file_v1", targetName: "target-b", recordCount: 2, blobCount: 1, blobBytes: 512 }
+        ] }
+      })
+    },
+    MYSHIFT_PERSONAL_MIGRATION_CANCEL: async () => {
+      cancelCalls += 1;
+      return { ok: true, code: "prepared-migration-cancelled" };
+    }
+  };
+  const document = {
+    getElementById(id) {
+      return id === "personalMigrationInspect" ? inspectButton :
+        id === "personalMigrationReport" ? output :
+        id === "personalMigrationPrepare" ? prepareButton :
+        id === "personalMigrationExecute" ? executeButton :
+        id === "personalMigrationCancel" ? cancelButton : null;
+    },
+    createElement() { return { textContent: "", className: "" }; }
+  };
+  vm.runInNewContext(source, { window, document, String, Number, Array, Promise });
+  await handlers.prepare();
+  assert.equal(prepareButton.disabled, true);
+  assert.equal(executeButton.hidden, false);
+  assert.equal(cancelButton.hidden, false);
+  await handlers.cancel();
+  assert.equal(cancelCalls, 1);
+  assert.equal(prepareButton.disabled, false);
+  assert.equal(executeButton.hidden, true);
+  assert.equal(cancelButton.hidden, true);
+  assert.match(output.children.map(node => node.textContent).join("\\n"), /előkészítés megszakítva/i);
+});
+
+test("migration panel locks every retry and cancel control when copy recovery is required", async () => {
+  const handlers = {};
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const makeButton = key => ({ disabled: false, hidden: true, textContent: "", addEventListener(type, handler) { handlers[key] = handler; } });
+  const inspectButton = makeButton("inspect");
+  const prepareButton = makeButton("prepare");
+  const executeButton = makeButton("execute");
+  const cancelButton = makeButton("cancel");
+  const window = {
+    confirm: () => true,
+    MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS: { getSnapshot: () => ({ state: "recovery-required" }) },
+    MYSHIFT_PERSONAL_MIGRATION_PREPARATION: {
+      createArchiveAndReadOnlyPlan: async () => ({
+        ownerUserId: "user-1",
+        archive: { archiveId: "archive-recovery" },
+        plan: { code: "indexeddb-copy-plan-ready", databases: [
+          { sourceName: "myshift_auto_backups_v1", targetName: "target-a", recordCount: 1, blobCount: 0, blobBytes: 0 },
+          { sourceName: "myshift_job_file_v1", targetName: "target-b", recordCount: 2, blobCount: 1, blobBytes: 512 }
+        ] }
+      }),
+      executePreparedCopy: async () => { throw new Error("copy interrupted"); }
+    },
+    MYSHIFT_PERSONAL_MIGRATION_CANCEL: async () => ({ ok: false, code: "migration-recovery-required" })
+  };
+  const document = {
+    getElementById(id) {
+      return id === "personalMigrationInspect" ? inspectButton :
+        id === "personalMigrationReport" ? output :
+        id === "personalMigrationPrepare" ? prepareButton :
+        id === "personalMigrationExecute" ? executeButton :
+        id === "personalMigrationCancel" ? cancelButton : null;
+    },
+    createElement() { return { textContent: "", className: "" }; }
+  };
+  vm.runInNewContext(source, { window, document, String, Number, Array, Promise });
+  await handlers.prepare();
+  await handlers.execute();
+  assert.equal(prepareButton.disabled, true);
+  assert.equal(inspectButton.disabled, true);
+  assert.equal(executeButton.hidden, true);
+  assert.equal(executeButton.disabled, true);
+  assert.equal(cancelButton.hidden, true);
+  assert.match(output.children.map(node => node.textContent).join("\\n"), /helyreállítási ellenőrzés szükséges/i);
+});
