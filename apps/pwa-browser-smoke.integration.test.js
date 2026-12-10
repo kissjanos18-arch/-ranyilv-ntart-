@@ -489,13 +489,31 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
     const newerGranted = await newerCheck;
     resolvers[0]({ data: { status: "suspended" }, error: null });
     const olderGranted = await olderCheck;
+    const newerDeniedCheck = window.myshiftCompanyVerifyActiveAccess();
+    const olderStaleActiveCheck = window.myshiftCompanyVerifyActiveAccess();
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const poll = () => {
+        if (window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length === 4) return resolve();
+        if (Date.now() - started > 3000) return reject(new Error("Second pair of deferred membership checks did not start"));
+        setTimeout(poll, 10);
+      };
+      poll();
+    });
+    resolvers[3]({ data: { status: "suspended" }, error: null });
+    const newerDenied = await newerDeniedCheck;
+    resolvers[2]({ data: { status: "active" }, error: null });
+    const olderStaleActive = await olderStaleActiveCheck;
     return {
       newerGranted,
       olderGranted,
       workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
       revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
       hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
-        .every(panel => panel.classList.contains("hidden"))
+        .every(panel => panel.classList.contains("hidden")),
+      newerDenied,
+      olderStaleActive,
+      revokedWorkspaceMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || ""
     };
   });
   assert.equal(result.newerGranted, true);
@@ -503,6 +521,9 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   assert.equal(result.workspaceVisible, true);
   assert.doesNotMatch(result.revokedMessage, /tagságod nem aktív|már nem érvényes/i);
   assert.equal(result.hiddenPanels, false);
+  assert.equal(result.newerDenied, false, "the newest inactive membership result must deny access");
+  assert.equal(result.olderStaleActive, false, "an older active result must not override a newer inactive result");
+  assert.match(result.revokedWorkspaceMessage, /tagságod nem aktív|már nem érvényes/i);
   assert.deepEqual(pageErrors, [], "stale membership-check results must not produce uncaught browser errors");
   await context.close();
 });
