@@ -4,7 +4,9 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const http = require("node:http");
 const test = require("node:test");
-const { chromium } = require("playwright");
+const { chromium, webkit } = require("playwright");
+const browserLabel = process.env.MYSHIFT_BROWSER === "webkit" ? "WebKit" : "Chromium";
+const browserType = browserLabel === "WebKit" ? webkit : chromium;
 
 const migrationScript = path.join(__dirname, "indexeddb-migration.js");
 
@@ -147,8 +149,8 @@ async function createFixture(page, originUrl, options = {}) {
   }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
 }
 
-test("Chromium native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
-  const browser = await chromium.launch({ headless: true });
+test("${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
@@ -168,8 +170,8 @@ test("Chromium native IndexedDB executes add-only merge and preserves Blob bytes
   }
 });
 
-test("Chromium native IndexedDB blocks conflicting target content before either target write", async () => {
-  const browser = await chromium.launch({ headless: true });
+test("${browserLabel} native IndexedDB blocks conflicting target content before either target write", async () => {
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
@@ -187,8 +189,8 @@ test("Chromium native IndexedDB blocks conflicting target content before either 
   }
 });
 
-test("Chromium native IndexedDB blocks a legacy Blob changed after archive verification", async () => {
-  const browser = await chromium.launch({ headless: true });
+test("${browserLabel} native IndexedDB blocks a legacy Blob changed after archive verification", async () => {
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
