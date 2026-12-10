@@ -30,6 +30,7 @@ window.__MYSHIFT_AUTH_LISTENERS__ = [];
 window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__ = [];
 window.__MYSHIFT_RESOLVE_DASHBOARD__ = [];
 window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__ = [];
+window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__ = [];
 window.supabase = {
   createClient() {
     const listeners = new Set();
@@ -64,6 +65,9 @@ window.supabase = {
           order() { return query; },
           limit() { return query; },
           maybeSingle() {
+            if (table === "organization_members" && smokeScenario.deferMembershipChecksEnabled) {
+              return new Promise(resolve => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.push(resolve));
+            }
             const rows = table === "organization_members" ? (smokeScenario.companyMemberships || []) : [];
             return Promise.resolve({ data: rows[0] || null, error: null });
           },
@@ -428,6 +432,78 @@ test("CÉGES closes workspace panels immediately after active membership is revo
   assert.match(result.revokedMessage, /tagságod nem aktív|már nem érvényes/i);
   assert.equal(result.hiddenPanels, true);
   assert.deepEqual(pageErrors, [], "membership revocation must not produce uncaught browser errors");
+  await context.close();
+});
+
+test("CÉGES ignores stale membership-check results when a newer access check finishes first", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-company-membership-race-access-token",
+      refresh_token: "smoke-test-company-membership-race-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-membership-race-user", email: "race@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [{
+      organization_id: "org-membership-race",
+      user_id: "smoke-company-membership-race-user",
+      role: "company_owner",
+      status: "active",
+      permissions: {},
+      work_group_id: null
+    }],
+    companyOrganizations: [{
+      id: "org-membership-race",
+      name: "Párhuzamos tagságteszt",
+      work_approval_required: true
+    }]
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt");
+  const result = await page.evaluate(async () => {
+    const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
+    scenario.deferMembershipChecksEnabled = true;
+    const olderCheck = window.myshiftCompanyVerifyActiveAccess();
+    const newerCheck = window.myshiftCompanyVerifyActiveAccess();
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const poll = () => {
+        if (window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length === 2) return resolve();
+        if (Date.now() - started > 3000) return reject(new Error("Both deferred membership checks did not start"));
+        setTimeout(poll, 10);
+      };
+      poll();
+    });
+    const resolvers = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
+    resolvers[1]({ data: { status: "active" }, error: null });
+    const newerGranted = await newerCheck;
+    resolvers[0]({ data: { status: "suspended" }, error: null });
+    const olderGranted = await olderCheck;
+    return {
+      newerGranted,
+      olderGranted,
+      workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
+      revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
+      hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
+        .every(panel => panel.classList.contains("hidden"))
+    };
+  });
+  assert.equal(result.newerGranted, true);
+  assert.equal(result.olderGranted, false);
+  assert.equal(result.workspaceVisible, true);
+  assert.doesNotMatch(result.revokedMessage, /tagságod nem aktív|már nem érvényes/i);
+  assert.equal(result.hiddenPanels, false);
+  assert.deepEqual(pageErrors, [], "stale membership-check results must not produce uncaught browser errors");
   await context.close();
 });
 
