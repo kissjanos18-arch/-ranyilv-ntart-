@@ -58,11 +58,31 @@
       } else {
         line("Tulajdonosi munkamenet: az Auth/owner ellenőrző modul nem érhető el – blokkolva.", "migration-report-warning");
       }
-      const ready = ownerVerified && report.supported === true && report.ready === true &&
+      const syncDiagnostics = window.MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS;
+      let syncVerified = false;
+      if (syncDiagnostics && typeof syncDiagnostics.getSnapshot === "function") {
+        const sync = syncDiagnostics.getSnapshot();
+        syncVerified = !!sync && sync.state === "quiesced" && sync.status === "quiesced" &&
+          sync.activeOperations === 0 && sync.pendingWrites === 0 &&
+          sync.pendingRetries === 0 && sync.pendingPulls === 0 &&
+          sync.pendingApplies === 0 && sync.pendingPolls === 0 &&
+          sync.pendingTimers === 0 && sync.quiesceComplete === true &&
+          sync.migrationAllowed === true && sync.syncAllowed === false &&
+          sync.failClosed === true && sync.sessionUserId === (ownerSession?.getState()?.ownerId || "") &&
+          sync.ownerUserId === sync.sessionUserId &&
+          typeof sync.generation === "string" && sync.generation.trim();
+        line(syncVerified
+          ? "Felhőszinkron-védelem: leállított, üres műveleti sorral és egyező tulajdonossal ellenőrizve."
+          : "Felhőszinkron-védelem: jelenleg aktív vagy nem teljesen ellenőrizhető. A migráció blokkolva; a normál szinkron működését ez az ellenőrzés nem állítja le.",
+          syncVerified ? "migration-report-success" : "migration-report-warning");
+      } else {
+        line("Felhőszinkron-védelem: diagnosztikai kapcsolat nem érhető el – migráció blokkolva.", "migration-report-warning");
+      }
+      const ready = ownerVerified && syncVerified && report.supported === true && report.ready === true &&
         report.databases.length === 2 &&
         report.databases.every(entry => entry.status === "inspected-ready");
       line(ready
-        ? "Előellenőrzés: a források és a bejelentkezett tulajdonos ellenőrizve. Ez még nem migrációs engedély; archiválás, szinkronvédelem és másolási terv továbbra is szükséges."
+        ? "Előellenőrzés: a források, tulajdonos és szinkronvédelem ellenőrizve. Ez még nem migrációs engedély; archiválás, tulajdonosi alapállapot és másolási terv továbbra is szükséges."
         : "Előellenőrzés: a migráció jelenleg nem engedélyezhető. A hiányzó vagy eltérő feltételeket előbb rendezni kell.",
         ready ? "migration-report-success" : "migration-report-warning");
     } catch (error) {
