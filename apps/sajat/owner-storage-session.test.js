@@ -6,6 +6,7 @@ const vm=require("node:vm");
 const test=require("node:test");
 const ownerSource=fs.readFileSync(path.join(__dirname,"owner-storage.js"),"utf8");
 const sessionSource=fs.readFileSync(path.join(__dirname,"owner-storage-session.js"),"utf8");
+const bridgeSource=fs.readFileSync(path.join(__dirname,"owner-storage-bridge.js"),"utf8");
 function storage(){
  const values=new Map();
  return {getItem:k=>values.has(k)?values.get(k):null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),get length(){return values.size;},key:i=>Array.from(values.keys())[i]??null};
@@ -15,6 +16,7 @@ function setup(){
  let current={ready:false,user:null,revision:0};
  window.MYSHIFT_RUNTIME={get ready(){return current.ready;},subscribe(fn){listeners.add(fn);fn(current);return()=>listeners.delete(fn);}};
  vm.runInNewContext(ownerSource,{window,globalThis:{}});
+ vm.runInNewContext(bridgeSource,{window,globalThis:{}});
  vm.runInNewContext(sessionSource,{window,globalThis:{}});
  return {window,localStorage,emit(next){current=next;for(const fn of listeners)fn(next);}};
 }
@@ -61,4 +63,24 @@ test("storage access failure clears the previous owner binding",()=>{
  s.emit({ready:true,user:{id:"owner-2"},revision:2});
  const state=s.window.MYSHIFT_SAJAT_OWNER_SESSION.getState();
  assert.equal(state.ownerId,null);assert.equal(state.storage,null);
+});
+
+test("session capture requires Auth readiness and exact legacy owner binding",()=>{
+ const s=setup();
+ assert.equal(s.window.MYSHIFT_SAJAT_OWNER_SESSION.captureLegacySnapshot().code,"owner-session-not-ready");
+ s.localStorage.setItem("myshift_local_owner_v1","owner-1");
+ s.localStorage.setItem("works","[{\"date\":\"2026-12-10\"}]");
+ s.emit({ready:true,user:{id:"owner-1"},revision:1});
+ const result=s.window.MYSHIFT_SAJAT_OWNER_SESSION.captureLegacySnapshot();
+ assert.equal(result.ok,true);assert.equal(result.deletedLegacyData,false);assert.equal(result.activated,false);
+ assert.equal(s.window.MYSHIFT_SAJAT_OWNER_SESSION.getState().storage.getItem("works"),"[{\"date\":\"2026-12-10\"}]");
+});
+test("session capture refuses another account's legacy namespace",()=>{
+ const s=setup();
+ s.localStorage.setItem("myshift_local_owner_v1","owner-2");
+ s.localStorage.setItem("works","other-user");
+ s.emit({ready:true,user:{id:"owner-1"},revision:1});
+ const result=s.window.MYSHIFT_SAJAT_OWNER_SESSION.captureLegacySnapshot();
+ assert.equal(result.code,"legacy-owner-mismatch");
+ assert.equal(s.window.MYSHIFT_SAJAT_OWNER_SESSION.getState().storage.getItem("works"),null);
 });
