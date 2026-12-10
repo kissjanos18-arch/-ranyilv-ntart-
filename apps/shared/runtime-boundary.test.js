@@ -320,3 +320,11 @@ test("shared Auth runtime refuses to start without exactly one recognized PWA id
   vm.runInNewContext(runtime, { window, document, console });
   assert.throws(() => window.MYSHIFT_RUNTIME.getClient(), /alkalmazástípus nem azonosítható/);
 });
+
+
+test("company and central entry points fail closed before mounting app-specific code under the wrong PWA identity",()=>{
+ assert.match(companyBootstrap,/appKinds\.length!==1\|\|appKinds\[0\]!=="myshift-app-ceges"\|\|!window\.MYSHIFT_RUNTIME/);
+ assert.ok(companyBootstrap.indexOf("appKinds.length!==1")<companyBootstrap.indexOf('fetch("./company-workspace.html"'));
+ assert.match(central,/appKinds\.length!==1\|\|appKinds\[0\]!=="myshift-app-kozponti"\|\|!window\.MYSHIFT_RUNTIME/);
+ assert.ok(central.indexOf("appKinds.length!==1")<central.indexOf("window.MYSHIFT_APP_KIND = \"central\""));
+});
