@@ -5,6 +5,7 @@
   const output = document.getElementById("personalMigrationReport");
   const prepareButton = document.getElementById("personalMigrationPrepare");
   const executeButton = document.getElementById("personalMigrationExecute");
+  const cancelButton = document.getElementById("personalMigrationCancel");
   if (!button || !output) return;
 
   const labels = {
@@ -16,6 +17,9 @@
   };
 
   let preparedStrategy = "unknown";
+  let preparedReady = false;
+  let recoveryLocked = false;
+  let migrationCompleted = false;
 
   function line(text, className) {
     const node = document.createElement("p");
@@ -112,8 +116,10 @@
     try {
       const result = await preparation.createArchiveAndReadOnlyPlan();
       preparedStrategy = result.plan && result.plan.mergePlan ? "merge-existing-targets" : "create-new-targets";
+      preparedReady = true;
       output.replaceChildren();
-      if (executeButton) executeButton.hidden = false;
+      if (executeButton) { executeButton.hidden = false; executeButton.disabled = false; }
+      if (cancelButton) { cancelButton.hidden = false; cancelButton.disabled = false; }
       line("Tulajdonos ellenőrizve: " + result.ownerUserId, "migration-report-success");
       line("Archívum: " + result.archive.archiveId + " · tartósan mentve és visszaellenőrizve.", "migration-report-success");
       line("Másolási terv: " + result.plan.code + " · csak olvasás, céladatbázis nem jött létre.", "migration-report-success");
@@ -124,7 +130,7 @@
     } catch (error) {
       line("Az előkészítés blokkolva: " + String(error && error.message || error), "migration-report-warning");
     } finally {
-      prepareButton.disabled = false;
+      prepareButton.disabled = preparedReady || recoveryLocked || migrationCompleted;
       prepareButton.textContent = "Biztonsági archívum és másolási terv készítése";
     }
   });
@@ -143,7 +149,10 @@
     executeButton.textContent = "Adatok másolása és ellenőrzése…";
     try {
       const result = await preparation.executePreparedCopy();
+      preparedReady = false;
+      migrationCompleted = true;
       output.replaceChildren();
+      if (cancelButton) cancelButton.hidden = true;
       line(result.strategy === "merge-existing-targets"
         ? "A két már létező SAJÁT adatbázis összevezetése befejeződött és teljes tartalmában visszaellenőrzött."
         : "A két SAJÁT céladatbázis létrejött és teljes tartalmában visszaellenőrzött.", "migration-report-success");
@@ -161,15 +170,54 @@
       line("A régi adatbázisok változatlanul megmaradtak. " + syncMessage,
         result.cloudSyncStatus === "synchronized" ? "migration-report-success" : "migration-report-warning");
       executeButton.hidden = true;
+      prepareButton.disabled = true;
     } catch (error) {
+      const syncDiagnostics = window.MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS;
+      const lifecycleState = syncDiagnostics && typeof syncDiagnostics.getSnapshot === "function"
+        ? syncDiagnostics.getSnapshot()?.state : "unknown";
+      if (["copying", "verification-required", "recovery-required"].includes(lifecycleState)) {
+        recoveryLocked = true;
+        preparedReady = false;
+        if (executeButton) executeButton.hidden = true;
+        if (cancelButton) cancelButton.hidden = true;
+        prepareButton.disabled = true;
+        button.disabled = true;
+      } else {
+        preparedReady = false;
+        if (executeButton) executeButton.hidden = true;
+        if (cancelButton) cancelButton.hidden = true;
+        prepareButton.disabled = migrationCompleted;
+        button.disabled = false;
+      }
       if(error&&error.code==="owner-data-paths-not-ready"){
         line("A másolás még nincs engedélyezve: a SAJÁT alkalmazás minden adatútvonala nem használja igazoltan az új tulajdonosi tárhelyet. A régi adatok és a felhőszinkron változatlanok; másolás nem történt.", "migration-report-warning");
       }else{
         line("A másolás megállt, helyreállítási ellenőrzés szükséges: " + String(error && error.message || error), "migration-report-warning");
       }
     } finally {
-      executeButton.disabled = false;
+      executeButton.disabled = recoveryLocked;
       executeButton.textContent = "Másolás indítása – külön jóváhagyással";
+    }
+  });
+
+  if (cancelButton) cancelButton.addEventListener("click", async () => {
+    if (recoveryLocked || migrationCompleted) return;
+    cancelButton.disabled = true;
+    try {
+      const cancel = window.MYSHIFT_PERSONAL_MIGRATION_CANCEL;
+      if (typeof cancel !== "function") throw new Error("A biztonságos megszakítás nem érhető el.");
+      const result = await cancel();
+      if (!result || result.ok !== true) throw new Error(result && result.code || "A megszakítás nem igazolható.");
+      preparedReady = false;
+      if (executeButton) { executeButton.hidden = true; executeButton.disabled = false; }
+      cancelButton.hidden = true;
+      prepareButton.disabled = false;
+      button.disabled = false;
+      output.replaceChildren();
+      line("Az előkészítés megszakítva. A régi adattár aktív maradt; a biztonsági archívum érintetlenül megmaradt.", "migration-report-success");
+    } catch (error) {
+      line("A megszakítás nem sikerült: " + String(error && error.message || error) + ". A szinkron állapotát ellenőrizni kell.", "migration-report-warning");
+      cancelButton.disabled = false;
     }
   });
 })();
