@@ -224,3 +224,14 @@ The three-way merge baseline is no longer treated as an unqualified global local
 This reduces the chance that a baseline left by another account could influence merge decisions and gives the future local-storage cutover a per-owner baseline record. The Service Worker cache was advanced to v57 and a boundary test covers owner-bound baseline reads and writes.
 
 The compatibility baseline key remains present for now; this is a staged migration, not deletion or final cutover. No existing owner archive or business record was deleted or rewritten outside the normal authenticated sync path.
+
+
+## Owner-scoped personal snapshot write-through – implemented, cutover remains staged
+
+The SAJÁT application now writes a complete personal business snapshot to the authenticated owner's namespace under `personal_snapshot_v1`. The write uses the owner adapter's verified batch API and an immediate readback, and is accepted only while the Auth/owner route remains current. The snapshot contains the current work entries, drives, projects, settings and garage vehicles.
+
+Read/hydration order is now owner snapshot first, then the existing legacy localStorage capture only when the legacy owner marker matches the authenticated owner (or when the user explicitly confirms claiming previously unowned legacy data). A saved owner snapshot can be loaded without treating another account's legacy marker as permission to read that other account's data. When legacy data is first accepted, it is copied into the owner namespace and verified before the migration helper reports success.
+
+Normal work-entry persistence, settings saves and cloud snapshot application write the owner-scoped snapshot before updating the legacy compatibility mirror. Cloud apply writes and verifies the owner snapshot before replacing the in-memory state, so an owner-storage failure does not partially apply the incoming cloud snapshot. The SAJÁT Service Worker cache was advanced to v58 for this change.
+
+**Still not a completed storage cutover:** the legacy localStorage mirror remains for compatibility; several settings/restore/drive/backup paths and the shared-name IndexedDB databases still require a complete owner-scoped audit and migration. Automatic legacy deletion is not enabled. The IndexedDB owner archive/copy/restore guard remains fail-closed. This change improves owner-isolated persistence but does not yet establish a hard security boundary between apps sharing one origin.
