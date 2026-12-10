@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v69"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v70"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v69"/);
+ assert.match(worker,/const CACHE_VERSION = "v70"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v69"/);
+ assert.match(worker,/CACHE_VERSION = "v70"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v69"/);
+ assert.match(worker,/CACHE_VERSION = "v70"/);
 });
 
 
@@ -634,4 +634,13 @@ test("SAJÁT reminder and milestone writes never mirror personal values into sha
  const write=html.slice(html.indexOf("function myshiftCloudWriteOwnerValue("),html.indexOf("function myshiftCloudApplySnapshotInMemory("));
  assert.match(write,/route\.storage\.setItem\(key,String\(value\)\)/);
  assert.doesNotMatch(write,/localStorage\.setItem\(/);
+});
+
+test("SAJÁT local-data detection ignores legacy keys owned by a different account",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const detect=html.slice(html.indexOf("function myshiftCloudHasLocalData("),html.indexOf("function myshiftCloudQueuePreApplyBackup("));
+ assert.match(detect,/const route=myshiftCloudResolveOwnerRoute\(\)/);
+ assert.match(detect,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId/);
+ assert.match(detect,/const storedKeys=ownsLegacy\?/);
+ assert.match(detect,/storedKeys\}\)/);
 });
