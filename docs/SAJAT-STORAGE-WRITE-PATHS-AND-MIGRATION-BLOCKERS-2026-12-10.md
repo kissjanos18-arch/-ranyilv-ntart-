@@ -485,3 +485,21 @@ A regressziós teszt kifejezetten ellenőrzi a snapshot-validációt, a canonica
 
 
 A céltervhez kötött readiness-szigorítás első CI-körében 433/434 teszt ment át; az egyetlen hiba a most hozzáadott teszt regexe volt: opcionális chaininget várt az `executesMigration` mezőn, miközben a megvalósítás szándékosan közvetlenül olvassa ezt a kötelező boolean mezőt. A tesztet a tényleges kódszerződéshez igazítottuk; a javítás utáni teljes CI újraellenőrzése még folyamatban / függőben van, ezért a szigorított változat zöld státusza egyelőre nincs kijelentve.
+
+
+### JOB FILE IndexedDB owner-switch versenyhelyzetének lezárása – 2026-12-10
+
+A JOB FILE open útvonal onupgradeneeded eseménye most már az object store létrehozása előtt újraellenőrzi a rögzített route-ot és a bejelentkezett tulajdonost. Ha a fiók az adatbázis megnyitása közben megváltozik, az upgrade tranzakció abortál; az onsuccess ág a korábban meglévő védelemmel bezárja a későn visszaérkező kapcsolatot és elutasítja a műveletet. Így a régi fiók megnyitása nem tud késői IndexedDB-sémaírást végrehajtani egy már lecserélt munkamenet alatt.
+
+Új runtime regressziós teszt lefedi a stale legacy JOB FILE upgrade abortját és a stale open success kapcsolatbezárását. Service Worker cache v100.
+
+A célterv-regex tesztfixture hibájának javítása után a teljes CI zöld a c2e98510daf472162bb2c3ca379f050f2e008185 aktuális PR-revízión:
+- Storage migration + shell/shared boundary + app routing: **434/434 passed, 0 failed**.
+- Storage workflow natív Chromium IndexedDB: **3/3 passed, 0 failed**.
+- Külön Chromium IndexedDB workflow: **3/3 passed, 0 failed**.
+- A legutóbbi kódmódosításra (ac0efbe… / e6804fe…) a három PWA standalone és inline JavaScript syntax ellenőrzése sikeres.
+
+CI:
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612464467
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612464463
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612250622
