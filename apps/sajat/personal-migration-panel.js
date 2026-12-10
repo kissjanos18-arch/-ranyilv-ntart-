@@ -3,6 +3,7 @@
   "use strict";
   const button = document.getElementById("personalMigrationInspect");
   const output = document.getElementById("personalMigrationReport");
+  const prepareButton = document.getElementById("personalMigrationPrepare");
   if (!button || !output) return;
 
   const labels = {
@@ -90,6 +91,33 @@
     } finally {
       button.disabled = false;
       button.textContent = "IndexedDB-források ellenőrzése";
+    }
+  });
+
+  if (prepareButton) prepareButton.addEventListener("click", async () => {
+    const preparation = window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION;
+    if (!preparation || typeof preparation.createArchiveAndReadOnlyPlan !== "function") {
+      line("Az előkészítő szolgáltatás nem érhető el. Semmilyen adatváltozás nem történt.", "migration-report-warning");
+      return;
+    }
+    if (typeof window.confirm !== "function" || !window.confirm("A felhőszinkron ideiglenesen leáll. Biztonsági archívum készül, majd csak olvasási másolási terv. Adatmásolás és törlés nem történik. Folytatod?")) return;
+    prepareButton.disabled = true;
+    prepareButton.textContent = "Biztonságos előkészítés folyamatban…";
+    try {
+      const result = await preparation.createArchiveAndReadOnlyPlan();
+      output.replaceChildren();
+      line("Tulajdonos ellenőrizve: " + result.ownerUserId, "migration-report-success");
+      line("Archívum: " + result.archive.archiveId + " · tartósan mentve és visszaellenőrizve.", "migration-report-success");
+      line("Másolási terv: " + result.plan.code + " · csak olvasás, céladatbázis nem jött létre.", "migration-report-success");
+      for (const entry of result.plan.databases) {
+        line(entry.sourceName + " → " + entry.targetName + " · " + entry.recordCount + " rekord · " + entry.blobCount + " Blob · " + entry.blobBytes + " bájt");
+      }
+      line("A régi adatbázisok érintetlenek maradtak. A tényleges másolás külön, későbbi jóváhagyást igényel.", "migration-report-success");
+    } catch (error) {
+      line("Az előkészítés blokkolva: " + String(error && error.message || error), "migration-report-warning");
+    } finally {
+      prepareButton.disabled = false;
+      prepareButton.textContent = "Biztonsági archívum és másolási terv készítése";
     }
   });
 })();
