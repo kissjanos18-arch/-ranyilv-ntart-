@@ -72,14 +72,14 @@ test("capture rolls back newly written owner values when readback verification f
  const s=setup({myshift_local_owner_v1:"user-1",works:"legacy"});
  const originalGet=s.owner.getItem.bind(s.owner);
  let failedReadback=false;
- s.owner.getItem=(key)=>{
+ const owner={...s.owner,getItem(key){
   if(key==="works"&&!failedReadback&&originalGet(key)==="legacy"){
    failedReadback=true;
    return null;
   }
   return originalGet(key);
- };
- const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ }};
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:owner,ownerId:"user-1"});
  assert.equal(result.code,"owner-readback-failed");
  assert.equal(result.rolledBack,true);
  assert.equal(s.owner.getItem("works"),null);
