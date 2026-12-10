@@ -30,7 +30,7 @@ A teljes leválasztás azonban még nem kész:
 | SAJÁT alkalmazás kódleválasztása | 91% | A céges kód, platform-admin CSS és a már nem használt workspace-állapotjelölők kikerültek; a régi útvonalakat blokkoló lock megmaradt |
 | CÉGES alkalmazás leválasztása | 75% | Önálló shell, workspace, 174 függvényes modul, jogosultsági és riportmodulok megvannak; teljes DOM/futásidejű lefedés nyitott |
 | KÖZPONTI alkalmazás leválasztása | 70% | Önálló shell, admin policy és külön modul megvan; teljes admin munkafolyamat és dinamikus függőségek ellenőrzése nyitott |
-| Személyes tárhely- és cloud-sync migráció | 45% | Leltár, lifecycle, owner binding, journal, copy/restore motor és célzott tesztek elkészültek; alkalmazásintegráció és végrehajtás nincs |
+| Személyes tárhely- és cloud-sync migráció | 48% | A lifecycle és az IndexedDB copy-plan védelmi snapshot-szerződése egységes; alkalmazásintegráció, végrehajtás és adatátvitel még nincs |
 | Valódi böngésző/origin szintű adatizoláció | 15% | A korlátozás és a cél ismert; külön origin/domain még nincs bevezetve |
 | Végső integráció, E2E és kiadásra kész állapot | 25% | Statikus boundary tesztek és workflow-k megvannak; sikeres CI és teljes böngészős regresszió nincs igazolva |
 
