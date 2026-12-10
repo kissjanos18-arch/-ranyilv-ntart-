@@ -153,7 +153,7 @@ A korábbi dokumentáció azon megállapítása, hogy az owner-alapú tárhelyú
 
 A SAJÁT belépési pont betölti a `migration-lifecycle.js`, `cloud-sync-lifecycle.js`, `cloud-sync-engine.js` és `indexeddb-migration.js` fájlokat. A `indexeddb-migration.js` olvasási leltárt, rekord- és Blob-összehasonlítást, tulajdonoshoz kötött archívumkészítést és `buildIndexedDBCopyPlan()` elővizsgálati tervet biztosít. A copy plan csak read-only terv: nem hoz létre céladatbázist, nem másol rekordokat és nem töröl forrást.
 
-A `migration-coordinator.js` és `storage-migration.js` nincs betöltve a SAJÁT alkalmazás indulásakor. A coordinator tesztjei külön, izolált policy-teszteket definiálnak, de a coordinator nincs összekötve az élő alkalmazásindítással és az IndexedDB copy plan tényleges futtatásával.
+A `migration-coordinator.js` és `storage-migration.js` nincs betöltve a SAJÁT alkalmazás indulásakor. A coordinator tesztje továbbra is izolált policy-teszt, de most már betölti a tényleges `indexeddb-migration.js` modult is: annak valódi `buildIndexedDBCopyPlan()` függvényéből kér egy fail-closed eredményt, és ellenőrzi, hogy ezt a readiness coordinator `indexeddb-copy-plan-not-verified` okkal elutasítja. Ez a teszt a két modul közötti hibás/hiányos terv átadását védi; nem bizonyít sikeres böngészős adatmásolást, és nem aktiválja a migrációt.
 
 A fiókváltási archiválási útvonal quiesce-olja a cloud-sync lifecycle-t, megvárja az aktív műveletek és időzítők lezárását, majd tulajdonosi archívumot készít és visszaellenőrzi azt. Ha a két régi adatbázis jelen van, a folyamat szándékosan megáll az archívum után: a legacy adatbázisok közös neve miatt nem engedi a fiókváltás folytatását. A régi IndexedDB-adatbázisok törlése vagy átnevezése ebben a migrációs útvonalban nem történik meg.
 
@@ -170,3 +170,6 @@ A `central.js` nem tartalmaz közvetlen localStorage-, sessionStorage- vagy Inde
 A `company-bootstrap.js` fájlból eltávolítottam a korábbi workspace-switcher után maradt, üres és hivatkozás nélküli `myshiftCloseWorkspaceSwitcher()` függvényt. A CÉGES boundary teszt most tiltja a visszakerülését. A `company.js` fejlécéből kikerült az elavult állítás, amely szerint az eredeti CÉGES kód még a SAJÁT PWA-ban marad. A CÉGES Service Worker cache-verziója v27-ről v28-ra emelkedett. A jogosultsági és domainlogika változatlan.
 
 A célzott tesztfájlokat ebben a körben sem futtattam le; a teljes regressziós és böngészős teszt továbbra is a három alkalmazás leválasztásának végére marad.
+
+
+A mostani kiegészítés a `migration-coordinator.test.js` fájlban történt. A tényleges IndexedDB copy-plan modul fail-closed ágát és a coordinator elutasítását összekapcsoló tesztet hozzáadtam, de nem futtattam le; a teljes regressziós teszt a projekt szétválasztásának végére marad. A sikeres másolási útvonalhoz továbbra is külön, böngészős fake/teszt IndexedDB integrációs teszt, majd a copy engine és a journal/restore folyamat biztonságos összekötése szükséges.
