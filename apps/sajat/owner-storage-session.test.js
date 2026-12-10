@@ -84,3 +84,14 @@ test("session capture refuses another account's legacy namespace",()=>{
  assert.equal(result.code,"legacy-owner-mismatch");
  assert.equal(s.window.MYSHIFT_SAJAT_OWNER_SESSION.getState().storage.getItem("works"),null);
 });
+
+test("capture fails closed if legacy localStorage becomes inaccessible",()=>{
+ const s=setup();
+ s.localStorage.setItem("myshift_local_owner_v1","owner-1");
+ s.emit({ready:true,user:{id:"owner-1"},revision:1});
+ Object.defineProperty(s.window,"localStorage",{configurable:true,get(){throw new Error("storage denied");}});
+ const result=s.window.MYSHIFT_SAJAT_OWNER_SESSION.captureLegacySnapshot();
+ assert.equal(result.code,"legacy-storage-unavailable");
+ assert.equal(result.executed,false);
+ assert.equal(result.deletedLegacyData,false);
+});
