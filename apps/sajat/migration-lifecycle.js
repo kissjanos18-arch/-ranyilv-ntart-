@@ -15,7 +15,7 @@
     function snapshot() {
       const counts = Object.fromEntries(OPERATION_KINDS.map(kind => [kind,0]));
       for (const operation of active.values()) counts[operation.kind] += 1;
-      return Object.freeze({state,generation,sessionUserId,activeOperations:active.size,pendingWrites:counts.write,pendingRetries:counts.retry,pendingPulls:counts.pull,pendingApplies:counts.apply,pendingPolls:counts.poll,syncAllowed:state==="legacy-active"||state==="new-namespace-active",migrationAllowed:state==="quiesced"||state==="copying"||state==="verification-required",failClosed:state!=="legacy-active"&&state!=="new-namespace-active"});
+      return Object.freeze({state,generation,sessionUserId,activeOperations:active.size,pendingReads:counts.read,pendingWrites:counts.write,pendingRetries:counts.retry,pendingPulls:counts.pull,pendingApplies:counts.apply,pendingPolls:counts.poll,syncAllowed:state==="legacy-active"||state==="new-namespace-active",migrationAllowed:state==="quiesced"||state==="copying"||state==="verification-required",failClosed:state!=="legacy-active"&&state!=="new-namespace-active"});
     }
     function result(ok,code){return Object.freeze({ok,code,snapshot:snapshot()});}
     function maybeFinishQuiescing(){if(state==="quiescing"&&active.size===0)state="quiesced";}
