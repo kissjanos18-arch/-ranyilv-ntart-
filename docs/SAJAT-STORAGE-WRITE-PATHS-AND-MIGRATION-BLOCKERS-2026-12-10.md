@@ -263,3 +263,8 @@ A returning authenticated account can now restore its own `personal_snapshot_v1`
 
 
 The legacy GPS session is copied into the owner namespace only during the owner-verified legacy hydration path. Routine snapshot writes now preserve the existing owner-scoped GPS session or the current in-memory session; they never read the shared legacy GPS key. This prevents a different account's stale compatibility key from being copied after an owner marker switch. The Service Worker cache was advanced to v66.
+
+
+### New automatic backups use per-owner IndexedDB databases
+
+New automatic backups are now written to a database named with the authenticated owner's encoded ID (`myshift_sajat_auto_backups_v1:<owner>`), rather than the old shared `myshift_auto_backups_v1` database. The owner route is required before opening the database, and records are still tagged and filtered by owner ID. The old shared database and its untagged records are not deleted or imported; the earlier IndexedDB archive/copy/restore guard remains active for the legacy databases. The Service Worker cache was advanced to v67.
