@@ -346,6 +346,16 @@ test("persistent migration journal stores validated owner-bound phase transition
   assert.equal(inspected.record.context.migrationId, "migration-a");
   assert.equal(inspected.record.migrationId, "migration-a");
   assert.equal(inspected.record.context.sourceSnapshots[0].sha256, "a".repeat(64));
+  const journalDb = factory.dbs.get("myshift_sajat_indexeddb_migration_journal_v1");
+  const journalStore = journalDb.stores.get("attempts");
+  const key = Array.from(journalStore.rows.keys())[0];
+  const tampered = journalStore.rows.get(key);
+  tampered.context.sourceSnapshots[0].sha256 = "c".repeat(64);
+  const rejected = await api.inspectPersistentMigrationJournal(
+    factory, identity.ownerUserId, identity.archiveId, identity.attemptId, migrationApi
+  );
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.code, "migration-journal-owner-binding-mismatch");
 });
 
 test("persistent migration journal rejects owner identity changes and invalid event order", async () => {
