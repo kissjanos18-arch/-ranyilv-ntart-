@@ -4831,8 +4831,8 @@ button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
 .workspace-switch-icon svg{display:block;width:30px;height:30px;overflow:visible}
 .workspace-switch-icon svg path,.workspace-switch-icon svg circle{vector-effect:non-scaling-stroke}
 .workspace-switch-icon.workspace-icon-personal{background:radial-gradient(circle,rgba(255,48,79,.2),rgba(255,255,255,.035) 68%);border:1px solid rgba(255,48,79,.28);box-shadow:0 0 16px rgba(255,48,79,.16)}
-.workspace-switch-icon.workspace-icon-platform{background:radial-gradient(circle,rgba(255,48,79,.19),rgba(255,255,255,.035) 70%);border:1px solid rgba(255,48,79,.3);box-shadow:0 0 17px rgba(255,48,79,.17)}
-.workspace-switch-icon .icon-orbit,.workspace-switch-icon .icon-platform-orbit{fill:none;stroke:#ff304f;stroke-width:2}
+
+.workspace-switch-icon .icon-orbit{fill:none;stroke:#ff304f;stroke-width:2}
 .workspace-switch-icon .icon-person{fill:#f4f6fb;stroke:#f4f6fb;stroke-width:1.2}
 .workspace-switch-icon .icon-building{fill:none;stroke:#edf1f8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .workspace-switch-icon .icon-gear{fill:#171c26;stroke:#ff304f;stroke-width:2.3}
@@ -4842,10 +4842,10 @@ button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
 .workspace-icon-personal{background:radial-gradient(circle,rgba(255,48,79,.2),rgba(255,255,255,.035) 68%);border:1px solid rgba(255,48,79,.28);box-shadow:0 0 16px rgba(255,48,79,.16)}
 .workspace-icon-personal .icon-orbit{fill:none;stroke:#ff304f;stroke-width:2.6;filter:drop-shadow(0 0 3px #ff304f)}
 .workspace-icon-personal .icon-person{fill:#f4f6fb;stroke:#f4f6fb;stroke-width:1.2}
-.workspace-icon-platform{background:radial-gradient(circle,rgba(255,48,79,.19),rgba(255,255,255,.035) 70%);border:1px solid rgba(255,48,79,.3);box-shadow:0 0 17px rgba(255,48,79,.17)}
-.workspace-icon-platform .icon-platform-orbit{fill:none;stroke:#ff304f;stroke-width:1.6;opacity:.8}
-.workspace-icon-platform .icon-compass{fill:#eef1f7;stroke:#ff304f;stroke-width:1.35;stroke-linejoin:round}
-.workspace-icon-platform .icon-compass-core{fill:#ff304f;stroke:#fff;stroke-width:.7}
+
+
+
+
 .workspace-choice-copy{flex:1;min-width:0}
 .workspace-choice-copy strong,.workspace-choice-copy small{display:block}
 .workspace-choice-copy strong{font-size:12px;letter-spacing:.7px}
@@ -4853,7 +4853,7 @@ button.workspace-choice:hover{border-color:rgba(255,75,105,.55)}
 .workspace-choice-status{font-size:9px;font-weight:900;letter-spacing:.8px;color:#ff8196;white-space:nowrap}
 .workspace-switcher-footnote{margin:17px 2px 0;color:#8f98aa;font-size:11px;line-height:1.55}
 @media(max-width:600px){.workspace-switcher-panel{padding:24px 17px;border-radius:20px}.workspace-choice{padding:13px 11px;gap:10px}.workspace-choice-icon{flex-basis:36px;height:36px}.workspace-choice-status{font-size:8px}.workspace-switch-button{margin-top:10px}}
-body.myshift-platform-active nav.glass-nav{display:none!important}
+
 @media(max-width:760px){}
 @media(max-width:600px){}
  @media(max-width:650px){}
@@ -5025,209 +5025,6 @@ header #saveStatus{
 </style>
 
 
-<style id="myshift-platform-dashboard-v1">
-#platform-admin .platform-dashboard{margin-top:22px}
-#platform-admin .platform-dashboard-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
-#platform-admin .platform-dashboard-top h3{margin:0 0 5px;font-size:17px;color:#f2f3f6}
-#platform-admin .platform-dashboard-top p{margin:0;color:#969eac;font-size:12px}
-#platform-admin .platform-dashboard-refresh{flex:0 0 auto;border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:10px 14px;background:linear-gradient(135deg,#a91f39,#e13b55);color:#fff;font-weight:700;cursor:pointer}
-#platform-admin .platform-dashboard-refresh:disabled{opacity:.6;cursor:wait}
-#platform-admin .platform-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#platform-admin .platform-stat-card{min-width:0;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(30,34,44,.96),rgba(17,20,28,.96));box-shadow:0 8px 24px rgba(0,0,0,.13)}
-#platform-admin .platform-stat-card span{display:block;color:#aab1bf;font-size:9px;font-weight:800;letter-spacing:1px;line-height:1.5}
-#platform-admin .platform-stat-card strong{display:block;margin:10px 0 5px;color:#fff;font-size:clamp(25px,3vw,34px);font-weight:800;font-variant-numeric:tabular-nums}
-#platform-admin .platform-stat-card small{color:#8e96a5;font-size:11px}
-#platform-admin .platform-dashboard-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;color:#929aaa;font-size:11px}
-@media(max-width:760px){#platform-admin .platform-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#platform-admin .platform-stat-card{padding:13px}#platform-admin .platform-dashboard-top{align-items:flex-start}}
-@media(max-width:380px){#platform-admin .platform-dashboard-grid{grid-template-columns:1fr}}
-</style>
-
-
-<style id="myshift-platform-organizations-v1">
-#platform-admin .platform-org-overview{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
-#platform-admin .platform-organizations-list{display:grid;gap:12px;margin-top:16px}
-#platform-admin .platform-org-card{min-width:0;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:linear-gradient(145deg,rgba(30,34,44,.88),rgba(17,20,28,.96));box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
-#platform-admin .platform-org-card>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px;cursor:pointer;list-style:none}
-#platform-admin .platform-org-card>summary::-webkit-details-marker{display:none}
-#platform-admin .platform-org-card>summary:after{content:"＋";display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#ff526b;font-size:18px}
-#platform-admin .platform-org-card[open]>summary:after{content:"−"}
-#platform-admin .platform-org-card h4{margin:0;color:#f5f6f8;font-size:16px}
-#platform-admin .platform-org-card-id{font-size:11px;color:#929aaa;overflow-wrap:anywhere;margin-top:5px}
-#platform-admin .platform-org-expanded{padding:0 18px 18px;border-top:1px solid rgba(255,255,255,.07)}
-#platform-admin .platform-org-tabs{display:flex;gap:6px;overflow-x:auto;padding:13px 0 10px;scrollbar-width:thin}
-#platform-admin .platform-org-tab{flex:0 0 auto;border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:9px 12px;background:rgba(255,255,255,.035);color:#aeb6c4;font-size:11px;font-weight:700;cursor:pointer}
-#platform-admin .platform-org-tab.is-active{border-color:rgba(255,82,107,.5);background:rgba(255,48,79,.13);color:#ff7186}
-#platform-admin .platform-org-panel{padding-top:8px}
-#platform-admin .platform-org-panel[hidden]{display:none}
-#platform-admin .platform-org-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-#platform-admin .platform-org-metric{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.055);border-radius:11px;background:rgba(255,255,255,.035)}
-#platform-admin .platform-org-metric span{display:block;color:#9da6b5;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
-#platform-admin .platform-org-metric strong{display:block;color:#f5f6f8;font-size:21px;margin-top:5px}
-#platform-admin .platform-org-coming{padding:16px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025);color:#aeb6c4;font-size:12px;line-height:1.6}
-#platform-admin .platform-org-coming strong{display:block;margin-bottom:5px;color:#e9edf4;font-size:13px}
-@media(max-width:600px){#platform-admin .platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#platform-admin .platform-org-expanded{padding-left:12px;padding-right:12px}#platform-admin .platform-org-card>summary{padding:15px}}
-.platform-org-audit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}.platform-org-audit-head>div{display:grid;gap:4px}.platform-org-audit-head strong{font-size:13px}.platform-org-audit-head span{font-size:11px;color:var(--muted,#9298a8);line-height:1.45}.platform-org-audit-refresh{border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:inherit;border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer}.platform-org-audit-refresh:disabled{opacity:.55;cursor:wait}.platform-org-audit-list{display:grid;gap:9px}.platform-org-audit-item{padding:12px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:12px;background:rgba(255,255,255,.025);min-width:0}.platform-org-audit-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.platform-org-audit-item-top strong{font-size:12px;line-height:1.4}.platform-org-audit-item-top time,.platform-org-audit-item-meta{font-size:10px;color:var(--muted,#9298a8)}.platform-org-audit-item-top time{white-space:nowrap}.platform-org-audit-item-meta{margin-top:5px}.platform-org-audit-fields{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.platform-org-audit-fields span{font-size:10px;color:var(--text-secondary,#c4c8d2);background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:4px 7px}@media(max-width:560px){.platform-org-audit-head{align-items:flex-start}.platform-org-audit-item-top{flex-direction:column;gap:4px}}</style>
-
-<style id="myshift-platform-members-compact-v1">
-#platform-admin .platform-org-members-section{display:grid;gap:8px;margin-top:16px}
-#platform-admin .platform-org-members-section h4{margin:0 0 2px;color:#f5f6f8;font-size:13px;font-weight:750}
-#platform-admin .platform-org-member-row{min-width:0;padding:11px 13px;border:1px solid rgba(255,255,255,.075);border-radius:11px;background:linear-gradient(145deg,rgba(30,34,44,.78),rgba(17,20,28,.9))}
-#platform-admin .platform-org-row-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
-#platform-admin .platform-org-person{display:grid;gap:3px;min-width:0}
-#platform-admin .platform-org-person strong{color:#f2f4f8;font-size:12px;font-weight:700;overflow-wrap:anywhere}
-#platform-admin .platform-org-person span{color:#9da7b7;font-size:11px;overflow-wrap:anywhere}
-#platform-admin .platform-org-badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;flex-shrink:0}
-#platform-admin .platform-org-status,#platform-admin .platform-org-role{display:inline-flex;align-items:center;min-height:22px;padding:3px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}
-#platform-admin .platform-org-status.is-success{color:#75e2a3;background:rgba(46,180,110,.13);border:1px solid rgba(46,180,110,.26)}
-#platform-admin .platform-org-status.is-pending{color:#ffd27a;background:rgba(255,184,55,.12);border:1px solid rgba(255,184,55,.25)}
-#platform-admin .platform-org-status.is-danger{color:#ff8799;background:rgba(255,48,79,.12);border:1px solid rgba(255,48,79,.25)}
-#platform-admin .platform-org-status.is-neutral{color:#c1c8d6;background:rgba(160,170,190,.1);border:1px solid rgba(160,170,190,.2)}
-#platform-admin .platform-org-role{color:#b9c9e8;background:rgba(92,132,190,.11);border:1px solid rgba(110,150,210,.2)}
-#platform-admin .platform-org-role-select{max-width:190px;min-height:28px;padding:4px 24px 4px 9px;border-radius:999px;color:#d9e5fa;background:#172235;border:1px solid rgba(110,150,210,.32);font:800 9px system-ui,sans-serif;cursor:pointer}#platform-admin .platform-org-role-select:disabled{opacity:.55;cursor:wait}
-#platform-admin .platform-org-member-row>small{display:block;margin-top:7px;color:#8993a3;font-size:9px}
-@media(max-width:600px){#platform-admin .platform-org-row-main{align-items:flex-start;flex-direction:column;gap:7px}#platform-admin .platform-org-badges{justify-content:flex-start}#platform-admin .platform-org-member-row{padding:10px 11px}}
-</style>
-
-<style id="myshift-platform-users-v1">
-#platform-admin .platform-users-overview{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.09)}
-#platform-admin .platform-users-list{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px}
-#platform-admin .platform-user-card{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 14px;padding:10px 13px;border:1px solid rgba(255,255,255,.075);border-radius:12px;background:linear-gradient(145deg,rgba(30,34,44,.72),rgba(17,20,28,.88));box-shadow:0 4px 13px rgba(0,0,0,.09)}
-#platform-admin .platform-user-head{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
-#platform-admin .platform-user-identity{min-width:0}
-#platform-admin .platform-user-id{color:#ff6579;font-size:9px;font-weight:800;letter-spacing:.8px}
-#platform-admin .platform-user-name{margin:2px 0;color:#f5f6f8;font-size:13px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}
-#platform-admin .platform-user-email{color:#a2aaba;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
-#platform-admin .platform-user-date{grid-column:2;grid-row:1;color:#929aaa;font-size:10px;white-space:nowrap}
-#platform-admin .platform-user-memberships{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
-#platform-admin .platform-user-membership{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.035)}
-#platform-admin .platform-user-org{color:#e5e8ed;font-size:10px;font-weight:650;overflow-wrap:anywhere}
-#platform-admin .platform-user-tags{display:flex;gap:4px;flex-wrap:wrap}
-#platform-admin .platform-user-tag{padding:3px 6px;border-radius:20px;background:rgba(255,255,255,.07);color:#cbd1dc;font-size:9px;white-space:nowrap}
-#platform-admin .platform-user-tag.is-active{background:rgba(46,157,80,.13);color:#80d99b}
-#platform-admin .platform-user-no-membership{color:#8e96a5;font-size:10px;padding:3px 0}
-@media(max-width:680px){
- #platform-admin .platform-user-card{grid-template-columns:minmax(0,1fr);gap:5px;padding:10px 11px}
- #platform-admin .platform-user-date{grid-column:1;grid-row:auto}
- #platform-admin .platform-user-memberships{grid-column:1}
- #platform-admin .platform-user-membership{max-width:100%;flex-wrap:wrap;gap:5px}
-}
-</style>
-
-
-<style id="myshift-platform-overviews-ultracompact-v1">
-/* Központi áttekintések: kompakt, egységes sűrűség */
-#platform-admin .platform-dashboard{margin-top:14px}
-#platform-admin .platform-dashboard-top{gap:9px;margin-bottom:10px}
-#platform-admin .platform-dashboard-top h3{margin-bottom:2px;font-size:15px}
-#platform-admin .platform-dashboard-top p{font-size:10px}
-#platform-admin .platform-dashboard-grid{gap:7px}
-#platform-admin .platform-stat-card{padding:10px 12px;border-radius:11px}
-#platform-admin .platform-stat-card span{font-size:8px;letter-spacing:.7px}
-#platform-admin .platform-stat-card strong{margin:4px 0 2px;font-size:clamp(20px,2.4vw,27px)}
-#platform-admin .platform-stat-card small{font-size:9px}
-#platform-admin .platform-dashboard-footer{gap:5px;margin-top:9px;font-size:9px}
-#platform-admin .platform-org-overview{margin-top:17px;padding-top:14px}
-#platform-admin .platform-organizations-list{gap:7px;margin-top:10px}
-#platform-admin .platform-org-card{border-radius:12px}
-#platform-admin .platform-org-card>summary{gap:8px;padding:11px 13px}
-#platform-admin .platform-org-card>summary:after{flex-basis:24px;width:24px;height:24px;border-radius:7px;font-size:15px}
-#platform-admin .platform-org-card h4{font-size:13px}
-#platform-admin .platform-org-card-id{margin-top:2px;font-size:9px}
-#platform-admin .platform-org-expanded{padding:0 12px 12px}
-#platform-admin .platform-org-tabs{gap:5px;padding:8px 0 6px}
-#platform-admin .platform-org-tab{padding:6px 9px;border-radius:7px;font-size:9px}
-#platform-admin .platform-org-panel{padding-top:5px}
-#platform-admin .platform-org-metrics{gap:6px}
-#platform-admin .platform-org-metric{padding:8px;border-radius:8px}
-#platform-admin .platform-org-metric span{font-size:8px}
-#platform-admin .platform-org-metric strong{margin-top:3px;font-size:17px}
-#platform-admin .platform-org-coming{padding:10px;border-radius:8px;font-size:10px}
-#platform-admin .platform-org-members-section{gap:5px;margin-top:10px}
-#platform-admin .platform-org-members-section h4{font-size:11px}
-#platform-admin .platform-org-member-row{padding:8px 10px;border-radius:9px}
-#platform-admin .platform-org-person strong{font-size:11px}
-#platform-admin .platform-org-person span{font-size:10px}
-#platform-admin .platform-org-status,#platform-admin .platform-org-role{min-height:19px;padding:2px 6px;font-size:8px}
-#platform-admin .platform-org-member-row>small{margin-top:4px;font-size:8px}
-#platform-admin .platform-users-overview{margin-top:17px;padding-top:14px}
-#platform-admin .platform-users-list{gap:5px;margin-top:9px}
-#platform-admin .platform-user-card{gap:3px 10px;padding:7px 10px;border-radius:9px}
-#platform-admin .platform-user-id{font-size:8px}
-#platform-admin .platform-user-name{font-size:12px}
-#platform-admin .platform-user-email{font-size:10px}
-#platform-admin .platform-user-date{font-size:9px}
-#platform-admin .platform-user-memberships{gap:4px;margin-top:1px}
-#platform-admin .platform-user-membership{gap:6px;padding:4px 6px;border-radius:7px}
-#platform-admin .platform-user-org{font-size:9px}
-#platform-admin .platform-user-tag{padding:2px 6px;font-size:8px}
-#platform-admin .platform-user-tag.is-role{color:#8fc5ff;background:rgba(55,135,230,.15);border:1px solid rgba(75,150,245,.25)}
-#platform-admin .platform-user-tag.is-active{color:#80d99b}
-#platform-admin .platform-user-no-membership{font-size:9px}
-@media(max-width:680px){
- #platform-admin .platform-user-card{gap:4px;padding:8px 9px}
- #platform-admin .platform-org-card>summary{padding:10px 11px}
- #platform-admin .platform-org-expanded{padding-left:9px;padding-right:9px}
- #platform-admin .platform-org-member-row{padding:8px 9px}
-}
-</style>
-
-<style id="myshift-platform-organizations-balanced-v2">
-/* Kiegyensúlyozottabb céges adatlap: rövid, rendezett fülek és kényelmesebb méretek */
-#platform-admin .platform-org-card>summary{padding:20px 21px}
-#platform-admin .platform-org-card h4{font-size:17px}
-#platform-admin .platform-org-card-id{font-size:11px}
-#platform-admin .platform-org-expanded{padding:0 21px 20px}
-#platform-admin .platform-org-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;overflow:visible;padding:15px 0 12px}
-#platform-admin .platform-org-tab{min-width:0;width:100%;padding:10px 7px;border-radius:9px;font-size:10px;letter-spacing:.01em;text-align:center;white-space:nowrap}
-#platform-admin .platform-org-panel{padding-top:9px}
-#platform-admin .platform-org-metrics{gap:11px}
-#platform-admin .platform-org-metric{padding:14px}
-#platform-admin .platform-org-metric span{font-size:10px}
-#platform-admin .platform-org-metric strong{font-size:23px;margin-top:6px}
-@media(max-width:760px){
- #platform-admin .platform-org-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- #platform-admin .platform-org-expanded{padding-left:15px;padding-right:15px}
-}
-@media(max-width:420px){
- #platform-admin .platform-org-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
- #platform-admin .platform-org-card>summary{padding:16px}
- #platform-admin .platform-org-expanded{padding-left:12px;padding-right:12px}
- #platform-admin .platform-org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-</style>
-
-
-<style id="myshift-platform-org-settings">
-.platform-org-settings{padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(29,35,47,.88),rgba(17,21,30,.94))}
-.platform-org-settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
-.platform-org-settings-heading strong,.platform-org-settings-heading span{display:block}
-.platform-org-settings-heading strong{font-size:14px;color:#f4f5fa}
-.platform-org-settings-heading div>span{margin-top:4px;color:#9da3b5;font-size:11px;line-height:1.45}
-.platform-org-settings-lock{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,190,90,.2);border-radius:8px;background:rgba(255,190,90,.07);color:#e9bd7a;font-size:8px;font-weight:850;letter-spacing:.8px}
-.platform-org-settings label{display:block;margin:0 0 7px;color:#aeb6c5;font-size:11px;font-weight:750}
-.platform-org-name-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center}
-.platform-org-name-input{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#0d121c;color:#f4f5fa;font:inherit;font-size:13px}
-.platform-org-name-input:focus{outline:2px solid rgba(255,48,79,.3);border-color:#ff526f}
-.platform-org-save-name{min-height:42px;padding:0 16px;border:1px solid rgba(255,110,135,.25);border-radius:10px;background:linear-gradient(135deg,#a91435,#e52e50);color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
-.platform-org-save-name:disabled{opacity:.55;cursor:wait}
-.platform-org-settings-hint{margin:10px 0 0;color:#8993a6;font-size:10px;line-height:1.55}
-.platform-org-name-status{min-height:16px;margin-top:8px;color:#aeb6c5;font-size:10px;line-height:1.45}
-@media(max-width:480px){.platform-org-settings{padding:13px}.platform-org-name-editor{grid-template-columns:minmax(0,1fr)}.platform-org-save-name{width:100%}.platform-org-settings-lock{font-size:7px}}
-</style>
-
-
-<style id="myshift-platform-account-status-v1">
-#platform-admin .platform-user-head{align-items:flex-start}
-#platform-admin .platform-user-account-status{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(255,255,255,.10);border-radius:20px;background:rgba(255,255,255,.06);color:#cbd1dc;font-size:9px;font-weight:800;letter-spacing:.15px;white-space:nowrap}
-#platform-admin .platform-user-account-status.is-active,#platform-admin .platform-user-tag.is-active{background:rgba(46,157,80,.14);border-color:rgba(70,200,120,.2);color:#80d99b}
-#platform-admin .platform-user-account-status.is-pending,#platform-admin .platform-user-tag.is-pending{background:rgba(230,160,55,.13);border-color:rgba(230,160,55,.22);color:#f3c477}
-#platform-admin .platform-user-account-status.is-danger,#platform-admin .platform-user-tag.is-danger{background:rgba(255,48,79,.13);border-color:rgba(255,48,79,.23);color:#ff8297}
-#platform-admin .platform-user-invitations{grid-column:1/-1;display:grid;gap:5px;margin-top:3px}
-#platform-admin .platform-user-section-label{color:#8f9aaf;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
-#platform-admin .platform-user-invitation{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.06);border-radius:8px;background:rgba(255,255,255,.025)}
-#platform-admin .platform-user-invite-date{color:#8993a5;font-size:9px}
-@media(max-width:680px){#platform-admin .platform-user-head{flex-wrap:wrap}#platform-admin .platform-user-account-status{margin-top:3px}#platform-admin .platform-user-invitations{grid-column:1}}
-</style>
 <style id="myshift-mobile-motion-stability">
 /* Mobilos stabilitás: a tartalom és a navigáció ne pulzáljon vagy ugorjon. */
 @media (max-width:760px){
