@@ -1025,6 +1025,30 @@
       return { ok: false, code: "migration-recovery-inspection-input-invalid", readOnly: true };
     }
     try {
+      // Do not trust a caller-provided "missing" flag without checking the actual
+      // origin-wide IndexedDB inventory at the moment recovery is inspected.
+      const databaseInventory = await factory.databases();
+      if (!Array.isArray(databaseInventory)) {
+        return { ok: false, code: "recovery-target-inventory-unavailable", readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false };
+      }
+      const existingNames = new Set(databaseInventory.map(row => row && row.name).filter(Boolean));
+      const actualTargets = {
+        backups: existingNames.has("myshift_sajat_auto_backups_v1"),
+        jobFiles: existingNames.has("myshift_sajat_job_file_v1")
+      };
+      if (actualTargets.backups !== input.currentTargets.backups.exists ||
+          actualTargets.jobFiles !== input.currentTargets.jobFiles.exists) {
+        return {
+          ok: false, code: "recovery-target-inventory-stale-or-mismatched",
+          classification: "fresh-recovery-inspection-required",
+          actualTargets, reportedTargets: {
+            backups: input.currentTargets.backups.exists,
+            jobFiles: input.currentTargets.jobFiles.exists
+          },
+          restartFromEmptyAllowed: false, manualReviewRequired: true,
+          readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+        };
+      }
       const previous = await readPersistentJournal(
         factory, input.ownerUserId, input.archiveId, input.previousAttemptId, migrationApi
       );
