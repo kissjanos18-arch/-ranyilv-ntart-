@@ -5801,6 +5801,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
    }
    const backupPlanRow=prepared.plan.databases.find(row=>row.targetName===ownerTargetNames[0]);
    const jobFilePlanRow=prepared.plan.databases.find(row=>row.targetName===ownerTargetNames[1]);
+   // The existing-target branch is an add-only merge; retain its own result metadata.
    result={
     ok:true,code:"indexeddb-targets-copied-and-verified",ownerUserId:userId,strategy:prepared.strategy,
     databases:[
