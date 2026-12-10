@@ -1472,6 +1472,13 @@
       const result = await new Promise((resolve, reject) => {
         currentRequest.onsuccess = () => {
           const current = currentRequest.result || null;
+          if (current && (current.archiveKey !== key ||
+              current.ownerUserId !== ownerUserId || current.archiveId !== archiveId ||
+              !Object.prototype.hasOwnProperty.call(ARCHIVE_JOURNAL_TRANSITIONS, current.status))) {
+            try { tx.abort(); } catch (_) {}
+            resolve({ ok: false, code: "journal-record-identity-or-status-mismatch" });
+            return;
+          }
           const previousStatus = current ? current.status : null;
           if (!isArchiveJournalTransitionAllowed(previousStatus, nextStatus)) {
             try { tx.abort(); } catch (_) {}
@@ -1503,7 +1510,12 @@
       const key = ownerUserId.length + ":" + ownerUserId + archiveId;
       const record = await idbRequest(tx.objectStore(OWNER_ARCHIVE_JOURNAL_STORE).get(key));
       await done;
-      if (!record || record.ownerUserId !== ownerUserId || record.archiveId !== archiveId) return { ok: false, code: "journal-not-found", readOnly: true };
+      if (!record) return { ok: false, code: "journal-not-found", readOnly: true };
+      if (record.archiveKey !== key || record.ownerUserId !== ownerUserId ||
+          record.archiveId !== archiveId ||
+          !Object.prototype.hasOwnProperty.call(ARCHIVE_JOURNAL_TRANSITIONS, record.status)) {
+        return { ok: false, code: "journal-record-identity-or-status-mismatch", readOnly: true };
+      }
       return { ok: true, record, readOnly: true };
     } catch (error) {
       return { ok: false, code: "journal-read-failed", message: error && error.message ? error.message : "Journal read failed.", readOnly: true };
@@ -1767,8 +1779,10 @@
       const done = idbTransactionDone(tx);
       const record = await idbRequest(tx.objectStore(OWNER_ARCHIVE_STORE).get(ownerUserId.length + ":" + ownerUserId + archiveId));
       await done;
-      if (!record || record.ownerUserId !== ownerUserId || record.archiveId !== archiveId) {
-        return { ok: false, code: "archive-not-found", readOnly: true };
+      if (!record) return { ok: false, code: "archive-not-found", readOnly: true };
+      if (record.archiveKey !== ownerUserId.length + ":" + ownerUserId + archiveId ||
+          record.ownerUserId !== ownerUserId || record.archiveId !== archiveId) {
+        return { ok: false, code: "archive-record-identity-mismatch", readOnly: true };
       }
       const envelope = Object.assign({}, record);
       delete envelope.archiveKey;
