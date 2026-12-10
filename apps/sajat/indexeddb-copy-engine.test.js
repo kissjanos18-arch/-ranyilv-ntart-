@@ -445,9 +445,10 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   }, migrationApi);
   assert.equal(saved.ok, true);
   const result = await api.inspectPersistentMigrationRecovery(factory, {
-    ownerUserId: "owner-a", archiveId: "archive-a",
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-old",
     previousAttemptId: "attempt-old", nextAttemptId: "attempt-new",
-    previousPreflight: {}, currentPreflight: {}, currentTargets: {}
+    previousPreflight: {}, currentPreflight: {},
+    currentTargets: { backups: { exists: false }, jobFiles: { exists: false } }
   }, migrationApi);
   assert.equal(result.ok, true);
   assert.equal(result.classification, "manual-recovery-review-required");
