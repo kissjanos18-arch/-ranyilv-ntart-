@@ -39,15 +39,16 @@ async function createFixture(page, originUrl, options = {}) {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open(name, 1);
         request.onupgradeneeded = () => request.result.createObjectStore(storeName, { keyPath: "id" });
-        request.onerror = () => reject(request.error);
+        request.onerror = () => reject(new Error("open " + name + " failed: " + (request.error?.name || "no IndexedDB error") + " " + (request.error?.message || "")));
+        request.onblocked = () => reject(new Error("open " + name + " was blocked"));
         request.onsuccess = () => {
           const db = request.result;
           const tx = db.transaction(storeName, "readwrite");
           const store = tx.objectStore(storeName);
           for (const record of records) store.add(record);
           tx.oncomplete = () => { db.close(); resolve(); };
-          tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error || new Error("Seed transaction aborted"));
+          tx.onerror = () => reject(new Error("seed transaction " + name + " failed: " + (tx.error?.name || "no transaction error") + " " + (tx.error?.message || "")));
+          tx.onabort = () => reject(new Error("seed transaction " + name + " aborted: " + (tx.error?.name || "no transaction error")));
         };
       });
     }
