@@ -94,6 +94,21 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
   assert.deepEqual(diagnostics.registrations.map(registration => registration.scope), [expectedScope],
     appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
+  if (appKind === "company" && scenario?.session) {
+    await page.waitForFunction(() =>
+      document.querySelector("#companyCloudStatus")?.textContent.includes("Aktív céges tagság még nincs.")
+    );
+    const companyAccessState = await page.evaluate(() => ({
+      workspaceHidden: document.querySelector("#company-workspace")?.classList.contains("hidden"),
+      setupVisible: document.querySelector("#companyOrganizationSetup")?.hidden === false,
+      appVisible: document.querySelector("#companyAppShell")?.hidden === false
+    }));
+    assert.deepEqual(companyAccessState, {
+      workspaceHidden: true,
+      setupVisible: true,
+      appVisible: true
+    }, "CÉGES must not mount an organization workspace without an active membership");
+  }
   if (appKind === "central") {
     if (scenario?.session && scenario.platformAdmin === true) {
       await page.waitForFunction(() =>
@@ -192,5 +207,16 @@ test("KÖZPONTI admits an authenticated platform-admin session to the admin work
       user: { id: "smoke-platform-admin-user", email: "platform-admin@example.invalid" }
     },
     platformAdmin: true
+  });
+});
+
+test("CÉGES keeps an authenticated account without active membership out of every company workspace", async () => {
+  await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace", {
+    session: {
+      access_token: "smoke-test-unassigned-access-token",
+      refresh_token: "smoke-test-unassigned-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-unassigned-user", email: "unassigned@example.invalid" }
+    }
   });
 });
