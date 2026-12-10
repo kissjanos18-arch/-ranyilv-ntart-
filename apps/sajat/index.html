@@ -5971,16 +5971,6 @@ function myshiftCloudRemoteAdoptionBlocker(remote){
   const diffs=groups.map(([label,localList,remoteList])=>({label,...myshiftCloudArrayDiff(localList,remoteList)}));
   const settingKeys=[...new Set([...Object.keys(local.settings||{}),...Object.keys(remote.settings||{})])];
   const changedSettings=settingKeys.filter(key=>!Object.prototype.hasOwnProperty.call(local.settings||{},key)||!Object.prototype.hasOwnProperty.call(remote.settings||{},key)||!myshiftCloudEqual(local.settings[key],remote.settings[key]));
-  const workDiff=diffs.find(item=>item.label==="Munkaidő");
-  const expectedLocal={"2026-12-01":"Szabadság","2026-12-02":"Nem dolgoztam"};
-  const expectedDates=Object.keys(expectedLocal);
-  const exactLocalTestEntries=workDiff.localOnly.length===2&&expectedDates.every(date=>workDiff.localOnly.filter(item=>item?.date===date&&item?.category===expectedLocal[date]).length===1);
-  const exactRemoteWorkEntries=workDiff.remoteOnly.length===2&&expectedDates.every(date=>workDiff.remoteOnly.filter(item=>item?.date===date&&item?.category==="Munka").length===1);
-  const otherGroupsMatch=diffs.filter(item=>item.label!=="Munkaidő").every(item=>item.localOnly.length===0&&item.remoteOnly.length===0);
-  if(exactLocalTestEntries&&exactRemoteWorkEntries&&otherGroupsMatch&&changedSettings.length===0){
-   console.info("MYSHIFT: a két megerősített tesztbejegyzés helyett a változatlan egyéb adatokkal rendelkező felhőállapot biztonságosan átvehető.");
-   return null;
-  }
   const lines=[];
   for(const item of diffs){
    if(item.localOnly.length||item.remoteOnly.length){
