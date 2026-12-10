@@ -355,7 +355,8 @@
         const identityScan = store.getAll();
         identityScan.onsuccess = () => {
           const conflictingAttempt = identityScan.result.find(record =>
-            record && record.ownerUserId === identity.ownerUserId &&
+            record && typeof record.attemptId === "string" &&
+            record.ownerUserId === identity.ownerUserId &&
             record.archiveId === identity.archiveId &&
             record.migrationId === identity.context.migrationId &&
             record.attemptId !== identity.attemptId
