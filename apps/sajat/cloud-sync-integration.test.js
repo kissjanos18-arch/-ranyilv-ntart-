@@ -271,3 +271,29 @@ test("prepared owner-scoped copy awaits post-activation cloud sync and reports i
  assert.match(body,/syncState\.state!=="new-namespace-active"/);
  assert.match(body,/myshiftCloudReady\?"synchronized":myshiftCloudPending\?"conflict-review-required":"retry-required"/);
 });
+
+
+test("legacy IndexedDB ownership claim requires explicit consent and a verified raw archive before tagging records",()=>{
+ assert.match(source,/async function myshiftCloudClaimLegacyIndexedDBSources\(userId\)/);
+ const start=source.indexOf("async function myshiftCloudClaimLegacyIndexedDBSources(userId)");
+ const end=source.indexOf("\\nasync function myshiftCloudClaimLegacy()",start);
+ const body=source.slice(start,end);
+ const consent=body.indexOf("window.confirm(");
+ const archive=body.indexOf("archiveOwnerSources(");
+ const persist=body.indexOf('indexedDB.open("myshift_auto_backups_v1",1)');
+ const marker=body.indexOf('localStorage.setItem(markerKey,userId)');
+ assert.ok(consent>=0&&archive>consent&&persist>archive&&marker>persist);
+ assert.match(body,/ownerId&&row\.ownerId!==userId/);
+ assert.match(body,/row\.ownerId!==userId\)store\.put/);
+ assert.match(body,/owner-archive-persisted-and-verified/);
+ assert.match(body,/waitForQuiescence\(10000\)/);
+});
+
+test("legacy JOB FILE marker is not replaced with an unowned sentinel during explicit claim",()=>{
+ const start=source.indexOf("async function myshiftCloudClaimLegacy()");
+ const end=source.indexOf("\\nasync function myshiftCloudArchiveAndSwitch()",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/await myshiftCloudClaimLegacyIndexedDBSources\(userId\)/);
+ assert.doesNotMatch(body,/setItem\("myshift_job_file_legacy_owner_v1","__unowned__"\)/);
+});
