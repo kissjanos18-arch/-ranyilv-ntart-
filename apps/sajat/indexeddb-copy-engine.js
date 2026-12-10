@@ -315,15 +315,28 @@
         tx.onabort = () => reject(tx.error || new Error("migration-journal-read-aborted"));
       });
       if (!record) return { ok: false, code: "migration-journal-not-found", readOnly: true };
-      if (record.ownerUserId !== ownerUserId || record.archiveId !== archiveId ||
-          record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId) ||
-          typeof record.verificationId !== "string" || !record.verificationId.trim() ||
-          !isValidJournalContext(record.context, ownerUserId, archiveId) ||
-          record.migrationId !== record.context.migrationId ||
-          !isJournalBoundToContext(record)) {
+      let bindingValid = false;
+      let validation;
+      try {
+        bindingValid = record.ownerUserId === ownerUserId && record.archiveId === archiveId &&
+          record.attemptId === attemptId && record.key === journalKey(ownerUserId, archiveId, attemptId) &&
+          typeof record.verificationId === "string" && Boolean(record.verificationId.trim()) &&
+          isValidJournalContext(record.context, ownerUserId, archiveId) &&
+          record.migrationId === record.context.migrationId && isJournalBoundToContext(record);
+      } catch (_) {
+        bindingValid = false;
+      }
+      if (!bindingValid) {
         return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
       }
-      const validation = migrationApi.validateMigrationJournalTransitions(record.journal);
+      try {
+        validation = migrationApi.validateMigrationJournalTransitions(record.journal);
+      } catch (validationError) {
+        return {
+          ok: false, code: "migration-journal-validation-failed",
+          reason: String(validationError && validationError.message || validationError), readOnly: true
+        };
+      }
       if (!validation || validation.ok !== true) {
         return { ok: false, code: "migration-journal-invalid", validation, readOnly: true };
       }
@@ -402,19 +415,48 @@
               events: []
             };
           } else {
-            if (existing.ownerUserId !== identity.ownerUserId ||
-                existing.archiveId !== identity.archiveId ||
-                existing.attemptId !== identity.attemptId ||
-                existing.verificationId !== identity.verificationId ||
-                existing.migrationId !== identity.context.migrationId ||
-                stableContextString(existing.context) !== stableContextString(identity.context)) {
+            let existingBindingValid = false;
+            try {
+              existingBindingValid = existing.ownerUserId === identity.ownerUserId &&
+                existing.archiveId === identity.archiveId &&
+                existing.attemptId === identity.attemptId &&
+                existing.verificationId === identity.verificationId &&
+                existing.migrationId === identity.context.migrationId &&
+                stableContextString(existing.context) === stableContextString(identity.context);
+            } catch (_) {
+              existingBindingValid = false;
+            }
+            if (!existingBindingValid) {
               outcome = { ok: false, code: "migration-journal-identity-conflict" };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            if (!existing.journal || existing.journal.schemaVersion !== 1 ||
+                existing.journal.attemptId !== identity.attemptId ||
+                !Array.isArray(existing.journal.events)) {
+              outcome = { ok: false, code: "migration-journal-existing-record-malformed" };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            let previousValidation;
+            try {
+              previousValidation = migrationApi.validateMigrationJournalTransitions(existing.journal);
+            } catch (validationError) {
+              outcome = {
+                ok: false, code: "migration-journal-existing-validation-failed",
+                reason: String(validationError && validationError.message || validationError)
+              };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            if (!previousValidation || previousValidation.ok !== true) {
+              outcome = { ok: false, code: "migration-journal-existing-record-invalid", validation: previousValidation };
               try { tx.abort(); } catch (_) {}
               return;
             }
             journal = existing.journal;
           }
-          if (!journal || event.attemptId !== identity.attemptId ||
+          if (!journal || !Array.isArray(journal.events) || event.attemptId !== identity.attemptId ||
               event.verificationId !== identity.verificationId ||
               event.sequence !== journal.events.length + 1) {
             outcome = { ok: false, code: "migration-journal-event-sequence-conflict" };
