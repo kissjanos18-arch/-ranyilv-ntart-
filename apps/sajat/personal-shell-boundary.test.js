@@ -379,19 +379,17 @@ test("SAJÁT cloud sync is independent from legacy company workspace access",()=
  assert.ok(!html.includes("MYSHIFT_WORKSPACE_KEY"));
 });
 
-test("SAJÁT company notification entry opens the standalone CÉGES PWA",()=>{
+test("SAJÁT no longer ships an orphan company notification navigation handler",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const start=html.indexOf("function myshiftCompanyOpenNotifications()");
- const end=html.indexOf("\n}",start)+2;
- assert.ok(html.slice(start,end).includes('window.location.assign("../ceges/")'));
+ assert.ok(!html.includes("function myshiftCompanyOpenNotifications("));
+ const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
+ assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
 });
 
 
-test("SAJÁT blocks company organization selection and contains no orphan approval handler",()=>{
+test("SAJÁT no longer ships orphan company organization-selection or approval handlers",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const selectStart=html.indexOf("async function myshiftCompanySelectOrganization(organizationId)");
- const selectEnd=html.indexOf("\n}",selectStart)+2;
- assert.ok(html.slice(selectStart,selectEnd).includes('if(window.MYSHIFT_APP_KIND==="sajat")return;'));
+ assert.ok(!html.includes("async function myshiftCompanySelectOrganization("));
  assert.ok(!html.includes("myshiftCompanySetWorkApprovalRequired"));
 });
 
@@ -729,14 +727,14 @@ test("SAJÁT workspace lock routes company selection to the standalone CÉGES PW
 });
 
 
-test("SAJÁT keeps retained legacy company entry points fail-closed",()=>{
+test("SAJÁT retained company page entry remains fail-closed",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const organization=html.slice(html.indexOf("function myshiftCompanySelectOrganization("),html.indexOf("\nasync function myshiftCompanyLoadMembers("));
- const inspection=html.slice(html.indexOf("async function myshiftCompanyCheckInspectionAlerts("),html.indexOf("\nfunction ",html.indexOf("async function myshiftCompanyCheckInspectionAlerts(")+10));
- const companyPage=html.slice(html.indexOf("function myshiftCompanyShowPage("),html.indexOf("\nfunction ",html.indexOf("function myshiftCompanyShowPage(")+10));
- assert.match(organization,/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
- assert.match(inspection,/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
- assert.match(companyPage,/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
+ assert.ok(!html.includes("function myshiftCompanySelectOrganization("));
+ assert.ok(!html.includes("async function myshiftCompanyCheckInspectionAlerts("));
+ const start=html.indexOf("function myshiftCompanyShowPage(");
+ const end=html.indexOf("\nfunction ",start+10);
+ assert.ok(start>=0&&end>start,"retained company page function source must exist");
+ assert.match(html.slice(start,end),/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
  assert.match(html,/window\.MYSHIFT_APP_KIND\s*=\s*["']sajat["']/);
 });
 
@@ -747,7 +745,7 @@ test("SAJÁT retained legacy company functions have standalone CÉGES counterpar
  const legacyNames=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
  const standaloneNames=new Set([...company.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]));
  const missing=legacyNames.filter(name=>!standaloneNames.has(name));
- assert.equal(legacyNames.length,127,"only referenced legacy company functions may remain in the SAJÁT shell");
+ assert.equal(legacyNames.length,116,"only referenced legacy company functions may remain in the SAJÁT shell");
  const unreferenced=legacyNames.filter(name=>(html.match(new RegExp("\\b"+name+"\\b","g"))||[]).length===1);
  assert.deepEqual(unreferenced,[],"unreferenced legacy company functions must be removed from SAJÁT");
  assert.deepEqual(missing,[],"every retained SAJÁT legacy company function must have a standalone CÉGES counterpart");
@@ -780,8 +778,7 @@ test("SAJÁT retained company GPS and map entry points fail closed before side e
  for(const [name,next] of [
   ["myshiftCompanyRenderProjectMap","function myshiftCompanyRenderProjects"],
   ["myshiftCompanyGpsInitMap","async function myshiftCompanyGpsLoadPoints"],
-  ["myshiftCompanyStartGpsDrive","async function myshiftCompanyStopGpsDrive"],
-  ["myshiftCompanyProjectOpenLocation","function myshiftCompanyProjectUpdateLocationLabel"]
+    ["myshiftCompanyProjectOpenLocation","function myshiftCompanyProjectUpdateLocationLabel"]
  ]){
   const start=html.indexOf("function "+name+"(")>=0?html.indexOf("function "+name+"("):html.indexOf("async function "+name+"(");
   const end=html.indexOf(next,start+name.length);
@@ -789,14 +786,14 @@ test("SAJÁT retained company GPS and map entry points fail closed before side e
   const body=html.slice(start,end);
   assert.match(body,/if\(window\.MYSHIFT_APP_KIND===["']sajat["']\)return/,name+" must fail closed in SAJÁT before touching company-only browser capabilities");
  }
- const badge=html.slice(html.indexOf("function myshiftCompanyRefreshNotificationBadge("),html.indexOf("function myshiftCompanyOpenNotifications("));
+ const badge=html.slice(html.indexOf("function myshiftCompanyRefreshNotificationBadge("),html.indexOf("function myshiftCompanyNotificationCategory("));
  assert.match(badge,/if\(window\.MYSHIFT_APP_KIND===["']sajat["']\)return/,"company notification polling must remain disabled in SAJÁT");
 });
 
 
 test("SAJÁT retained company data and GPS-location actions fail closed before RPC or geolocation",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const guarded=["myshiftCompanyLoadMembers","myshiftCompanyRevokeInvitation","myshiftCompanyLoadCalendarMembers","myshiftCompanyLoadWorkEntries","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyLoadWorkGroups","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup","myshiftCompanyLoadProjects","myshiftCompanyLoadTimeline","myshiftCompanySavePayrollMember","myshiftCompanyGpsFinalizeDrive","myshiftCompanyCheckInspectionAlerts","myshiftCompanyDeleteNotification","myshiftCompanyLoadVehicleHistory","myshiftCompanyLoadSchedule","myshiftCompanyProjectUseCurrentLocation"];
+ const guarded=["myshiftCompanyLoadMembers","myshiftCompanyRevokeInvitation","myshiftCompanyLoadCalendarMembers","myshiftCompanyLoadWorkEntries","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyLoadWorkGroups","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup","myshiftCompanyLoadProjects","myshiftCompanyLoadTimeline","myshiftCompanySavePayrollMember","myshiftCompanyGpsFinalizeDrive","myshiftCompanyDeleteNotification","myshiftCompanyLoadVehicleHistory","myshiftCompanyLoadSchedule",];
  for(const name of guarded){
   const start=Math.max(html.indexOf("function "+name+"("),html.indexOf("async function "+name+"("));
   assert.ok(start>=0,name+" declaration must exist");
