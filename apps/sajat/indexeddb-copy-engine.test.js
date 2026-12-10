@@ -960,6 +960,55 @@ test("recovery inspector rejects incomplete target inventory before opening jour
 });
 
 
+test("recovery inspector reports unavailable inventory when IndexedDB enumeration rejects", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.inspectPersistentMigrationRecovery({
+    open() { opens += 1; },
+    databases: async () => { throw new Error("simulated-inventory-denied"); }
+  }, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a",
+    previousAttemptId: "attempt-old", nextAttemptId: "attempt-new",
+    previousPreflight: {}, currentPreflight: {},
+    currentTargets: { backups: { exists: false }, jobFiles: { exists: false } }
+  }, {
+    validateMigrationJournalTransitions: () => ({ ok: true }),
+    classifyMigrationRecoveryAttempt: () => "safe-to-restart-from-empty",
+    isMigrationPreflightRevalidated: () => true
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "recovery-target-inventory-unavailable");
+  assert.match(result.reason, /simulated-inventory-denied/);
+  assert.equal(result.restartFromEmptyAllowed, undefined);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.createsTargets, false);
+  assert.equal(result.writesJournal, false);
+  assert.equal(opens, 0);
+});
+
+test("recovery inspector rejects non-array IndexedDB inventory", async () => {
+  const api = load();
+  const result = await api.inspectPersistentMigrationRecovery({
+    open() { throw new Error("journal-open-must-not-run"); },
+    databases: async () => null
+  }, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a",
+    previousAttemptId: "attempt-old", nextAttemptId: "attempt-new",
+    previousPreflight: {}, currentPreflight: {},
+    currentTargets: { backups: { exists: false }, jobFiles: { exists: false } }
+  }, {
+    validateMigrationJournalTransitions: () => ({ ok: true }),
+    classifyMigrationRecoveryAttempt: () => "safe-to-restart-from-empty",
+    isMigrationPreflightRevalidated: () => true
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "recovery-target-inventory-unavailable");
+  assert.equal(result.restartFromEmptyAllowed, undefined);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.createsTargets, false);
+  assert.equal(result.writesJournal, false);
+});
+
 test("recovery inspector rejects caller-reported missing targets that exist in IndexedDB", async () => {
   const api = load();
   const factory = new FakeIndexedDBFactory();
