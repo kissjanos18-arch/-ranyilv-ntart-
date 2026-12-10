@@ -8510,7 +8510,7 @@ async function downloadJobFileAttachmentCore(id){
 }
 
 let jobFilePreviewUrl=null,jobFilePreviewEscapeHandler=null,jobFilePreviewLastFocus=null;
-async function openJobFilePreview(id){
+async function openJobFilePreviewCore(id){
  let db;
  try{
   db=await myshiftJobFileOpen();
@@ -9156,6 +9156,10 @@ async function downloadJobFileAttachment(id){
 }
 async function deleteJobFileAttachment(id){
  const result=await myshiftSajatRunOwnerStorageOperation("write",()=>deleteJobFileAttachmentCore(id));
+ return result.ok?result.value:undefined;
+}
+async function openJobFilePreview(id){
+ const result=await myshiftSajatRunOwnerStorageOperation("read",()=>openJobFilePreviewCore(id));
  return result.ok?result.value:undefined;
 }
 
