@@ -129,7 +129,7 @@ class FakeIndexedDBFactory {
   }
 }
 
-test("copy engine import is inert and exposes only the explicit copy operation", () => {
+test("copy engine import is inert and exposes only explicit operations", () => {
   const api = load();
   assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal", "appendPersistentMigrationJournalEvent"].sort());
 });
