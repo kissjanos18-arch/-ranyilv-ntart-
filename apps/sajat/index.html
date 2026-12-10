@@ -6280,17 +6280,6 @@ function renderDailyTimeline(){
 }
 
 
-async function myshiftSelectWorkspace(workspace){
- if(workspace==="company"){
-  // A SAJÁT alkalmazás nem nyit meg beágyazott céges nézetet.
-  // A céges munkaterület kizárólag a külön CÉGES PWA-ban érhető el.
-  window.location.assign("../ceges/");
-  return;
- }
- if(workspace!=="personal")return;
- showPage("home");
-}
-
 async function myshiftRestoreWorkspace(){
  showPage("home");
 }
