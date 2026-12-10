@@ -165,3 +165,29 @@ test("migration preparation requires explicit confirmation and calls only the re
   assert.match(rendered, /arch[ií]vum.*mentve és visszaellenőrizve/i);
   assert.match(rendered, /céladatbázis nem jött létre/i);
 });
+
+test("target copy requires a second explicit confirmation and reports verified results", async () => {
+  const handlers = {};
+  let calls = 0, confirms = 0;
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const button = { disabled: false, textContent: "", addEventListener(type, handler) { handlers.inspect = handler; } };
+  const prepareButton = { disabled: false, textContent: "", addEventListener(type, handler) { handlers.prepare = handler; } };
+  const executeButton = { disabled: false, hidden: false, textContent: "", addEventListener(type, handler) { handlers.execute = handler; } };
+  const window = {
+    confirm: () => { confirms += 1; return true; },
+    MYSHIFT_PERSONAL_MIGRATION_PREPARATION: { executePreparedCopy: async () => {
+      calls += 1;
+      return { ok: true, code: "indexeddb-targets-copied-and-verified", databases: [
+        { sourceName: "legacy-a", targetName: "target-a", status: "verified", recordCount: 1, blobCount: 0, blobBytes: 0 },
+        { sourceName: "legacy-b", targetName: "target-b", status: "verified", recordCount: 2, blobCount: 1, blobBytes: 512 }
+      ] };
+    } }
+  };
+  const document = { getElementById(id) { return id === "personalMigrationInspect" ? button : id === "personalMigrationReport" ? output : id === "personalMigrationPrepare" ? prepareButton : id === "personalMigrationExecute" ? executeButton : null; }, createElement() { return { textContent: "", className: "" }; } };
+  vm.runInNewContext(source, { window, document, String, Number, Array, Promise });
+  await handlers.execute();
+  const rendered = output.children.map(node => node.textContent).join("\\n");
+  assert.equal(confirms, 1);
+  assert.equal(calls, 1);
+  assert.match(rendered, /két SAJÁT adatbázis létrejött és teljes tartalmában visszaellenőrzött/);
+});
