@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
   const STATES = Object.freeze(["uninitialized","legacy-active","migration-review","quiescing","quiesced","copying","verification-required","new-namespace-active","recovery-required"]);
-  const OPERATION_KINDS = Object.freeze(["write","retry","pull","apply","poll"]);
+  const OPERATION_KINDS = Object.freeze(["read","write","retry","pull","apply","poll"]);
   function createPersonalMigrationLifecycle(options) {
     const config = options && typeof options === "object" ? options : {};
     let state = config.initialState === "legacy-active" ? "legacy-active" : "uninitialized";
