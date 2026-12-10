@@ -482,31 +482,31 @@
     let journalIdentity = null;
     try {
       validatePlan(plan);
-    journalIdentity = {
-      ownerUserId: plan.ownerUserId,
-      archiveId: plan.archiveId,
-      attemptId: settings.attemptId,
-      verificationId: settings.verificationId,
-      context: {
-        schemaVersion: 1,
-        migrationId: settings.migrationId,
+      journalIdentity = {
         ownerUserId: plan.ownerUserId,
         archiveId: plan.archiveId,
-        targetDbNames: plan.databases.map(row => row.targetName),
-        sourceSnapshots: plan.databases.map(row => ({
-          sourceName: row.sourceName,
-          targetName: row.targetName,
-          sourceVersion: row.sourceVersion,
-          storeName: row.storeName,
-          recordCount: row.recordCount,
-          blobCount: row.blobCount,
-          blobBytes: row.blobBytes,
-          storeSchema: row.storeSchema
-        })),
-        protectionGeneration: plan.protectionGeneration,
-        createdAt: new Date().toISOString()
-      }
-    };
+        attemptId: settings.attemptId,
+        verificationId: settings.verificationId,
+        context: {
+          schemaVersion: 1,
+          migrationId: settings.migrationId,
+          ownerUserId: plan.ownerUserId,
+          archiveId: plan.archiveId,
+          targetDbNames: plan.databases.map(row => row.targetName),
+          sourceSnapshots: plan.databases.map(row => ({
+            sourceName: row.sourceName,
+            targetName: row.targetName,
+            sourceVersion: row.sourceVersion,
+            storeName: row.storeName,
+            recordCount: row.recordCount,
+            blobCount: row.blobCount,
+            blobBytes: row.blobBytes,
+            storeSchema: row.storeSchema
+          })),
+          protectionGeneration: plan.protectionGeneration,
+          createdAt: new Date().toISOString()
+        }
+      };
 
       const priorJournal = await readPersistentJournal(factory, plan.ownerUserId, plan.archiveId, settings.attemptId, migrationApi);
       if (priorJournal.ok) throw new Error("existing-migration-attempt-requires-fresh-recovery-inspection");
