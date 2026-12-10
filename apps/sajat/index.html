@@ -5732,9 +5732,19 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   });
   if(!activated.ok)throw new Error("Az új adattér aktiválása blokkolva: "+activated.code);
   myshiftPreparedMigration=null;
-  myshiftCloudStatus("Az új, tulajdonoshoz kötött adattér aktiválva. Felhőszinkron újraellenőrzése…");
-  void myshiftCloudSyncNow().catch(error=>myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron újraindítása ellenőrzést igényel: "+(error.message||"ismeretlen hiba"),true));
-  return result;
+  myshiftCloudStatus("Az új, tulajdonoshoz kötött adattér aktiválva. Felhőszinkron ellenőrzése…");
+  let cloudSyncStatus="retry-required";
+  try{
+   await myshiftCloudSyncNow();
+   const syncState=myshiftCloudLifecycle.snapshot();
+   if(myshiftCloudUser?.id!==userId||syncState.state!=="new-namespace-active"||syncState.syncAllowed!==true){
+    throw new Error("A migráció utáni szinkron munkamenete vagy adattér-állapota megváltozott.");
+   }
+   cloudSyncStatus=myshiftCloudReady?"synchronized":myshiftCloudPending?"conflict-review-required":"retry-required";
+  }catch(error){
+   myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron ellenőrzése még szükséges: "+(error.message||"ismeretlen hiba"),true);
+  }
+  return Object.freeze({...result,cloudSyncStatus});
  }
 });
 const myshiftCloudPendingWaits=new Set();
