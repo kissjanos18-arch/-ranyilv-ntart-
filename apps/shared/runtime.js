@@ -35,11 +35,12 @@
  function getClient(){
   if(state.client)return state.client;
   if(!window.supabase?.createClient)throw new Error("A Supabase klienskönyvtár nem töltődött be.");
-  // A Supabase JS alapértelmezett auth storage kulcsa azonos projekt/origin
-  // mellett közös, így az alkalmazások ugyanazt a bejelentkezést látják.
-  // A SAJÁT alkalmazás megtartja a korábbi Supabase auth-kulcsot a meglévő
-  // munkamenet folytonosságához. A CÉGES és KÖZPONTI külön kulcsot kap:
-  // ugyanazon origin alatt se írják felül egymás frissítési tokenjeit.
+  // A SAJÁT alkalmazás a Supabase JS alapértelmezett Auth-kulcsát tartja
+  // meg a korábbi személyes munkamenet folytonosságához.
+  // A CÉGES és KÖZPONTI külön Auth-kulcsot kap, így ugyanazon origin alatt
+  // nem írják felül egymás frissítési tokenjeit. Ezek a kulcsok nem jelentenek
+  // böngésző-origin szintű biztonsági határt; az adatvédelmet a szerveroldali
+  // Supabase RLS/RPC/Edge Function jogosultságok biztosítják.
   const root=document.documentElement;
   const isCompany=root.classList.contains("myshift-app-ceges");
   const isCentral=root.classList.contains("myshift-app-kozponti");
