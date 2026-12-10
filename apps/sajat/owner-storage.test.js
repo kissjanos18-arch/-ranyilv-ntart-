@@ -95,3 +95,40 @@ test("loading the adapter is inert", () => {
   vm.runInNewContext(source, { window, localStorage: { getItem() { touched = true; } }, globalThis: {} });
   assert.equal(touched, false);
 });
+
+test("batch readback failure rolls back the just-written key and verifies restoration", () => {
+  const api = load(), storage = createStorage();
+  const owner = api.createOwnerStorage({ storage, ownerId: "a" });
+  const originalGet = storage.getItem.bind(storage);
+  let failReadback = true;
+  storage.getItem = key => {
+    if (key === "myshift_sajat_owner_v1:a:works" && failReadback &&
+        originalGet(key) === "new-value") {
+      failReadback = false;
+      return null;
+    }
+    return originalGet(key);
+  };
+  assert.throws(() => owner.writeBatch([{ key: "works", value: "new-value" }]), /visszaellenőrzése sikertelen/);
+  assert.equal(originalGet("myshift_sajat_owner_v1:a:works"), null);
+});
+test("batch rollback reports and preserves a concurrent replacement", () => {
+  const api = load(), storage = createStorage();
+  const owner = api.createOwnerStorage({ storage, ownerId: "a" });
+  const originalSet = storage.setItem.bind(storage);
+  let injectReplacement = true;
+  storage.setItem = (key, value) => {
+    originalSet(key, value);
+    if (key === "myshift_sajat_owner_v1:a:works" && injectReplacement) {
+      injectReplacement = false;
+      originalSet(key, "concurrent-value");
+      throw new Error("readback/write race");
+    }
+  };
+  assert.throws(error => owner.writeBatch([{ key: "works", value: "ours" }]), error => {
+    assert.equal(Array.isArray(error.rollbackErrors), true);
+    assert.equal(error.rollbackErrors[0].error, "Concurrent replacement preserved; rollback skipped");
+    return true;
+  });
+  assert.equal(owner.getItem("works"), "concurrent-value");
+});
