@@ -150,6 +150,32 @@ test("copy engine refuses missing dependencies without opening or creating a dat
   assert.equal(opens, 0);
 });
 
+test("copy engine requires the lifecycle validator before any IndexedDB access", async () => {
+  const api = load();
+  let opens = 0;
+  const migrationApi = {
+    readDatabaseRecords: async () => ({}),
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: () => ({ ok: true }),
+    isSupportedLegacyStoreSchema: () => true,
+    isComparisonSafeForMigration: () => true,
+    validateMigrationJournalTransitions: () => ({ ok: true })
+  };
+  const result = await api.copyIndexedDBTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    copyPlan: { ok: true },
+    attemptId: "attempt-a",
+    migrationId: "migration-a",
+    verificationId: "verification-a",
+    getProtectionSnapshot: async () => ({})
+  }, migrationApi);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "copy-engine-dependencies-missing");
+  assert.equal(opens, 0);
+});
+
 test("copy engine refuses an unreviewed plan before touching IndexedDB", async () => {
   const api = load();
   let opens = 0;
