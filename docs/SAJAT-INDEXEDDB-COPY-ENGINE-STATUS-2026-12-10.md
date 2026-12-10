@@ -6,7 +6,7 @@ PR: #549
 
 ## Elkészült fejlesztési egység
 
-Az `apps/sajat/indexeddb-copy-engine.js` külön, explicit hívású másolómotort ad. A modul importálása önmagában nem nyit IndexedDB-t, nem végez migrációt, és nincs betöltve a SAJÁT PWA üzleti adatútvonalaiba.
+Az `apps/sajat/indexeddb-copy-engine.js` külön, explicit hívású másoló- és archívum-visszaállító motort ad. A modul importálása önmagában nem nyit IndexedDB-t, nem végez migrációt, és nincs betöltve a SAJÁT PWA üzleti adatútvonalaiba.
 
 A motor csak akkor indulhat, ha:
 - a hívó átadja a korábbi readonly előellenőrzés által előállított, teljes `indexeddb-copy-plan-ready` tervet;
@@ -15,7 +15,11 @@ A motor csak akkor indulhat, ha:
 - mindkét céladatbázis hiányzik;
 - a forrás séma, verzió, rekordszám és Blob-leltár változatlan.
 
-A cél adatbázis létrehozása kizárólag új, 1-es verziójú adatbázisban történik. A rekordok és az owner/archive kötést tartalmazó metaadat egyetlen readwrite tranzakcióba kerülnek. A rekordok írása `add()` művelettel történik, nem felülíró `put()`-tal. A célból történő visszaolvasás és teljes rekord-összehasonlítás, Blob-méret és bájttartalom ellenőrzése kötelező.
+A cél adatbázis létrehozása kizárólag új, 1-es verziójú adatbázisban történik. A rekordok és az owner/archive kötést tartalmazó metaadat egyetlen readwrite tranzakcióba kerülnek. A rekordok írása `add()` művelettel történik, nem felülíró `put()`-tal. A célból történő visszaolvasás és teljes rekord-összehasonlítás, Blob-méret és bájttartalom ellenőrzése kötelező. A readback ellenőrzi a cél adatbázis verzióját és a két elvárt object store kizárólagos jelenlétét is.
+
+## Archívum-visszaállítás
+
+A motor külön `restoreOwnerArchiveToIsolatedTargets` műveletet is tartalmaz. Ez kizárólag a két dedikált, üres SAJÁT restore céladatbázisba írhat, másik tulajdonos archívumát elutasítja, a célok létezését előzetesen ellenőrzi, és visszaolvasás után rekord- és Blob-ellenőrzést végez. A visszaállítás a forrásarchívumot és a legacy adatbázisokat nem módosítja. A művelet továbbra sincs az alkalmazásba bekötve; explicit hívói oldali archívum-ellenőrző callback szükséges.
 
 ## Megszakítás és helyreállítás
 
@@ -27,7 +31,7 @@ Ez a viselkedés tudatosan fail-closed. A két külön adatbázis nem vonható e
 
 ## Teszt és CI
 
-Az `apps/sajat/indexeddb-copy-engine.test.js` jelenleg az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását és a nem quiesced / másik tulajdonosú session blokkolását teszteli.
+Az `apps/sajat/indexeddb-copy-engine.test.js` jelenleg az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását, valamint az idegen tulajdonos archívumának restore előtti elutasítását teszteli.
 
 A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
 
