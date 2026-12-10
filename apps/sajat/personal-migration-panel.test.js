@@ -78,7 +78,7 @@ test("read-only migration panel blocks a source inventory with an existing targe
 });
 
 
-test("read-only migration panel blocks IndexedDB readiness when the authenticated owner session is missing", async () => {
+test("read-only migration panel blocks IndexedDB readiness when the authenticated owner does not match the runtime session", async () => {
   const panel = loadPanel({
     supported: true, readOnly: true, ready: true,
     databases: [
@@ -87,7 +87,7 @@ test("read-only migration panel blocks IndexedDB readiness when the authenticate
     ]
   }, "different-user");
   await panel.click();
-  const text = panel.output.children.map(node => node.textContent).join("\\n");
+  const text = panel.output.children.map(node => node.textContent).join("\n");
   assert.match(text, /Tulajdonosi munkamenet: nem igazolható/);
   assert.match(text, /migráció jelenleg nem engedélyezhető/);
 });
