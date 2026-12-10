@@ -137,3 +137,25 @@ A KÖZPONTI PWA a `../shared/dom.js` modult a saját alkalmazáskód előtt töl
 
 
 A KÖZPONTI alkalmazás több elemet visszaadó CSS-szelektoros DOM-lekérdezései is a közös `MYSHIFT_DOM.querySelectorAll` API-ra delegálnak. A helper a natív `NodeList` eredményt változtatás nélkül adja vissza; a shell cache v17.
+
+
+## Lezárási határ és elfogadási kritériumok
+
+A KÖZPONTI alkalmazás külön belépési pontja és futtatási lánca: Supabase kliens → közös Auth runtime → közös DOM/date segéd → központi hozzáférési policy → `central.js` → PWA-install modul. A központi alkalmazás külön manifestet és `myshift-kozponti-pwa-*` cache-prefixet használ, és nem importál SAJÁT vagy CÉGES üzleti modult.
+
+A KÖZPONTI elfogadási kritériumai:
+- A platform-admin adatok csak a `myshift_is_platform_admin` RPC pontos `true` eredménye után tölthetők be.
+- A jogosultság megtagadása a központi felületet zárja le, de nem jelent globális Supabase kijelentkeztetést a SAJÁT/CÉGES alkalmazásokból.
+- Elavult Auth-revízió vagy fiókváltás utáni RPC-válasz nem tölthet be és nem módosíthat központi adatot.
+- A dashboard, vállalkozáslista, felhasználólista, meghíváslista és fiókműveletek hálózati válaszai a jelenlegi admin sessionhöz kötöttek.
+- A központi felület nem használ böngészőtárhelyet jogosultság vagy adatállapot bizonyítékaként.
+- Minden érzékeny művelet szerveroldali ellenőrzése kötelező; a felületbeli gombok elrejtése nem biztonsági határ.
+- A teljes böngészős, valódi jogosultságú/felhasználói teszt, offline/cache és mobil Safari ellenőrzés a kiadás előtti elfogadási kapu része.
+
+## Lezárási állapot
+
+- Külön központi belépési pont, PWA manifest és Service Worker: elkészült.
+- Külön központi JavaScript és platform-admin policy: elkészült.
+- Statikus DOM- és session-boundary tesztek: elkészültek.
+- Valódi böngészős platform-admin és nem-admin fiókokkal végzett E2E, offline/cache és mobil Safari teszt: kiadás előtt igazolandó.
+- Az alkalmazások azonos origin alatti útvonalakon vannak; ez nem böngészőszintű tárolóizoláció.
