@@ -315,3 +315,8 @@ Additional boundary tests now assert that CÉGES does not reference SAJÁT owner
 ### JOB FILE UI is cleared on account identity changes
 
 When the Auth identity changes or signs out, the in-memory cleanup now closes any open JOB FILE preview, resets the selected project/folder and rerenders the empty file panel. The asynchronous file-list renderer already captures the database-bound owner route and discards results if that route becomes stale, preventing a delayed old-account query from repopulating the new account's screen. The Service Worker cache was advanced to v73.
+
+
+### Sign-up follows the same owner-snapshot rehydration path
+
+The sign-up flow now checks for an existing owner-scoped snapshot in the same way as sign-in and Auth-session restoration. If the authenticated user already has a local owner snapshot, it is restored and validated before the first cloud sync instead of starting from an empty in-memory state. The Service Worker cache was advanced to v74.
