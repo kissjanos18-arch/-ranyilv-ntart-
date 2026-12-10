@@ -175,7 +175,7 @@
       const syncDiagnostics = window.MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS;
       const lifecycleState = syncDiagnostics && typeof syncDiagnostics.getSnapshot === "function"
         ? syncDiagnostics.getSnapshot()?.state : "unknown";
-      if (["copying", "verification-required", "recovery-required"].includes(lifecycleState)) {
+      if (!["legacy-active", "new-namespace-active"].includes(lifecycleState)) {
         recoveryLocked = true;
         preparedReady = false;
         if (executeButton) executeButton.hidden = true;
