@@ -806,7 +806,7 @@ test("SAJÁT owner readiness requires all thirteen paths and validates existing-
 
 test("SAJÁT migration fails closed unless the prepared copy plan matches both owner-scoped targets",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const copy=html.slice(html.indexOf("async function myshiftCloudExecutePreparedMigration("),html.indexOf("function myshiftCloudHydrateLegacyForOwner("));
+ const copy=html.slice(html.indexOf("async executePreparedCopy(){"),html.indexOf("function myshiftCloudHydrateLegacyForOwner("));
  assert.match(copy,/const ownerTargetNames=\[/);
  assert.match(copy,/myshift_sajat_auto_backups_v1:/);
  assert.match(copy,/myshift_sajat_job_file_v1:/);
