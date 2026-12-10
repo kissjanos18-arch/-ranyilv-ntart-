@@ -616,8 +616,8 @@
       if (type === "symbol" || type === "function") return type + ":unknown";
       return type + ":" + String(value);
     }
-    if (typeof Blob !== "undefined" && value instanceof Blob) return "blob:" + value.size + ":" + value.type;
-    if (value instanceof ArrayBuffer) return "arraybuffer:" + value.byteLength;
+    if (typeof Blob !== "undefined" && value instanceof Blob) return "binary:" + value.size;
+    if (value instanceof ArrayBuffer) return "binary:" + value.byteLength;
     if (ArrayBuffer.isView(value)) return "view:" + (value.constructor && value.constructor.name || "unknown") + ":" + value.byteLength;
     if (value instanceof Date) return "date:" + value.getTime();
     if (value instanceof RegExp) return "regexp:" + value.source + "/" + value.flags + "/" + value.lastIndex;
@@ -693,14 +693,16 @@
       pairs.leftToRight.set(currentLeft, currentRight);
       pairs.rightToLeft.set(currentRight, currentLeft);
 
-      if (typeof Blob !== "undefined" && (currentLeft instanceof Blob || currentRight instanceof Blob)) {
-        if (!(currentLeft instanceof Blob) || !(currentRight instanceof Blob)) return false;
-        if (currentLeft.size !== currentRight.size || currentLeft.type !== currentRight.type) return false;
-        if (!(await equalBytes(await currentLeft.arrayBuffer(), await currentRight.arrayBuffer()))) return false;
-        continue;
-      }
-      if (currentLeft instanceof ArrayBuffer || currentRight instanceof ArrayBuffer) {
-        if (!(currentLeft instanceof ArrayBuffer) || !(currentRight instanceof ArrayBuffer) || !equalBytes(currentLeft, currentRight)) return false;
+      const leftIsBlob = typeof Blob !== "undefined" && currentLeft instanceof Blob;
+      const rightIsBlob = typeof Blob !== "undefined" && currentRight instanceof Blob;
+      const leftIsBuffer = currentLeft instanceof ArrayBuffer;
+      const rightIsBuffer = currentRight instanceof ArrayBuffer;
+      if (leftIsBlob || rightIsBlob || leftIsBuffer || rightIsBuffer) {
+        if (!(leftIsBlob || leftIsBuffer) || !(rightIsBlob || rightIsBuffer)) return false;
+        if (leftIsBlob && rightIsBlob && currentLeft.type !== currentRight.type) return false;
+        const leftBytes = leftIsBlob ? await currentLeft.arrayBuffer() : currentLeft;
+        const rightBytes = rightIsBlob ? await currentRight.arrayBuffer() : currentRight;
+        if (!equalBytes(leftBytes, rightBytes)) return false;
         continue;
       }
       if (ArrayBuffer.isView(currentLeft) || ArrayBuffer.isView(currentRight)) {
@@ -777,9 +779,9 @@
     const visited = new WeakSet();
 
     function inspectValue(rootValue) {
-      const pending = [rootValue];
+      const pending = [[rootValue, null]];
       while (pending.length) {
-        const value = pending.pop();
+        const [value, propertyName] = pending.pop();
         if (!value || typeof value !== "object" || visited.has(value)) continue;
         visited.add(value);
         if (typeof Blob !== "undefined" && value instanceof Blob) {
@@ -787,18 +789,28 @@
           blobBytes += value.size;
           continue;
         }
+        if (propertyName === "blob" && value instanceof ArrayBuffer) {
+          blobCount += 1;
+          blobBytes += value.byteLength;
+          continue;
+        }
+        if (propertyName === "blob" && ArrayBuffer.isView(value)) {
+          blobCount += 1;
+          blobBytes += value.byteLength;
+          continue;
+        }
         if (Array.isArray(value)) {
-          for (let i = 0; i < value.length; i += 1) pending.push(value[i]);
+          for (let i = 0; i < value.length; i += 1) pending.push([value[i], null]);
         } else if (value instanceof Map) {
           value.forEach((entryValue, entryKey) => {
-            pending.push(entryKey);
-            pending.push(entryValue);
+            pending.push([entryKey, null]);
+            pending.push([entryValue, null]);
           });
         } else if (value instanceof Set) {
-          value.forEach(entryValue => pending.push(entryValue));
+          value.forEach(entryValue => pending.push([entryValue, null]));
         } else {
           const keys = Object.keys(value);
-          for (let i = 0; i < keys.length; i += 1) pending.push(value[keys[i]]);
+          for (let i = 0; i < keys.length; i += 1) pending.push([value[keys[i]], keys[i]]);
         }
       }
     }
