@@ -50,11 +50,9 @@ test("company module DOM references exist in the standalone shell", () => {
   assert.deepEqual(missing, []);
 });
 
-test("all company functions still have standalone-module counterparts", () => {
-  const missing = [...personalCompanyFunctions].filter(name =>
-    !declaredFunctions.has(name) && !globalFunctions.has(name)
-  );
-  assert.deepEqual(missing, []);
+test("SAJÁT entry no longer contains legacy company function declarations", () => {
+  assert.deepEqual([...personalCompanyFunctions], []);
+  assert.doesNotMatch(personal, /\\bmyshiftCompany[A-Za-z0-9_$]*\\s*\\(/);
 });
 
 test("company module does not reference the removed personal workspace switcher", () => {
