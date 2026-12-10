@@ -178,7 +178,7 @@ test("prepared copy fails closed until every SAJÁT owner-scoped data path is ve
  assert.ok(guard>=0&&ownerRecheck>=0&&readiness>guard&&copy>readiness&&copy>ownerRecheck);
  assert.match(body,/getReadiness\(userId\)/);
  assert.match(body,/pathReadiness\.ownerId!==userId/);
- for(const path of ["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles"]){
+ for(const path of ["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles","driveActiveSession","reminders","milestones","legacyArchiveCapture"]){
   assert.ok(body.includes('"'+path+'"'),"missing owner data path gate: "+path);
  }
  assert.match(body,/owner-data-paths-not-ready/);
@@ -386,4 +386,18 @@ test("cloud first sync treats an existing owner-scoped snapshot as local data",(
  assert.match(body,/route\.storage\.getItem\("personal_snapshot_v1"\)!==null/);
  assert.match(body,/storedKeys\.push\("personal_snapshot_v1"\)/);
  assert.match(body,/hasLocalData\(\{works,drives,projects,garageVehicles,storedKeys\}\)/);
+});
+
+test("SAJÁT owner data path readiness is bound to the active authenticated storage route",()=>{
+ const start=source.indexOf("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({");
+ const end=source.indexOf("\nfunction myshiftJobFileRequireCurrent",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/route\.isCurrent\(\)/);
+ assert.match(body,/sessionState\.storage===route\.storage/);
+ assert.match(body,/localStorage\.getItem\(myshiftCloudOwnerKey\)===ownerId/);
+ for(const path of ["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles","driveActiveSession","reminders","milestones","legacyArchiveCapture"]){
+  assert.ok(body.includes(path+":"),"missing readiness proof: "+path);
+ }
+ assert.match(body,/legacyFallbackAllowed:false/);
 });
