@@ -154,8 +154,17 @@
     if (typeof value === "bigint") return { $bigint: value.toString() };
     if (value instanceof Date) return { $date: value.toISOString() };
     if (typeof Blob !== "undefined" && value instanceof Blob) {
-      const bytes = new Uint8Array(await value.arrayBuffer());
-      return { $blob: value.type, size: value.size, bytes: Array.from(bytes) };
+      const bytes = await value.arrayBuffer();
+      const digest = await global.crypto.subtle.digest("SHA-256", bytes);
+      const blobHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      return {
+        $blob: value.type,
+        size: value.size,
+        sha256: blobHash,
+        ...(typeof File !== "undefined" && value instanceof File
+          ? { name: value.name, lastModified: value.lastModified }
+          : {})
+      };
     }
     if (value instanceof ArrayBuffer) return { $bytes: Array.from(new Uint8Array(value)) };
     if (ArrayBuffer.isView(value)) return { $view: value.constructor.name, bytes: Array.from(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)) };
@@ -166,8 +175,10 @@
       result = [];
       for (const item of value) result.push(await canonicalRecordValue(item, seen));
     } else {
-      result = {};
-      for (const key of Object.keys(value).sort()) result[key] = await canonicalRecordValue(value[key], seen);
+      result = Object.create(null);
+      for (const key of Object.keys(value).sort()) {
+        result[key] = await canonicalRecordValue(value[key], seen);
+      }
     }
     seen.delete(value);
     return result;
