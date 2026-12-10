@@ -10,6 +10,10 @@ const vm = require("node:vm");
 const test = require("node:test");
 
 const source = fs.readFileSync(path.join(__dirname, "migration-coordinator.js"), "utf8");
+function ownerTargetName(kind, owner) {
+  const prefix = kind === "backups" ? "myshift_sajat_auto_backups_v1:" : "myshift_sajat_job_file_v1:";
+  return prefix + encodeURIComponent(owner);
+}
 const migrationLifecycleSource = fs.readFileSync(path.join(__dirname, "migration-lifecycle.js"), "utf8");
 const cloudSyncLifecycleSource = fs.readFileSync(path.join(__dirname, "cloud-sync-lifecycle.js"), "utf8");
 const indexedDBMigrationSource = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
@@ -54,8 +58,8 @@ function readyInput() {
       safe: true, revalidated: true, sourceRevision: "source-r1", targetRevision: "target-r1",
       jobFilesBlobVerified: true, verifiedBlobCount: 2, verifiedBlobBytes: 4096,
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 3, uniqueIdCount: 3, missingIdCount: 0, duplicateIds: [], blobCount: 2, blobBytes: 4096 }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "user-1"), storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 2, uniqueIdCount: 2, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "user-1"), storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 3, uniqueIdCount: 3, missingIdCount: 0, duplicateIds: [], blobCount: 2, blobBytes: 4096 }
       ]
     },
     cloudSync: { state: "quiesced", status: "quiesced", activeOperations: 0, pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true, sessionUserId: "user-1", ownerUserId: "user-1", generation: "generation-7" },
@@ -65,8 +69,8 @@ function readyInput() {
       archiveId: "archive-r1", protectionGeneration: "generation-7",
       readOnly: true, executesMigration: false, createsTargets: false, deletesLegacyData: false,
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, recordCount: 2, storeSchema: { keyPath: "id", indexes: [] } },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, recordCount: 3, storeSchema: { keyPath: "id", indexes: [] } }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "user-1"), storeName: "snapshots", sourceVersion: 1, recordCount: 2, storeSchema: { keyPath: "id", indexes: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "user-1"), storeName: "files", sourceVersion: 1, recordCount: 3, storeSchema: { keyPath: "id", indexes: [] } }
       ]
     },
     ownerBaseline: { verified: true, ownerUserId: "user-1", baselineRevision: "baseline-r1", localOwnerPreserved: true, cloudBaselinePreserved: true }
