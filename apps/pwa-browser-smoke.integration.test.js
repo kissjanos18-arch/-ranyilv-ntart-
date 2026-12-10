@@ -70,6 +70,7 @@ window.supabase = {
           in() { return query; },
           order() { return query; },
           limit() { return query; },
+          range(from, to) { query.__range = [from, to]; return query; },
           maybeSingle() {
             if (table === "organization_members" && smokeScenario.deferMembershipChecksEnabled) {
               return new Promise(resolve => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.push(resolve));
@@ -92,7 +93,8 @@ window.supabase = {
                   : table === "organization_project_members"
                     ? (smokeScenario.companyProjectAssignments || [])
                     : [];
-            return Promise.resolve({ data: rows, error: null }).then(resolve);
+            const rangedRows = query.__range ? rows.slice(query.__range[0], query.__range[1] + 1) : rows;
+            return Promise.resolve({ data: rangedRows, error: null }).then(resolve);
           }
         };
         return query;
