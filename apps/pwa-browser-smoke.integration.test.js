@@ -371,3 +371,45 @@ test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and in
   assert.deepEqual(pageErrors, [], "KÖZPONTI workflow must not produce uncaught browser errors");
   await context.close();
 });
+
+test("KÖZPONTI authenticated non-admin cannot load admin data or invoke privileged account actions", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+    window.confirm = () => true;
+  }, {
+    session: {
+      access_token: "smoke-test-central-non-admin-workflow-access-token",
+      refresh_token: "smoke-test-central-non-admin-workflow-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-central-non-admin", email: "central-non-admin@example.invalid" }
+    },
+    platformAdmin: false,
+    adminWorkflow: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() =>
+    document.querySelector("#central-admin-panel")?.hidden === true &&
+    document.querySelector("#central-auth-panel")?.hidden === false
+  );
+  const state = await page.evaluate(() => ({
+    adminPanelHidden: document.querySelector("#central-admin-panel")?.hidden,
+    authPanelVisible: document.querySelector("#central-auth-panel")?.hidden === false,
+    rpcCalls: window.__MYSHIFT_RPC_CALLS__ || [],
+    functionCalls: window.__MYSHIFT_FUNCTION_CALLS__ || []
+  }));
+  assert.equal(state.adminPanelHidden, true);
+  assert.equal(state.authPanelVisible, true);
+  assert.deepEqual(state.rpcCalls, ["myshift_is_platform_admin"],
+    "non-admin session must not load dashboard, company, user or invitation data");
+  assert.deepEqual(state.functionCalls, [],
+    "non-admin session must not invoke privileged platform account actions");
+  assert.deepEqual(pageErrors, [], "non-admin denial must not produce uncaught browser errors");
+  await context.close();
+});
