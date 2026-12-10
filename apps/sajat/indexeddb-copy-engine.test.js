@@ -613,6 +613,58 @@ test("persistent migration journal stores validated owner-bound phase transition
   assert.equal(rejected.code, "migration-journal-owner-binding-mismatch");
 });
 
+test("persistent migration journal fails closed when the identity scan errors", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  class BrokenScanFactory extends FakeIndexedDBFactory {
+    open(name, version) {
+      const request = super.open(name, version);
+      const originalSuccess = request.onsuccess;
+      request.onsuccess = event => {
+        if (request.result && request.result.stores.has("attempts")) {
+          request.result.stores.get("attempts").getAll = function () {
+            const failed = {};
+            queueMicrotask(() => {
+              failed.error = new Error("identity-scan-failed");
+              if (failed.onerror) failed.onerror();
+            });
+            return failed;
+          };
+        }
+        if (originalSuccess) originalSuccess(event);
+      };
+      return request;
+    }
+  }
+  const factory = new BrokenScanFactory();
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-scan-error",
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-scan-error", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const result = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-scan-error:1", attemptId: identity.attemptId,
+    verificationId: identity.verificationId, step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+  }, migrationApi);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "migration-journal-identity-scan-failed");
+  const journal = await api.inspectPersistentMigrationJournal(
+    factory, identity.ownerUserId, identity.archiveId, identity.attemptId, migrationApi
+  );
+  assert.equal(journal.ok, false);
+  assert.equal(journal.code, "migration-journal-not-found");
+});
+
 test("migration identity scan ignores the separate lifecycle journal record", async () => {
   const api = load();
   const migrationApi = loadMigrationApi();
