@@ -26,7 +26,7 @@ async function startOriginServer() {
 async function createFixture(page, originUrl, options = {}) {
   await page.goto(originUrl);
   await page.addScriptTag({ path: migrationScript });
-  const result = await page.evaluate(async ({ conflict, sourceDrift }) => {
+  const result = await page.evaluate(async ({ conflict, sourceDrift, binaryStorage }) => {
     try {
     const ownerUserId = "chromium-owner";
     const archiveId = "chromium-archive-" + (conflict ? "conflict" : sourceDrift ? "drift" : "success");
@@ -98,9 +98,15 @@ async function createFixture(page, originUrl, options = {}) {
       { id: "backup-new", ownerId: ownerUserId, createdAt: "2026-01-02", data: { hours: 6 } }
     ];
     const jobFiles = [
-      { id: "file-present", name: "present.pdf", blob: new Blob(["present"], { type: "application/pdf" }) },
-      { id: "file-new", name: "new.pdf", blob: new Blob(["browser-blob-bytes"], { type: "application/pdf" }) }
+      { id: "file-present", name: "present.pdf", type: "application/pdf", blob: new Blob(["present"], { type: "application/pdf" }) },
+      { id: "file-new", name: "new.pdf", type: "application/pdf", blob: new Blob(["browser-blob-bytes"], { type: "application/pdf" }) }
     ];
+    if (binaryStorage) {
+      for (const record of jobFiles) record.blob = await record.blob.arrayBuffer();
+    }
+    const payload = text => binaryStorage
+      ? new TextEncoder().encode(text).buffer
+      : new Blob([text], { type: "application/pdf" });
 
     fixtureStage = "seed source and target databases";
     await Promise.all([
@@ -133,7 +139,7 @@ async function createFixture(page, originUrl, options = {}) {
     if (sourceDrift) {
       await replaceRow(jobSourceName, "files", {
         id: "file-new", name: "new.pdf",
-        blob: new Blob(["changed-after-archive"], { type: "application/pdf" })
+        type: "application/pdf", blob: payload("changed-after-archive")
       });
     }
 
@@ -161,14 +167,23 @@ async function createFixture(page, originUrl, options = {}) {
       backupTargetIds: backupTargetRows.map(row => row.id).sort(),
       backupTargetExistingHours: backupTargetRows.find(row => row.id === "backup-present").data.hours,
       jobTargetIds: jobTargetRows.map(row => row.id).sort(),
-      copiedBlobText: copied ? await copied.blob.text() : null,
-      copiedBlobType: copied ? copied.blob.type : null,
-      sourceJobBlobText: await sourceJobRows.find(row => row.id === "file-new").blob.text()
+      copiedBlobText: copied ? (copied.blob instanceof Blob
+        ? await copied.blob.text()
+        : new TextDecoder().decode(copied.blob instanceof ArrayBuffer ? copied.blob : copied.blob.buffer)) : null,
+      copiedBlobType: copied ? (copied.blob instanceof Blob ? copied.blob.type : copied.type) : null,
+      sourceJobBlobText: (() => {
+        const value = sourceJobRows.find(row => row.id === "file-new").blob;
+        return value instanceof Blob ? value.text() : new TextDecoder().decode(value instanceof ArrayBuffer ? value : value.buffer);
+      })()
     };
     } catch (error) {
       return { fixtureError: error == null ? "null rejection" : String(error), fixtureStage, fixtureStack: error?.stack || null };
     }
-  }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
+  }, {
+    conflict: options.conflict === true,
+    sourceDrift: options.sourceDrift === true,
+    binaryStorage: options.binaryStorage === true
+  });
   if (result?.fixtureError) throw new Error("Browser IndexedDB fixture failed at " + result.fixtureStage + ": " + result.fixtureError + "\n" + (result.fixtureStack || ""));
   return result;
 }
@@ -179,7 +194,7 @@ test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blo
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const result = await createFixture(page, origin.url);
+    const result = await createFixture(page, origin.url, { binaryStorage: browserLabel === "WebKit" });
     assert.equal(result.result.ok, true, result.result.code);
     assert.equal(result.result.code, "existing-target-merge-verified");
     assert.deepEqual(result.backupTargetIds, ["backup-new", "backup-present"]);
@@ -200,7 +215,7 @@ test(`${browserLabel} native IndexedDB blocks conflicting target content before 
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const result = await createFixture(page, origin.url, { conflict: true });
+    const result = await createFixture(page, origin.url, { conflict: true, binaryStorage: browserLabel === "WebKit" });
     assert.equal(result.result.ok, false);
     assert.equal(result.result.code, "existing-target-merge-conflict-or-incomplete-comparison");
     assert.equal(result.backupTargetExistingHours, 999);
@@ -219,7 +234,7 @@ test(`${browserLabel} native IndexedDB blocks a legacy Blob changed after archiv
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const result = await createFixture(page, origin.url, { sourceDrift: true });
+    const result = await createFixture(page, origin.url, { sourceDrift: true, binaryStorage: browserLabel === "WebKit" });
     assert.equal(result.result.ok, false);
     assert.equal(result.result.code, "existing-target-merge-live-source-differs-from-archive");
     assert.deepEqual(result.backupTargetIds, ["backup-present"]);
