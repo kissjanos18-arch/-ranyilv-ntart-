@@ -460,7 +460,7 @@ test("SAJÁT local business writes require a current authenticated owner and com
 
 test("SAJÁT sync baseline is stored and loaded through the authenticated owner's namespace",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const setBaseline=html.slice(html.indexOf("function myshiftCloudSetBaseline("),html.indexOf("function myshiftCloudLoadBaseline("));
+ const setBaseline=html.slice(html.indexOf("function myshiftCloudSetBaselineCore("),html.indexOf("function myshiftCloudLoadBaseline("));
  assert.match(setBaseline,/myshiftCloudRequireOwnerRoute\(\)/);
  assert.match(setBaseline,/route\.storage\.setItem\("cloud_baseline_v1"/);
  assert.match(setBaseline,/!route\.isCurrent\(\)\|\|route\.storage\.getItem\("cloud_baseline_v1"\)!==serialized/);
@@ -473,7 +473,7 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
 
 test("SAJÁT owner-scoped personal snapshot is read before legacy state and written before legacy mirrors",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const persist=html.slice(html.indexOf("function myshiftCloudPersistOwnerSnapshot("),html.indexOf("function myshiftCloudCanWriteLocalState("));
+ const persist=html.slice(html.indexOf("function myshiftCloudPersistOwnerSnapshotCore("),html.indexOf("function myshiftCloudCanWriteLocalState("));
  assert.match(persist,/const entries=\[\{key:"personal_snapshot_v1",value:snapshot\}\]/);
  assert.match(persist,/route\.storage\.writeBatch\(entries\)/);
  assert.match(persist,/route\.storage\.getItem\("personal_snapshot_v1"\)!==snapshot/);
@@ -588,10 +588,10 @@ test("SAJÁT routine personal data writes never mirror the owner namespace into 
  const apply=html.slice(html.indexOf("function myshiftCloudApply("),html.indexOf("function myshiftCloudEnsureDriveIds("));
  assert.match(apply,/myshiftCloudPersistOwnerSnapshot\(\{data\}\)/);
  assert.doesNotMatch(apply,/localStorage\.setItem\(/);
- const writeValue=html.slice(html.indexOf("function myshiftCloudWriteOwnerValue("),html.indexOf("function myshiftCloudApplySnapshotInMemory("));
+ const writeValue=html.slice(html.indexOf("function myshiftCloudWriteOwnerValueCore("),html.indexOf("function myshiftCloudApplySnapshotInMemory("));
  assert.match(writeValue,/route\.storage\.setItem\(key,String\(value\)\)/);
  assert.doesNotMatch(writeValue,/localStorage\.setItem\(/);
- const baseline=html.slice(html.indexOf("function myshiftCloudSetBaseline("),html.indexOf("function myshiftCloudLoadBaseline("));
+ const baseline=html.slice(html.indexOf("function myshiftCloudSetBaselineCore("),html.indexOf("function myshiftCloudLoadBaseline("));
  assert.match(baseline,/route\.storage\.setItem\("cloud_baseline_v1"/);
  assert.doesNotMatch(baseline,/localStorage\.setItem\(/);
  const gps=html.slice(html.indexOf("function driveGpsSaveSession("),html.indexOf("function initDriveGpsMap("));
@@ -631,7 +631,7 @@ test("SAJÁT settings, import restore, baseline and GPS persistence avoid shared
 
 test("SAJÁT reminder and milestone writes never mirror personal values into shared legacy keys",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const write=html.slice(html.indexOf("function myshiftCloudWriteOwnerValue("),html.indexOf("function myshiftCloudApplySnapshotInMemory("));
+ const write=html.slice(html.indexOf("function myshiftCloudWriteOwnerValueCore("),html.indexOf("function myshiftCloudApplySnapshotInMemory("));
  assert.match(write,/route\.storage\.setItem\(key,String\(value\)\)/);
  assert.doesNotMatch(write,/localStorage\.setItem\(/);
 });
