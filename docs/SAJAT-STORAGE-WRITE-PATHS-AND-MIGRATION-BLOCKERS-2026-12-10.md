@@ -300,3 +300,8 @@ The mutable local owner marker is no longer treated as proof that the remaining 
 ### JOB FILE asynchronous operation invalidation
 
 The SAJÁT JOB FILE database opener now associates each opened IndexedDB connection with the exact owner route that authorized it. Every asynchronous file-list, folder mutation, upload, download, preview and delete flow rechecks that captured route after opening the database and after awaited reads/transactions before continuing with UI or further writes. A database connection cannot be reused after Auth/owner-session replacement; stale operations stop instead of continuing under the newly selected account. This is a stale-session guard, not a change to the existing legacy database contents or migration state. The Service Worker cache was advanced to v70.
+
+
+### Delete-local cleanup now follows owner boundaries
+
+When the user explicitly selects local-data deletion during account deletion, cleanup now removes only that account's owner-prefixed localStorage namespace, owner archive entries, per-owner automatic-backup and JOB FILE databases, and tagged records belonging to that owner in the older shared backup database. The legacy shared JOB FILE database is deleted only when its separate legacy-owner marker exactly matches the deleted account. Shared or unowned legacy records belonging to another/unknown owner are left untouched. If an IndexedDB deletion is blocked, the UI reports that local cleanup was partial rather than claiming everything was removed. The Service Worker cache was advanced to v72.
