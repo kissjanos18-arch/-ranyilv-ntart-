@@ -22,16 +22,16 @@ test("capture refuses legacy data without exact authenticated owner match",()=>{
  assert.equal(s.owner.listKeys().length,0);
 });
 test("capture copies only allowlisted keys and verifies owner-scoped readback",()=>{
- const s=setup({myshift_local_owner_v1:"user-1",works:"[1]",drives:"[2]",unknown_secret:"no",myshift_local_archive_v1:"ignore"});
+ const s=setup({myshift_local_owner_v1:"user-1",works:"[1]",drives:"[2]",unknown_secret:"no",myshift_local_archive_v1:"ignore","myshift_local_archive_v1:user-2:456":"other-owner"});
  const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
  assert.equal(result.ok,true);assert.equal(result.deletedLegacyData,false);assert.equal(result.activated,false);
  assert.equal(s.owner.getItem("works"),"[1]");assert.equal(s.owner.getItem("drives"),"[2]");
- assert.equal(s.owner.getItem("unknown_secret"),null);assert.equal(s.legacy.getItem("works"),"[1]");
+ assert.equal(s.owner.getItem("unknown_secret"),null);assert.equal(s.owner.getItem("archive_456"),null);assert.equal(s.legacy.getItem("works"),"[1]");
 });
 test("capture includes timestamped archives under a safe logical key",()=>{
  const s=setup({myshift_local_owner_v1:"user-1","myshift_local_archive_v1:user-1:123":"archive-data"});
  const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
- assert.equal(result.ok,true);assert.equal(s.owner.getItem("archive.user-1:123"),"archive-data");
+ assert.equal(result.ok,true);assert.equal(s.owner.getItem("archive_123"),"archive-data");
 });
 test("capture is idempotent when the owner namespace already contains exact values",()=>{
  const s=setup({myshift_local_owner_v1:"user-1",works:"[1]"});
