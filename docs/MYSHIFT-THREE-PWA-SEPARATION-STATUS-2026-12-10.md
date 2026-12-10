@@ -3,9 +3,9 @@
 Dátum: 2026-12-10  
 Fejlesztési ág: `architecture/three-app-separation-plan`  
 Pull request: #549 – nyitott draft, nem merge-ölt  
-Becsült teljes készültség: **70%**
+Összesített kiadási készültség: **nem állapítható meg hitelesen a jelenlegi bizonyítékokból**
 
-> A százalék a teljes szétválasztási program előrehaladásának mérnöki becslése. Nem tesztlefedettség, nem kiadási készültség és nem azt jelenti, hogy az alkalmazások már biztonságosan élesíthetők.
+> A kódszintű lezárás, az automatizált tesztek és a valós eszközös/role acceptance külön mérendő. Nem adunk össze nem összehasonlítható részszázalékokat egy látszólag pontos összesített értékké.
 
 ## Vezetői összefoglaló
 
@@ -16,24 +16,27 @@ A teljes leválasztás azonban még nem kész:
 - A SAJÁT platform-admin maradványai közül kikerült a régi navigációs címke/oldalcsoport-hozzárendelés, az exportált jelentés admin-stíluslap hivatkozása és a stíluslap offline precache-bejegyzése (aktuális cache-verzió: v83). A korábbi platform-admin inline stílusblokkok és az árva `personal-platform-admin.css` is eltávolításra kerültek. A SAJÁT app-lock blokkolja a régi platform-admin oldalhívásokat; a `personal-app-boundary.css` `[id^="platform"]` és `.platform-admin` elrejtési szabályai szándékosan megmaradtak védelmi tartalékként. A SAJÁT app-lock kompatibilitási útvonala a CÉGES választást a külön `../ceges/` PWA-ra irányítja; a régi inline duplikált útvonalfüggvényt és a már nem használt workspace-persistence markert eltávolítottam. A KÖZPONTI admin nem érhető el a SAJÁT felületről.
 - A CÉGES felület dinamikus DOM-elemeinek, modaljainak, térképeinek és teljes mobil/asztali működésének böngészős ellenőrzése hátravan.
 - A KÖZPONTI alkalmazás statikus markup/DOM térképe célzottan ellenőrizve: a `central.js` 29 statikus DOM-azonosító-hivatkozása mind megtalálható a 36 azonosítót tartalmazó `index.html`-ben. A `central.css` külön linkelve van, a `central.js` és `central-access-policy.js` a közös runtime/DOM/date modulok után töltődik be, a Service Worker v18 cache-e tartalmazza a központi belépési és stílusfájlokat. A teljes dinamikus betöltési lánc, az aszinkron életciklusok és a platform-admin műveletek böngészős szerepkörös tesztje továbbra is hátravan.
-- A SAJÁT cloud-sync lifecycle és a másoló/restore engine közötti végleges, tényleges alkalmazásintegráció még nincs kész. A migráció nincs bekapcsolva.
-- A három PWA jelenleg azonos origin alatti külön útvonalakon működik. A manifest- és cache-elkülönítés nem jelent böngészőszintű localStorage/IndexedDB biztonsági határt. A valódi origin-szintű izolációhoz külön domain/origin és külön költözési terv szükséges.
+- A SAJÁT cloud-sync fejlesztése kódszinten lezárt (100%); ez nem tartalmazza a JOB FILE mellékletek Supabase Storage szinkronját. A két eszközös, valós felhőszinkron acceptance teszt még hátravan. A személyes adatok tényleges migrációja továbbra sincs bekapcsolva, és külön felhasználói jóváhagyást igényel.
+- A jóváhagyott telepítési cél a GitHub Pages ugyanazon domainjén, három külön útvonalon elérhető és telepíthető PWA. Külön domain jelenleg nem követelmény. Az azonos origin miatt a localStorage és IndexedDB között nincs böngészőszintű biztonsági határ; ezt nem szabad teljes origin-izolációként feltüntetni.
 - A teljes böngészős, többfiókos, offline/cache és mobil Safari regressziós teszt még hátravan.
 
-## Részterületi készültség – becslés
+## Részterületi készültség – bizonyíték szerinti állapot
 
-| Terület | Becsült készültség | Megjegyzés |
-|---|---:|---|
-| Három alkalmazás célstruktúrája és külön belépési pontjai | 100% | SAJÁT, CÉGES, KÖZPONTI könyvtár és HTML belépési pont megvan |
-| Manifest, Service Worker, cache és telepítési határok | 95% | Statikus boundary tesztek megvannak; valódi eszközös telepítési/offline teszt kell |
-| Közös Auth/DOM/runtime réteg | 85% | Közös infrastruktúra megvan; teljes, három alkalmazáson átívelő futásidejű ellenőrzés szükséges |
-| SAJÁT alkalmazás kódleválasztása | 91% | A céges kód, platform-admin CSS és a már nem használt workspace-állapotjelölők kikerültek; a régi útvonalakat blokkoló lock megmaradt |
-| CÉGES alkalmazás leválasztása | 75% | Önálló shell, workspace, 174 függvényes modul, jogosultsági és riportmodulok megvannak; teljes DOM/futásidejű lefedés nyitott |
-| KÖZPONTI alkalmazás leválasztása | 70% | Önálló shell, admin policy és külön modul megvan; teljes admin munkafolyamat és dinamikus függőségek ellenőrzése nyitott |
-| Személyes tárhely- és cloud-sync migráció | 48% | A lifecycle és az IndexedDB copy-plan védelmi snapshot-szerződése egységes; alkalmazásintegráció, végrehajtás és adatátvitel még nincs |
-| Valódi böngésző/origin szintű adatizoláció | 15% | A korlátozás és a cél ismert; külön origin/domain még nincs bevezetve |
-| Végső integráció, E2E és kiadásra kész állapot | 25% | Statikus boundary tesztek és workflow-k megvannak; sikeres CI és teljes böngészős regresszió nincs igazolva |
+| Terület | Kódszintű állapot | Automatizált bizonyíték | Valós elfogadási teszt |
+|---|---:|---|---|
+| Három külön PWA belépési pontja és moduláris szétválasztása | 100% | Manifest-, Service Worker-, boundary- és syntax ellenőrzések rendelkezésre állnak | Külön telepítés és session-viselkedés még ellenőrizendő |
+| IndexedDB copy engine | 100% | A korábbi integrációs tesztkör lezárt | Valós személyes adaton nem futtatható külön jóváhagyás nélkül |
+| Existing-target DB merge engine | 100% | Integrációs tesztek lezárva | Valós eszközös migráció és visszaellenőrzés hátravan |
+| SAJÁT alkalmazásútvonal-integráció | 100% | Automatizált integrációs tesztek lezárva | Valós migrációs elfogadás hátravan |
+| SAJÁT felhőszinkron | 100% kódszinten | Lifecycle- és integrációs tesztek rendelkezésre állnak | Két eszközös valós próba hátravan; JOB FILE Storage-mellékletek nem részei |
+| CÉGES/KÖZPONTI forráskód-szintű leválasztás | 100% moduláris szinten | Boundary-, policy- és browser smoke tesztek | Valós worker/owner/platform-admin sessionekkel végzett próba hátravan |
+| CÉGES dinamikus DOM, modal, térkép és teljes munkafolyamat | Nincs lezárva | Részleges Chromium smoke és policy tesztek | Teljes mobil/asztali acceptance hátravan |
+| KÖZPONTI teljes admin munkafolyamat | Nincs lezárva | Mockolt admin workflow és negatív gate tesztek | Külön platform-admin fiókkal végzett acceptance hátravan |
+| Valós személyes adatmigráció | Nincs végrehajtva | Másolómotor és előellenőrzési tesztek megvannak | Felhasználói jóváhagyás, valódi migráció és visszaellenőrzés szükséges |
+| Végső kiadásra kész állapot | Nincs igazolva | A legfrissebb PR-fejen három workflow sikeres; egy böngészős workflow futása nem zárult le | Többfiókos, mobil Safari/iPhone, offline/cache és többeszközös regresszió hátravan |
 
+A négy 100%-os IndexedDB/migrációs részterület kódszintű lezárása nem jelenti a személyes adatok tényleges átvitelének vagy a teljes három-PWA kiadásnak a lezárását. A valós tesztek hiányát nem számítjuk vissza a már lezárt kódszintű feladatok százalékába.
+ 
 ## Elkészült fő elemek
 
 - `apps/sajat/`, `apps/ceges/`, `apps/kozponti/` önálló belépési pontokkal.
@@ -91,7 +94,7 @@ A betöltési sorrend: Supabase kliens → shared runtime → shared DOM → sha
 3. A SAJÁT kompatibilitási útvonal-lock végső ellenőrzése, miközben a régi platform-admin és céges felületek továbbra sem nyithatók meg a SAJÁT PWA-ból.
 4. A cloud-sync lifecycle valós műveleti számlálóinak, időzítőinek, retry/poll útvonalainak és a migrációs coordinator bizonyítékainak végleges összekötése a copy/restore engine-nel.
 5. A localStorage, IndexedDB automatikus mentések és JOB FILE Blobok migrációjának csak explicit, visszaállítható és ellenőrzött előkészítése. A migráció bekapcsolása külön jóváhagyásig tilos.
-6. A külön origin/domain célarchitektúra megvalósítása külön hostnevekkel, majd a böngésző-originhez kötött helyi adatok ellenőrzött, visszaállítható költöztetése.
+6. A jóváhagyott GitHub Pageses, azonos domain alatti három útvonal telepítési és Auth/adattárolási acceptance tesztje; az azonos origin korlátait dokumentáltan meg kell tartani.
 7. Sikeres CI futások, majd a fejlesztési sorozat végén teljes többfiókos, több szerepkörös, mobil Safari, asztali, offline/cache és adatbiztonsági regresszió.
 8. Kiadási terv, PWA telepítési útvonalak, cache-frissítési és visszaállítási eljárás ellenőrzése.
 
