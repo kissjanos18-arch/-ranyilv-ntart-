@@ -306,7 +306,7 @@ test("CÉGES keeps the newest selected organization when an older membership res
     const selectOrganization = organizationId => {
       const selector = document.querySelector("#companyOrganizationSelect");
       selector.value = organizationId;
-      return window.myshiftCompanySelectOrganization(organizationId);
+      return selector.onchange();
     };
     const olderOrganizationLoad = selectOrganization("org-switch-a");
     const newerOrganizationLoad = selectOrganization("org-switch-b");
