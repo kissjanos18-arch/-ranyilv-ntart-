@@ -126,3 +126,18 @@ test("every standalone JOB FILE and backup IndexedDB action enters the owner lif
  }
  assert.ok(lifecycleSource.includes('["read","write","retry","pull","apply","poll"]'));
 });
+
+test("synchronous owner snapshot writes are counted and released without async gaps",()=>{
+ const gate=create();
+ const result=gate.runSync("write","user-1",context=>{
+  assert.equal(context.isCurrent(),true);
+  assert.equal(gate.snapshot().pendingWrites,1);
+  return "saved";
+ });
+ assert.equal(result.ok,true);
+ assert.equal(result.value,"saved");
+ assert.equal(gate.snapshot().activeOperations,0);
+ assert.equal(gate.runSync("write","other",()=>{throw new Error("must not run");}).code,"session-owner-mismatch");
+ gate.requestQuiesce();
+ assert.equal(gate.runSync("write","user-1",()=>true).code,"sync-blocked-by-lifecycle");
+});
