@@ -7559,14 +7559,6 @@ function myshiftCompanyCsvCell(value){
  const safe=/^[=+@\\-\\t\\r]/.test(text)?"'"+text:text;
  return '"'+safe.replace(/"/g,'""')+'"';
 }
-function myshiftCompanyDownloadCsv(filename,rows){
- if(window.MYSHIFT_APP_KIND==="sajat")return;
- const csv="\uFEFF"+rows.map(row=>row.map(value=>typeof value==="number"&&Number.isFinite(value)?String(value).replace(".",","):myshiftCompanyCsvCell(value)).join(";")).join("\r\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob),link=document.createElement("a");
- link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
 async async function myshiftCompanyLoadPayrollReport(){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
  const out=$("companyPayrollContent"),access=$("companyPayrollAccess"),month=$("companyMonthlyReportMonth")?.value||myshiftCompanyDateKey(new Date()).slice(0,7);
@@ -7764,53 +7756,7 @@ async function myshiftCompanyGpsRestore(){
   if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="A mentett GPS-útvonal visszatöltése nem sikerült: "+error.message;
  }
 }
-async function myshiftCompanyGpsPersistPoint(pos){
- if(window.MYSHIFT_APP_KIND==="sajat")return;
- const session=myshiftCompanyGpsSession;
- if(!session)return;
- const point={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy||0,at:new Date(pos.timestamp||Date.now()).toISOString()};
- let nextKm=myshiftCompanyGpsKm;
- if(myshiftCompanyGpsLastPoint){
-  const meters=myshiftCompanyGpsDistance(myshiftCompanyGpsLastPoint,point);
-  if(meters<3||meters>=1000)return;
-  nextKm+=meters/1000;
- }
- const nextSequence=myshiftCompanyGpsSequence+1;
- const {error}=await myshiftSupabase.from("organization_drive_gps_points").insert({session_id:session.id,organization_id:myshiftCompanyOrganizationId,user_id:myshiftCloudUser.id,point_no:nextSequence,latitude:point.lat,longitude:point.lng,accuracy_m:point.accuracy,recorded_at:point.at});
- if(error)throw error;
- // Csak sikeres pontmentés után frissítjük a helyi útvonalállapotot.
- // A session km és point_count mezőit az adatbázis trigger frissíti atomikusan.
- myshiftCompanyGpsSequence=nextSequence;
- myshiftCompanyGpsKm=nextKm;
- myshiftCompanyGpsLastPoint=point;
- myshiftCompanyGpsPoints.push(point);
- if(myshiftCompanyGpsLine)myshiftCompanyGpsLine.addLatLng([point.lat,point.lng]);
- if(myshiftCompanyGpsMap)myshiftCompanyGpsMap.setView([point.lat,point.lng],Math.max(myshiftCompanyGpsMap.getZoom(),15));
- if(!myshiftCompanyGpsMarker&&myshiftCompanyGpsMap)myshiftCompanyGpsMarker=L.circleMarker([point.lat,point.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(myshiftCompanyGpsMap);
- else myshiftCompanyGpsMarker?.setLatLng([point.lat,point.lng]);
- myshiftCompanyGpsRender();
-}
-async async function myshiftCompanyStopGpsDrive(cancelled=false){
- if(window.MYSHIFT_APP_KIND==="sajat")return;
- if(myshiftCompanyGpsWatch!==null){navigator.geolocation.clearWatch(myshiftCompanyGpsWatch);myshiftCompanyGpsWatch=null;}
- if(myshiftCompanyGpsTimer){clearInterval(myshiftCompanyGpsTimer);myshiftCompanyGpsTimer=null;}
- await myshiftCompanyGpsPointQueue;
- if(!myshiftCompanyGpsSession){myshiftCompanyGpsRender();return;}
- const session=myshiftCompanyGpsSession;
- if(session.status!=="completed"){
-  const endedAt=new Date().toISOString(),hasPoints=myshiftCompanyGpsPoints.length>0;
-  const {error}=await myshiftSupabase.from("organization_drive_sessions").update({status:cancelled?"cancelled":"completed",ended_at:endedAt,drive_record_pending:!cancelled&&hasPoints,updated_at:endedAt}).eq("id",session.id).eq("user_id",myshiftCloudUser.id);
-  if(error){if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="Az út lezárása nem sikerült: "+error.message;return;}
-  session.status=cancelled?"cancelled":"completed";session.ended_at=endedAt;session.drive_record_pending=!cancelled&&hasPoints;
- }
- if(cancelled){myshiftCompanyGpsSession=null;myshiftCompanyGpsFinalizationPending=false;myshiftCompanyGpsRender();if($("companyDriveGpsStatus"))$("companyDriveGpsStatus").textContent="A GPS-követés megszakítva.";if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="A GPS-mérés megszakadt; a korábban mentett pontok megmaradtak.";await myshiftCompanyLoadDrives();return;}
- if(!session.drive_record_pending){myshiftCompanyGpsSession=null;myshiftCompanyGpsFinalizationPending=false;myshiftCompanyGpsRender();if($("companyDriveGpsStatus"))$("companyDriveGpsStatus").textContent="A GPS-mérés lezárult.";if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="A GPS-mérés lezárult, de nem érkezett GPS-pont, ezért vezetési naplóbejegyzés nem készült.";await myshiftCompanyLoadDrives();return;}
- myshiftCompanyGpsFinalizationPending=true;myshiftCompanyGpsRender();
- try{await myshiftCompanyGpsFinalizeDrive(session);myshiftCompanyGpsFinalizationPending=false;myshiftCompanyGpsSession=null;if($("companyDriveGpsStatus"))$("companyDriveGpsStatus").textContent="Az útvonal mentése befejeződött.";await myshiftCompanyLoadDrives();if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="A céges GPS-útvonal és a vezetési naplóbejegyzés sikeresen elmentve.";}
- catch(error){if($("companyDriveGpsSaveStatus"))$("companyDriveGpsSaveStatus").textContent="A GPS-pontok megmaradtak, de a vezetési napló mentése nem sikerült. A „NAPLÓ MENTÉS ÚJRA” gombbal biztonságosan próbálkozhatsz: "+error.message;}
- myshiftCompanyGpsRender();
-}
-
+async async async 
 
 /* MYSHIFT Céges – szervezeti járműpark */
 let myshiftCompanyVehicles=[];
@@ -7855,26 +7801,7 @@ async function myshiftCompanyLoadInspectionExpiryDashboard(){
   host.appendChild(card);
  });
 }
-async function myshiftCompanyCheckInspectionAlerts(){
- if(window.MYSHIFT_APP_KIND==="sajat")return;
- if(window.MYSHIFT_APP_KIND==="sajat")return;
- const org=myshiftCompanyOrganizationId;if(!org||!myshiftCloudUser?.id||!myshiftSupabase)return;
- const m=myshiftCompanyMemberships.find(x=>x.organization_id===org&&x.status==="active");
- if(!(m?.role==="company_owner"||m?.permissions?.company_owner===true||["admin","company_admin"].includes(m?.role)))return;
- const {data:vehicles,error}=await myshiftSupabase.from("organization_vehicles").select("id,plate,inspection_expiry_date").eq("organization_id",org).eq("is_active",true).not("inspection_expiry_date","is",null);
- if(error)return console.warn("Műszaki értesítés:",error.message);
- const {data:members,error:memberError}=await myshiftSupabase.from("organization_members").select("user_id,role,permissions,status").eq("organization_id",org).eq("status","active");
- if(memberError)return console.warn("Értesítési címzettek:",memberError.message);
- const recipients=(members||[]).filter(x=>["company_owner","company_admin","admin"].includes(x.role)||x.permissions?.company_owner===true).map(x=>x.user_id),rows=[];
- (vehicles||[]).forEach(v=>{const days=myshiftCompanyInspectionDaysLeft(v),stage=myshiftCompanyInspectionStage(days);if(!stage)return;
- const title=days<0?"Lejárt műszaki vizsga":days===0?"Ma lejár a műszaki vizsga":"Közeleg a műszaki vizsga lejárata";
- const body=(v.plate||"Céges jármű")+" – "+(days<0?"A műszaki vizsga "+Math.abs(days)+" napja lejárt.":days===0?"A műszaki vizsga ma jár le.":days+" nap múlva lejár a műszaki vizsga.");
- recipients.forEach(user=>rows.push({organization_id:org,recipient_user_id:user,notification_type:"vehicle_inspection",title,body,source_key:"inspection:"+v.id+":"+v.inspection_expiry_date+":"+stage,entity_type:"vehicle",entity_id:v.id,metadata:{plate:v.plate||"",expiry_date:v.inspection_expiry_date,days_remaining:days,stage}}));
- });
- if(rows.length){const {error:e}=await myshiftSupabase.rpc("myshift_company_create_notifications",{p_notifications:rows});if(e)console.warn("Értesítések mentése:",e.message);}
- await myshiftCompanyRefreshNotificationBadge();
-}
-async function myshiftCompanyRefreshNotificationBadge(){
+async async function myshiftCompanyRefreshNotificationBadge(){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
  const el=$("companyNotificationBadge"),button=$("myshiftHeaderNotificationButton"),org=myshiftCompanyOrganizationId,user=myshiftCloudUser?.id;
  if(!el||!org||!user||!myshiftSupabase)return;
@@ -8262,15 +8189,6 @@ function myshiftCompanyEditSchedule(row){
  $("companyScheduleStatus").textContent="A kiválasztott műszak szerkesztése.";
  $("companyScheduleForm")?.scrollIntoView({block:"start",behavior:"auto"});
 }
-function myshiftCompanyResetScheduleForm(){
- const form=$("companyScheduleForm");if(!form)return;
- form.reset();$("companyScheduleId").value="";
- $("companyScheduleStart").value="08:00";$("companyScheduleEnd").value="16:00";$("companyScheduleBreak").value="0";
- $("companyScheduleDate").value=$("companyScheduleFrom")?.value||myshiftCompanyScheduleDateKey(new Date());
- $("companyScheduleFormTitle").textContent="Műszak rögzítése";
- $("companyScheduleSaveButton").textContent="Beosztás mentése";
- $("companyScheduleStatus").textContent="";
-}
 async async function myshiftCompanyDeleteSchedule(id){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!myshiftCompanyCanManageShiftSchedule()||!id||!confirm("Biztosan törlöd ezt a tervezett műszakot?"))return;
@@ -8293,11 +8211,6 @@ let myshiftCompanyJobFileFolders=[];
 let myshiftCompanyJobFileFiles=[];
 let myshiftCompanyJobFileOrganizationId="";
 function myshiftCompanyJobFileEscape(value){return window.MYSHIFT_DOM.escapeHtml(value);}
-function myshiftCompanyJobFileUuid(){
- if(window.crypto?.randomUUID)return window.crypto.randomUUID();
- const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
- return [...bytes].map((b,i)=>[4,6,8,10].includes(i)?"-"+b.toString(16).padStart(2,"0"):b.toString(16).padStart(2,"0")).join("");
-}
 function myshiftCompanyJobFileCanManage(projectId){
  return myshiftCompanyProjectIsAdmin()||(!!myshiftCompanyProjectMembership()&&myshiftCompanyProjectAssignments.some(a=>a.project_id===projectId&&a.user_id===myshiftCloudUser?.id&&a.project_role==="manager"));
 }
@@ -8469,10 +8382,7 @@ function myshiftCompanyProjectUpdateLocationLabel(){
  if(el)el.textContent=myshiftCompanyLocationPoint?myshiftCompanyLocationPoint.lat.toFixed(5)+", "+myshiftCompanyLocationPoint.lng.toFixed(5):"Nincs kijelölt pont";
  if(status)status.textContent=myshiftCompanyLocationPoint?"A jelölő a térképen húzással is pontosítható.":"Kattints a térképre vagy keress címre.";
 }
-async async function myshiftCompanyProjectCloseLocation(){
- const modal=$("companyProjectLocationModal");if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
-}
-async function myshiftCompanyProjectOpenDetail(projectId){
+async async async function myshiftCompanyProjectOpenDetail(projectId){
  const p=myshiftCompanyProjects.find(x=>x.id===projectId);if(!p)return;
  myshiftCompanyProjectDetailId=projectId;
  const modal=$("companyProjectDetailModal");if(!modal)return;
@@ -8495,7 +8405,6 @@ async function myshiftCompanyProjectOpenDetail(projectId){
  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
 }
 function myshiftCompanyJobFileOpenProject(projectId){myshiftCompanyJobFileProjectId=projectId;myshiftCompanyShowPage("job-file");}
-function myshiftCompanyProjectCloseDetail(){const modal=$("companyProjectDetailModal");if(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}}
 let myshiftCompanyVaultFiles=[];
 function myshiftCompanyVaultRender(){
  const host=$("companyVaultList"),search=($("companyVaultSearch")?.value||"").trim().toLocaleLowerCase("hu-HU"),count=$("companyVaultCount");
