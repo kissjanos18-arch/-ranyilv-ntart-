@@ -10145,7 +10145,7 @@ function stopDriveTracking(cancelled=false){
  if(driveGpsWatch!==null){navigator.geolocation.clearWatch(driveGpsWatch);driveGpsWatch=null;}
  if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
  if(!driveGpsSession){renderDriveGps();return;}
- const session=driveGpsSession;driveGpsSession=null;const canPersistSession=myshiftCloudCanWriteLocalState();if(canPersistSession)localStorage.removeItem(driveGpsStoreKey);
+ const session=driveGpsSession;driveGpsSession=null;const canPersistSession=myshiftCloudCanWriteLocalState();if(canPersistSession)driveGpsSaveSession();
  if(!cancelled&&session.route.length>=2&&canPersistSession){
   const start=new Date(session.startedAt),end=new Date();
   const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
