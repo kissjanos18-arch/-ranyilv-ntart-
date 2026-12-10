@@ -2124,6 +2124,7 @@ test("global lifecycle recovery-required is terminal and never committed", () =>
 
 test("recovery target inspection rejects unexpected object stores and schema drift", async () => {
   const migrationApi = loadMigrationApi();
+  const engineApi = load();
   const factory = new FakeIndexedDBFactory();
 
   const backupSource = new FakeDatabase("myshift_auto_backups_v1", 1);
@@ -2139,7 +2140,7 @@ test("recovery target inspection rejects unexpected object stores and schema dri
     id: "owner-bound-copy-v1", schemaVersion: 1, ownerUserId: "owner-1",
     archiveId: "archive-1", sourceName: "myshift_auto_backups_v1",
     targetName: "myshift_sajat_auto_backups_v1", migrationId: "migration-1",
-    sourceSha256: "a".repeat(64), recordCount: 1, createdAt: "2026-12-10T00:00:00.000Z"
+    sourceSha256: await engineApi.hashRecordSet(Array.from(backupSourceStore.rows.values())), recordCount: 1, createdAt: "2026-12-10T00:00:00.000Z"
   });
   // This extra store must prevent an exact-match recovery classification.
   backupTarget.createObjectStore("unexpected-store", { keyPath: "id" });
@@ -2156,13 +2157,13 @@ test("recovery target inspection rejects unexpected object stores and schema dri
     id: "owner-bound-copy-v1", schemaVersion: 1, ownerUserId: "owner-1",
     archiveId: "archive-1", sourceName: "myshift_job_file_v1",
     targetName: "myshift_sajat_job_file_v1", migrationId: "migration-1",
-    sourceSha256: "b".repeat(64), recordCount: 0, createdAt: "2026-12-10T00:00:00.000Z"
+    sourceSha256: await engineApi.hashRecordSet([]), recordCount: 0, createdAt: "2026-12-10T00:00:00.000Z"
   });
   factory.dbs.set(filesTarget.name, filesTarget);
 
   const report = await migrationApi.inspectExistingMigrationTargets(factory, {
     ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
-  });
+  }, engineApi.hashRecordSet);
   assert.equal(report.readOnly, true);
   assert.equal(report.ready, false);
   assert.equal(report.createsDatabases, false);
@@ -2182,6 +2183,7 @@ test("recovery target inspection rejects unexpected object stores and schema dri
 
 test("recovery target inspection rejects owner, archive, and migration metadata mismatches", async () => {
   const migrationApi = loadMigrationApi();
+  const engineApi = load();
   const factory = new FakeIndexedDBFactory();
   const pairs = [
     { source: "myshift_auto_backups_v1", target: "myshift_sajat_auto_backups_v1", store: "snapshots", wrongOwner: true },
@@ -2198,14 +2200,14 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
       id: "owner-bound-copy-v1", schemaVersion: 1,
       ownerUserId: pair.wrongOwner ? "different-owner" : "owner-1",
       archiveId: "archive-1", sourceName: pair.source, targetName: pair.target,
-      migrationId: "migration-1", sourceSha256: "c".repeat(64),
+      migrationId: "migration-1", sourceSha256: await engineApi.hashRecordSet([]),
       recordCount: 0, createdAt: "2026-12-10T00:00:00.000Z"
     });
     factory.dbs.set(pair.target, target);
   }
   const report = await migrationApi.inspectExistingMigrationTargets(factory, {
     ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
-  });
+  }, engineApi.hashRecordSet);
   assert.equal(report.readOnly, true);
   assert.equal(report.ready, false);
   assert.equal(
@@ -2225,7 +2227,7 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   backupMetaRecord.archiveId = "different-archive";
   const archiveMismatch = await migrationApi.inspectExistingMigrationTargets(factory, {
     ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
-  });
+  }, engineApi.hashRecordSet);
   assert.equal(archiveMismatch.ready, false);
   assert.equal(
     archiveMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
