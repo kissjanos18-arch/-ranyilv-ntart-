@@ -1158,6 +1158,7 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   const migrationApi = {
     validateMigrationJournalTransitions: () => ({ ok: true, stepStates: { backups: "inspecting", jobFiles: "new" } }),
     isMigrationPreflightRevalidated: () => true,
+    isComparisonSafeForMigration: () => true,
     classifyMigrationRecoveryAttempt: input => {
       assert.equal(input.previousJournal.attemptId, "attempt-old");
       assert.equal(input.currentJournal.attemptId, "attempt-new");
@@ -1214,6 +1215,7 @@ test("recovery inspector never authorizes restart when only one target database 
   const migrationApi = {
     validateMigrationJournalTransitions: () => ({ ok: true, stepStates: { backups: "inspecting", jobFiles: "new" } }),
     isMigrationPreflightRevalidated: () => true,
+    isComparisonSafeForMigration: () => true,
     classifyMigrationRecoveryAttempt: input => {
       assert.equal(input.previousJournal.attemptId, "attempt-partial-old");
       assert.deepEqual(input.currentTargets, {
