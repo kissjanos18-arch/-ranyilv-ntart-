@@ -159,7 +159,7 @@
       catch (error) { reject(error); return; }
       request.onupgradeneeded = () => {
         const db = request.result;
-        if (!db.objectStoreNames.contains(JOURNAL_STORE)) {
+        if (db.objectStoreNames.length === 0) {
           db.createObjectStore(JOURNAL_STORE, { keyPath: "key" });
         }
       };
@@ -167,9 +167,23 @@
       request.onblocked = () => reject(new Error("migration-journal-open-blocked"));
       request.onsuccess = () => {
         const db = request.result;
-        if (!db.objectStoreNames.contains(JOURNAL_STORE)) {
+        if (db.objectStoreNames.length !== 1 || !db.objectStoreNames.contains(JOURNAL_STORE)) {
           db.close();
           reject(new Error("migration-journal-schema-invalid"));
+          return;
+        }
+        try {
+          const tx = db.transaction(JOURNAL_STORE, "readonly");
+          const store = tx.objectStore(JOURNAL_STORE);
+          if (store.keyPath !== "key" || store.autoIncrement !== false ||
+              (store.indexNames && store.indexNames.length !== 0)) {
+            db.close();
+            reject(new Error("migration-journal-store-schema-invalid"));
+            return;
+          }
+        } catch (error) {
+          db.close();
+          reject(error);
           return;
         }
         db.onversionchange = () => db.close();
@@ -588,5 +602,13 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_COPY_ENGINE = Object.freeze({ copyIndexedDBTargets, restoreOwnerArchiveToIsolatedTargets });
+  async function inspectPersistentMigrationJournal(factory, ownerUserId, archiveId, attemptId, migrationApi) {
+    return readPersistentJournal(factory, ownerUserId, archiveId, attemptId, migrationApi);
+  }
+
+  global.MYSHIFT_INDEXEDDB_COPY_ENGINE = Object.freeze({
+    copyIndexedDBTargets,
+    restoreOwnerArchiveToIsolatedTargets,
+    inspectPersistentMigrationJournal
+  });
 })(typeof window !== "undefined" ? window : globalThis);
