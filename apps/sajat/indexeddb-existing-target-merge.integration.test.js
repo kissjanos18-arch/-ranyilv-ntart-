@@ -210,8 +210,8 @@ test("existing-target merge executes both add-only transactions, verifies Blob b
   assert.deepEqual(state.factory.rows(backupTargetName, "snapshots").map(row => row.id).sort(), ["backup-existing", "backup-missing"]);
   assert.deepEqual(state.factory.rows(jobTargetName, "files").map(row => row.id).sort(), ["file-existing", "file-missing"]);
   const copiedBlob = state.factory.rows(jobTargetName, "files").find(row => row.id === "file-missing").blob;
-  assert.equal(copiedBlob instanceof Blob, true);
-  assert.equal(await copiedBlob.text(), "missing");
+  assert.equal(copiedBlob instanceof ArrayBuffer, true);
+  assert.equal(await new Blob([copiedBlob], { type: "application/pdf" }).text(), "missing");
   assert.deepEqual(state.factory.rows("myshift_auto_backups_v1", "snapshots").map(row => row.id).sort(), ["backup-existing", "backup-missing"]);
   assert.deepEqual(state.factory.rows("myshift_job_file_v1", "files").map(row => row.id).sort(), ["file-existing", "file-missing"]);
   assert.equal(result.journal.status, "verified");
