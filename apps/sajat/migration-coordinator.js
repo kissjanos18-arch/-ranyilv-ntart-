@@ -45,7 +45,13 @@
     }
 
     const indexedDB = input.indexedDB;
-    const expectedDatabases = [
+    const migrationOwnerId = input.cloudSync && input.cloudSync.sessionUserId;
+    const ownerSuffix = typeof migrationOwnerId === "string" && migrationOwnerId.trim()
+      ? encodeURIComponent(migrationOwnerId) : null;
+    const expectedDatabases = ownerSuffix ? [
+      ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1:" + ownerSuffix, "snapshots"],
+      ["myshift_job_file_v1", "myshift_sajat_job_file_v1:" + ownerSuffix, "files"]
+    ] : [
       ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
       ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
     ];
