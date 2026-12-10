@@ -6587,11 +6587,22 @@ const MYSHIFT_AUTO_BACKUP_LIMIT=10;
 function myshiftAutoBackupOpen(){
  const route=myshiftCloudResolveOwnerRoute();
  if(!route||!route.isCurrent())return Promise.reject(new Error("Automatikus mentéshez érvényes tulajdonosi munkamenet szükséges."));
+ const isCurrent=()=>route.isCurrent()&&myshiftCloudUser?.id===route.ownerId;
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("Az automatikus mentéshez az IndexedDB nem érhető el."));return;}
-  const request=indexedDB.open(MYSHIFT_AUTO_BACKUP_DB_PREFIX+encodeURIComponent(route.ownerId),1);
-  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("snapshots"))db.createObjectStore("snapshots",{keyPath:"id"});};
-  request.onsuccess=()=>resolve(request.result);
+  let request;
+  try{request=indexedDB.open(MYSHIFT_AUTO_BACKUP_DB_PREFIX+encodeURIComponent(route.ownerId),1);}
+  catch(error){reject(error);return;}
+  request.onupgradeneeded=event=>{
+   if(!isCurrent()){try{event.target.transaction.abort();}catch(_){}return;}
+   const db=request.result;
+   if(!db.objectStoreNames.contains("snapshots"))db.createObjectStore("snapshots",{keyPath:"id"});
+  };
+  request.onsuccess=()=>{
+   const db=request.result;
+   if(!isCurrent()){db.close();reject(new Error("A tulajdonosi munkamenet az automatikus mentési tárhely megnyitása közben megváltozott."));return;}
+   resolve(db);
+  };
   request.onerror=()=>reject(request.error||new Error("Az automatikus mentési tárhely nem nyitható meg."));
  });
 }
