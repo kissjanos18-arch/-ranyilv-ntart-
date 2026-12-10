@@ -8134,7 +8134,7 @@ function renderYearly(){
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(
   year,works,{calculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
  );
- $("#yearlyResults").innerHTML=view.html;
+ $("yearlyResults").innerHTML=view.html;
 }
 function renderProjectOptions(selectedValue=""){
  let select=$("workplace");
