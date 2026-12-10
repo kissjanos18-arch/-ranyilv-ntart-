@@ -614,3 +614,65 @@ test("restore rejects archive source inventory mismatch before creating targets"
   assert.equal(result.reason, "restore-archive-record-integrity-failed:backups");
   assert.equal(opens, 0);
 });
+
+
+function lifecycleJournal(states) {
+  return {
+    schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
+    archiveId: "archive-a",
+    events: states.map((state, index) => ({
+      sequence: index + 1, eventId: "lifecycle:" + (index + 1),
+      migrationId: "migration-a", ownerUserId: "owner-a", archiveId: "archive-a",
+      state, timestamp: new Date(Date.UTC(2026, 11, 10, 0, index, 0)).toISOString()
+    }))
+  };
+}
+
+test("global lifecycle commits only after restore verification", () => {
+  const api = loadMigrationApi();
+  const valid = api.validateMigrationLifecycleJournal(lifecycleJournal([
+    "prepared", "target-created", "records-copied",
+    "target-verified", "restore-verified", "committed"
+  ]));
+  assert.equal(valid.ok, true);
+  assert.equal(valid.state, "committed");
+  assert.equal(valid.committed, true);
+  const incomplete = api.validateMigrationLifecycleJournal(lifecycleJournal([
+    "prepared", "target-created", "records-copied", "target-verified"
+  ]));
+  assert.equal(incomplete.ok, true);
+  assert.equal(incomplete.committed, false);
+  assert.equal(incomplete.requiresRestoreVerification, true);
+});
+
+test("global lifecycle rejects commit without restore verification", () => {
+  const api = loadMigrationApi();
+  const result = api.validateMigrationLifecycleJournal(lifecycleJournal([
+    "prepared", "target-created", "records-copied", "target-verified", "committed"
+  ]));
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "invalid-lifecycle-transition");
+  assert.equal(result.committed, false);
+});
+
+test("global lifecycle rejects changed owner or archive bindings", () => {
+  const api = loadMigrationApi();
+  const journal = lifecycleJournal(["prepared", "target-created"]);
+  journal.events[1].ownerUserId = "owner-b";
+  const result = api.validateMigrationLifecycleJournal(journal);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "invalid-lifecycle-event");
+});
+
+test("global lifecycle recovery-required is terminal and never committed", () => {
+  const api = loadMigrationApi();
+  const result = api.validateMigrationLifecycleJournal(lifecycleJournal([
+    "prepared", "target-created", "recovery-required"
+  ]));
+  assert.equal(result.ok, true);
+  assert.equal(result.state, "recovery-required");
+  assert.equal(result.committed, false);
+  assert.equal(api.validateMigrationLifecycleJournal(lifecycleJournal([
+    "prepared", "target-created", "recovery-required", "records-copied"
+  ])).ok, false);
+});
