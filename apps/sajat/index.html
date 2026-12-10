@@ -6288,12 +6288,10 @@ async function myshiftSelectWorkspace(workspace){
   return;
  }
  if(workspace!=="personal")return;
- document.body.classList.remove("myshift-company-active","myshift-platform-active");
  showPage("home");
 }
 
 async function myshiftRestoreWorkspace(){
- document.body.classList.remove("myshift-company-active","myshift-platform-active");
  showPage("home");
 }
 
@@ -6565,10 +6563,8 @@ function setupMobileGroupNavigation(){
  nav.addEventListener("click",event=>{
   const pageButton=event.target.closest("button[data-page]");
   if(!pageButton)return;
-  const desktopCompany=document.body.classList.contains("myshift-company-active")&&window.matchMedia("(min-width:761px)").matches;
-  const selectedGroup=desktopCompany?pageButton.closest(".nav-group"):null;
   groups.forEach(group=>{
-   const keepOpen=!!selectedGroup&&group===selectedGroup;
+   const keepOpen=false;
    group.classList.toggle("mobile-open",keepOpen);
    const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")
     ?group.previousElementSibling:group.querySelector(".mobile-group-toggle");
