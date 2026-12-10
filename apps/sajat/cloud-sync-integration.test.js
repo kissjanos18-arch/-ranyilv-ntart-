@@ -292,7 +292,7 @@ test("automatic backup IndexedDB open aborts upgrades and closes connections aft
   const db={objectStoreNames:{contains:()=>false},createObjectStore(){created=true;},close(){closed=true;}};
   const request={result:db,error:new Error("aborted")};
   const context={
-   window:{},indexedDB:{open(){return request;}},
+   window:{indexedDB:{}},indexedDB:{open(){return request;}},
    myshiftCloudResolveOwnerRoute:()=>({ownerId:"backup-owner",isCurrent:()=>current}),
    myshiftCloudUser:{id:"backup-owner"},
    MYSHIFT_AUTO_BACKUP_DB_PREFIX:"myshift_sajat_auto_backups_v1:",
