@@ -27,7 +27,7 @@ Az új motor külön, SAJÁT névterű `myshift_sajat_indexeddb_migration_journa
 
 Minden esemény tranzakciós, növekvő sorszámú és azonos `attemptId` / `verificationId` értékkel kötött. Az események hash-eit a journal visszaolvasásakor ismét összeveti a rögzített forráskontextussal. A motor explicit kísérlet-, migráció- és ellenőrzésazonosítót követel. Már létező azonos kísérletet nem ír felül és nem indít újra automatikusan.
 
-A `inspectPersistentMigrationJournal` API olvasási módban visszaadja a naplót és az állapotgép eredményét. Az `inspectPersistentMigrationRecovery` a korábbi naplót, az új kísérlet ürességét, a két forrás-előellenőrzést és a friss célleltárt a meglévő recovery classifierrel értékeli; nem ír naplót, nem hoz létre céladatbázist és nem töröl semmit. Ez még csak döntési előnézet, nem automatikus folytatás vagy rollback.
+A `inspectPersistentMigrationJournal` API olvasási módban visszaadja a naplót és az állapotgép eredményét. Az `inspectPersistentMigrationRecovery` a korábbi naplót, az új kísérlet ürességét, a két forrás-előellenőrzést és a friss célleltárt a meglévő recovery classifierrel értékeli; nem ír naplót, nem hoz létre céladatbázist és nem töröl semmit. A recovery inspector a korábbi migration ID / owner / archive kötést is ellenőrzi, és friss, külön objektumokból újraépített preflightot követel. Újraindításra kizárólag akkor adhat engedélyt, ha mindkét céladatbázis bizonyítottan hiányzik, és a classifier `safe-to-restart-from-empty` eredményt ad. Már létező, részleges, módosult vagy idegen cél esetén kézi ellenőrzést jelez. Ez továbbra is csak döntési előnézet: nem folytat automatikusan és nem végez rollbacket.
 
 ## Megszakítás és helyreállítás
 
@@ -39,7 +39,7 @@ Ez a viselkedés tudatosan fail-closed. A két külön adatbázis nem vonható e
 
 ## Teszt és CI
 
-Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a lépésátmenet, a tulajdonosváltás, a hibás eseménysorrend, a forrás hash-ének utólagos módosítása, a Blob SHA-256 stabilitása és az olvasási recovery-inspection is szerepel. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
+Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a lépésátmenet, a tulajdonosváltás, a hibás eseménysorrend, a forrás hash-ének utólagos módosítása, a Blob SHA-256 stabilitása, az olvasási recovery-inspection, valamint a részleges/módosult célleltár és a hiányos recovery-bemenet elutasítása is szerepel. A fájl 15 célzott tesztesetet tartalmaz; ezek szintaktikai ellenőrzése megtörtént, tényleges Node futtatásuk még nem igazolt. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
 
 A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
 
