@@ -72,7 +72,7 @@ test("personal storage readiness inventory is read-only and hides values", () =>
   assert.equal(values.get("works"), '[{"hours":8}]');
 });
 
-test("personal storage readiness includes the complete nine-key mapping", () => {
+test("personal storage readiness includes the complete explicit key mapping", () => {
   const migration = loadMigration();
   const storage = createStorage({});
   const report = migration.inspectPersonalStorageReadiness(storage);
@@ -396,6 +396,38 @@ test("personal archive rollback preserves a concurrently changed destination", (
   assert.match(caught.message, /quota\/write failure/);
   assert.equal(values.get("myshift_sajat_local_archive_v1:owner-a:100"), "concurrent-A");
   assert.equal(caught.rollbackSkipped.length, 1);
+});
+
+
+test("personal archive copy aborts and rolls back if a later source changes concurrently", () => {
+  const migration = loadMigration();
+  const values = new Map([
+    ["myshift_local_archive_v1:owner-a:100", "archive-A"],
+    ["myshift_local_archive_v1:owner-b:200", "archive-B"]
+  ]);
+  const storage = {
+    get length() { return values.size; },
+    key(index) { return Array.from(values.keys())[index] ?? null; },
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      values.set(key, String(value));
+      if (key.endsWith("owner-a:100")) {
+        values.set("myshift_local_archive_v1:owner-b:200", "concurrent-B");
+      }
+    },
+    removeItem(key) { values.delete(key); }
+  };
+
+  assert.throws(
+    () => migration.copyPrefixedLocalStorage(
+      storage, "myshift_local_archive_v1:", "myshift_sajat_local_archive_v1:"
+    ),
+    /forrása másolás közben megváltozott/
+  );
+  assert.equal(values.get("myshift_local_archive_v1:owner-a:100"), "archive-A");
+  assert.equal(values.get("myshift_local_archive_v1:owner-b:200"), "concurrent-B");
+  assert.equal(values.has("myshift_sajat_local_archive_v1:owner-a:100"), false);
+  assert.equal(values.has("myshift_sajat_local_archive_v1:owner-b:200"), false);
 });
 
 
