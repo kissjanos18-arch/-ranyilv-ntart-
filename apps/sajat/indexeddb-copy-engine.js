@@ -83,7 +83,7 @@
           return;
         }
         db.onversionchange = () => db.close();
-        resolve({ db, ownerUserId, archiveId, sourceName, storeName });
+        resolve({ db, ownerUserId, archiveId, sourceName, targetName, storeName });
       };
     });
   }
@@ -255,7 +255,7 @@
       return {
         ok: false, code: "indexeddb-copy-recovery-required",
         reason: String(error && error.message || error),
-        createdTargets: targets.map(target => target.db ? target.db.name : target.sourceName),
+        createdTargets: targets.map(target => target.targetName),
         manualReviewRequired: true,
         deletesLegacyData: false,
         rollbackDeletesTargets: false
