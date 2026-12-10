@@ -65,3 +65,15 @@ Ez migration tracking driftre utalhat: a live objektumok létrejöhettek SQL Edi
 4. A jelszókompromittáltság elleni védelem korábbi figyelmeztetésének külön Auth-beállítási ellenőrzése.
 
 **Változtatás nem történt.** Ez a dokumentum megfigyelési pillanatkép, nem telepítési migration, és nem jogosultság-módosítás.
+
+
+## 2/B. CÉGES jogosultságok – runtime fogyasztás ellenőrzése
+
+A kliensoldali policy-modulok betöltését és tényleges fogyasztását is ellenőriztem:
+
+- `apps/ceges/index.html` a közös `company-membership-policy.js` modult a `company-permissions.js` előtt tölti be.
+- A `company-permissions.js` a közös tagsági policy aktív tagságot vizsgáló függvényeit ténylegesen használja a munkaidő-jóváhagyási, módosításkérelem- és projektjogosultsági döntéseknél.
+- A CÉGES munkaterület szervezetváltásakor a `myshiftCompanyVerifyActiveAccess()` külön, szerveroldali tagsági rekordból ellenőrzi az `active` státuszt; nem aktív tagság esetén lezárja a munkaterületet.
+- A módosítási napló panel megjelenítését a runtime az admin/owner szerepkörhöz köti, de ezt a szervezet kiválasztása előtt lefutó aktív-tagság ellenőrzés előzi meg.
+
+A közös policy UI-gating; a tényleges adatvédelmet továbbra is az adatbázis RLS/RPC/Edge Function szabályai adják. Ezért a kód- és policytesztek zöld eredménye nem helyettesíti a valós worker, company owner és platform-admin Auth-sessionnel végzett pozitív/negatív acceptance tesztet.
