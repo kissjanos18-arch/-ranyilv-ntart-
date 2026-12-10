@@ -96,7 +96,7 @@ test("owner-scoped IndexedDB reads are tracked and drained by quiesce",async()=>
  let finish;
  const running=gate.run("read","user-1",()=>new Promise(resolve=>{finish=resolve;}));
  await Promise.resolve();
- assert.equal(gate.snapshot().pendingReads,undefined);
+ assert.equal(gate.snapshot().pendingReads,1);
  assert.equal(gate.snapshot().activeOperations,1);
  const stopped=gate.requestQuiesce();
  assert.equal(stopped.code,"quiescing");
