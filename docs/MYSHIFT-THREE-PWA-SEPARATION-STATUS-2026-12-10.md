@@ -47,14 +47,24 @@ A teljes leválasztás azonban még nem kész:
 - SAJÁT-ban maradt legacy céges belépési pontok határtesztje: szervezetválasztás, műszaki értesítések és céges oldalváltás csak nem SAJÁT app-azonosító mellett futhat.
 - SAJÁT helyi tárolóleltár, owner/session/cloud-sync védelem, migrációs coordinator/lifecycle, persistent journal és explicit IndexedDB copy/restore engine.
 
+## SAJÁT legacy céges kód – kiterjesztett határaudit
+
+A 2026-12-10-i kiterjesztett statikus audit a SAJÁT `index.html` fájlban 165 `myshiftCompany...` függvénydeklarációt talált. Ezek közül 86 függvénytörzs tartalmaz közvetlen adatbázis-, hálózati, geolocation-, időzítő- vagy eseménykezelő mellékhatást; mind a 86 függvény elején megtalálható a SAJÁT appazonosítóra vonatkozó korai visszatérés. A fennmaradó 79 függvény a vizsgált minták alapján tiszta segédfüggvény, de ez önmagában nem bizonyítja, hogy eltávolítható: régi céges markup és más legacy függvények hivatkozhatnak rájuk.
+
+A SAJÁT HTML-ben 26 egyedi céges inline eseménykezelő-hivatkozás maradt. Mind a 26 hivatkozott függvénynek van külön CÉGES `company.js` megfelelője. A régi céges markup még jelen van a SAJÁT HTML-ben, ezért a 79 segédfüggvényt és a legacy markupot nem töröljük addig, amíg az elemek, közvetlen és közvetett hívók, valamint a dinamikusan létrehozott DOM-elemek teljes függőségi térképe nem bizonyítja, hogy eltávolításuk biztonságos. A törlés mostani elhalasztása szándékos adat- és funkcióvédelmi döntés, nem elfelejtett feladat.
+
+A három manifest jelenlegi `start_url` és `scope` értéke egyaránt `./index.html` és `./`. Mivel a három alkalmazás ugyanazon GitHub Pages origin külön útvonalán található, a külön PWA-shell, Service Worker és IndexedDB-név önmagában nem jelent böngésző-origin biztonsági határt. A tényleges origin-elkülönítéshez külön hostnevek/aldomainek vagy külön domainek és külön telepítési célok szükségesek; a GitHub Pages útvonalak önmagukban ezt nem biztosítják. Az originváltás előtt külön, ellenőrzött és visszaállítható helyi adatköltöztetési terv kell, mert a localStorage és IndexedDB az originhez kötött.
+
+A kiterjesztett boundary teszt dinamikusan vizsgálja a legacy céges függvénydeklarációkat, és hibát jelez, ha bármelyik mellékhatást végző függvényből hiányzik a SAJÁT-módú korai visszatérés. Ez statikus forráskód-ellenőrzés; nem helyettesíti a böngészőben végzett futásidejű, multi-session és adatvesztés nélküli regressziós vizsgálatot.
+
 ## Nyitott, sorrendben végrehajtandó feladatok
 
 1. A CÉGES PWA teljes dinamikus DOM- és futásidejű lefedettségének befejezése; a régi SAJÁT céges kód csak ezután távolítható el.
 2. A KÖZPONTI PWA teljes admin munkafolyamatának és minden érzékeny műveletének ellenőrzése külön platform-admin sessionnel.
-3. A SAJÁT monolit maradék céges/platform kódjának függőségi alapú eltávolítása, minden használt globális hívási pont megőrzésével.
+3. A SAJÁT monolit maradék céges/platform kódjának függőségi alapú eltávolítása. A 79 statikusan tiszta céges segédfüggvény és a régi céges markup csak a teljes hívó-/DOM-függőségi térkép után törölhető.
 4. A cloud-sync lifecycle valós műveleti számlálóinak, időzítőinek, retry/poll útvonalainak és a migrációs coordinator bizonyítékainak végleges összekötése a copy/restore engine-nel.
 5. A localStorage, IndexedDB automatikus mentések és JOB FILE Blobok migrációjának csak explicit, visszaállítható és ellenőrzött előkészítése. A migráció bekapcsolása külön jóváhagyásig tilos.
-6. A külön origin/domain célarchitektúra és a böngésző-origin közötti helyi adatköltözés megtervezése.
+6. A külön origin/domain célarchitektúra megvalósítása külön hostnevekkel, majd a böngésző-originhez kötött helyi adatok ellenőrzött, visszaállítható költöztetése.
 7. Sikeres CI futások, majd a fejlesztési sorozat végén teljes többfiókos, több szerepkörös, mobil Safari, asztali, offline/cache és adatbiztonsági regresszió.
 8. Kiadási terv, PWA telepítési útvonalak, cache-frissítési és visszaállítási eljárás ellenőrzése.
 
