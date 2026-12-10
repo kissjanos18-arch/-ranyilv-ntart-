@@ -6082,20 +6082,23 @@ function myshiftCloudSetBaseline(...args){
  if(!result.ok)throw result.error||new Error("A baseline mentését a lifecycle letiltotta: "+result.code);
  return result.value;
 }
-function myshiftCloudLoadBaseline(){
+function myshiftCloudLoadBaselineCore(route){
  if(myshiftCloudBaseline)return myshiftCloudBaseline;
- const route=myshiftCloudResolveOwnerRoute();
  if(!route||!route.isCurrent())return null;
  try{
   if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)return null;
-  const ownerSaved=route.storage.getItem("cloud_baseline_v1");
-  const saved=ownerSaved;
+  const saved=route.storage.getItem("cloud_baseline_v1");
   if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.app==="MYSHIFT"&&route.isCurrent()){
    myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(parsed));
- 
   }}
  }catch(error){console.warn("A tulajdonoshoz kötött szinkron alapállapot nem olvasható:",error);}
- return myshiftCloudBaseline;
+ return route.isCurrent()?myshiftCloudBaseline:null;
+}
+function myshiftCloudLoadBaseline(){
+ const route=myshiftCloudResolveOwnerRoute();
+ if(!route||!route.isCurrent())return null;
+ const result=myshiftCloudLifecycle.runSync("read",route.ownerId,()=>myshiftCloudLoadBaselineCore(route));
+ return result.ok?result.value:null;
 }
 const myshiftCloudEqual=window.MYSHIFT_SYNC_ENGINE.equal;
 const myshiftCloudMerge3=window.MYSHIFT_SYNC_ENGINE.merge3;
