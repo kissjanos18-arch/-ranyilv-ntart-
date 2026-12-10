@@ -1,0 +1,56 @@
+# MYSHIFT Supabase jogosultsági ellenőrzés – read-only állapotfelvétel
+
+Ellenőrzés dátuma: 2026-12-10  
+Projekt: `xhyhubjhpcnhnolbeguj`  
+Környezet: élő Supabase projekt, kizárólag SELECT/metadata lekérdezések; séma, policy, adat és jogosultság nem módosult.
+
+## 1. SAJÁT felhasználói adatok
+
+A `public.myshift_user_data` táblán RLS aktív. Négy policy található:
+
+- SELECT: `auth.uid() = user_id`
+- INSERT: `auth.uid() = user_id` a `WITH CHECK` feltételben
+- UPDATE: a `USING` és `WITH CHECK` is `auth.uid() = user_id`
+- DELETE: `auth.uid() = user_id`
+
+Az `authenticated` szerepkörnek mind a négy művelethez van táblaszintű joga, de a sorhozzáférést a fenti RLS-feltételek korlátozzák. A vizsgált szabályok nem engednek másik felhasználó rekordjára átírni vagy hozzáférni.
+
+## 2. Platformadmin táblák
+
+A `myshift_platform_admins` és `myshift_platform_user_ids` táblákon RLS aktív, de nincs kliensoldali policy. Az `authenticated` szerepkörnek közvetlen SELECT/INSERT/UPDATE/DELETE táblajoga sincs. Ez összhangban van azzal a modellel, hogy a platformadmin jogosultságot ellenőrzött adatbázis-függvények kezelik, nem közvetlen kliensoldali táblaműveletek.
+
+## 3. SECURITY DEFINER függvények – összesített leltár
+
+A vizsgált `public` és `private` sémákban:
+
+| Séma | SECURITY DEFINER | anon EXECUTE | authenticated EXECUTE | Explicit search_path |
+|---|---:|---:|---:|---:|
+| public | 82 | 0 | 47 | 81 |
+| private | 7 | 1 | 4 | 7 |
+
+A 81 publikus függvény explicit üres `search_path` beállítást használ. Az egyetlen eltérő publikus függvény a `public.rls_auto_enable()`, amely `search_path = pg_catalog` beállítással fut; ez szűkített, rendszerkatalógusra korlátozott útvonal, nem hiányzó védelem.
+
+A 47 authenticated által hívható publikus SECURITY DEFINER függvényt nem szabad egyetlen általános szabállyal visszavonni. Egyenkénti funkcionális és jogosultsági felülvizsgálat szükséges. A már célzottan ellenőrzött platformadmin RPC-k a függvény elején `auth.uid()`/platformadmin kaput alkalmaznak, vagy a `myshift_is_platform_admin()` ellenőrzésre támaszkodnak.
+
+A `private` séma esetében az `anon` szerepkörnek nincs USAGE joga, ezért az egy anon EXECUTE joggal rendelkező függvény nem válik anon számára közvetlenül elérhető privát API-végponttá. Ez a függvény a `private.myshift_api_pre_request()`: `auth.uid()` hiányában azonnal visszatér, hitelesített felhasználónál pedig a törölt/felfüggesztett fiókot blokkolja. A `private` sémán az authenticated szerepkörnek van USAGE joga; a négy authenticated által hívható privát SECURITY DEFINER függvény külön vizsgálata alapján:
+- `myshift_can_access_shift_assignment`: aktív tagságot és célfelhasználó-csoportot/engedélyezett szerepkört ellenőriz;
+- `myshift_is_group_leader_for_historical_member`: a bejelentkezett csoportvezető és a célfelhasználó közös, aktív szervezeti/csoportkapcsolatát ellenőrzi;
+- `myshift_storage_account_active`: az aktuális `auth.uid()` fiókjának törölt/felfüggesztett állapotát ellenőrzi;
+- `myshift_api_pre_request`: a hitelesített kérés fiókállapotát ellenőrzi.
+
+A PostgREST `db_pre_request` beállítása a SQL-sessionből nem volt megállapítható (a `current_setting` NULL-t adott), ezért a hook tényleges projektkonfigurációját külön dashboard/API-konfigurációs ellenőrzésnek kell megerősítenie. Ezt nem tekintjük bizonyítottan aktívnak pusztán a függvény létezése alapján.
+
+## 4. JOB FILE migration tracking drift
+
+A live adatbázisban korábban ellenőrzött JOB FILE táblák és Storage policyk léteznek, de a `supabase_migrations.schema_migrations` listában nincs `company_job_file` nevű migration, és a `20261206220000%` verziótartományban sincs bejegyzés. A jelenlegi migration lista utolsó elemei között sem található ilyen nevű migration.
+
+Ez migration tracking driftre utalhat: a live objektumok létrejöhettek SQL Editorból vagy más, nem a migration trackinget frissítő úton. Ez önmagában nem bizonyítja, hogy az objektumok hibásak vagy hiányoznak. A driftet külön, kontrollált schema-diff és migration-rekonstrukció nélkül nem szabad automatikusan „kijavítani”, és a live sémához nem szabad vakon újra lefuttatni a migrationt.
+
+## 5. Következő ellenőrzések
+
+1. A PostgREST pre-request hook tényleges projektkonfigurációjának ellenőrzése.
+2. A 47 authenticated által hívható publikus SECURITY DEFINER függvény célzott csoportos áttekintése, különösen a platformadmin, backup/restore és szervezeti adat-hozzáférési függvények.
+3. A JOB FILE live objektumok és a repository SQL-forrás közötti schema-diff elkészítése; csak ezután lehet biztonságos migration tracking-helyreállítást tervezni.
+4. A jelszókompromittáltság elleni védelem korábbi figyelmeztetésének külön Auth-beállítási ellenőrzése.
+
+**Változtatás nem történt.** Ez a dokumentum megfigyelési pillanatkép, nem telepítési migration, és nem jogosultság-módosítás.
