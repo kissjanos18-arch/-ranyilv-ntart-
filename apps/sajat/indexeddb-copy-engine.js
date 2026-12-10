@@ -172,17 +172,24 @@
   }
 
   async function hashRecordSet(records) {
-    if (!global.crypto || !global.crypto.subtle || typeof TextEncoder !== "function") {
+    const Encoder = global.TextEncoder;
+    if (!global.crypto || !global.crypto.subtle || typeof Encoder !== "function") {
       throw new Error("sha256-record-hash-unavailable");
     }
     const canonical = await canonicalRecordValue(records, new Set());
-    const bytes = new TextEncoder().encode(JSON.stringify(canonical));
+    const bytes = new Encoder().encode(JSON.stringify(canonical));
     const digest = await global.crypto.subtle.digest("SHA-256", bytes);
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
   function stableContextString(value) {
-    return JSON.stringify(value, Object.keys(value || {}).sort());
+    if (Array.isArray(value)) return "[" + value.map(stableContextString).join(",") + "]";
+    if (value && typeof value === "object") {
+      return "{" + Object.keys(value).sort().map(key =>
+        JSON.stringify(key) + ":" + stableContextString(value[key])
+      ).join(",") + "}";
+    }
+    return JSON.stringify(value);
   }
   const JOURNAL_DB = "myshift_sajat_indexeddb_migration_journal_v1";
   const JOURNAL_STORE = "attempts";
@@ -448,6 +455,28 @@
         }
       }
 
+      const sourceSnapshots = new Map();
+      for (const row of plan.databases) {
+        await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
+        const preflightSource = await migrationApi.readDatabaseRecords(factory, row.sourceName, row.storeName);
+        if (preflightSource.databaseVersion !== row.sourceVersion ||
+            preflightSource.records.length !== row.recordCount ||
+            !migrationApi.isSupportedLegacyStoreSchema(row.sourceName, row.storeName, preflightSource.storeSchema)) {
+          throw new Error("source-changed-after-copy-plan:" + row.sourceName);
+        }
+        const preflightSummary = migrationApi.inspectRecordSet(preflightSource.records);
+        if (!preflightSummary.ok || preflightSummary.blobCount !== row.blobCount ||
+            preflightSummary.blobBytes !== row.blobBytes) {
+          throw new Error("source-integrity-changed-after-copy-plan:" + row.sourceName);
+        }
+        sourceSnapshots.set(row.sourceName, {
+          records: preflightSource.records,
+          sha256: await hashRecordSet(preflightSource.records)
+        });
+        const contextSnapshot = journalIdentity.context.sourceSnapshots.find(item => item.sourceName === row.sourceName);
+        contextSnapshot.sha256 = sourceSnapshots.get(row.sourceName).sha256;
+      }
+
       const results = [];
       for (const row of plan.databases) {
         const step = row.sourceName === "myshift_auto_backups_v1" ? "backups" : "jobFiles";
@@ -466,8 +495,10 @@
           throw new Error("source-integrity-changed-after-copy-plan:" + row.sourceName);
         }
         const sourceHash = await hashRecordSet(source.records);
-        const snapshot = journalIdentity.context.sourceSnapshots.find(item => item.sourceName === row.sourceName);
-        snapshot.sha256 = sourceHash;
+        const expectedSource = sourceSnapshots.get(row.sourceName);
+        if (!expectedSource || sourceHash !== expectedSource.sha256) {
+          throw new Error("source-changed-during-copy-attempt:" + row.sourceName);
+        }
         await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "inspection-finished", {
           sourceRevision: String(row.sourceVersion) + ":" + String(row.recordCount) + ":" + String(row.blobCount) + ":" + String(row.blobBytes),
           sourceSha256: sourceHash
