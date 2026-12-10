@@ -21,7 +21,7 @@
   const META_ID = "owner-bound-copy-v1";
 
   function validProtection(snapshot, ownerUserId, generation) {
-    return Boolean(snapshot && snapshot.state === "quiesced" && snapshot.status === "quiesced" &&
+    return Boolean(snapshot && ["quiesced","copying","verification-required"].includes(snapshot.state) && snapshot.status === snapshot.state &&
       snapshot.pendingWrites === 0 && snapshot.pendingRetries === 0 &&
       snapshot.pendingPulls === 0 && snapshot.pendingApplies === 0 &&
       snapshot.pendingPolls === 0 && snapshot.pendingTimers === 0 &&
