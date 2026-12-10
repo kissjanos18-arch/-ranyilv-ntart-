@@ -5703,7 +5703,19 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   if(!prepared.plan||prepared.plan.ownerUserId!==userId||!Array.isArray(prepared.plan.databases)||
      prepared.plan.databases.length!==2||
      prepared.plan.databases.some((row,index)=>!row||row.targetName!==ownerTargetNames[index])){
-   throw new Error("A másolás biztonsági zárolása aktív: a terv céladatbázis-nevei még nem egyeznek a SAJÁT alkalmazás tulajdonoshoz kötött tárhelyeivel. Nem történt adatbázis-létrehozás vagy másolás.");
+   throw new Error("A másolás biztonsági zárolása aktív: a terv céladatbázis-nevei nem egyeznek a tulajdonosi célokkal. Nem történt adatbázis-létrehozás vagy másolás.");
+  }
+  const ownerDataPaths=window.MYSHIFT_SAJAT_OWNER_DATA_PATHS;
+  let pathReadiness=null;
+  try{
+   if(ownerDataPaths&&typeof ownerDataPaths.getReadiness==="function")pathReadiness=ownerDataPaths.getReadiness(userId);
+  }catch(_){}
+  const requiredOwnerPaths=["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles"];
+  if(!pathReadiness||pathReadiness.ready!==true||pathReadiness.ownerId!==userId||
+     !Array.isArray(pathReadiness.paths)||!requiredOwnerPaths.every(name=>pathReadiness.paths.includes(name))){
+   const error=new Error("A migráció még nem aktiválható: a SAJÁT munkaidő-, vezetési-, projekt-, beállítás-, GARAGE-, baseline-, backup-, JOB FILE- és felhőszinkron-útvonalak tulajdonosi tárhelyre kötése nincs teljesen igazolva. A régi adattár és a szinkron változatlanul aktív marad; másolás nem történt.");
+   error.code="owner-data-paths-not-ready";
+   throw error;
   }
   const copyPhase=myshiftCloudLifecycle.beginCopy();
   if(!copyPhase.ok)throw new Error("A migrációs lifecycle nem engedélyezte a másolási szakaszt: "+copyPhase.code);
