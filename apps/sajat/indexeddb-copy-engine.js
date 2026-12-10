@@ -316,13 +316,26 @@
         typeof migrationApi.isSupportedLegacyStoreSchema !== "function" ||
         typeof migrationApi.isComparisonSafeForMigration !== "function" ||
         typeof provider !== "function" ||
-        typeof settings.verifyPersistedArchive !== "function") {
+        typeof settings.verifyPersistedArchive !== "function" ||
+        typeof settings.attemptId !== "string" || !settings.attemptId.trim() ||
+        typeof settings.verificationId !== "string" || !settings.verificationId.trim() ||
+        typeof migrationApi.validateMigrationJournalTransitions !== "function") {
       return { ok: false, code: "copy-engine-dependencies-missing", createsTargets: false, deletesLegacyData: false };
     }
 
     let targets = [];
+    let activeJournalStep = null;
+    const journalIdentity = plan && {
+      ownerUserId: plan.ownerUserId,
+      archiveId: plan.archiveId,
+      attemptId: settings.attemptId,
+      verificationId: settings.verificationId
+    };
     try {
       validatePlan(plan);
+      const priorJournal = await readPersistentJournal(factory, plan.ownerUserId, plan.archiveId, settings.attemptId, migrationApi);
+      if (priorJournal.ok) throw new Error("existing-migration-attempt-requires-fresh-recovery-inspection");
+      if (priorJournal.code !== "migration-journal-not-found") throw new Error(priorJournal.code);
       await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
       const archive = await settings.verifyPersistedArchive(plan.ownerUserId, plan.archiveId);
       if (!archive || archive.ok !== true ||
@@ -341,6 +354,9 @@
 
       const results = [];
       for (const row of plan.databases) {
+        const step = row.sourceName === "myshift_auto_backups_v1" ? "backups" : "jobFiles";
+        activeJournalStep = step;
+        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "inspection-started");
         await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
         const source = await migrationApi.readDatabaseRecords(factory, row.sourceName, row.storeName);
         if (source.databaseVersion !== row.sourceVersion ||
@@ -353,10 +369,12 @@
             sourceSummary.blobBytes !== row.blobBytes) {
           throw new Error("source-integrity-changed-after-copy-plan:" + row.sourceName);
         }
+        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "inspection-finished");
 
         const target = await openNewTarget(factory, row.targetName, row.storeName,
           plan.ownerUserId, plan.archiveId, row.sourceName);
         targets.push(target);
+        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "copy-started");
         await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
         await writeNewTarget(target, source.records, {
           ownerUserId: plan.ownerUserId,
@@ -366,6 +384,7 @@
         });
         target.db.close();
         target.db = null;
+        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "copy-finished");
 
         const meta = await readTargetMeta(factory, row.targetName);
         if (!meta || meta.ownerUserId !== plan.ownerUserId ||
@@ -388,6 +407,12 @@
           throw new Error("target-content-verification-failed:" + row.targetName);
         }
         await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
+        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "verification-finished", {
+          verified: true,
+          sourceRevision: String(row.sourceVersion) + ":" + String(row.recordCount) + ":" + String(row.blobBytes),
+          targetRevision: String(copied.databaseVersion) + ":" + String(targetSummary.recordCount) + ":" + String(targetSummary.blobBytes)
+        });
+        activeJournalStep = null;
         results.push({
           sourceName: row.sourceName, targetName: row.targetName,
           storeName: row.storeName, status: "verified",
@@ -411,6 +436,18 @@
         deletesLegacyData: false, rollbackDeletesTargets: false
       };
     } catch (error) {
+      if (activeJournalStep && journalIdentity) {
+        try {
+          const prior = await readPersistentJournal(factory, journalIdentity.ownerUserId, journalIdentity.archiveId, journalIdentity.attemptId, migrationApi);
+          const state = prior.ok && prior.validation && prior.validation.stepStates
+            ? prior.validation.stepStates[activeJournalStep] : null;
+          if (state && state !== "new" && state !== "verified" && state !== "failed") {
+            await appendMigrationEvent(factory, journalIdentity, migrationApi, activeJournalStep, "failed", {
+              reasonCode: String(error && error.message || error).slice(0, 160)
+            });
+          }
+        } catch (_) {}
+      }
       for (const target of targets) {
         if (target.db) {
           try { target.db.close(); } catch (_) {}
