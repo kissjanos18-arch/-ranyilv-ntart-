@@ -237,7 +237,7 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
     attemptId: "attempt-a",
     verificationId: "verification-a",
     getProtectionSnapshot: async () => ({
-      status: "syncing", pendingWrites: 1, pendingRetries: 0, pendingPulls: 0,
+      status: "syncing", pendingWrites: 1, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-b", ownerUserId: "owner-b", generation: "generation-b"
     }),
     verifyPersistedArchive: async () => ({ ok: true })
@@ -278,7 +278,7 @@ test("restore engine rejects an archive belonging to another owner before target
     migrationId: "migration-a",
     protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({
@@ -333,7 +333,7 @@ test("copy records recovery-required when the second target cannot be created", 
     copyPlan: plan, attemptId: "attempt-partial", migrationId: "migration-partial",
     verificationId: "verification-partial",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     verifyPersistedArchive: async () => ({
@@ -407,7 +407,7 @@ test("copy fails closed when target-created lifecycle journaling is rejected", a
     copyPlan: plan, attemptId: "attempt-event-fail", migrationId: "migration-event-fail",
     verificationId: "verification-event-fail",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     verifyPersistedArchive: async () => ({
@@ -478,7 +478,7 @@ test("copy fails closed when records-copied or target-verified lifecycle append 
       copyPlan: plan, attemptId: "attempt-" + rejectedState,
       migrationId, verificationId: "verification-" + rejectedState,
       getProtectionSnapshot: async () => ({
-        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
         sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
       }),
       verifyPersistedArchive: async () => ({
@@ -1395,7 +1395,7 @@ test("restore requires the matching target-verified lifecycle before creating re
     ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a",
     protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({ ok: true, envelope }),
@@ -1441,7 +1441,7 @@ test("restore refuses a lifecycle journal from a different migration ID", async 
     ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-other",
     protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({ ok: true, envelope }),
@@ -1493,7 +1493,7 @@ test("restore target-open failure records recovery-required in the matching life
   const result = await api.restoreOwnerArchiveToIsolatedTargets(factory, {
     ...identity, protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({ ok: true, envelope }),
@@ -1542,7 +1542,7 @@ test("restore refuses committed and recovery-required lifecycle journals", async
     const result = await api.restoreOwnerArchiveToIsolatedTargets(factory, {
       ...identity, protectionGeneration: "generation-a",
       getProtectionSnapshot: async () => ({
-        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
         sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
       }),
       readPersistedArchive: async () => ({ ok: true, envelope }),
@@ -1597,7 +1597,7 @@ test("restore reports recovery-required when commit append fails after restore v
   const result = await api.restoreOwnerArchiveToIsolatedTargets(factory, {
     ...identity, protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({ ok: true, envelope }),
@@ -1657,7 +1657,7 @@ test("restore fails closed when restore-verified lifecycle append is rejected", 
   const result = await api.restoreOwnerArchiveToIsolatedTargets(factory, {
     ...identity, protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({ ok: true, envelope }),
@@ -1709,7 +1709,7 @@ test("restore rejects archive source inventory mismatch before creating targets"
   }, {
     ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a", protectionGeneration: "generation-a",
     getProtectionSnapshot: async () => ({
-      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
       sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
     }),
     readPersistedArchive: async () => ({ ok: true, envelope }),
