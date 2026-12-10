@@ -496,3 +496,10 @@ test("SAJÁT owner-scoped personal snapshot is read before legacy state and writ
  const settings=html.slice(html.indexOf("function saveSettings(){"),html.indexOf("function changeMonth("));
  assert.ok(settings.indexOf("myshiftCloudPersistOwnerSnapshot()")<settings.indexOf('localStorage.setItem("settings"'));
 });
+
+test("SAJÁT cloud apply verifies the owner snapshot before replacing in-memory business state",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const apply=html.slice(html.indexOf("function myshiftCloudApply("),html.indexOf("function myshiftCloudEnsureDriveIds("));
+ assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot({data})")<apply.indexOf("works=data.works"));
+ assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot({data})")<apply.indexOf('localStorage.setItem("works"'));
+});
