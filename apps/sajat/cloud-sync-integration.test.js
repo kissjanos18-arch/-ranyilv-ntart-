@@ -297,3 +297,17 @@ test("legacy JOB FILE marker is not replaced with an unowned sentinel during exp
  assert.match(body,/await myshiftCloudClaimLegacyIndexedDBSources\(userId\)/);
  assert.doesNotMatch(body,/setItem\("myshift_job_file_legacy_owner_v1","__unowned__"\)/);
 });
+
+
+test("migration preparation can explicitly claim unverified legacy IndexedDB ownership without resuming sync",()=>{
+ const start=source.indexOf("async createArchiveAndReadOnlyPlan()");
+ const end=source.indexOf("async executePreparedCopy()",start);
+ const body=source.slice(start,end);
+ assert.match(body,/sourceOwnership\.code==="legacy-backup-owner-unverified"\|\|sourceOwnership\.code==="legacy-job-file-owner-mismatch"/);
+ assert.match(body,/myshiftCloudClaimLegacyIndexedDBSources\(userId,\{keepQuiesced:true\}\)/);
+ assert.match(body,/legacyBackups=await window\.MYSHIFT_INDEXEDDB_MIGRATION\.readDatabaseRecords/);
+ const claimStart=source.indexOf("async function myshiftCloudClaimLegacyIndexedDBSources(userId,options)");
+ const claimEnd=source.indexOf("async function myshiftCloudClaimLegacy()",claimStart);
+ const claim=source.slice(claimStart,claimEnd);
+ assert.match(claim,/if\(!keepQuiesced&&state\.state==="quiesced"/);
+});
