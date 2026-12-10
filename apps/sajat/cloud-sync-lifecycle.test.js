@@ -127,6 +127,14 @@ test("every standalone JOB FILE and backup IndexedDB action enters the owner lif
  assert.ok(lifecycleSource.includes('["read","write","retry","pull","apply","poll"]'));
 });
 
+test("owner metadata reads use read tokens rather than write tokens",()=>{
+ const start=appSource.indexOf("function myshiftCloudReadOwnerValue(...args){");
+ const end=appSource.indexOf("\n}",start)+2;
+ assert.ok(start>=0&&end>start);
+ const wrapper=appSource.slice(start,end);
+ assert.match(wrapper,/runSync\("read",route\.ownerId/);
+ assert.doesNotMatch(wrapper,/runSync\("write",route\.ownerId/);
+});
 test("synchronous owner snapshot writes are counted and released without async gaps",()=>{
  const gate=create();
  const result=gate.runSync("write","user-1",context=>{
