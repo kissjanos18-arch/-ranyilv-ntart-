@@ -35,7 +35,7 @@
       <p id="companyOrganizationMessage" class="company-shell-status" role="status" aria-live="polite"></p>
     </section>
     <div id="companyAppShell" hidden>
-      <div class="company-shell-toolbar"><label for="companyOrganizationSelect">Aktív céges munkaterület</label><select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select></div>
+      <div class="company-shell-toolbar"><label for="companyOrganizationSelect">Aktív céges munkaterület</label><select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="return myshiftCompanySelectOrganization(this.value)"></select></div>
       <nav class="company-shell-nav" aria-label="Céges navigáció">
         <button type="button" data-page="home" onclick="showPage('home')">Kezdőlap</button>
         <button type="button" data-page="calendar" onclick="showPage('calendar')">Naptár</button>
