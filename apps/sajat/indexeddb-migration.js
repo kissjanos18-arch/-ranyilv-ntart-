@@ -333,6 +333,7 @@
             sourceMatches: true,
             targetMatches: true,
             recordCount: meta.recordCount,
+            sourceSha256: meta.sourceSha256,
             sourceSha256MatchesCurrentSource: true
           };
         }
