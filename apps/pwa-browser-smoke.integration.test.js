@@ -45,7 +45,7 @@ window.supabase = {
       functions: {
         async invoke(name, options) {
           window.__MYSHIFT_FUNCTION_CALLS__.push({ name, options });
-          return { data: smokeScenario.functionResponse || { success: true }, error: null };
+          return { data: smokeScenario.functionResponse || { success: true }, error: smokeScenario.functionError || null };
         }
       },
       from() {
@@ -403,6 +403,49 @@ test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and in
     "myshift_platform_users_overview"
   ]) assert.ok(rpcCalls.includes(expected), "platform-admin workflow must invoke " + expected);
   assert.deepEqual(pageErrors, [], "KÖZPONTI workflow must not produce uncaught browser errors");
+  await context.close();
+});
+
+test("KÖZPONTI reports failed privileged account action without showing success", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+    window.confirm = () => true;
+  }, {
+    session: {
+      access_token: "smoke-test-central-failed-action-access-token",
+      refresh_token: "smoke-test-central-failed-action-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-central-admin-failed-action", email: "central-admin-failed@example.invalid" }
+    },
+    platformAdmin: true,
+    adminWorkflow: true,
+    functionError: { message: "Smoke-test: server rejected account action" }
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+  await page.locator('[data-central-tab="users"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-user-list")?.textContent.includes("Teszt Dolgozó"));
+  const userCard = page.locator(".central-user-card").first();
+  await userCard.locator(".central-account-action").click();
+  await page.waitForFunction(() => userCardStatus()?.includes("Smoke-test: server rejected account action"), null, { polling: 50 }).catch(async () => {
+    await page.waitForFunction(() => document.querySelector(".central-user-card [role=status]")?.textContent.includes("Smoke-test: server rejected account action"));
+  });
+  const state = await page.evaluate(() => ({
+    status: document.querySelector(".central-user-card [role=status]")?.textContent || "",
+    calls: window.__MYSHIFT_FUNCTION_CALLS__ || []
+  }));
+  assert.match(state.status, /Nem sikerült:/);
+  assert.match(state.status, /server rejected account action/);
+  assert.doesNotMatch(state.status, /A fiók felfüggesztve\./);
+  assert.equal(state.calls.length, 1);
+  assert.deepEqual(pageErrors, [], "failed admin action must not produce uncaught browser errors");
   await context.close();
 });
 
