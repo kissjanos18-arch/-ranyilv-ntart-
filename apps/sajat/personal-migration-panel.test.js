@@ -162,6 +162,6 @@ test("migration preparation requires explicit confirmation and calls only the re
   const rendered = output.children.map(node => node.textContent).join("\\n");
   assert.equal(confirms, 1);
   assert.equal(calls, 1);
-  assert.match(rendered, /archivum.*mentve és visszaellenőrizve/i);
+  assert.match(rendered, /arch[ií]vum.*mentve és visszaellenőrizve/i);
   assert.match(rendered, /céladatbázis nem jött létre/i);
 });
