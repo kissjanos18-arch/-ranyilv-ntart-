@@ -135,6 +135,9 @@ window.supabase = {
       },
       async rpc(name) {
         window.__MYSHIFT_RPC_CALLS__.push(name);
+        if (name === "myshift_company_work_scope_members") {
+          return { data: { members: [] }, error: null };
+        }
         if (name === "myshift_is_platform_admin") {
           if (smokeScenario.deferAdminChecks) {
             return new Promise(resolve => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__.push(resolve));
@@ -535,6 +538,8 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
     await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
     await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "UI Jogosultság Teszt");
+    await page.locator('nav button[data-page="settings"]').click();
+    await page.waitForFunction(() => document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden") === false);
     const state = await page.evaluate(() => ({
       workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
       roleLabel: document.querySelector("#companyWorkspaceRole")?.textContent || "",
@@ -704,36 +709,40 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   const result = await withTimeout(page.evaluate(async () => {
     const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
     scenario.deferMembershipChecksEnabled = true;
+    const pending = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
+    const firstStart = pending.length;
     const olderCheck = window.myshiftCompanyVerifyActiveAccess();
     const newerCheck = window.myshiftCompanyVerifyActiveAccess();
     await new Promise((resolve, reject) => {
       const started = Date.now();
       const poll = () => {
-        if (window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length === 2) return resolve();
+        if (pending.length >= firstStart + 2) return resolve();
         if (Date.now() - started > 3000) return reject(new Error("Both deferred membership checks did not start"));
         setTimeout(poll, 10);
       };
       poll();
     });
-    const resolvers = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
-    resolvers[1]({ data: { status: "active" }, error: null });
+    const firstPair = pending.slice(firstStart, firstStart + 2);
+    firstPair[1]({ data: { status: "active" }, error: null });
     const newerGranted = await newerCheck;
-    resolvers[0]({ data: { status: "suspended" }, error: null });
+    firstPair[0]({ data: { status: "suspended" }, error: null });
     const olderGranted = await olderCheck;
+    const secondStart = pending.length;
     const newerDeniedCheck = window.myshiftCompanyVerifyActiveAccess();
     const olderStaleActiveCheck = window.myshiftCompanyVerifyActiveAccess();
     await new Promise((resolve, reject) => {
       const started = Date.now();
       const poll = () => {
-        if (window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length === 4) return resolve();
+        if (pending.length >= secondStart + 2) return resolve();
         if (Date.now() - started > 3000) return reject(new Error("Second pair of deferred membership checks did not start"));
         setTimeout(poll, 10);
       };
       poll();
     });
-    resolvers[3]({ data: { status: "suspended" }, error: null });
+    const secondPair = pending.slice(secondStart, secondStart + 2);
+    secondPair[1]({ data: { status: "suspended" }, error: null });
     const newerDenied = await newerDeniedCheck;
-    resolvers[2]({ data: { status: "active" }, error: null });
+    secondPair[0]({ data: { status: "active" }, error: null });
     const olderStaleActive = await olderStaleActiveCheck;
     return {
       newerGranted,
@@ -1215,7 +1224,9 @@ test("CÉGES owner can update an existing project's saved map location", async (
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
   const pageErrors = [];
+  const browserDiagnostics = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => browserDiagnostics.push(message.type() + ": " + message.text()));
   await page.addInitScript(() => {
     const makeMap = () => ({
       setView() { return this; },
@@ -1284,8 +1295,12 @@ test("CÉGES owner can update an existing project's saved map location", async (
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() =>
-    document.querySelector("#companyProjectsList")?.textContent.includes("Meglévő tesztprojekt")
-  );
+    document.querySelector("#companyProjectsList")?.textContent.includes("Meglévő tesztprojekt"),
+    undefined,
+    { timeout: 10000 }
+  ).catch(error => {
+    throw new Error(error.message + "; browser diagnostics: " + browserDiagnostics.slice(-15).join(" | "));
+  });
   await page.locator("#companyProjectsList details.company-project-admin-editor > summary").click();
   await page.locator('#companyProjectsList button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
   await page.waitForFunction(() =>
