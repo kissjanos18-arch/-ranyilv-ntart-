@@ -44,12 +44,12 @@
    const archiveKeys=[];
    for(let i=0;i<legacy.length;i++){
     const key=legacy.key(i);
-    if(typeof key==="string"&&key.startsWith(ARCHIVE_PREFIX))archiveKeys.push(key);
+    if(typeof key==="string"&&key.startsWith(ARCHIVE_PREFIX+input.ownerId+":"))archiveKeys.push(key);
    }
    archiveKeys.sort();
    for(const legacyKey of archiveKeys){
     const value=stableRead(legacy,legacyKey);
-    if(value!==null)sourceEntries.push({key:"archive."+legacyKey.slice(ARCHIVE_PREFIX.length),value,legacyKey});
+    if(value!==null)const archiveSuffix=legacyKey.slice((ARCHIVE_PREFIX+input.ownerId+":").length);\n    if(!/^[0-9]+$/.test(archiveSuffix))return blocked("legacy-archive-key-invalid",{key:legacyKey});\n    sourceEntries.push({key:"archive_"+archiveSuffix,value,legacyKey});
    }
    if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId)return blocked("legacy-owner-changed-during-capture");
    for(const entry of sourceEntries){
