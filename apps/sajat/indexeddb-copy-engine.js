@@ -721,11 +721,22 @@
       }
       const recordsByTarget = RESTORE_TARGETS.map(target => ({
         target,
-        records: envelope.records[target.recordKey]
+        records: envelope.records[target.recordKey],
+        declared: envelope.sources && envelope.sources[target.recordKey]
       }));
       for (const item of recordsByTarget) {
         const summary = migrationApi.inspectRecordSet(item.records);
-        if (!summary.ok) throw new Error("restore-archive-record-integrity-failed:" + item.target.recordKey);
+        const declared = item.declared;
+        if (!summary.ok || !declared ||
+            declared.databaseName !== item.target.sourceName ||
+            declared.storeName !== item.target.storeName ||
+            declared.recordCount !== summary.recordCount ||
+            declared.uniqueIdCount !== summary.uniqueIdCount ||
+            declared.blobCount !== summary.blobCount ||
+            declared.blobBytes !== summary.blobBytes) {
+          throw new Error("restore-archive-record-integrity-failed:" + item.target.recordKey);
+        }
+        item.sourceSha256 = await hashRecordSet(item.records);
       }
       const inventory = await factory.databases();
       const names = new Set((inventory || []).map(row => row && row.name).filter(Boolean));
@@ -744,22 +755,33 @@
         await writeNewTarget(target, item.records, {
           ownerUserId, archiveId,
           sourceName: item.target.sourceName,
-          targetName: item.target.targetName
+          targetName: item.target.targetName,
+          migrationId: "archive-restore:" + archiveId,
+          sourceSha256: item.sourceSha256
         });
         target.db.close();
         target.db = null;
         const meta = await readTargetMeta(factory, item.target.targetName);
         if (!meta || meta.ownerUserId !== ownerUserId || meta.archiveId !== archiveId ||
-            meta.targetName !== item.target.targetName || meta.recordCount !== item.records.length) {
+            meta.sourceName !== item.target.sourceName || meta.targetName !== item.target.targetName ||
+            meta.migrationId !== "archive-restore:" + archiveId ||
+            meta.sourceSha256 !== item.sourceSha256 || meta.recordCount !== item.records.length) {
           throw new Error("restore-target-metadata-readback-failed:" + item.target.targetName);
         }
         const copied = await migrationApi.readDatabaseRecords(factory, item.target.targetName, item.target.storeName);
         const comparison = await migrationApi.compareRecords(item.records, copied.records);
         const summary = migrationApi.inspectRecordSet(copied.records);
+        const targetSha256 = await hashRecordSet(copied.records);
+        const targetNames = new Set(copied.storeNames || []);
         if (copied.databaseVersion !== 1 ||
+            !targetNames.has(item.target.storeName) || !targetNames.has(META_STORE) ||
+            targetNames.size !== 2 ||
             !migrationApi.isSupportedLegacyStoreSchema(item.target.sourceName, item.target.storeName, copied.storeSchema) ||
             !migrationApi.isComparisonSafeForMigration(comparison) || !summary.ok ||
-            summary.recordCount !== item.records.length) {
+            summary.recordCount !== item.records.length ||
+            summary.blobCount !== item.declared.blobCount ||
+            summary.blobBytes !== item.declared.blobBytes ||
+            targetSha256 !== item.sourceSha256) {
           throw new Error("restore-target-content-verification-failed:" + item.target.targetName);
         }
         await getStableProtection(provider, ownerUserId, protection.generation);
