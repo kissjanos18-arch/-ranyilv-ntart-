@@ -33,7 +33,7 @@ A teljes leválasztás azonban még nem kész:
 | CÉGES dinamikus DOM, modal, térkép és teljes munkafolyamat | Nincs lezárva | Részleges Chromium smoke és policy tesztek | Teljes mobil/asztali acceptance hátravan |
 | KÖZPONTI teljes admin munkafolyamat | Nincs lezárva | Mockolt admin workflow és negatív gate tesztek | Külön platform-admin fiókkal végzett acceptance hátravan |
 | Valós személyes adatmigráció | Nincs végrehajtva | Másolómotor és előellenőrzési tesztek megvannak | Felhasználói jóváhagyás, valódi migráció és visszaellenőrzés szükséges |
-| Végső kiadásra kész állapot | Nincs igazolva | A legfrissebb PR-fejen három workflow sikeres; egy böngészős workflow futása nem zárult le | Többfiókos, mobil Safari/iPhone, offline/cache és többeszközös regresszió hátravan |
+| Végső kiadásra kész állapot | Nincs igazolva | A `d5232de` kódot tartalmazó PR-fejen három workflow sikeres; a natív IndexedDB-ellenőrzés is sikeres, a 17 tesztet futtató három-PWA böngészős smoke lépés még fut | Többfiókos, mobil Safari/iPhone, offline/cache és többeszközös regresszió hátravan |
 
 A négy 100%-os IndexedDB/migrációs részterület kódszintű lezárása nem jelenti a személyes adatok tényleges átvitelének vagy a teljes három-PWA kiadásnak a lezárását. A valós tesztek hiányát nem számítjuk vissza a már lezárt kódszintű feladatok százalékába.
  
