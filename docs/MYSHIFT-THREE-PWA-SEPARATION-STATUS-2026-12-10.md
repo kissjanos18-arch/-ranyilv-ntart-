@@ -179,3 +179,16 @@ A célzott tesztfájlokat ebben a körben sem futtattam le; a teljes regresszió
 
 
 A mostani kiegészítés a `migration-coordinator.test.js` fájlban történt. A tényleges IndexedDB copy-plan modul fail-closed ágát és a coordinator elutasítását összekapcsoló tesztet hozzáadtam, de nem futtattam le; a teljes regressziós teszt a projekt szétválasztásának végére marad. A sikeres másolási útvonalhoz továbbra is külön, böngészős fake/teszt IndexedDB integrációs teszt, majd a copy engine és a journal/restore folyamat biztonságos összekötése szükséges.
+
+
+## CÉGES/KÖZPONTI leválasztási lezárási összesítés
+
+A PR jelenlegi fején a CÉGES és KÖZPONTI kód külön alkalmazáskönyvtárban és külön belépési ponttal szerepel. A céges alkalmazás tartalmazza a külön céges munkaterület HTML-t, céges üzleti JavaScriptet, szervezet-tagságon alapuló hozzáférés-ellenőrzést, elkülönített jogosultsági szabályréteget és céges jelentésszámítási modulokat. A központi alkalmazás tartalmazza a külön platform-admin belépési pontot, a központi admin modult és a platform-admin policyt. Mindkét PWA saját manifestet és cache-prefixet használ, a közös Auth runtime és tiszta általános segédfüggvények az `apps/shared` alatt maradnak.
+
+A határtesztek forrásszinten ellenőrzik a DOM-azonosítókat, a modulbetöltési sorrendet, a közös session revízióhoz kötött válaszkezelést, a jogosultsági kapukat, a nem engedélyezett modulok hiányát és a Service Worker-regisztrációt. Ezek statikus/Node-alapú tesztek, nem valódi böngészős E2E vizsgálatok.
+
+**Fontos biztonsági korlát:** a SAJÁT, CÉGES és KÖZPONTI jelenleg ugyanazon GitHub Pages origin alatti útvonalakon van. A külön könyvtár, manifest, scope és cache-prefix a funkciókat szétválasztja, de nem akadályozza meg, hogy ugyanazon origin scriptjei hozzáférjenek a másik alkalmazás localStorage/IndexedDB területéhez. Ezt valódi biztonsági izolációnak csak külön origin/domain és ellenőrzött, tulajdonoshoz kötött adatköltözés után lehet nevezni.
+
+**A CÉGES/KÖZPONTI forráskód-szétválasztás fejlesztési státusza:** a külön belépési pontok, saját modulok, hozzáférési policyk és automatikus határtesztek elkészültek. A teljes rendszer kiadásra kész állapota ettől külön kezelendő: a böngészős, többfiókos, offline/cache, mobil Safari és ténylegesen több eszközös integrációs ellenőrzés még kiadás előtti kötelező kapu.
+
+A legutóbbi feljegyzett teljes Node CI 473/473 tesztet jelzett a `ff8e6279c4015c67c56559e2fc1b3f2cf5980903` commiton. Ezt nem szabad automatikusan a jelenlegi PR-fejre kiterjeszteni; a fej aktuális CI-állapotát külön kell lekérni és naprakészen rögzíteni.
