@@ -745,12 +745,12 @@ test("SAJÁT retained legacy company functions have standalone CÉGES counterpar
  const legacyNames=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
  const standaloneNames=new Set([...company.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]));
  const missing=legacyNames.filter(name=>!standaloneNames.has(name));
- assert.equal(legacyNames.length,116,"only referenced legacy company functions may remain in the SAJÁT shell");
+ assert.equal(legacyNames.length,115,"only referenced legacy company functions may remain in the SAJÁT shell");
  const unreferenced=legacyNames.filter(name=>(html.match(new RegExp("\\b"+name+"\\b","g"))||[]).length===1);
  assert.deepEqual(unreferenced,[],"unreferenced legacy company functions must be removed from SAJÁT");
  assert.deepEqual(missing,[],"every retained SAJÁT legacy company function must have a standalone CÉGES counterpart");
  const inlineHandlers=[...new Set([...html.matchAll(/\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\s*=\s*[\"']([^\"']+)[\"']/gi)].flatMap(match=>[...match[1].matchAll(/\b(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(call=>call[1])))];
- assert.equal(inlineHandlers.length,26,"the audited inline company-handler inventory must remain stable until markup extraction is completed");
+ assert.equal(inlineHandlers.length,25,"the audited inline company-handler inventory must remain stable until markup extraction is completed");
  assert.deepEqual(inlineHandlers.filter(name=>!standaloneNames.has(name)),[],"every inline legacy company handler must resolve in the standalone CÉGES module");
 });
 
