@@ -15,7 +15,7 @@ A SAJÁT PWA külön belépési pontja és telepítési csomagja ebben a könyvt
 
 ## Még szükséges a kiadás előtt
 
-- A közös JavaScriptből a céges és platform-admin funkciómodulok tényleges kiszervezése/kivágása; a jelenlegi HTML-ben ezek egy része még megmaradt, bár a hozzájuk tartozó felületek már nincsenek jelen.
+- A SAJÁT `index.html` már nem tartalmaz CÉGES függvénydeklarációkat, céges azonosítókat vagy céges inline eseménykezelőket; ezt a `personal-shell-boundary.test.js` és a `company-boundary.test.js` automatikusan ellenőrzi. A régi gyökérszintű monolit `index.html` ettől külön, kompatibilitási belépési pontként még megmarad; annak kivezetése csak a végső telepítési és adatmegőrzési átállási terv részeként történhet.
 - A közös hitelesítési runtime használata már bekötve van: a SAJÁT PWA a `window.MYSHIFT_RUNTIME` kliensét, `initialize()`, `subscribe()`, `signIn()`, `signUp()`, `resetPasswordForEmail()`, `updateUser()` és `signOut()` műveleteit használja.
 - A személyes felhőszinkron a `cloud-sync-engine.js` tiszta adatkezelő modulra támaszkodik, és a közös runtime kliensét használja; a szinkronmotor önmagában nem kezel Auth-sessiont.
 - A hitelesítési visszatérési értékek és a személyes felhőszinkron célzott futásidejű ellenőrzése még hátravan.
