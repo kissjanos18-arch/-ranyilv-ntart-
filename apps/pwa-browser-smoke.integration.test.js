@@ -743,7 +743,15 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
     { timeout: 5000 }
   );
   await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start + 1]({ data: { status: "suspended" }, error: null }), secondStart);
-  await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "newerDenied"), undefined, { timeout: 5000 });
+  await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "newerDenied"), undefined, { timeout: 5000 }).catch(async error => {
+    const debug = await page.evaluate(() => ({
+      results: window.__MYSHIFT_RACE_RESULTS__,
+      resolverCount: window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__?.length || 0,
+      workspaceMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
+      workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden")
+    }));
+    throw new Error(error.message + "; race state: " + JSON.stringify(debug) + "; page errors: " + pageErrors.join(" | "));
+  });
   await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start]({ data: { status: "active" }, error: null }), secondStart);
   await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "olderStaleActive"), undefined, { timeout: 5000 });
   const result = await page.evaluate(() => ({
@@ -862,6 +870,7 @@ test("KÖZPONTI ignores a stale platform-admin result after the authenticated us
   await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__?.length === 1);
   await page.evaluate(() => {
+    window.__MYSHIFT_SUPABASE_SMOKE__.platformAdmin = false;
     const listener = window.__MYSHIFT_AUTH_LISTENERS__?.[0];
     if (!listener) throw new Error("Supabase auth listener was not registered");
     listener("SIGNED_IN", {
@@ -1237,6 +1246,7 @@ test("CÉGES owner can update an existing project's saved map location", async (
       marker: () => ({
         addTo() { return this; },
         setLatLng() { return this; },
+        bindPopup() { return this; },
         off() { return this; },
         on() { return this; }
       }),
