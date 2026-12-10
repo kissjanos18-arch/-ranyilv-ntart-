@@ -13,7 +13,7 @@ A három külön alkalmazáskönyvtár és belépési pont létrejött. Mindhár
 
 A teljes leválasztás azonban még nem kész:
 - A SAJÁT monolitikus HTML-ben még maradtak korábbi céges kódutak és kompatibilitási kezelők; a végleges eltávolítás csak a külön CÉGES alkalmazás teljes futásidejű ellenőrzése után biztonságos.
-- A SAJÁT platform-admin maradványainak egy része már eltávolítva: kikerült a régi navigációs címke/oldalcsoport-hozzárendelés, az exportált jelentés admin-stíluslap hivatkozása és a stíluslap offline precache-bejegyzése (cache-verzió: v75). A SAJÁT app-lock továbbra is blokkolja a régi platform-admin oldalhívásokat. A tényleges adminfelület és privilegizált RPC-k a KÖZPONTI alkalmazásban vannak. A külön CSS-fájl törlését repo-szintű hivatkozásvizsgálat után lehet biztonságosan elvégezni.
+- A SAJÁT platform-admin maradványainak egy része már eltávolítva: kikerült a régi navigációs címke/oldalcsoport-hozzárendelés, az exportált jelentés admin-stíluslap hivatkozása és a stíluslap offline precache-bejegyzése (cache-verzió: v76). A SAJÁT app-lock blokkolja a régi platform-admin oldalhívásokat. A munkaterület-váltó korábbi felülírási hibája javítva: a CÉGES választás most a külön `../ceges/` PWA-ra irányít, a KÖZPONTI admin pedig továbbra sem érhető el a SAJÁT felületről. A külön CSS-fájl törlését repo-szintű hivatkozásvizsgálat után lehet biztonságosan elvégezni.
 - A CÉGES felület dinamikus DOM-elemeinek, modaljainak, térképeinek és teljes mobil/asztali működésének böngészős ellenőrzése hátravan.
 - A KÖZPONTI alkalmazás teljes modul- és dinamikus betöltési láncának ellenőrzése, valamint a platform-admin műveletek böngészős szerepkörös tesztje hátravan.
 - A SAJÁT cloud-sync lifecycle és a másoló/restore engine közötti végleges, tényleges alkalmazásintegráció még nincs kész. A migráció nincs bekapcsolva.
@@ -43,6 +43,7 @@ A teljes leválasztás azonban még nem kész:
 - KÖZPONTI külön `central.js` és `central-access-policy.js`.
 - SAJÁT személyes shell-, adat-, naptár-, munkaidő-, dashboard- és idősegédek.
 - Statikus boundary tesztek a DOM-hivatkozásokra, jogosultsági határokra, Service Worker cache-ekre, manifestekre, scriptbetöltési sorrendre és adattárolási hívásokra.
+- SAJÁT munkaterület-váltási határteszt: a CÉGES választás a külön PWA-ba navigál, a platform-admin és beágyazott céges oldalak blokkoltak.
 - SAJÁT helyi tárolóleltár, owner/session/cloud-sync védelem, migrációs coordinator/lifecycle, persistent journal és explicit IndexedDB copy/restore engine.
 
 ## Nyitott, sorrendben végrehajtandó feladatok
