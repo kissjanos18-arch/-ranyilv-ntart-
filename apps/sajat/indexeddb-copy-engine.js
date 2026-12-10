@@ -392,13 +392,24 @@
             return;
           }
           const conflictingAttempt = identityScan.result.find(record =>
+            record && record.attemptId === identity.attemptId &&
+            (record.ownerUserId !== identity.ownerUserId ||
+             record.archiveId !== identity.archiveId ||
+             record.migrationId !== identity.context.migrationId)
+          );
+          if (conflictingAttempt) {
+            outcome = { ok: false, code: "migration-journal-identity-conflict" };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const reusedMigration = identityScan.result.find(record =>
             record && typeof record.attemptId === "string" &&
             record.ownerUserId === identity.ownerUserId &&
             record.archiveId === identity.archiveId &&
             record.migrationId === identity.context.migrationId &&
             record.attemptId !== identity.attemptId
           );
-          if (conflictingAttempt) {
+          if (reusedMigration) {
             outcome = { ok: false, code: "migration-journal-migration-id-already-bound" };
             try { tx.abort(); } catch (_) {}
           }
@@ -1054,49 +1065,82 @@
         const tx = db.transaction(JOURNAL_STORE, "readwrite");
         const store = tx.objectStore(JOURNAL_STORE);
         const key = lifecycleJournalKey(identity.ownerUserId, identity.archiveId, identity.migrationId);
-        const request = store.get(key);
         let outcome = null;
-        request.onsuccess = () => {
-          const existing = request.result || null;
-          if (existing && (existing.ownerUserId !== identity.ownerUserId ||
-              existing.archiveId !== identity.archiveId ||
-              existing.migrationId !== identity.migrationId)) {
+        tx.oncomplete = () => resolve(outcome || { ok: false, code: "migration-lifecycle-empty-commit" });
+        tx.onabort = () => resolve(outcome || { ok: false, code: "migration-lifecycle-transaction-aborted" });
+        tx.onerror = () => reject(tx.error || new Error("migration-lifecycle-transaction-failed"));
+        if (!store || typeof store.getAll !== "function") {
+          outcome = { ok: false, code: "migration-lifecycle-identity-scan-unavailable" };
+          try { tx.abort(); } catch (_) {}
+          return;
+        }
+        const scan = store.getAll();
+        scan.onerror = () => {
+          outcome = { ok: false, code: "migration-lifecycle-identity-scan-failed" };
+          try { tx.abort(); } catch (_) {}
+        };
+        scan.onsuccess = () => {
+          if (!Array.isArray(scan.result)) {
+            outcome = { ok: false, code: "migration-lifecycle-identity-scan-invalid" };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const rebound = scan.result.find(record =>
+            record && record.key && String(record.key).startsWith("lifecycle:") &&
+            record.migrationId === identity.migrationId &&
+            (record.ownerUserId !== identity.ownerUserId || record.archiveId !== identity.archiveId)
+          );
+          if (rebound) {
             outcome = { ok: false, code: "migration-lifecycle-identity-conflict" };
             try { tx.abort(); } catch (_) {}
             return;
           }
-          const journal = existing ? existing.journal : {
-            schemaVersion: 1, migrationId: identity.migrationId,
-            ownerUserId: identity.ownerUserId, archiveId: identity.archiveId, events: []
-          };
-          const sequence = journal.events.length + 1;
-          const event = {
-            sequence,
-            eventId: identity.migrationId + ":lifecycle:" + sequence,
-            migrationId: identity.migrationId,
-            ownerUserId: identity.ownerUserId,
-            archiveId: identity.archiveId,
-            state,
-            timestamp: new Date().toISOString()
-          };
-          const next = Object.assign({}, journal, { events: journal.events.concat([event]) });
-          const validation = migrationApi.validateMigrationLifecycleJournal(next);
-          if (!validation || validation.ok !== true) {
-            outcome = { ok: false, code: "migration-lifecycle-transition-rejected", validation };
+          const request = store.get(key);
+          request.onerror = () => {
+            outcome = { ok: false, code: "migration-lifecycle-read-failed" };
             try { tx.abort(); } catch (_) {}
-            return;
-          }
-          const record = { key, ownerUserId: identity.ownerUserId,
-            archiveId: identity.archiveId, migrationId: identity.migrationId,
-            updatedAt: new Date().toISOString(), journal: next };
-          const put = store.put(record);
-          put.onsuccess = () => { outcome = { ok: true, record, validation }; };
-          put.onerror = () => { outcome = { ok: false, code: "migration-lifecycle-write-failed" }; };
+          };
+          request.onsuccess = () => {
+            const existing = request.result || null;
+            if (existing && (existing.ownerUserId !== identity.ownerUserId ||
+                existing.archiveId !== identity.archiveId ||
+                existing.migrationId !== identity.migrationId)) {
+              outcome = { ok: false, code: "migration-lifecycle-identity-conflict" };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            const journal = existing ? existing.journal : {
+              schemaVersion: 1, migrationId: identity.migrationId,
+              ownerUserId: identity.ownerUserId, archiveId: identity.archiveId, events: []
+            };
+            const sequence = journal.events.length + 1;
+            const event = {
+              sequence,
+              eventId: identity.migrationId + ":lifecycle:" + sequence,
+              migrationId: identity.migrationId,
+              ownerUserId: identity.ownerUserId,
+              archiveId: identity.archiveId,
+              state,
+              timestamp: new Date().toISOString()
+            };
+            const next = Object.assign({}, journal, { events: journal.events.concat([event]) });
+            const validation = migrationApi.validateMigrationLifecycleJournal(next);
+            if (!validation || validation.ok !== true) {
+              outcome = { ok: false, code: "migration-lifecycle-transition-rejected", validation };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
+            const record = { key, ownerUserId: identity.ownerUserId,
+              archiveId: identity.archiveId, migrationId: identity.migrationId,
+              updatedAt: new Date().toISOString(), journal: next };
+            const put = store.put(record);
+            put.onsuccess = () => { outcome = { ok: true, record, validation }; };
+            put.onerror = () => {
+              outcome = { ok: false, code: "migration-lifecycle-write-failed" };
+              try { tx.abort(); } catch (_) {}
+            };
+          };
         };
-        request.onerror = () => reject(request.error || new Error("migration-lifecycle-read-failed"));
-        tx.oncomplete = () => resolve(outcome || { ok: false, code: "migration-lifecycle-empty-commit" });
-        tx.onabort = () => resolve(outcome || { ok: false, code: "migration-lifecycle-transaction-aborted" });
-        tx.onerror = () => reject(tx.error || new Error("migration-lifecycle-transaction-failed"));
       });
     } finally { db.close(); }
   }
