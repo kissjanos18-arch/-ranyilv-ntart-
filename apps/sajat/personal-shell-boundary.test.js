@@ -503,3 +503,16 @@ test("SAJÁT cloud apply verifies the owner snapshot before replacing in-memory 
  assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot({data})")<apply.indexOf("works=data.works"));
  assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot({data})")<apply.indexOf('localStorage.setItem("works"'));
 });
+
+test("SAJÁT active GPS session is restored and cleared only through the authenticated owner's namespace",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const save=html.slice(html.indexOf("function driveGpsSaveSession("),html.indexOf("function initDriveGpsMap("));
+ assert.match(save,/route\.storage\.setItem\("drive_active_session_v1"/);
+ assert.match(save,/route\.storage\.removeItem\("drive_active_session_v1"\)/);
+ const restore=html.slice(html.indexOf("function restoreDriveGpsSession("),html.indexOf("function renderDrives("));
+ assert.match(restore,/myshiftCloudResolveOwnerRoute\(\)/);
+ assert.match(restore,/route\.storage\.getItem\("drive_active_session_v1"\)/);
+ assert.doesNotMatch(restore,/localStorage\.getItem\(driveGpsStoreKey\)/);
+ const stop=html.slice(html.indexOf("function stopDriveTracking("),html.indexOf("function restoreDriveGpsSession("));
+ assert.match(stop,/if\(canPersistSession\)driveGpsSaveSession\(\)/);
+});
