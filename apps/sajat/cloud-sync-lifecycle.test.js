@@ -158,6 +158,12 @@ test("cloud baseline reads are owner-bound lifecycle reads and fail closed durin
  const wrapper=appSource.slice(start,end);
  assert.match(wrapper,/runSync\("read",route\.ownerId/);
  assert.match(appSource,/function myshiftCloudLoadBaselineCore\(route\)/);
+ const coreStart=appSource.indexOf("function myshiftCloudLoadBaselineCore(route){");
+ const coreEnd=appSource.indexOf("\n }",coreStart)+2;
+ const core=appSource.slice(coreStart,coreEnd);
+ assert.ok(core.indexOf("if(!route||!route.isCurrent())return null;")<core.indexOf("if(myshiftCloudBaseline&&myshiftCloudBaselineOwnerId===route.ownerId)"),"baseline cache must validate the current owner route before returning");
+ assert.match(core,/myshiftCloudBaselineOwnerId===route\.ownerId/);
+ assert.match(core,/myshiftCloudBaselineOwnerId=route\.ownerId/);
  assert.doesNotMatch(wrapper,/localStorage\.setItem|route\.storage\.setItem/);
  const gate=create();
  const result=gate.runSync("read","user-1",()=>"baseline");
