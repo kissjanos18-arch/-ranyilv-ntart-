@@ -753,3 +753,21 @@ test("SAJÁT retained legacy company functions have standalone CÉGES counterpar
  assert.equal(inlineHandlers.length,26,"the audited inline company-handler inventory must remain stable until markup extraction is completed");
  assert.deepEqual(inlineHandlers.filter(name=>!standaloneNames.has(name)),[],"every inline legacy company handler must resolve in the standalone CÉGES module");
 });
+
+
+test("CÉGES company.js DOM references resolve across its shell and mounted workspace",()=>{
+ const fs=require("node:fs");
+ const path=require("node:path");
+ const companyRoot=path.join(__dirname,"..","ceges");
+ const shell=fs.readFileSync(path.join(companyRoot,"index.html"),"utf8");
+ const workspace=fs.readFileSync(path.join(companyRoot,"company-workspace.html"),"utf8");
+ const company=fs.readFileSync(path.join(companyRoot,"company.js"),"utf8");
+ const ids=new Set([...shell,...workspace].join("").matchAll(/\\bid=["']([^"']+)["']/g).map(match=>match[1]));
+ const references=[...new Set([...company.matchAll(/\\$\\(\\s*["']([^"']+)["']\\s*\\)/g)].map(match=>match[1]))];
+ const missing=references.filter(id=>!ids.has(id));
+ assert.equal(references.length,242,"the audited static company DOM reference inventory must remain stable until workspace markup extraction is completed");
+ assert.deepEqual(missing,[],"every literal company DOM lookup must exist in the shell or mounted workspace markup");
+ assert.match(shell,/fetch\\(["']\\.\\/company-workspace\\.html["']/,"the standalone shell must load the company workspace markup");
+ assert.match(shell,/script\\.src=["']\\.\\/company\\.js["']/,"the standalone shell must load the company function module");
+ assert.match(shell,/mount\\.innerHTML=fragment/,"the workspace markup must be mounted before the company module is initialized");
+});
