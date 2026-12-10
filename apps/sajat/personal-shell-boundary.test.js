@@ -535,6 +535,10 @@ test("SAJÁT failed backup restore rolls back the owner snapshot and active GPS 
  assert.match(restore,/ownerRoute\.storage\.setItem\("personal_snapshot_v1",previousOwnerSnapshot\)/);
  assert.match(restore,/ownerRoute\.storage\.setItem\("drive_active_session_v1",previousOwnerDriveSession\)/);
  assert.match(restore,/Owner snapshot rollback readback failed/);
+ assert.match(restore,/const saved=persist\(\)/);
+ assert.match(restore,/saved===false/);
+ assert.doesNotMatch(restore,/localStorage\.(?:getItem|setItem|removeItem)\(/);
+ assert.doesNotMatch(restore,/storageKeys|previousStorage/);
  const settings=html.slice(html.indexOf("function saveSettings(){"),html.indexOf("function changeMonth("));
  assert.match(settings,/const previousSettings=settings/);
  assert.match(settings,/settings=previousSettings;loadSettings\(\)/);
