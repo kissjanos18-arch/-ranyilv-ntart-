@@ -769,7 +769,7 @@
             targetSummary.blobCount !== row.blobCount ||
             targetSummary.blobBytes !== row.blobBytes) {
           throw new Error("target-content-verification-failed:" + row.targetName + ":" + JSON.stringify({
-            comparison: comparison && { ok: comparison.ok, incomplete: comparison.incomplete, missingIds: comparison.missingIds, mismatchedIds: comparison.mismatchedIds },
+            comparison: comparison && { ok: comparison.ok, incomplete: comparison.incomplete, missingIds: comparison.missingIds, mismatchedIds: comparison.mismatchedIds, mismatchDetails: comparison.mismatchDetails },
             targetSummary, sourceHash, targetHash,
             sourceBlobCount: row.blobCount, sourceBlobBytes: row.blobBytes
           }));
