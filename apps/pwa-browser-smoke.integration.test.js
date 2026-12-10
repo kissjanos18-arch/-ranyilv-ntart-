@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const test = require("node:test");
-const { chromium } = require("playwright");
+const { chromium, webkit } = require("playwright");
 
 const repositoryRoot = path.resolve(__dirname, "..");
 const mimeTypes = {
@@ -404,7 +404,8 @@ test.before(async () => {
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   baseUrl = "http://127.0.0.1:" + server.address().port;
-  browser = await chromium.launch({ headless: true });
+  const browserType = process.env.MYSHIFT_BROWSER === "webkit" ? webkit : chromium;
+  browser = await browserType.launch({ headless: true });
 });
 
 test.after(async () => {
