@@ -279,6 +279,12 @@
         $("central-admin-panel").hidden = true;
         $("central-auth-panel").hidden = false;
         $("central-login-button").disabled = false;
+        // Elavult kérések finally ágai már nem állíthatják vissza ezeket a
+        // vezérlőket az új Auth-revízióban, ezért a lezárás állítsa alaphelyzetbe.
+        ["central-refresh","central-user-refresh","central-invitation-refresh","central-signout-button"].forEach(id => {
+          const button = $(id);
+          if (button) button.disabled = false;
+        });
         if (message) status(message);
       }
       function isCurrentAuthRevision(revision, userId) {
