@@ -289,7 +289,7 @@ A follow-up removed the remaining legacy settings import write and cloud-baselin
 
 ### Local-data detection no longer counts another owner's legacy keys
 
-The cloud sync's local-data detection now considers legacy global keys only when the legacy owner marker exactly matches the current authenticated owner and the owner route remains current. If another account's marker is present, only the current in-memory owner snapshot is considered. This avoids treating a previous account's compatibility keys as local changes for the returning account. The Service Worker cache was advanced to v70.
+The cloud sync's local-data detection now considers legacy global keys only when the legacy owner marker exactly matches the current authenticated owner and the owner route remains current. If another account's marker is present, only the current in-memory owner snapshot is considered. This avoids treating a previous account's compatibility keys as local changes for the returning account. The Service Worker cache was advanced to v72.
 
 
 ### Legacy-data ownership marker is preserved independently
