@@ -153,7 +153,11 @@
         result.cloudSyncStatus === "synchronized" ? "migration-report-success" : "migration-report-warning");
       executeButton.hidden = true;
     } catch (error) {
-      line("A másolás megállt, helyreállítási ellenőrzés szükséges: " + String(error && error.message || error), "migration-report-warning");
+      if(error&&error.code==="owner-data-paths-not-ready"){
+        line("A másolás még nincs engedélyezve: a SAJÁT alkalmazás minden adatútvonala nem használja igazoltan az új tulajdonosi tárhelyet. A régi adatok és a felhőszinkron változatlanok; másolás nem történt.", "migration-report-warning");
+      }else{
+        line("A másolás megállt, helyreállítási ellenőrzés szükséges: " + String(error && error.message || error), "migration-report-warning");
+      }
     } finally {
       executeButton.disabled = false;
       executeButton.textContent = "Másolás indítása – külön jóváhagyással";
