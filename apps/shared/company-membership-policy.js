@@ -21,9 +21,9 @@
   return isActiveMembership(membership)&&membership.role!=="office_admin"&&(hasAdminOrOwnerRole(membership)||isGroupLeader(membership)||projectManagerAccess===true);
  }
  function canManageApproval(membership){return isActiveMembership(membership)&&isCompanyOwner(membership);}
- function canViewAudit(membership){return isCompanyAdmin(membership)||isCompanyOwner(membership);}
+ function canViewAudit(membership){return isActiveMembership(membership)&&(isCompanyAdmin(membership)||isCompanyOwner(membership));}
  function canManageCompanyProjects(membership){return isActiveMembership(membership)&&hasAdminOrOwnerRole(membership);}
- function canManageCompanyApproval(membership){return isCompanyOwner(membership);}
+ function canManageCompanyApproval(membership){return isActiveMembership(membership)&&isCompanyOwner(membership);}
  const api=Object.freeze({isActiveMembership,isCompanyAdmin,isCompanyOwner,isGroupLeader,hasAdminOrOwnerRole,canManageMembers,canManageWorkGroups,canManagePayroll,canViewPayroll,canManageShiftSchedule,canViewWorkEntries,canReviewWork,canManageApproval,canViewAudit,canManageCompanyProjects,canManageCompanyApproval});
  if(root)root.MYSHIFT_COMPANY_MEMBERSHIP_POLICY=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
