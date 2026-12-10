@@ -2180,7 +2180,7 @@ test("recovery target inspection rejects unexpected object stores and schema dri
 });
 
 
-test("recovery target inspection rejects owner, archive, or migration metadata mismatch", async () => {
+test("recovery target inspection rejects owner, archive, and migration metadata mismatches", async () => {
   const migrationApi = loadMigrationApi();
   const factory = new FakeIndexedDBFactory();
   const pairs = [
@@ -2216,7 +2216,32 @@ test("recovery target inspection rejects owner, archive, or migration metadata m
     report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1").status,
     "target-exact-match"
   );
-  assert.equal(factory.dbs.get("myshift_sajat_auto_backups_v1").stores.get("__myshift_migration_meta")
-    .rows.get("owner-bound-copy-v1").ownerUserId, "different-owner");
+  const backupMetaRecord = factory.dbs.get("myshift_sajat_auto_backups_v1")
+    .stores.get("__myshift_migration_meta").rows.get("owner-bound-copy-v1");
+  assert.equal(backupMetaRecord.ownerUserId, "different-owner");
+
+  // Correcting the owner must not hide an archive mismatch.
+  backupMetaRecord.ownerUserId = "owner-1";
+  backupMetaRecord.archiveId = "different-archive";
+  const archiveMismatch = await migrationApi.inspectExistingMigrationTargets(factory, {
+    ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
+  });
+  assert.equal(archiveMismatch.ready, false);
+  assert.equal(
+    archiveMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    "target-meta-identity-review-required"
+  );
+
+  // Correcting the archive must still leave a migration-ID mismatch blocked.
+  backupMetaRecord.archiveId = "archive-1";
+  backupMetaRecord.migrationId = "different-migration";
+  const migrationMismatch = await migrationApi.inspectExistingMigrationTargets(factory, {
+    ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
+  });
+  assert.equal(migrationMismatch.ready, false);
+  assert.equal(
+    migrationMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    "target-meta-identity-review-required"
+  );
   assert.equal((await factory.databases()).length, 4);
 });
