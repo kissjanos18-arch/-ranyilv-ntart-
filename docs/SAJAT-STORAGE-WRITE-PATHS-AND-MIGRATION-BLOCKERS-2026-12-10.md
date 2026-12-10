@@ -112,3 +112,24 @@ It does not copy unknown localStorage keys, another owner's archives, or the sha
 The new bridge is loaded after the owner-storage adapter and before the authenticated session facade. The SAJÁT Service Worker cache is now `v45`. Dedicated tests cover owner mismatch, allowlisting, archive scoping, idempotency, target conflicts, and the session facade's pre-auth and cross-account refusal paths.
 
 **Activation remains intentionally off.** The app's business reads/writes, cloud apply/upload, backup restore, GPS and account-switch logic still use legacy keys. This capture creates a verified owner-scoped copy only; it is not a cutover, does not remove legacy data, and does not make same-origin JavaScript a security boundary.
+
+
+## Capture rollback hardening and current legacy access map
+
+The explicit capture bridge now distinguishes a completed rollback from an incomplete rollback. If a target value changes concurrently after the copy, rollback does not delete the replacement; it reports the key as a rollback conflict and returns `rolledBack:false`. A successful removal is itself read back and verified. Tests cover both a source changing after the copy and a concurrent target replacement.
+
+The shell-boundary test also enforces that the main SAJÁT HTML does not invoke capture automatically and does not load `storage-migration.js`. The bridge remains a manually callable, authenticated helper only. The Service Worker cache version is `v47`.
+
+The main legacy access paths have now been mapped to these groups:
+
+| Path group | Current legacy operations | Cutover blocker |
+|---|---|---|
+| Cloud snapshot and baseline | Reads local works/drives/projects/settings and stored-key presence; applies remote snapshots; writes baseline | Must resolve owner before local state is loaded or remotely applied; prevent baseline writes into the legacy namespace |
+| Cloud ownership and account switch | Reads/writes local owner ID; claims legacy data; archives local state; removes selected keys on switch | Requires an owner-bound archive, sync quiescence, and a tested restore/rollback path |
+| Initial application data | Reads works/drives/vehicles/projects/settings, including legacy `mp_works` and `mp_settings`; writes work collections | App currently initializes these before owner-scoped storage is selected |
+| Settings and settings rollback | Writes settings and restores prior key/value snapshots after failed settings operations | Must snapshot and restore through the same owner-bound adapter, not mixed namespaces |
+| Milestones and reminders | Dynamic milestone key read/write; reminder date read/write | Dynamic keys need explicit allowlist/normalization and owner mapping |
+| GPS drive session | Active GPS session read/write/remove; work lookup | Must bind the session to owner and ensure logout/switch stops and archives active tracking safely |
+| Timer legacy cleanup | Removes obsolete `mp_timer` during cleanup | Timer UI/function is not to be reintroduced; keep this cleanup-only behavior isolated |
+
+This inventory is not a cutover. It confirms why changing the global `localStorage` identifier or replacing all direct calls would be unsafe: some paths are pre-auth bootstrap, some are cloud control state, and some perform multi-key rollback or active-session cleanup. The next safe step is to separate owner-independent cloud/session control metadata from owner-bound business data, then migrate each read/write pair with integration tests.
