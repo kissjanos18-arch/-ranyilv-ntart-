@@ -597,6 +597,7 @@
             targetNames.size !== 2 ||
             !migrationApi.isSupportedLegacyStoreSchema(row.sourceName, row.storeName, copied.storeSchema) ||
             !migrationApi.isComparisonSafeForMigration(comparison) || !targetSummary.ok ||
+            targetHash !== sourceHash ||
             targetSummary.recordCount !== row.recordCount ||
             targetSummary.blobCount !== row.blobCount ||
             targetSummary.blobBytes !== row.blobBytes) {
