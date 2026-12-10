@@ -791,10 +791,81 @@
     return readPersistentJournal(factory, ownerUserId, archiveId, attemptId, migrationApi);
   }
 
+  async function inspectPersistentMigrationRecovery(factory, input, migrationApi) {
+    if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
+        typeof input.archiveId !== "string" || !input.archiveId.trim() ||
+        typeof input.previousAttemptId !== "string" || !input.previousAttemptId.trim() ||
+        typeof input.nextAttemptId !== "string" || !input.nextAttemptId.trim() ||
+        input.previousAttemptId === input.nextAttemptId ||
+        !input.previousPreflight || !input.currentPreflight ||
+        !input.currentTargets || typeof input.currentTargets !== "object" ||
+        !migrationApi ||
+        typeof migrationApi.validateMigrationJournalTransitions !== "function" ||
+        typeof migrationApi.classifyMigrationRecoveryAttempt !== "function") {
+      return { ok: false, code: "migration-recovery-inspection-input-invalid", readOnly: true };
+    }
+    try {
+      const previous = await readPersistentJournal(
+        factory, input.ownerUserId, input.archiveId, input.previousAttemptId, migrationApi
+      );
+      if (!previous.ok) {
+        return { ok: false, code: "previous-migration-journal-not-verified", previous, readOnly: true };
+      }
+      const next = await readPersistentJournal(
+        factory, input.ownerUserId, input.archiveId, input.nextAttemptId, migrationApi
+      );
+      if (next.ok) {
+        return { ok: false, code: "new-migration-attempt-already-exists", next, readOnly: true };
+      }
+      if (next.code !== "migration-journal-not-found") {
+        return { ok: false, code: "new-migration-journal-cannot-be-inspected", next, readOnly: true };
+      }
+      const currentJournal = {
+        schemaVersion: 1,
+        attemptId: input.nextAttemptId,
+        events: []
+      };
+      const classification = migrationApi.classifyMigrationRecoveryAttempt({
+        previousJournal: previous.record.journal,
+        currentJournal,
+        previousPreflight: input.previousPreflight,
+        currentPreflight: input.currentPreflight,
+        currentTargets: input.currentTargets
+      });
+      return {
+        ok: true,
+        code: "persistent-migration-recovery-inspected",
+        ownerUserId: input.ownerUserId,
+        archiveId: input.archiveId,
+        previousAttemptId: input.previousAttemptId,
+        nextAttemptId: input.nextAttemptId,
+        previousMigrationId: previous.record.migrationId,
+        classification,
+        previousJournalValidation: previous.validation,
+        currentAttemptJournalEmpty: true,
+        readOnly: true,
+        createsTargets: false,
+        writesJournal: false,
+        deletesLegacyData: false
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        code: "persistent-migration-recovery-inspection-failed",
+        reason: String(error && error.message || error),
+        readOnly: true,
+        createsTargets: false,
+        writesJournal: false,
+        deletesLegacyData: false
+      };
+    }
+  }
+
   global.MYSHIFT_INDEXEDDB_COPY_ENGINE = Object.freeze({
     copyIndexedDBTargets,
     restoreOwnerArchiveToIsolatedTargets,
     inspectPersistentMigrationJournal,
+    inspectPersistentMigrationRecovery,
     appendPersistentMigrationJournalEvent: appendPersistentJournalEvent,
     hashRecordSet
   });
