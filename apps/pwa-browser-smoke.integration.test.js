@@ -175,7 +175,7 @@ window.supabase = {
 };
 `;
 
-async function openIsolatedApp(pathname, appKind, title, readySelector, scenario = null, viewport = null) {
+async function openIsolatedApp(pathname, appKind, title, readySelector, scenario = null, viewport = null, offlineCheck = false) {
   const context = await browser.newContext({
     serviceWorkers: "allow",
     ...(viewport ? { viewport } : {})
@@ -329,6 +329,16 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
     assert.deepEqual(accessState, expectedAccessState,
       "KÖZPONTI access must match the authenticated platform-admin decision");
   }
+  if (offlineCheck) {
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 10000 });
+    await context.setOffline(true);
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 12000 });
+    await page.waitForFunction(expected => window.MYSHIFT_APP_KIND === expected, appKind, { timeout: 10000 });
+    assert.equal(await page.title(), title, appKind + " offline reload must restore its own app shell");
+    assert.ok(await page.locator(readySelector).count() > 0,
+      appKind + " offline reload must restore the expected app entry element");
+    await context.setOffline(false);
+  }
   assert.deepEqual(pageErrors, [], appKind + " must not produce uncaught browser errors");
   await context.close();
 }
@@ -368,6 +378,12 @@ test.before(async () => {
 test.after(async () => {
   if (browser) await browser.close();
   if (server) await new Promise(resolve => server.close(resolve));
+});
+
+test("each PWA restores its own cached app shell after an offline reload", async () => {
+  await openIsolatedApp("/apps/sajat/", "sajat", "MYSHIFT SAJÁT", "#cloudSyncPanel", null, null, true);
+  await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#companyAuthPanel", null, null, true);
+  await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-auth-panel", null, null, true);
 });
 
 test("all three PWA entry shells fit a 390px mobile viewport without page-level horizontal overflow", async () => {
