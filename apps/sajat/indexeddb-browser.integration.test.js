@@ -171,7 +171,7 @@ async function createFixture(page, originUrl, options = {}) {
         ? await copied.blob.text()
         : new TextDecoder().decode(copied.blob instanceof ArrayBuffer ? copied.blob : copied.blob.buffer)) : null,
       copiedBlobType: copied ? (copied.blob instanceof Blob ? copied.blob.type : copied.type) : null,
-      sourceJobBlobText: (() => {
+      sourceJobBlobText: await (async () => {
         const value = sourceJobRows.find(row => row.id === "file-new").blob;
         return value instanceof Blob ? value.text() : new TextDecoder().decode(value instanceof ArrayBuffer ? value : value.buffer);
       })()
