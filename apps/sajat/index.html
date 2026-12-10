@@ -5621,6 +5621,7 @@ const myshiftFetchAllRows=(...args)=>window.MYSHIFT_DOM.fetchAllRows(...args);
 let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCloudPending=null,myshiftCloudTimer=null,myshiftCloudPollTimer=null,myshiftCloudLastRemoteUpdatedAt=null,myshiftCloudBaseline=null,myshiftCloudChecking=false,myshiftCloudUploading=false,myshiftCloudSavePending=false,myshiftCloudSyncAfterSave=false,myshiftCloudRetryGeneration=0,myshiftCloudLastAuthRevision=-1;const myshiftCloudOwnerKey="myshift_local_owner_v1";
 let myshiftCloudPollTimerRegistration=null,myshiftCloudSaveTimerRegistration=null;
 const myshiftCloudLifecycle=window.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE.createPersonalCloudSyncLifecycle({sessionUserId:"legacy-session"});
+window.MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS=Object.freeze({getSnapshot:()=>myshiftCloudLifecycle.migrationProtectionSnapshot()});
 const myshiftCloudPendingWaits=new Set();
 async function myshiftCloudLifecycleDelay(milliseconds){const wait=myshiftCloudLifecycle.createDelay(milliseconds);myshiftCloudPendingWaits.add(wait);try{return await wait.promise;}finally{myshiftCloudPendingWaits.delete(wait);}}
 function myshiftCloudCancelLifecycleWaits(){for(const wait of Array.from(myshiftCloudPendingWaits))wait.cancel();}
