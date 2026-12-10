@@ -110,3 +110,28 @@ A live `public.myshift_get_own_work_entry_note(uuid)` függvény:
 - más felhasználó bejegyzésénél „not found or access denied” hibát ad.
 
 Ez a live oszlopszintű adatvédelmet és a saját megjegyzés RPC-útvonalát támasztja alá. Nem módosítottam jogosultságot vagy adatot. A valós JWT-s szerepkörteszt ettől még hátravan.
+
+
+## 2/E. KÖZPONTI platform-RPC teljes név szerinti kapuellenőrzés
+
+A live adatbázisban név szerint lekérdeztem az összes `public.myshift_platform_%` függvényt. A találat 13 publikus RPC volt:
+
+- dashboard statisztika;
+- szervezeti áttekintés és tagsági áttekintés;
+- felhasználói áttekintés;
+- szervezeti audit-áttekintés;
+- céges backup export, validálás, ütközéselemzés és restore-előellenőrzés;
+- céges backup visszaállítása;
+- cégnév módosítása;
+- céges tagsági szerepkör módosítása e-mail vagy user ID alapján.
+
+Mind a 13 függvény:
+- `SECURITY DEFINER`;
+- explicit üres `search_path`;
+- `anon EXECUTE = false`;
+- `authenticated EXECUTE = true`;
+- a függvénydefinícióban hivatkozik a `myshift_is_platform_admin()` kapura.
+
+Ahol adatot olvasó vagy módosító művelet történik, a platformadmin-ellenőrzés a művelet előtt fut. A restore/export/analyze útvonalakon az explicit `auth.uid() IS NULL` ellenőrzés is szerepel; a többi függvény a `myshift_is_platform_admin()` helperre támaszkodik, amely az aktuális Auth-felhasználó platformadmin-tagságát ellenőrzi.
+
+Ez a 13 RPC teljes, név szerinti live katalógusleltára és statikus definícióvizsgálata. Nem futtattam őket éles adaton, nem módosítottam céges rekordot, szerepkört, backupot vagy konfigurációt. A nem admin JWT-vel elvárt 403, illetve platformadmin JWT-vel végzett engedélyezett olvasási/műveleti acceptance próba továbbra is külön kiadási kapu.
