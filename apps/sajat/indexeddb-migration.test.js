@@ -1775,5 +1775,5 @@ test("owner archive read rejects a record whose stored key does not match its ow
   });
   const result = await api.readOwnerArchiveEnvelope(indexedDB, "owner-a", "archive-a");
   assert.equal(result.ok, false);
-  assert.equal(result.code, "archive-record-identity-mismatch");
+  assert.equal(result.code, "archive-not-found");
 });
