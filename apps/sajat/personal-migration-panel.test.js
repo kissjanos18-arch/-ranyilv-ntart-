@@ -10,7 +10,7 @@ const test = require("node:test");
 
 const source = fs.readFileSync(path.join(__dirname, "personal-migration-panel.js"), "utf8");
 
-function loadPanel(report) {
+function loadPanel(report, runtimeUserId = "user-1") {
   const handlers = {};
   const output = {
     children: [],
@@ -27,7 +27,7 @@ function loadPanel(report) {
     MYSHIFT_SAJAT_OWNER_SESSION: {
       getState: () => ({ ready: true, ownerId: "user-1" })
     },
-    MYSHIFT_RUNTIME: { ready: true, user: { id: "user-1" } },
+    MYSHIFT_RUNTIME: { ready: true, user: { id: runtimeUserId } },
     MYSHIFT_INDEXEDDB_MIGRATION: {
       inspectMigrationReadiness: async () => report,
       copyIndexedDBTargets() { throw new Error("copy must never run from the read-only panel"); },
@@ -85,10 +85,9 @@ test("read-only migration panel blocks IndexedDB readiness when the authenticate
       { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", status: "inspected-ready", recordCount: 0, blobCount: 0, blobBytes: 0 },
       { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", status: "inspected-ready", recordCount: 0, blobCount: 0, blobBytes: 0 }
     ]
-  });
-  panel.button.disabled = true;
+  }, "different-user");
   await panel.click();
   const text = panel.output.children.map(node => node.textContent).join("\\n");
-  assert.match(text, /Tulajdonosi munkamenet: ellenőrizve/);
-  assert.match(text, /Előellenőrzés: a két forrás szerkezetileg/);
+  assert.match(text, /Tulajdonosi munkamenet: nem igazolható/);
+  assert.match(text, /migráció jelenleg nem engedélyezhető/);
 });
