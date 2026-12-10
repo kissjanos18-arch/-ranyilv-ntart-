@@ -12,7 +12,7 @@ Becsült teljes készültség: **65%**
 A három külön alkalmazáskönyvtár és belépési pont létrejött. Mindhárom PWA külön manifestet, Service Workert, cache-prefixet és alkalmazás-specifikus felületet használ. A közös Auth/DOM/runtime infrastruktúra külön rétegbe került. A CÉGES funkciók külön modulba kerültek, a KÖZPONTI platform-admin felület külön alkalmazáskeretet és jogosultsági policy-t kapott.
 
 A teljes leválasztás azonban még nem kész:
-- A SAJÁT monolitikus HTML-ben még maradtak korábbi céges kódutak és kompatibilitási kezelők; a végleges eltávolítás csak a külön CÉGES alkalmazás teljes futásidejű ellenőrzése után biztonságos.
+- A SAJÁT monolitikus HTML-ben még maradtak korábbi céges kódutak és kompatibilitási kezelők; a végleges eltávolítás csak a külön CÉGES alkalmazás teljes futásidejű ellenőrzése után biztonságos. A mostani függőségi audit megerősítette, hogy a régi céges logika jelentős része még mindig a SAJÁT `index.html` inline kódjában él (a CÉGES önálló `company.js` modulja kb. 307 KB, de a régi forrás ettől még nem törölhető vakon). A szervezetszintű kiválasztás, a műszaki értesítések és a céges oldalváltás SAJÁT-app-azonosító ellenőrzéssel fail-closed módon leáll. Ezekhez külön határteszt került. A teljes céges funkcióblokk kivágása csak az összes eseménykezelő, háttérfolyamat és DOM-függőség leképezése után következhet.
 - A SAJÁT platform-admin maradványainak egy része már eltávolítva: kikerült a régi navigációs címke/oldalcsoport-hozzárendelés, az exportált jelentés admin-stíluslap hivatkozása és a stíluslap offline precache-bejegyzése (cache-verzió: v76). A SAJÁT app-lock blokkolja a régi platform-admin oldalhívásokat. A munkaterület-váltó korábbi felülírási hibája javítva: a CÉGES választás most a külön `../ceges/` PWA-ra irányít, a KÖZPONTI admin pedig továbbra sem érhető el a SAJÁT felületről. A külön CSS-fájl törlését repo-szintű hivatkozásvizsgálat után lehet biztonságosan elvégezni.
 - A CÉGES felület dinamikus DOM-elemeinek, modaljainak, térképeinek és teljes mobil/asztali működésének böngészős ellenőrzése hátravan.
 - A KÖZPONTI alkalmazás teljes modul- és dinamikus betöltési láncának ellenőrzése, valamint a platform-admin műveletek böngészős szerepkörös tesztje hátravan.
@@ -44,6 +44,7 @@ A teljes leválasztás azonban még nem kész:
 - SAJÁT személyes shell-, adat-, naptár-, munkaidő-, dashboard- és idősegédek.
 - Statikus boundary tesztek a DOM-hivatkozásokra, jogosultsági határokra, Service Worker cache-ekre, manifestekre, scriptbetöltési sorrendre és adattárolási hívásokra.
 - SAJÁT munkaterület-váltási határteszt: a CÉGES választás a külön PWA-ba navigál, a platform-admin és beágyazott céges oldalak blokkoltak.
+- SAJÁT-ban maradt legacy céges belépési pontok határtesztje: szervezetválasztás, műszaki értesítések és céges oldalváltás csak nem SAJÁT app-azonosító mellett futhat.
 - SAJÁT helyi tárolóleltár, owner/session/cloud-sync védelem, migrációs coordinator/lifecycle, persistent journal és explicit IndexedDB copy/restore engine.
 
 ## Nyitott, sorrendben végrehajtandó feladatok
