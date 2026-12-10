@@ -4,11 +4,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
+const { webcrypto } = require("node:crypto");
+const { TextEncoder } = require("node:util");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-copy-engine.js"), "utf8");
 const migrationSource = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
 
 function load() {
   const window = {};
+  window.crypto = webcrypto;
+  window.TextEncoder = TextEncoder;
   vm.runInNewContext(source, { window, Blob, ArrayBuffer, Uint8Array, Map, Set, Promise, Date, Error, TypeError, Object, Array, String, Number });
   return window.MYSHIFT_INDEXEDDB_COPY_ENGINE;
 }
@@ -293,17 +297,28 @@ test("persistent migration journal stores validated owner-bound phase transition
     ownerUserId: "owner-a",
     archiveId: "archive-a",
     attemptId: "attempt-a",
-    verificationId: "verification-a"
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
+      archiveId: "archive-a", targetDbNames: ["target-a", "target-b"],
+      sourceSnapshots: [
+        { sourceName: "source-a", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "source-b", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
   };
   const phases = [
     ["inspection-started", {}],
-    ["inspection-finished", {}],
+    ["inspection-finished", { sourceRevision: "1:0:0:0", sourceSha256: "a".repeat(64) }],
     ["copy-started", {}],
     ["copy-finished", {}],
     ["verification-finished", {
       verified: true,
-      sourceRevision: "1:0:0",
-      targetRevision: "1:0:0"
+      sourceRevision: "1:0:0:0",
+      targetRevision: "1:0:0:0",
+      sourceSha256: "a".repeat(64),
+      targetSha256: "a".repeat(64)
     }]
   ];
   for (let i = 0; i < phases.length; i += 1) {
@@ -328,6 +343,8 @@ test("persistent migration journal stores validated owner-bound phase transition
   assert.equal(inspected.validation.stepStates.jobFiles, "new");
   assert.equal(inspected.record.ownerUserId, identity.ownerUserId);
   assert.equal(inspected.record.archiveId, identity.archiveId);
+  assert.equal(inspected.record.context.migrationId, "migration-a");
+  assert.equal(inspected.record.context.sourceSnapshots[0].sha256, "a".repeat(64));
 });
 
 test("persistent migration journal rejects owner identity changes and invalid event order", async () => {
@@ -354,7 +371,7 @@ test("persistent migration journal rejects owner identity changes and invalid ev
     type: "inspection-finished", timestamp: new Date(1700000001000).toISOString()
   }, migrationApi);
   assert.equal(switched.ok, false);
-  assert.equal(switched.code, "migration-journal-must-start-with-inspection");
+  assert.equal(switched.code, "migration-journal-identity-conflict");
   const invalidOrder = await api.appendPersistentMigrationJournalEvent(factory, identity, {
     sequence: 2, eventId: "attempt-a:2", attemptId: "attempt-a",
     verificationId: "verification-a", step: "backups",
@@ -362,4 +379,14 @@ test("persistent migration journal rejects owner identity changes and invalid ev
   }, migrationApi);
   assert.equal(invalidOrder.ok, false);
   assert.equal(invalidOrder.code, "migration-journal-transition-rejected");
+});
+
+test("record set SHA-256 changes when a Blob payload changes", async () => {
+  const api = load();
+  const first = await api.hashRecordSet([{ id: "file-1", blob: new Blob(["alpha"], { type: "application/pdf" }) }]);
+  const second = await api.hashRecordSet([{ id: "file-1", blob: new Blob(["bravo"], { type: "application/pdf" }) }]);
+  const same = await api.hashRecordSet([{ id: "file-1", blob: new Blob(["alpha"], { type: "application/pdf" }) }]);
+  assert.match(first, /^[a-f0-9]{64}$/);
+  assert.equal(first, same);
+  assert.notEqual(first, second);
 });
