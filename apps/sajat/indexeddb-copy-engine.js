@@ -348,9 +348,30 @@
         const tx = db.transaction(JOURNAL_STORE, "readwrite");
         const store = tx.objectStore(JOURNAL_STORE);
         const key = journalKey(identity.ownerUserId, identity.archiveId, identity.attemptId);
-        const get = store.get(key);
         let outcome = null;
+        // A migration ID is single-use within one owner/archive pair. Scan in
+        // the same readwrite transaction so concurrent attempts cannot race
+        // past a read-only pre-check.
+        const identityScan = store.getAll();
+        identityScan.onsuccess = () => {
+          const conflictingAttempt = identityScan.result.find(record =>
+            record && record.ownerUserId === identity.ownerUserId &&
+            record.archiveId === identity.archiveId &&
+            record.migrationId === identity.context.migrationId &&
+            record.attemptId !== identity.attemptId
+          );
+          if (conflictingAttempt) {
+            outcome = { ok: false, code: "migration-journal-migration-id-already-bound" };
+            try { tx.abort(); } catch (_) {}
+          }
+        };
+        identityScan.onerror = () => {
+          outcome = { ok: false, code: "migration-journal-identity-scan-failed" };
+          try { tx.abort(); } catch (_) {}
+        };
+        const get = store.get(key);
         get.onsuccess = () => {
+          if (outcome) return;
           const existing = get.result || null;
           let journal;
           if (!existing) {
