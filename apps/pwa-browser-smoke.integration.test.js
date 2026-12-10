@@ -24,6 +24,8 @@ let baseUrl;
 
 const supabaseBrowserStub = `
 const smokeScenario = window.__MYSHIFT_SUPABASE_SMOKE__ || {};
+window.__MYSHIFT_RPC_CALLS__ = [];
+window.__MYSHIFT_FUNCTION_CALLS__ = [];
 window.supabase = {
   createClient() {
     const listeners = new Set();
@@ -40,6 +42,12 @@ window.supabase = {
         async updateUser() { return { data: {}, error: null }; },
         async signOut() { return { error: null }; }
       },
+      functions: {
+        async invoke(name, options) {
+          window.__MYSHIFT_FUNCTION_CALLS__.push({ name, options });
+          return { data: smokeScenario.functionResponse || { success: true }, error: null };
+        }
+      },
       from() {
         const query = {
           select() { return query; },
@@ -51,10 +59,26 @@ window.supabase = {
         return query;
       },
       async rpc(name) {
+        window.__MYSHIFT_RPC_CALLS__.push(name);
         if (name === "myshift_is_platform_admin") {
           return { data: smokeScenario.platformAdmin === true, error: null };
         }
-        return { data: null, error: { message: "Smoke-test only" } };
+        if (smokeScenario.adminWorkflow && name === "myshift_platform_dashboard_stats") {
+          return { data: { registered_users: 12, registered_organizations: 3, active_memberships: 8, pending_invitations: 2, platform_admins: 1, platform_audit_entries: 24 }, error: null };
+        }
+        if (smokeScenario.adminWorkflow && name === "myshift_platform_organizations_overview") {
+          return { data: { organizations: [{ id: "org-smoke-1", name: "Teszt Vállalkozás", total_memberships: 4, active_memberships: 3, pending_invitations: 1 }] }, error: null };
+        }
+        if (smokeScenario.adminWorkflow && name === "myshift_platform_users_overview") {
+          return { data: { users: [{
+            public_id: "MY-SMOKE-01", name: "Teszt Dolgozó", email: "worker@example.invalid",
+            account_status_key: "active", account_status: "Aktív", registered_at: "2026-12-01T10:00:00Z",
+            is_platform_admin: false,
+            memberships: [{ organization: "Teszt Vállalkozás", role: "worker", status: "aktív" }],
+            invitations: [{ organization: "Teszt Vállalkozás", email: "worker@example.invalid", status: "pending", expires_at: "2027-01-01T00:00:00Z" }]
+          }] }, error: null };
+        }
+        return { data: null, error: { message: "Smoke-test only: " + name } };
       }
     };
   }
@@ -76,6 +100,9 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
   await page.waitForFunction(selector => !!document.querySelector(selector), readySelector, { timeout: 15000 });
   await page.waitForFunction(expected => window.MYSHIFT_APP_KIND === expected, appKind, { timeout: 15000 });
   await page.waitForLoadState("load");
+  if (scenario?.adminWorkflow) {
+    await page.addInitScript(() => { window.confirm = () => true; });
+  }
   const expectedScope = new URL(pathname, baseUrl).href;
   await page.waitForFunction(async scope => {
     const registration = await navigator.serviceWorker.getRegistration(scope);
@@ -289,4 +316,58 @@ test("CÉGES browser capability policy grants active owner rights but keeps work
     capabilityChecks,
     expectedCapabilities
   });
+});
+
+test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and invitations and invokes guarded account action", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+    window.confirm = () => true;
+  }, {
+    session: {
+      access_token: "smoke-test-central-workflow-access-token",
+      refresh_token: "smoke-test-central-workflow-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-central-admin", email: "central-admin@example.invalid" }
+    },
+    platformAdmin: true,
+    adminWorkflow: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+  await page.waitForFunction(() => document.querySelector("#central-dashboard-status")?.textContent.includes("sikeresen frissültek"));
+  assert.equal(await page.locator("#central-stat-users").textContent(), "12");
+  await page.locator('[data-central-tab="companies"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-company-list")?.textContent.includes("Teszt Vállalkozás"));
+  assert.equal(await page.locator("#central-company-count").textContent(), "1 vállalkozás");
+  await page.locator('[data-central-tab="users"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-user-list")?.textContent.includes("Teszt Dolgozó"));
+  const userCard = page.locator(".central-user-card").first();
+  assert.equal(await userCard.locator("h3").textContent(), "Teszt Dolgozó");
+  await userCard.locator(".central-account-action").click();
+  await page.waitForFunction(() => window.__MYSHIFT_FUNCTION_CALLS__?.length === 1);
+  const functionCalls = await page.evaluate(() => window.__MYSHIFT_FUNCTION_CALLS__);
+  assert.deepEqual(functionCalls, [{
+    name: "manage-platform-user-account",
+    options: { body: { public_id: "MY-SMOKE-01", action: "suspend" } }
+  }]);
+  await page.waitForFunction(() => document.querySelector("#central-user-status")?.textContent.includes("állapotok frissültek"));
+  await page.locator('[data-central-tab="invitations"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-invitation-list")?.textContent.includes("Teszt Vállalkozás"));
+  assert.ok((await page.locator(".central-invitation-card").count()) === 1);
+  const rpcCalls = await page.evaluate(() => window.__MYSHIFT_RPC_CALLS__);
+  for (const expected of [
+    "myshift_is_platform_admin",
+    "myshift_platform_dashboard_stats",
+    "myshift_platform_organizations_overview",
+    "myshift_platform_users_overview"
+  ]) assert.ok(rpcCalls.includes(expected), "platform-admin workflow must invoke " + expected);
+  assert.deepEqual(pageErrors, [], "KÖZPONTI workflow must not produce uncaught browser errors");
+  await context.close();
 });
