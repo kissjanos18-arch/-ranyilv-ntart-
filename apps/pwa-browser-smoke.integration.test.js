@@ -81,16 +81,34 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
     const registration = await navigator.serviceWorker.getRegistration(scope);
     return !!registration?.active;
   }, expectedScope, { timeout: 15000 });
-  const diagnostics = await page.evaluate(async () => ({
-    readyState: document.readyState,
-    supported: "serviceWorker" in navigator,
-    registrations: (await navigator.serviceWorker.getRegistrations()).map(registration => ({
-      scope: registration.scope,
-      active: !!registration.active,
-      installing: !!registration.installing,
-      waiting: !!registration.waiting
-    }))
-  }));
+  const diagnostics = await page.evaluate(async () => {
+    const manifestLink = document.querySelector('link[rel="manifest"]');
+    const manifestUrl = manifestLink?.href || null;
+    const manifestResponse = manifestUrl ? await fetch(manifestUrl) : null;
+    const manifest = manifestResponse?.ok ? await manifestResponse.json() : null;
+    return {
+      readyState: document.readyState,
+      supported: "serviceWorker" in navigator,
+      manifestUrl,
+      manifest,
+      resolvedStartUrl: manifest ? new URL(manifest.start_url, manifestUrl).href : null,
+      resolvedScope: manifest ? new URL(manifest.scope, manifestUrl).href : null,
+      registrations: (await navigator.serviceWorker.getRegistrations()).map(registration => ({
+        scope: registration.scope,
+        active: !!registration.active,
+        installing: !!registration.installing,
+        waiting: !!registration.waiting
+      }))
+    };
+  });
+  assert.ok(diagnostics.manifest, appKind + " must load a valid PWA manifest: " + JSON.stringify(diagnostics));
+  assert.equal(diagnostics.resolvedStartUrl, expectedScope + "index.html",
+    appKind + " manifest start_url must stay inside its own PWA path");
+  assert.equal(diagnostics.resolvedScope, expectedScope,
+    appKind + " manifest scope must stay inside its own PWA path");
+  assert.equal(diagnostics.manifest.display, "standalone", appKind + " must be installable in standalone mode");
+  assert.ok(diagnostics.manifest.icons?.some(icon => new URL(icon.src, diagnostics.manifestUrl).pathname.startsWith(new URL(expectedScope).pathname)),
+    appKind + " manifest icon must resolve inside its own app directory");
   assert.deepEqual(diagnostics.registrations.map(registration => registration.scope), [expectedScope],
     appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
