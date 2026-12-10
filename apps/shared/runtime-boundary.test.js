@@ -50,17 +50,22 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function createRuntimeHarness(auth) {
+function createRuntimeHarness(auth, appClass = "myshift-app-sajat") {
+  let clientOptions;
   const window = {
     supabase: {
-      createClient: () => ({ auth: {
-        ...auth,
-        onAuthStateChange: (callback) => { window.authCallback = callback; }
-      } })
+      createClient: (_url, _key, options) => {
+        clientOptions = options || {};
+        return { auth: {
+          ...auth,
+          onAuthStateChange: (callback) => { window.authCallback = callback; }
+        } };
+      }
     }
   };
-  vm.runInNewContext(runtime, { window, console });
-  return { window, runtime: window.MYSHIFT_RUNTIME };
+  const document = { documentElement: { classList: { contains: value => value === appClass } } };
+  vm.runInNewContext(runtime, { window, document, console });
+  return { window, runtime: window.MYSHIFT_RUNTIME, get clientOptions() { return clientOptions; } };
 }
 
 test("initialize ignores a stale getSession response after a newer auth event", async () => {
@@ -140,7 +145,7 @@ test("company and central applications delegate auth operations to the shared ru
 
 test("shared runtime owns the only Supabase client construction", () => {
   assert.equal((runtime.match(/createClient\s*\(/g) || []).length, 1);
-  assert.match(runtime, /createClient\(config\.supabaseUrl,config\.supabasePublishableKey\)/);
+  assert.match(runtime, /createClient\(config\.supabaseUrl,config\.supabasePublishableKey,clientOptions\)/);
   assert.match(runtime, /onAuthStateChange\(\(event,session\)=>publish\(session,event\)\)/);
 });
 
@@ -293,4 +298,25 @@ test("company and central browser storage cannot access personal work data store
  assert.match(personal,/const myshiftCloudOwnerKey="myshift_local_owner_v1"/);
  assert.match(personalCloudSync,/\.eq\("user_id",userId\)/);
  assert.match(personalCloudSync,/\.insert\(\{user_id:userId,data:snapshot/);
+});
+
+
+test("company and central PWAs use separate Supabase Auth storage keys while personal keeps legacy continuity", () => {
+  const personalHarness = createRuntimeHarness({}, "myshift-app-sajat");
+  personalHarness.runtime.getClient();
+  assert.deepEqual(personalHarness.clientOptions, {});
+  const companyHarness = createRuntimeHarness({}, "myshift-app-ceges");
+  companyHarness.runtime.getClient();
+  assert.equal(companyHarness.clientOptions.auth.storageKey, "myshift-company-auth-token");
+  const centralHarness = createRuntimeHarness({}, "myshift-app-kozponti");
+  centralHarness.runtime.getClient();
+  assert.equal(centralHarness.clientOptions.auth.storageKey, "myshift-central-auth-token");
+  assert.notEqual(companyHarness.clientOptions.auth.storageKey, centralHarness.clientOptions.auth.storageKey);
+});
+
+test("shared Auth runtime refuses to start without exactly one recognized PWA identity", () => {
+  const window = { supabase: { createClient: () => { throw new Error("must not create client"); } } };
+  const document = { documentElement: { classList: { contains: () => false } } };
+  vm.runInNewContext(runtime, { window, document, console });
+  assert.throws(() => window.MYSHIFT_RUNTIME.getClient(), /alkalmazástípus nem azonosítható/);
 });
