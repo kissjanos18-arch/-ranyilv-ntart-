@@ -60,7 +60,7 @@ jobs:
       - name: Run native IndexedDB integration tests in WebKit
         env:
           MYSHIFT_BROWSER: webkit
-        run: node --test --test-reporter=spec apps/sajat/indexeddb-browser.integration.test.js
+        run: xvfb-run -a node --test --test-reporter=spec apps/sajat/indexeddb-browser.integration.test.js
 
   chromium-indexeddb:
     runs-on: ubuntu-24.04
