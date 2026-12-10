@@ -1,8 +1,8 @@
 # MYSHIFT KÖZPONTI
 
-Önálló platform-admin PWA célkönyvtár. Ide kerülnek a jelenlegi központi felhasználó-, szervezet-, tagság-, meghívás-, platform-admin-, rendszeráttekintési és központi műveleti felületek.
+Önálló platform-admin PWA külön `index.html` belépési ponttal, saját `central.js` alkalmazásmodullal, `central-access-policy.js` jogosultsági szabályréteggel, manifesttel és Service Workerrel. A központi felület a platform-felhasználók, vállalkozások, tagságok, meghívások és rendszeráttekintés kezelésére szolgál.
 
-A platform-főadmin jogosultság külön marad a céges szerepköröktől, és minden érzékeny művelet szerveroldali ellenőrzést igényel. Ez a könyvtár addig nem tekinthető kiadható alkalmazásnak, amíg saját belépési pontot, manifestet, Service Workert és független betöltési ellenőrzést nem kap.
+A platform-főadmin jogosultság külön marad a céges szerepköröktől, és minden érzékeny művelet szerveroldali ellenőrzést igényel. A külön belépési pont és cache-névtér a forráskód- és PWA-határt biztosítja; az azonos origin alatti útvonalak önmagukban nem jelentenek böngészőszintű localStorage/IndexedDB biztonsági izolációt. A teljes kiadási készültséghez még szükséges a dinamikus admin-munkafolyamatok böngészős, több szerepkörös elfogadási tesztje és a végső integrációs regresszió.
 
 Részletes követelmények: `docs/MYSHIFT_HAROM_ONALLO_ALKALMAZAS_SZETVALASZTASI_TERV.md`.
 ## Külön platform-admin hozzáférési szabályréteg
