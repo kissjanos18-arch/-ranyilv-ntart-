@@ -168,7 +168,7 @@ test("company organization changes invalidate stale in-flight workspace work", (
   assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.user\?\.id===userId/);
   assert.match(moduleSource, /window\.MYSHIFT_RUNTIME\?\.isCurrentRevision\(authRevision,authRevision\)===true/);
   assert.match(moduleSource, /const workspaceGeneration=\+\+myshiftCompanyWorkspaceGeneration/);
-  assert.match(moduleSource, /if\(!await myshiftCompanyVerifyActiveAccess\(workspaceGeneration\)\|\|!isCurrent\(\)\)return;/);
+  assert.match(moduleSource, /if\(!await myshiftCompanyVerifyActiveAccess\(workspaceGeneration\)\|\|!isCurrent\(\)\)return false;/);
 });
 
 test("company access verification cannot revoke a newer selected organization", () => {
