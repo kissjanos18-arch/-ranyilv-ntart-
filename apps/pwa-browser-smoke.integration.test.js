@@ -1480,14 +1480,26 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
   await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
-  await page.route("https://nominatim.openstreetmap.org/**", route =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: JSON.stringify([{ lat: "47.49790", lon: "19.04020", display_name: "Budapest, Hungary" }])
-    })
-  );
+  // Stub the geocoder at the Fetch boundary. This keeps the UI integration
+  // deterministic across Chromium and WebKit and avoids engine-specific CORS
+  // preflight behavior for the external Nominatim service.
+  await page.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    window.__MYSHIFT_GEOCODE_REQUESTS__ = [];
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (url.startsWith("https://nominatim.openstreetmap.org/search?")) {
+        window.__MYSHIFT_GEOCODE_REQUESTS__.push(url);
+        return Promise.resolve(new Response(JSON.stringify([
+          { lat: "47.49790", lon: "19.04020", display_name: "Budapest, Hungary" }
+        ]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        }));
+      }
+      return nativeFetch(input, init);
+    };
+  });
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.locator('nav button[data-page="projects"]').click();
@@ -1501,13 +1513,17 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
     latitude: document.querySelector("#companyProjectNewLatitude")?.value,
     longitude: document.querySelector("#companyProjectNewLongitude")?.value,
     address: document.querySelector("#companyProjectNewAddress")?.value,
-    modalHidden: document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "true"
+    modalHidden: document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "true",
+    geocodeRequests: window.__MYSHIFT_GEOCODE_REQUESTS__ || []
   }));
   assert.deepEqual(saved, {
     latitude: "47.4979",
     longitude: "19.0402",
     address: "Budapest, teszt utca 1.",
-    modalHidden: true
+    modalHidden: true,
+    geocodeRequests: [
+      "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Budapest%2C%20teszt%20utca%201."
+    ]
   });
   assert.deepEqual(pageErrors, [], "project coordinate search and save must not produce uncaught browser errors");
   await context.close();
