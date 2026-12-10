@@ -115,7 +115,7 @@ test("remote polling cannot continue under a replacement account",()=>{
  const guard=body.indexOf('if(!isCurrent()||document.visibilityState==="hidden")return;');
  const remote=body.indexOf("readRemote(myshiftSupabase,checkUserId)");
  assert.ok(capture>=0&&guard>capture&&remote>guard);
- assert.match(body,/const isCurrent=\(\)=>!!checkUserId&&!!context\?\.isCurrent\(\)&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId/);
+ assert.ok(body.includes("const isCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!checkUserId&&!!context?.isCurrent()&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId"));
  assert.doesNotMatch(body,/myshiftCompanyVerifyActiveAccess|myshiftCurrentWorkspace/);
  assert.match(body,/catch\(error\)\{if\(isCurrent\(\)&&myshiftCloudReady\)/);
 });
