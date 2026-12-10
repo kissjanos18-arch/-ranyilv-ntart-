@@ -5685,6 +5685,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const prepared=myshiftPreparedMigration;
   const userId=myshiftCloudUser?.id;
   if(!prepared||!userId||prepared.ownerUserId!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("Nincs ehhez a bejelentkezett tulajdonoshoz kötött, friss másolási terv.");
+  if(localStorage.getItem("myshift_job_file_legacy_owner_v1")!==userId)throw new Error("A régi JOB FILE tulajdonosa megváltozott az előkészítés óta; a másolás biztonsági okból leállt.");
   if(!myshiftCloudLifecycle.snapshot().quiesceComplete)throw new Error("A felhőszinkron már nem teljesen leállított állapotú.");
   // Fail closed until copy-plan destinations match the actual owner-scoped SAJÁT readers.
   const ownerTargetNames=[
