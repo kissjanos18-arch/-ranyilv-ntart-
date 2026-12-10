@@ -19,6 +19,17 @@ Az `authenticated` szerepkörnek mind a négy művelethez van táblaszintű joga
 
 A `myshift_platform_admins` és `myshift_platform_user_ids` táblákon RLS aktív, de nincs kliensoldali policy. Az `authenticated` szerepkörnek közvetlen SELECT/INSERT/UPDATE/DELETE táblajoga sincs. Ez összhangban van azzal a modellel, hogy a platformadmin jogosultságot ellenőrzött adatbázis-függvények kezelik, nem közvetlen kliensoldali táblaműveletek.
 
+## 2/A. Platformadmin kapu – közvetlen live ellenőrzés
+
+A platformadmin ellenőrzés központi helperét, a `public.myshift_is_platform_admin()` függvényt külön is lekérdeztem a live katalógusból:
+
+- `SECURITY DEFINER`, explicit üres `search_path`;
+- `anon EXECUTE = false`, `authenticated EXECUTE = true`;
+- a függvény kizárólag azt ellenőrzi, hogy az aktuális `auth.uid()` szerepel-e a `public.myshift_platform_admins.user_id` mezőben;
+- a `myshift_platform_admins` és `myshift_platform_user_ids` táblákon RLS aktív, nincs kliensoldali policy, és sem az `anon`, sem az `authenticated` szerepkörnek nincs közvetlen SELECT joga.
+
+Ez a live adatbázis-szintű jogosultsági kaput és a közvetlen táblaolvasás tiltását igazolja. A platform-admin fiókkal végzett pozitív, illetve nem admin fiókkal végzett tényleges API 403/üres-hozzáférés negatív teszt ettől még hátravan; a read-only katalógusvizsgálat nem helyettesíti a két valós Auth-sessiont.
+
 ## 3. SECURITY DEFINER függvények – összesített leltár
 
 A vizsgált `public` és `private` sémákban:
