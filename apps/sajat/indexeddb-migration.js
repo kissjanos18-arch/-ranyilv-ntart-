@@ -2027,6 +2027,305 @@
     };
   }
 
+  const EXISTING_TARGET_MERGE_JOURNAL_DB = "myshift_sajat_existing_target_merge_journal_v1";
+  const EXISTING_TARGET_MERGE_JOURNAL_STORE = "merges";
+
+  async function openExistingTargetMergeJournal(factory) {
+    const request = factory.open(EXISTING_TARGET_MERGE_JOURNAL_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(EXISTING_TARGET_MERGE_JOURNAL_STORE)) {
+        db.createObjectStore(EXISTING_TARGET_MERGE_JOURNAL_STORE, { keyPath: "mergeKey" });
+      }
+    };
+    const db = await idbRequest(request);
+    if (!db.objectStoreNames.contains(EXISTING_TARGET_MERGE_JOURNAL_STORE)) {
+      db.close();
+      throw new Error("Existing-target merge journal schema is incompatible.");
+    }
+    return db;
+  }
+
+  async function writeExistingTargetMergeJournal(factory, input) {
+    let db;
+    try {
+      db = await openExistingTargetMergeJournal(factory);
+      const mergeKey = input.ownerUserId.length + ":" + input.ownerUserId + input.archiveId;
+      const tx = db.transaction(EXISTING_TARGET_MERGE_JOURNAL_STORE, "readwrite");
+      const done = idbTransactionDone(tx);
+      const store = tx.objectStore(EXISTING_TARGET_MERGE_JOURNAL_STORE);
+      const currentRequest = store.get(mergeKey);
+      const result = await new Promise((resolve, reject) => {
+        currentRequest.onsuccess = () => {
+          const current = currentRequest.result || null;
+          if (current && (current.mergeKey !== mergeKey ||
+              current.ownerUserId !== input.ownerUserId ||
+              current.archiveId !== input.archiveId ||
+              current.schemaVersion !== 1)) {
+            try { tx.abort(); } catch (_) {}
+            resolve({ ok: false, code: "merge-journal-identity-mismatch" });
+            return;
+          }
+          if (current && current.status === "verified" && input.status !== "verified") {
+            try { tx.abort(); } catch (_) {}
+            resolve({ ok: false, code: "merge-journal-already-verified" });
+            return;
+          }
+          const record = Object.assign({}, current || {}, input, {
+            mergeKey, schemaVersion: 1, updatedAt: new Date().toISOString()
+          });
+          const write = store.put(record);
+          write.onsuccess = () => resolve({ ok: true, record });
+          write.onerror = () => reject(write.error || new Error("Merge journal write failed."));
+        };
+        currentRequest.onerror = () => reject(currentRequest.error || new Error("Merge journal read failed."));
+      });
+      if (!result.ok) { await done.catch(() => {}); return result; }
+      await done;
+      return result;
+    } catch (error) {
+      return { ok: false, code: "merge-journal-write-failed", message: String(error && error.message || error) };
+    } finally { if (db) db.close(); }
+  }
+
+  async function readExistingTargetMergeJournal(factory, ownerUserId, archiveId) {
+    let db;
+    try {
+      db = await openExistingTargetMergeJournal(factory);
+      const tx = db.transaction(EXISTING_TARGET_MERGE_JOURNAL_STORE, "readonly");
+      const done = idbTransactionDone(tx);
+      const key = ownerUserId.length + ":" + ownerUserId + archiveId;
+      const record = await idbRequest(tx.objectStore(EXISTING_TARGET_MERGE_JOURNAL_STORE).get(key));
+      await done;
+      if (!record) return { ok: false, code: "merge-journal-not-found", readOnly: true };
+      if (record.mergeKey !== key || record.ownerUserId !== ownerUserId ||
+          record.archiveId !== archiveId || record.schemaVersion !== 1) {
+        return { ok: false, code: "merge-journal-identity-mismatch", readOnly: true };
+      }
+      return { ok: true, record, readOnly: true };
+    } catch (error) {
+      return { ok: false, code: "merge-journal-read-failed", message: String(error && error.message || error), readOnly: true };
+    } finally { if (db) db.close(); }
+  }
+
+  async function addExistingTargetMergeRecords(factory, plan, ownerUserId, protectionProvider, expectedProtection) {
+    let db;
+    try {
+      const before = await protectionProvider();
+      if (!isStableMigrationProtectionSnapshot(before, ownerUserId) ||
+          before.generation !== expectedProtection.generation) {
+        return { ok: false, code: "merge-session-changed-before-target-write" };
+      }
+      const known = await factory.databases();
+      const entry = (known || []).find(item => item && item.name === plan.targetName);
+      if (!entry || entry.version !== 1) return { ok: false, code: "merge-target-missing-or-version-changed" };
+      const request = factory.open(plan.targetName);
+      const opened = await new Promise((resolve, reject) => {
+        request.onupgradeneeded = event => {
+          try { event.target.transaction.abort(); } catch (_) {}
+          reject(new Error("Merge target open would require a schema upgrade."));
+        };
+        request.onerror = () => reject(request.error || new Error("Merge target open failed."));
+        request.onsuccess = () => resolve(request.result);
+      });
+      db = opened;
+      const stores = Array.from(db.objectStoreNames || []);
+      if (db.version !== 1 || stores.length !== 1 || stores[0] !== plan.storeName) {
+        return { ok: false, code: "merge-target-schema-changed" };
+      }
+      if (!Array.isArray(plan.addRecords) || !plan.addRecords.length) {
+        return { ok: true, added: 0 };
+      }
+      const tx = db.transaction(plan.storeName, "readwrite");
+      const done = idbTransactionDone(tx);
+      const store = tx.objectStore(plan.storeName);
+      for (const record of plan.addRecords) store.add(record);
+      await done;
+      const after = await protectionProvider();
+      if (!isStableMigrationProtectionSnapshot(after, ownerUserId) ||
+          after.generation !== expectedProtection.generation) {
+        return { ok: false, code: "merge-session-changed-after-target-write", added: plan.addRecords.length };
+      }
+      return { ok: true, added: plan.addRecords.length };
+    } catch (error) {
+      return { ok: false, code: "merge-target-transaction-failed", message: String(error && error.message || error) };
+    } finally { if (db) db.close(); }
+  }
+
+  async function executeExistingTargetMerge(factory, input) {
+    const blocked = (code, details) => ({
+      ok: false, code, details: details || null,
+      overwritesTargetRecords: false, deletesSourceRecords: false
+    });
+    if (!factory || typeof factory.databases !== "function" || typeof factory.open !== "function" ||
+        !input || typeof input.getProtectionSnapshot !== "function" ||
+        typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
+        typeof input.archiveId !== "string" || !input.archiveId.trim()) {
+      return blocked("existing-target-merge-execution-input-invalid");
+    }
+    const ownerUserId = input.ownerUserId;
+    const protectionProvider = input.getProtectionSnapshot;
+    let initialProtection;
+    try { initialProtection = await protectionProvider(); }
+    catch (error) { return blocked("existing-target-merge-protection-unavailable", String(error && error.message || error)); }
+    if (!isStableMigrationProtectionSnapshot(initialProtection, ownerUserId)) {
+      return blocked("existing-target-merge-session-not-quiesced");
+    }
+
+    let journal = await readExistingTargetMergeJournal(factory, ownerUserId, input.archiveId);
+    if (journal.ok && journal.record.status === "verified") {
+      return { ok: true, code: "existing-target-merge-already-verified", journal: journal.record, overwritesTargetRecords: false, deletesSourceRecords: false };
+    }
+    if (!journal.ok && journal.code !== "merge-journal-not-found") {
+      return blocked("existing-target-merge-journal-unreadable", journal);
+    }
+
+    try {
+      const archiveJournal = await readOwnerArchiveJournal(factory, ownerUserId, input.archiveId);
+      const storedArchive = await readOwnerArchiveEnvelope(factory, ownerUserId, input.archiveId);
+      if (!archiveJournal.ok || archiveJournal.record.status !== "verified" || !storedArchive.ok) {
+        return blocked("existing-target-merge-archive-unavailable", { archiveJournal, storedArchive });
+      }
+      const archiveSelfCheck = await verifyOwnerArchiveEnvelope(storedArchive.envelope, {
+        ownerUserId, archiveId: input.archiveId,
+        sources: storedArchive.envelope.records
+      });
+      if (!archiveSelfCheck.ok) return blocked("existing-target-merge-archive-content-invalid", archiveSelfCheck);
+
+      const inventory = await factory.databases();
+      const expectedRows = expectedForOwner(ownerUserId);
+      const loaded = {};
+      for (const item of expectedRows) {
+        const sourceInfo = (inventory || []).find(row => row && row.name === item.name);
+        const targetInfo = (inventory || []).find(row => row && row.name === item.target);
+        if (!sourceInfo || !targetInfo || sourceInfo.version !== 1 || targetInfo.version !== 1) {
+          return blocked("existing-target-merge-database-inventory-mismatch", { sourceName: item.name, targetName: item.target });
+        }
+        const [source, target] = await Promise.all([
+          readDatabaseRecords(factory, item.name, item.store),
+          readDatabaseRecords(factory, item.target, item.store)
+        ]);
+        if (source.databaseVersion !== 1 || target.databaseVersion !== 1 ||
+            source.storeNames.length !== 1 || target.storeNames.length !== 1 ||
+            source.storeNames[0] !== item.store || target.storeNames[0] !== item.store ||
+            !isExistingTargetMergeSchema(source.storeSchema) ||
+            !isExistingTargetMergeSchema(target.storeSchema)) {
+          return blocked("existing-target-merge-schema-review-required", { sourceName: item.name, targetName: item.target });
+        }
+        loaded[item.store === "snapshots" ? "backups" : "jobFiles"] = {
+          sourceName: item.name, targetName: item.target, storeName: item.store,
+          sourceVersion: source.databaseVersion, targetVersion: target.databaseVersion,
+          sourceSchema: source.storeSchema, targetSchema: target.storeSchema,
+          sourceRecords: source.records, targetRecords: target.records
+        };
+      }
+      const sourceArchiveCheck = await verifyOwnerArchiveEnvelope(storedArchive.envelope, {
+        ownerUserId, archiveId: input.archiveId,
+        sources: { backups: loaded.backups.sourceRecords, jobFiles: loaded.jobFiles.sourceRecords }
+      });
+      if (!sourceArchiveCheck.ok) return blocked("existing-target-merge-live-source-differs-from-archive", sourceArchiveCheck);
+
+      const plan = await buildExistingTargetMergePlan({
+        ownerUserId, archiveId: input.archiveId,
+        jobFileOwnerMarker: input.jobFileOwnerMarker,
+        protection: initialProtection,
+        archiveVerification: {
+          ok: true,
+          ownerArchive: {
+            verified: true, persisted: true, ownerUserId,
+            archiveId: input.archiveId, journalStatus: "verified"
+          }
+        },
+        backups: loaded.backups, jobFiles: loaded.jobFiles,
+        comparisonOptions: input.comparisonOptions
+      });
+      if (!plan.ok) return blocked(plan.code, plan.details);
+
+      const prepared = await writeExistingTargetMergeJournal(factory, {
+        ownerUserId, archiveId: input.archiveId, status: "prepared",
+        backupStatus: "pending", jobFilesStatus: "pending",
+        backupAddCount: plan.plans.backups.addCount,
+        jobFilesAddCount: plan.plans.jobFiles.addCount
+      });
+      if (!prepared.ok) return blocked("existing-target-merge-journal-prepare-failed", prepared);
+
+      const backupWrite = await addExistingTargetMergeRecords(factory, plan.plans.backups, ownerUserId, protectionProvider, initialProtection);
+      if (!backupWrite.ok) {
+        await writeExistingTargetMergeJournal(factory, {
+          ownerUserId, archiveId: input.archiveId, status: "recovery-required",
+          backupStatus: "review-required", jobFilesStatus: "pending",
+          failureCode: backupWrite.code
+        });
+        return blocked("existing-target-merge-backups-failed", backupWrite);
+      }
+      const backupJournal = await writeExistingTargetMergeJournal(factory, {
+        ownerUserId, archiveId: input.archiveId, status: "backups-committed",
+        backupStatus: "committed", jobFilesStatus: "pending"
+      });
+      if (!backupJournal.ok) return blocked("existing-target-merge-backup-journal-failed", backupJournal);
+
+      const jobFileWrite = await addExistingTargetMergeRecords(factory, plan.plans.jobFiles, ownerUserId, protectionProvider, initialProtection);
+      if (!jobFileWrite.ok) {
+        await writeExistingTargetMergeJournal(factory, {
+          ownerUserId, archiveId: input.archiveId, status: "recovery-required",
+          backupStatus: "committed", jobFilesStatus: "review-required",
+          failureCode: jobFileWrite.code
+        });
+        return blocked("existing-target-merge-job-files-failed", jobFileWrite);
+      }
+      const jobJournal = await writeExistingTargetMergeJournal(factory, {
+        ownerUserId, archiveId: input.archiveId, status: "job-files-committed",
+        backupStatus: "committed", jobFilesStatus: "committed"
+      });
+      if (!jobJournal.ok) return blocked("existing-target-merge-job-file-journal-failed", jobJournal);
+
+      const [backupTargetAfter, jobFileTargetAfter] = await Promise.all([
+        readDatabaseRecords(factory, plan.plans.backups.targetName, "snapshots"),
+        readDatabaseRecords(factory, plan.plans.jobFiles.targetName, "files")
+      ]);
+      const [backupVerify, jobFileVerify] = await Promise.all([
+        compareRecords(loaded.backups.sourceRecords, backupTargetAfter.records),
+        compareRecords(loaded.jobFiles.sourceRecords, jobFileTargetAfter.records)
+      ]);
+      const finalProtection = await protectionProvider();
+      if (!backupVerify || backupVerify.incomplete || backupVerify.missingIds.length ||
+          backupVerify.mismatchedIds.length || !jobFileVerify || jobFileVerify.incomplete ||
+          jobFileVerify.missingIds.length || jobFileVerify.mismatchedIds.length ||
+          !isStableMigrationProtectionSnapshot(finalProtection, ownerUserId) ||
+          finalProtection.generation !== initialProtection.generation) {
+        await writeExistingTargetMergeJournal(factory, {
+          ownerUserId, archiveId: input.archiveId, status: "recovery-required",
+          backupStatus: "committed", jobFilesStatus: "committed",
+          failureCode: "post-merge-verification-failed"
+        });
+        return blocked("existing-target-merge-post-verification-failed", { backupVerify, jobFileVerify });
+      }
+      const verified = await writeExistingTargetMergeJournal(factory, {
+        ownerUserId, archiveId: input.archiveId, status: "verified",
+        backupStatus: "verified", jobFilesStatus: "verified",
+        backupRecordCount: backupTargetAfter.records.length,
+        jobFilesRecordCount: jobFileTargetAfter.records.length,
+        archiveVerified: true, sourceRetained: true, targetOverwriteUsed: false
+      });
+      if (!verified.ok) return blocked("existing-target-merge-final-journal-failed", verified);
+      return {
+        ok: true, code: "existing-target-merge-verified",
+        ownerUserId, archiveId: input.archiveId,
+        backups: { added: backupWrite.added, total: backupTargetAfter.records.length },
+        jobFiles: { added: jobFileWrite.added, total: jobFileTargetAfter.records.length },
+        journal: verified.record,
+        overwritesTargetRecords: false, deletesSourceRecords: false
+      };
+    } catch (error) {
+      await writeExistingTargetMergeJournal(factory, {
+        ownerUserId, archiveId: input.archiveId, status: "recovery-required",
+        failureCode: "existing-target-merge-unhandled-error",
+        failureMessage: String(error && error.message || error)
+      });
+      return blocked("existing-target-merge-execution-failed", String(error && error.message || error));
+    }
+  }
+
   function validateMigrationLifecycleJournal(journal) {
     const invalid = (status, state) => ({
       ok: false, status, state: state || "invalid",
@@ -2085,5 +2384,5 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ buildExistingTargetMergePlan, validateLegacySourceOwnership, isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ executeExistingTargetMerge, readExistingTargetMergeJournal, buildExistingTargetMergePlan, validateLegacySourceOwnership, isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
 })(window);
