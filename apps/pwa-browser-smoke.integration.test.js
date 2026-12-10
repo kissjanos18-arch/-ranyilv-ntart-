@@ -29,6 +29,7 @@ window.__MYSHIFT_FUNCTION_CALLS__ = [];
 window.__MYSHIFT_AUTH_LISTENERS__ = [];
 window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__ = [];
 window.__MYSHIFT_RESOLVE_DASHBOARD__ = [];
+window.__MYSHIFT_RESOLVE_INVITATION_OVERVIEWS__ = [];
 window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__ = [];
 window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__ = [];
 window.supabase = {
@@ -114,6 +115,9 @@ window.supabase = {
         }
         if (smokeScenario.adminWorkflow && name === "myshift_platform_organizations_overview") {
           return { data: { organizations: [{ id: "org-smoke-1", name: "Teszt Vállalkozás", total_memberships: 4, active_memberships: 3, pending_invitations: 1 }] }, error: null };
+        }
+        if (name === "myshift_platform_users_overview" && smokeScenario.deferInvitationOverview) {
+          return new Promise(resolve => window.__MYSHIFT_RESOLVE_INVITATION_OVERVIEWS__.push(resolve));
         }
         if (smokeScenario.adminWorkflow && name === "myshift_platform_users_overview") {
           return { data: { users: [{
@@ -1271,6 +1275,76 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
   await context.close();
 });
 
+
+test("KÖZPONTI discards an in-flight invitation overview after the admin session changes", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-central-invitation-old-admin",
+      refresh_token: "smoke-test-central-invitation-old-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-invitation-old-admin", email: "old-admin@example.invalid" }
+    },
+    platformAdmin: true,
+    adminWorkflow: true,
+    deferInvitationOverview: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+  await page.locator('[data-central-tab="invitations"]').click();
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_INVITATION_OVERVIEWS__?.length === 1);
+  await page.evaluate(() => {
+    const listener = window.__MYSHIFT_AUTH_LISTENERS__?.[0];
+    if (!listener) throw new Error("Supabase auth listener was not registered");
+    listener("SIGNED_IN", {
+      access_token: "smoke-test-central-invitation-new-user",
+      refresh_token: "smoke-test-central-invitation-new-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-invitation-new-non-admin", email: "new-user@example.invalid" }
+    });
+  });
+  await page.waitForFunction(() =>
+    document.querySelector("#central-admin-panel")?.hidden === true &&
+    document.querySelector("#central-auth-panel")?.hidden === false
+  );
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_INVITATION_OVERVIEWS__[0]({
+    data: { users: [{
+      public_id: "MY-STALE-INVITE",
+      name: "Elavult meghívás-adat",
+      email: "stale-invitation@example.invalid",
+      invitations: [{
+        organization: "Régi admin vállalkozása",
+        email: "stale-invitation@example.invalid",
+        status: "pending",
+        expires_at: "2027-01-01T00:00:00Z"
+      }]
+    }] },
+    error: null
+  }));
+  await page.waitForTimeout(100);
+  const state = await page.evaluate(() => ({
+    adminPanelHidden: document.querySelector("#central-admin-panel")?.hidden,
+    authPanelVisible: document.querySelector("#central-auth-panel")?.hidden === false,
+    invitationList: document.querySelector("#central-invitation-list")?.textContent || "",
+    invitationStatus: document.querySelector("#central-invitation-status")?.textContent || ""
+  }));
+  assert.equal(state.adminPanelHidden, true, "new non-admin session must remain locked out");
+  assert.equal(state.authPanelVisible, true, "new session must remain on the authentication panel");
+  assert.doesNotMatch(state.invitationList, /Régi admin vállalkozása|stale-invitation@example\.invalid/,
+    "stale invitation data must not repopulate the locked workspace");
+  assert.doesNotMatch(state.invitationStatus, /1 meghívás betöltve\./,
+    "stale invitation response must not show a successful load status");
+  assert.deepEqual(pageErrors, [], "stale invitation response must not produce uncaught browser errors");
+  await context.close();
+});
 
 test("KÖZPONTI platform-admin lists apply company, account, role and invitation filters", async () => {
   const context = await browser.newContext({ serviceWorkers: "allow" });
