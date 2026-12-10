@@ -1197,7 +1197,11 @@
             readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
           };
         }
-        const targetReport = await migrationApi.inspectExistingMigrationTargets(factory);
+        const targetReport = await migrationApi.inspectExistingMigrationTargets(factory, {
+          ownerUserId: input.ownerUserId,
+          archiveId: input.archiveId,
+          migrationId: input.migrationId
+        });
         if (!targetReport || targetReport.readOnly !== true ||
             targetReport.ready !== true || !Array.isArray(targetReport.databases) ||
             targetReport.databases.length !== 2) {
