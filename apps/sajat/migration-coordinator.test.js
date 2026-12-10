@@ -44,7 +44,7 @@ function readyInput() {
         { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", recordCount: 3, uniqueIdCount: 3, missingIdCount: 0, duplicateIds: [], blobCount: 2, blobBytes: 4096 }
       ]
     },
-    cloudSync: { status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, sessionUserId: "user-1", ownerUserId: "user-1", generation: "generation-7" },
+    cloudSync: { state: "quiesced", status: "quiesced", activeOperations: 0, pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true, sessionUserId: "user-1", ownerUserId: "user-1", generation: "generation-7" },
     ownerArchive: { verified: true, persisted: true, ownerUserId: "user-1", archiveId: "archive-r1", journalStatus: "verified", backupsRecordCount: 2, jobFilesRecordCount: 3, jobFilesBlobCount: 2, jobFilesBlobBytes: 4096 },
     copyPlan: {
       ok: true, code: "indexeddb-copy-plan-ready", ownerUserId: "user-1",
@@ -84,6 +84,30 @@ test("combined readiness rejects duplicate or unknown IndexedDB database identit
   }
 });
 
+test("combined readiness accepts the numeric generation emitted by the live lifecycle snapshot",()=>{
+ const input=readyInput();
+ input.cloudSync.generation=7;
+ input.copyPlan.protectionGeneration=7;
+ const result=load().buildPersonalMigrationReadiness(input);
+ assert.equal(result.ready,true);
+ assert.deepEqual(Array.from(result.reasons),[]);
+});
+
+test("combined readiness rejects an incomplete cloud-sync lifecycle snapshot",()=>{
+ const cases=[
+  input=>{delete input.cloudSync.pendingTimers;},
+  input=>{delete input.cloudSync.pendingApplies;},
+  input=>{delete input.cloudSync.quiesceComplete;},
+  input=>{delete input.cloudSync.migrationAllowed;}
+ ];
+ for(const mutate of cases){
+  const input=readyInput();mutate(input);
+  const result=load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready,false);
+  assert.ok(Array.from(result.reasons).includes("cloud-sync-not-quiesced"));
+ }
+});
+
 test("combined readiness opens only when every independent safety gate is satisfied", () => {
   const result = load().buildPersonalMigrationReadiness(readyInput());
   assert.equal(result.ready, true);
@@ -100,6 +124,15 @@ test("combined readiness fails closed for each missing independent gate", () => 
     input => { input.indexedDB.revalidated = false; },
     input => { input.indexedDB.jobFilesBlobVerified = false; },
     input => { input.cloudSync.pendingWrites = 1; },
+    input => { input.cloudSync.activeOperations = 1; },
+    input => { input.cloudSync.pendingApplies = 1; },
+    input => { input.cloudSync.pendingPolls = 1; },
+    input => { input.cloudSync.pendingTimers = 1; },
+    input => { input.cloudSync.quiesceComplete = false; },
+    input => { input.cloudSync.migrationAllowed = false; },
+    input => { input.cloudSync.syncAllowed = true; },
+    input => { input.cloudSync.failClosed = false; },
+    input => { input.cloudSync.state = "legacy-active"; },
     input => { input.ownerBaseline.ownerUserId = "different-user"; }
   ];
   for (const mutate of cases) {
