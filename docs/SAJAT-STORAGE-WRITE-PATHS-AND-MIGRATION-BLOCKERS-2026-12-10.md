@@ -503,3 +503,6 @@ CI:
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612464467
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612464463
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612250622
+
+
+A következő CI-körben a kódteszt már átment, de a readiness runtime-teszt régi, hiányos tervfixture-t használt: nem tartalmazta az újonnan kötelező archive ID, owner ID, protection generation, source DB és object-store mezőket. A fixture-t a valós `create-new-targets` terv szerződésére frissítettük, és negatív eseteket is hozzáadtunk eltérő céladatbázis, archive ID és protection generation esetére. A jelenlegi, teljes kód- és tesztállapot CI-je: storage run 48612918974, natív Chromium run 48612919025, három PWA syntax run 48612919008; mindhárom futás státusza ellenőrzéskor folyamatban volt.
