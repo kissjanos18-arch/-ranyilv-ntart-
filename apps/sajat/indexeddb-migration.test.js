@@ -1454,7 +1454,7 @@ test("copy plan rejects absent or tampered persisted archive, existing targets a
   });
   assert.equal(cleanArchived.ok, true);
   const cleanBase = { ...base, archiveId: "archive-clean", archiveIndexedDBApi: cleanArchiveDB };
-  cleanFactory.datasets.myshift_sajat_auto_backups_v1 = { store: "snapshots", records: [] };
+  cleanFactory.datasets[ownerTargetName("backups", "owner-plan")] = { store: "snapshots", records: [] };
   const targetExists = await api.buildIndexedDBCopyPlan(cleanFactory, cleanBase);
   assert.equal(targetExists.code, "persisted-owner-archive-verification-failed");
 
