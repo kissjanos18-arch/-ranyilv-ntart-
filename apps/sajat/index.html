@@ -5799,11 +5799,13 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
     error.details=merged.details||null;
     throw error;
    }
+   const backupPlanRow=prepared.plan.databases.find(row=>row.targetName===ownerTargetNames[0]);
+   const jobFilePlanRow=prepared.plan.databases.find(row=>row.targetName===ownerTargetNames[1]);
    result={
-    ok:true,code:"indexeddb-targets-copied-and-verified",ownerUserId:userId,
+    ok:true,code:"indexeddb-targets-copied-and-verified",ownerUserId:userId,strategy:prepared.strategy,
     databases:[
-     {targetName:ownerTargetNames[0],status:"verified",recordCount:merged.backups.total},
-     {targetName:ownerTargetNames[1],status:"verified",recordCount:merged.jobFiles.total}
+     {sourceName:"myshift_auto_backups_v1",targetName:ownerTargetNames[0],status:"verified",recordCount:merged.backups.total,addedCount:merged.backups.added,blobCount:backupPlanRow?.blobCount??0,blobBytes:backupPlanRow?.blobBytes??0},
+     {sourceName:"myshift_job_file_v1",targetName:ownerTargetNames[1],status:"verified",recordCount:merged.jobFiles.total,addedCount:merged.jobFiles.added,blobCount:jobFilePlanRow?.blobCount??0,blobBytes:jobFilePlanRow?.blobBytes??0}
     ],
     mergeJournal:merged.journal,mergeResult:merged
    };
@@ -5812,6 +5814,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
     copyPlan:prepared.plan,getProtectionSnapshot:protectionProvider,verifyPersistedArchive,
     migrationId:"personal-migration-"+id(),attemptId,verificationId:"personal-verification-"+id()
    },window.MYSHIFT_INDEXEDDB_MIGRATION);
+   result={...result,strategy:prepared.strategy};
   }
   if(!result.ok)throw new Error("A másolás nem fejeződött be igazoltan: "+(result.reason||result.code||"ismeretlen hiba"));
   if(result.code!=="indexeddb-targets-copied-and-verified"||result.ownerUserId!==userId||result.databases.length!==2||result.databases.some(row=>row.status!=="verified"||!ownerTargetNames.includes(row.targetName)))throw new Error("A céladatbázisok teljes visszaellenőrzése nem igazolt.");
@@ -5849,7 +5852,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }catch(error){
    myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron ellenőrzése még szükséges: "+(error.message||"ismeretlen hiba"),true);
   }
-  return Object.freeze({...result,cloudSyncStatus});
+  return Object.freeze({...result,strategy:prepared.strategy,cloudSyncStatus});
   }catch(error){
    myshiftPreparedMigration=null;
    const state=myshiftCloudLifecycle.snapshot();
