@@ -523,7 +523,7 @@ test("CÉGES keeps an authenticated account with an inactive membership out of e
 
 test("CÉGES mounts real workspace UI with owner controls and hides them for active worker", async () => {
   async function checkRole(role) {
-    const context = await browser.newContext({ serviceWorkers: "allow" });
+    const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.stack || error.message));
@@ -559,6 +559,12 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
     await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "UI Jogosultság Teszt");
     await page.locator('nav button[data-page="settings"]').click();
     await page.waitForFunction(() => document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden") === false);
+    const mobileLayout = await page.evaluate(() => ({
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth
+    }));
+    assert.ok(mobileLayout.documentWidth <= mobileLayout.viewportWidth + 1,
+      "CÉGES " + role + " workspace must fit a 390px mobile viewport: " + JSON.stringify(mobileLayout));
     const state = await page.evaluate(() => ({
       workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
       roleLabel: document.querySelector("#companyWorkspaceRole")?.textContent || "",
@@ -987,10 +993,18 @@ test("KÖZPONTI discards an in-flight admin dashboard response after the session
 });
 
 test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and invitations and invokes guarded account action", async () => {
-  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  const assertMobileFit = async label => {
+    const layout = await page.evaluate(() => ({
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth
+    }));
+    assert.ok(layout.documentWidth <= layout.viewportWidth + 1,
+      "KÖZPONTI " + label + " must fit a 390px mobile viewport: " + JSON.stringify(layout));
+  };
   await page.addInitScript(value => {
     window.__MYSHIFT_SUPABASE_SMOKE__ = value;
     window.confirm = () => true;
@@ -1010,12 +1024,15 @@ test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and in
   await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
   await page.waitForFunction(() => document.querySelector("#central-dashboard-status")?.textContent.includes("sikeresen frissültek"));
+  await assertMobileFit("dashboard");
   assert.equal(await page.locator("#central-stat-users").textContent(), "12");
   await page.locator('[data-central-tab="companies"]').click();
   await page.waitForFunction(() => document.querySelector("#central-company-list")?.textContent.includes("Teszt Vállalkozás"));
+  await assertMobileFit("companies view");
   assert.equal(await page.locator("#central-company-count").textContent(), "1 vállalkozás");
   await page.locator('[data-central-tab="users"]').click();
   await page.waitForFunction(() => document.querySelector("#central-user-list")?.textContent.includes("Teszt Dolgozó"));
+  await assertMobileFit("users view");
   const userCard = page.locator(".central-user-card").first();
   assert.equal(await userCard.locator("h3").textContent(), "Teszt Dolgozó");
   await userCard.locator(".central-account-action").click();
@@ -1028,6 +1045,7 @@ test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and in
   await page.waitForFunction(() => document.querySelector("#central-user-status")?.textContent.includes("állapotok frissültek"));
   await page.locator('[data-central-tab="invitations"]').click();
   await page.waitForFunction(() => document.querySelector("#central-invitation-list")?.textContent.includes("Teszt Vállalkozás"));
+  await assertMobileFit("invitations view");
   assert.ok((await page.locator(".central-invitation-card").count()) === 1);
   const rpcCalls = await page.evaluate(() => window.__MYSHIFT_RPC_CALLS__);
   for (const expected of [
