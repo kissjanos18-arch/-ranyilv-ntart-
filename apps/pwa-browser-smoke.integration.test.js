@@ -279,14 +279,22 @@ test("KÖZPONTI admits an authenticated platform-admin session to the admin work
   });
 });
 
-test("CÉGES keeps an authenticated account without active membership out of every company workspace", async () => {
+test("CÉGES keeps an authenticated account with an inactive membership out of every company workspace", async () => {
   await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace", {
     session: {
-      access_token: "smoke-test-unassigned-access-token",
-      refresh_token: "smoke-test-unassigned-refresh-token",
+      access_token: "smoke-test-inactive-member-access-token",
+      refresh_token: "smoke-test-inactive-member-refresh-token",
       token_type: "bearer",
-      user: { id: "smoke-unassigned-user", email: "unassigned@example.invalid" }
-    }
+      user: { id: "smoke-inactive-member-user", email: "inactive-member@example.invalid" }
+    },
+    companyMemberships: [{
+      organization_id: "org-inactive-smoke",
+      user_id: "smoke-inactive-member-user",
+      role: "company_owner",
+      status: "suspended",
+      permissions: {},
+      work_group_id: null
+    }]
   });
 });
 
