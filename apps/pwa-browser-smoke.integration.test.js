@@ -66,14 +66,24 @@ async function openIsolatedApp(pathname, appKind, title, readySelector) {
   await page.goto(baseUrl + pathname, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(selector => !!document.querySelector(selector), readySelector, { timeout: 15000 });
   await page.waitForFunction(expected => window.MYSHIFT_APP_KIND === expected, appKind, { timeout: 15000 });
-  await page.waitForFunction(async () => {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    return registrations.length > 0 && registrations.some(registration => registration.active);
-  }, null, { timeout: 15000 });
-  const registrations = await page.evaluate(async () =>
-    (await navigator.serviceWorker.getRegistrations()).map(registration => registration.scope)
-  );
-  assert.deepEqual(registrations, [new URL(pathname, baseUrl).href]);
+  await page.waitForLoadState("load");
+  const expectedScope = new URL(pathname, baseUrl).href;
+  await page.waitForFunction(async scope => {
+    const registration = await navigator.serviceWorker.getRegistration(scope);
+    return !!registration?.active;
+  }, expectedScope, { timeout: 15000 });
+  const diagnostics = await page.evaluate(async () => ({
+    readyState: document.readyState,
+    supported: "serviceWorker" in navigator,
+    registrations: (await navigator.serviceWorker.getRegistrations()).map(registration => ({
+      scope: registration.scope,
+      active: !!registration.active,
+      installing: !!registration.installing,
+      waiting: !!registration.waiting
+    }))
+  }));
+  assert.deepEqual(diagnostics.registrations.map(registration => registration.scope), [expectedScope],
+    appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
   assert.deepEqual(pageErrors, [], appKind + " must not produce uncaught browser errors");
   await context.close();
