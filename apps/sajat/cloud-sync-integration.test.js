@@ -157,7 +157,7 @@ test("cloud-apply backup writes are tracked by the originating lifecycle operati
   ["myshiftCloudUploadCore","myshiftCloudApply(merged.value,lifecycleContext)"],
   ["myshiftCloudSyncNowCore","myshiftCloudApply(remote,context)"],
   ["myshiftCloudCheckRemoteCore","myshiftCloudApply(row.data,context)"],
-  ["myshiftCloudResolveCore","myshiftCloudApply(pending,context)"]
+  ["myshiftCloudResolveCore","myshiftCloudApply(latest.data.data,context)"]
  ]){
   const fnStart=source.indexOf("async function "+name+"(");
   const fnEnd=source.indexOf("\nasync function ",fnStart+10);
