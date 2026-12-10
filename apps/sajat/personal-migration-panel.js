@@ -32,7 +32,10 @@
       if (!api || typeof api.inspectMigrationReadiness !== "function") {
         throw new Error("Az IndexedDB ellenőrző modul nem töltődött be.");
       }
-      const report = await api.inspectMigrationReadiness(window.indexedDB);
+      const report = await api.inspectMigrationReadiness(
+        window.indexedDB,
+        window.MYSHIFT_RUNTIME && window.MYSHIFT_RUNTIME.user && window.MYSHIFT_RUNTIME.user.id
+      );
       if (!report || report.readOnly !== true || !Array.isArray(report.databases)) {
         throw new Error("Az ellenőrzés nem adott vissza biztonságos, csak olvasási jelentést.");
       }
