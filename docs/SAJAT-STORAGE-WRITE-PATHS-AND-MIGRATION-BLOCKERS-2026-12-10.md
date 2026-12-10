@@ -1,0 +1,55 @@
+# SAJÁT MYSHIFT – közvetlen tárhelyírási útvonalak és migrációs blokkolók
+
+Dátum: 2026-12-10  
+Ág: `architecture/three-app-separation-plan`  
+Vizsgálat: statikus kódfelülvizsgálat, éles adatmódosítás nélkül.
+
+## CI eredmény
+
+A `b46e1315d51c786fc55f6d650e1c85d85edd0443` commiton mindhárom releváns workflow sikeres:
+- SAJÁT storage migration tests
+- inline JavaScript syntax check
+- three PWA syntax checks
+
+A storage tesztcsomag 218 tesztből 218-at teljesített a javított commiton. Az előző futásban az új teszt egyik állítása hibás volt: a teszt a JSON-szövegben kereste a "personal" szót, miközben ez a szó a státuszértékben jogszerűen megjelenik. A javítás közvetlenül a visszaadott natív kulcs értékének hiányát ellenőrzi.
+
+## A cloud sync továbbra is legacy kulcsokra ír
+
+A `apps/sajat/index.html` aktuális kódjában:
+- `myshiftCloudApply()` közvetlenül a `works`, `drives`, `projects`, `settings` és `myshift_garage_vehicles_v1` kulcsokra ír.
+- `myshiftCloudSetBaseline()` és `myshiftCloudLoadBaseline()` a `myshift_cloud_baseline_v1` kulcsot használja.
+- A tulajdonos-ellenőrzés, sync bootstrap, upload és remote-apply a `myshift_local_owner_v1` kulcsot használja.
+- A sikeres sync több útvonalon közvetlenül menti a tulajdonosi kulcsot és baseline-t.
+
+Ezeket nem lehet biztonságosan csak a localStorage mapping aktiválásával megoldani: az aktív cloud kód ezután is a legacy kulcsokból olvasna/írna.
+
+## Fiókváltás és archívum
+
+A fiókváltás a legacy kulcsokból készít snapshotot, readback ellenőrzést végez, majd törli a forrásokat. A listában szerepel a fő adat, GARAGE, GPS, legacy kompatibilitás, emlékeztető, milestone, cloud baseline és owner kulcs. A `mp_timer` csak eltávolítási maradvány; a felhasználói elvárásnak megfelelően nem kerül át a célkulcsok közé, és nem szabad UI-funkcióként visszaállítani.
+
+A dinamikus archívum kulcs formája:
+`myshift_local_archive_v1:<userId>:<timestamp>`
+
+A segédmodul külön prefix-leltárt készít, de az éles archívum-írás és a fiókváltás jelenleg még a legacy prefixet használja. Az átállásnál a prefixet és a teljes archiválási payloadot együtt kell owner-bound módon kezelni.
+
+## GPS és egyéb kisebb állapotok
+
+- GPS aktív session: `myshift_drive_active_v1`, közvetlen írás/olvasás/törlés.
+- Munkaóra mérföldkövek: `mp_unlocked_workhour_milestones`.
+- Emlékeztető dátum: `mp_last_reminder_date`.
+- A `myshift_sajat_last_workspace_v1` natív személyes kulcs; a readiness riport mostantól külön jelzi, de nem migrálja.
+
+## Bevezetési döntés
+
+A migrációs helper továbbra sem kerül betöltésre vagy automatikus futtatásra. A következő kódolási egység előtt szükséges egy adapter API, amely:
+1. az alkalmazás indulásakor ellenőrzi a hitelesített tulajdonost és a migráció állapotát;
+2. a fő adatok, cloud baseline, owner ID, GPS, emlékeztető és milestone kulcsok egyetlen owner-scoped névtérből olvasását/írását biztosítja;
+3. a cloud sync és backup restore is ezt az adaptert használja;
+4. a fiókváltás ugyanazt az adaptert használja archiválásra és csak sikeres readback után enged törlést;
+5. a legacy adatot csak konfliktusmentes, idempotens copy + readback + rollback után tekinti migráltnak.
+
+Az adapter bevezetése előtt az éles kód átírása túl kockázatos, mert több párhuzamos író és olvasó működik. A fail-closed account switch és az IndexedDB archive guard változatlanul szükséges.
+
+## Biztonsági határ
+
+Ez a dokumentum kizárólag kódleltár. Nem futtat migrációt, nem töröl böngészőtárhelyet, nem módosít Supabase-t, és nem változtatja meg a `main` ágat.
