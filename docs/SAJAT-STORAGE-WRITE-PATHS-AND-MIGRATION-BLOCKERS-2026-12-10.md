@@ -255,3 +255,8 @@ New automatic backup records now carry the authenticated owner ID. Saving and ex
 ### Backup restore rollback includes owner-scoped state
 
 The file-based backup restore now snapshots the current owner's personal snapshot and active GPS session before applying an imported backup. If any later step fails, it restores those owner-scoped values and verifies the rollback, in addition to the existing legacy mirror rollback. Settings-save failure also restores the previous in-memory settings before returning. This closes a partial-restore case where the compatibility write could fail after the owner snapshot had already been updated. The Service Worker cache was advanced to v64.
+
+
+### Returning-account owner snapshot rehydration
+
+A returning authenticated account can now restore its own `personal_snapshot_v1` even if a different account left the compatibility owner marker on the device. The owner snapshot is checked through the current Auth-bound namespace first; only after validation and readback is the legacy marker reassigned to that account. If no owner snapshot exists, a mismatched legacy marker still blocks access and requires the existing explicit archive/switch flow. This prevents a returning account's owner-scoped data from being ignored and replaced with an empty cloud snapshot. The Service Worker cache was advanced to v65.
