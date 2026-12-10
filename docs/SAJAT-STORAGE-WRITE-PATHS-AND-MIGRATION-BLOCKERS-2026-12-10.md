@@ -506,3 +506,6 @@ CI:
 
 
 A következő CI-körben a kódteszt már átment, de a readiness runtime-teszt régi, hiányos tervfixture-t használt: nem tartalmazta az újonnan kötelező archive ID, owner ID, protection generation, source DB és object-store mezőket. A fixture-t a valós `create-new-targets` terv szerződésére frissítettük, és negatív eseteket is hozzáadtunk eltérő céladatbázis, archive ID és protection generation esetére. A jelenlegi, teljes kód- és tesztállapot CI-je: storage run 48612918974, natív Chromium run 48612919025, három PWA syntax run 48612919008; mindhárom futás státusza ellenőrzéskor folyamatban volt.
+
+
+A frissített fixture-rel futó 2026-12-10-i ellenőrzés köztes állapota: a storage migration + háromalkalmazás-határ tesztlépés sikeres; a külön natív Chromium IndexedDB workflow **3/3 pass, 0 fail**; a három PWA syntax workflow sikeres. A storage workflow saját, beágyazott Chromium telepítési/migrációs lépése még futott az utolsó ellenőrzéskor, ezért annak teljes job-eredménye még nem tekinthető lezártnak.
