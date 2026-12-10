@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v62"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v63"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v62"/);
+ assert.match(worker,/const CACHE_VERSION = "v63"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v62"/);
+ assert.match(worker,/CACHE_VERSION = "v63"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v62"/);
+ assert.match(worker,/CACHE_VERSION = "v63"/);
 });
 
 
@@ -529,4 +529,16 @@ test("SAJÁT reminder and milestone preferences are read and written in the owne
  const reminder=html.slice(html.indexOf("function checkReminder("),html.indexOf("setInterval(checkReminder"));
  assert.match(reminder,/myshiftCloudWriteOwnerValue\("lastReminderDate",date,"mp_last_reminder_date"\)/);
  assert.doesNotMatch(reminder,/localStorage\.setItem\("mp_last_reminder_date"/);
+});
+
+test("SAJÁT automatic backups are tagged and listed only for the current authenticated owner",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const start=html.indexOf("async function myshiftAutoBackupSave("),end=html.indexOf("function persist(",start);
+ const backup=html.slice(start,end);
+ assert.match(backup,/const route=myshiftCloudResolveOwnerRoute\(\)/);
+ assert.match(backup,/ownerId:route\.ownerId/);
+ assert.match(backup,/filter\(item=>item\.ownerId===route\.ownerId\)/);
+ assert.match(backup,/if\(!route\.isCurrent\(\)\)return false/);
+ assert.match(backup,/if\(!route\.isCurrent\(\)\)return;/);
+ assert.match(backup,/if\(!route\|\|!route\.isCurrent\(\)\)/);
 });
