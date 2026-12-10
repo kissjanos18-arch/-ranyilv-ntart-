@@ -276,7 +276,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
  assert.match(serviceWorker,/const CACHE_VERSION = "v43"/);
- assert.match(serviceWorker,/".\\/owner-storage\\.js"/);
+ assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
 test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
