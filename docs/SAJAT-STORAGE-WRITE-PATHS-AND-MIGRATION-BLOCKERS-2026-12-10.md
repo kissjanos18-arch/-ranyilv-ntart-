@@ -352,3 +352,6 @@ The local account-switch archive previously used a shared-origin key prefix and 
 The account-switch flow now requires the current revision-bound owner route and creates its archive as `account_archive_v1_<timestamp>` through that owner's adapter. It snapshots and rechecks the full owner-key inventory before and after the archive write. The archive payload includes the current business snapshot and owner-scoped key/value state. The old global legacy keys are retained as read-only migration inputs; this flow no longer deletes them or writes a new global archive.
 
 The existing separate IndexedDB archive and quiescence guards remain in place. The SAJÁT service-worker cache advanced to v94. A new shell-boundary regression test asserts owner-scoped archive writes and preservation of legacy/global keys. This change intentionally favors preservation over cleanup; no existing data is deleted.
+
+
+The account-switch archive verification was tightened further: after writing the owner-scoped archive, the flow re-enumerates the complete owner-key inventory and verifies that no key was added/removed and every original value remains unchanged. This catches concurrent additions as well as value drift. The corresponding shell and shared-runtime boundary tests assert this full-inventory check. The SAJÁT service-worker cache is v95.
