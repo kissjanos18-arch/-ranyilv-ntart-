@@ -93,3 +93,20 @@ Read-only lekérdezéssel ellenőriztem a céges RLS által használt jogosults�
 Mind a hat függvény `SECURITY DEFINER` és explicit üres `search_path` beállítással fut. A live RLS policy-leltárban a szervezeti auditnapló olvasása aktív manager/owner helperhez, a munkaidő-bejegyzések olvasása pedig saját aktív tagsághoz vagy a megfelelő aktív manager/owner/admin/accountant/projektvezető helperhez kötött.
 
 Ez a live adatbázisban tárolt definíciók és policy-k statikus ellenőrzése; nem hajtottam végre INSERT/UPDATE/DELETE műveletet, és nem teszteltem valós JWT-ket. A tényleges szerepkörös acceptance tesztek továbbra is nyitott kiadási kapuk.
+
+
+## 2/D. Dolgozói privát megjegyzés – oszlopszintű védelem és saját RPC
+
+A `organization_work_entries` táblán az `authenticated` szerepkörnek nincs teljes táblaszintű SELECT joga; az olvasható oszlopokat külön, oszlopszintű GRANT határozza meg. A live katalógusban 18 oszlopból 17 olvasható, a `note` oszlop szándékosan nem.
+
+A CÉGES runtime lekérdezéseit is ellenőriztem: a munkaidő-lista, naptár, kimutatások és dolgozói nézetek explicit oszloplistát kérnek, nem használnak `select("*")`-t a táblán. A saját bejegyzés szerkesztése a megjegyzést külön RPC-n kéri le.
+
+A live `public.myshift_get_own_work_entry_note(uuid)` függvény:
+- `SECURITY DEFINER`, explicit üres `search_path`;
+- `anon EXECUTE = false`, `authenticated EXECUTE = true`;
+- csak hitelesített hívót fogad;
+- kizárólag a hívó saját `user_id`-jához tartozó bejegyzést olvassa;
+- az aktív szervezeti tagságot is ellenőrzi;
+- más felhasználó bejegyzésénél „not found or access denied” hibát ad.
+
+Ez a live oszlopszintű adatvédelmet és a saját megjegyzés RPC-útvonalát támasztja alá. Nem módosítottam jogosultságot vagy adatot. A valós JWT-s szerepkörteszt ettől még hátravan.
