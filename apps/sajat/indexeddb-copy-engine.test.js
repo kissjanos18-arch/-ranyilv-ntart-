@@ -1329,10 +1329,11 @@ test("recovery inspector requires manual review when both targets exist after an
     currentTargets: { backups: { exists: true }, jobFiles: { exists: true } }
   }, migrationApi);
 
-  assert.equal(result.ok, true);
-  assert.equal(result.code, "recovery-manual-review-required");
-  assert.equal(result.classification, "already-migrated-verified");
-  assert.equal(result.resumeAllowed, false);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "recovery-target-journal-hash-binding-review-required");
+  assert.equal(result.classification, "manual-recovery-review-required");
+  assert.equal(result.targetStatus, "target-journal-hash-binding-mismatch");
+  assert.equal(result.resumeAllowed, undefined);
   assert.equal(result.restartFromEmptyAllowed, false);
   assert.equal(result.manualReviewRequired, true);
   assert.equal(result.readOnly, true);
