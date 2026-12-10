@@ -719,7 +719,7 @@ test("SAJÁT entry does not load standalone CÉGES or KÖZPONTI application modu
   assert.equal(html.includes(forbidden),false,"SAJÁT HTML must not load "+forbidden);
   assert.equal(worker.includes(forbidden),false,"SAJÁT Service Worker must not precache "+forbidden);
  }
- assert.match(html,/window\.location\.assign\("\.\.\/ceges\/"\)/);
+  assert.match(fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8"),/window\.location\.assign\("\.\.\/ceges\/"\)/);
 });
 
 
