@@ -8769,6 +8769,7 @@ async function myshiftCompanyJobFileUpload(fileList){
 }
 
 async function myshiftCompanyJobFilePreview(fileId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const file=myshiftCompanyJobFileFiles.find(f=>f.id===fileId);if(!file||file.file_kind==="note")return;
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent"),title=$("companyJobFilePreviewTitle");if(!modal||!content)return;
  if(title)title.textContent=file.file_name||"Dokumentum";
@@ -9011,6 +9012,7 @@ async function myshiftCompanyVaultLoad(){
  }
 }
 async function myshiftCompanyVaultPreview(fileId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const file=myshiftCompanyVaultFiles.find(item=>item.id===fileId);if(!file||file.file_kind==="note")return;
  const modal=$("companyJobFilePreviewModal"),content=$("companyJobFilePreviewContent"),title=$("companyJobFilePreviewTitle");if(!modal||!content)return;
  if(title)title.textContent=file.file_name||"Céges dokumentum";
