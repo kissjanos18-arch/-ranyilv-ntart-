@@ -28,6 +28,7 @@ function loadPanel(report, runtimeUserId = "user-1") {
       getState: () => ({ ready: true, ownerId: "user-1" })
     },
     MYSHIFT_RUNTIME: { ready: true, user: { id: runtimeUserId } },
+    MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS: { getSnapshot: () => ({ state: "legacy-active", status: "legacy-active", activeOperations: 0, pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0, pendingPolls: 0, pendingTimers: 0, quiesceComplete: false, migrationAllowed: false, syncAllowed: true, failClosed: false, sessionUserId: "user-1", ownerUserId: "user-1", generation: "1" }) },
     MYSHIFT_INDEXEDDB_MIGRATION: {
       inspectMigrationReadiness: async () => report,
       copyIndexedDBTargets() { throw new Error("copy must never run from the read-only panel"); },
@@ -58,7 +59,8 @@ test("read-only migration panel displays both verified source inventories withou
   assert.match(text, /myshift_auto_backups_v1/);
   assert.match(text, /myshift_job_file_v1/);
   assert.match(text, /Tulajdonosi munkamenet: ellenőrizve/);
-  assert.match(text, /archiválás, szinkronvédelem és másolási terv továbbra is szükséges/);
+  assert.match(text, /Felhőszinkron-védelem: jelenleg aktív/);
+  assert.match(text, /migráció jelenleg nem engedélyezhető/);
   assert.equal(panel.button.disabled, false);
   assert.equal(panel.button.textContent, "IndexedDB-források ellenőrzése");
 });
@@ -90,4 +92,48 @@ test("read-only migration panel blocks IndexedDB readiness when the authenticate
   const text = panel.output.children.map(node => node.textContent).join("\n");
   assert.match(text, /Tulajdonosi munkamenet: nem igazolható/);
   assert.match(text, /migráció jelenleg nem engedélyezhető/);
+});
+
+test("read-only migration panel only recognizes a fully quiesced owner-bound sync snapshot", async () => {
+  const panel = loadPanel({
+    supported: true, readOnly: true, ready: true,
+    databases: [
+      { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", status: "inspected-ready", recordCount: 0, blobCount: 0, blobBytes: 0 },
+      { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", status: "inspected-ready", recordCount: 0, blobCount: 0, blobBytes: 0 }
+    ]
+  });
+  panel.button.disabled = false;
+  const sync = {
+    state: "quiesced", status: "quiesced", activeOperations: 0,
+    pendingWrites: 0, pendingRetries: 0, pendingPulls: 0, pendingApplies: 0,
+    pendingPolls: 0, pendingTimers: 0, quiesceComplete: true,
+    migrationAllowed: true, syncAllowed: false, failClosed: true,
+    sessionUserId: "user-1", ownerUserId: "user-1", generation: "2"
+  };
+  // Replace only the diagnostic provider; the panel itself never requests quiescence.
+  const sourceWithReadySync = source.replace(
+    /state: "legacy-active", status: "legacy-active"[\\s\\S]*?generation: "1"/,
+    Object.entries(sync).map(([key, value]) => key + ": " + (typeof value === "string" ? JSON.stringify(value) : value)).join(", ")
+  );
+  const handlers = {};
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const button = { disabled: false, textContent: "", addEventListener(type, handler) { handlers[type] = handler; } };
+  const window = {
+    indexedDB: {},
+    MYSHIFT_SAJAT_OWNER_SESSION: { getState: () => ({ ready: true, ownerId: "user-1" }) },
+    MYSHIFT_RUNTIME: { ready: true, user: { id: "user-1" } },
+    MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS: { getSnapshot: () => sync },
+    MYSHIFT_INDEXEDDB_MIGRATION: { inspectMigrationReadiness: async () => ({
+      supported: true, readOnly: true, ready: true, databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", status: "inspected-ready", recordCount: 0, blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", status: "inspected-ready", recordCount: 0, blobCount: 0, blobBytes: 0 }
+      ]
+    }) }
+  };
+  const document = { getElementById(id) { return id === "personalMigrationInspect" ? button : id === "personalMigrationReport" ? output : null; }, createElement() { return { textContent: "", className: "" }; } };
+  vm.runInNewContext(sourceWithReadySync, { window, document, String, Number, Array, Promise });
+  await handlers.click();
+  const text = output.children.map(node => node.textContent).join("\\n");
+  assert.match(text, /Felhőszinkron-védelem: leállított/);
+  assert.match(text, /archiválás, tulajdonosi alapállapot és másolási terv továbbra is szükséges/);
 });
