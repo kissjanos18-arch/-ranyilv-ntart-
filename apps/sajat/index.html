@@ -6096,7 +6096,10 @@ function myshiftCloudClearInMemoryPersonalData(){
  if(driveGpsMarker&&driveGpsMap){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
  works=[];drives=[];projects=[];garageVehicles=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};lastReminderDate="";
  myshiftCloudBaseline=null;
- loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();
+ if(typeof closeJobFilePreview==="function")closeJobFilePreview();
+ if(typeof jobFileSelectedProject!=="undefined")jobFileSelectedProject="";
+ if(typeof jobFileSelectedFolder!=="undefined")jobFileSelectedFolder="__all__";
+ loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();if(typeof renderJobFile==="function")renderJobFile();
 }
 function myshiftCloudHasOwnerSnapshot(userId){
  const route=myshiftCloudResolveOwnerRoute(userId);if(!route||!route.isCurrent())return false;
