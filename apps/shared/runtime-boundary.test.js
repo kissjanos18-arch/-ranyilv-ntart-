@@ -271,24 +271,27 @@ test("account switching fails closed while shared legacy IndexedDB databases rem
  const archiveStart=personal.indexOf('const sourceNames=["myshift_auto_backups_v1","myshift_job_file_v1"]');
  const archiveDone=personal.indexOf('archived.code!=="owner-archive-persisted-and-verified"');
  const blocked=personal.indexOf("A régi mentési és JOB FILE adatbázisok még közös néven érhetők el.");
- const localClear=personal.indexOf("localStateKeys.forEach(key=>localStorage.removeItem(key))");
+ const ownerArchive=personal.indexOf("ownerRoute.storage.setItem(localArchiveKey,localArchivePayload)");
  assert.ok(archiveStart>=0,"legacy shared IndexedDB stores must be detected");
  assert.ok(archiveDone>archiveStart,"the owner archive must be verified before refusing the switch");
  assert.ok(blocked>archiveDone,"the account switch must fail closed after archive verification");
- assert.ok(localClear>blocked,"local personal data must not be cleared while shared legacy stores remain active");
+ assert.ok(ownerArchive<0,"the account switch must stop before creating the local owner archive while shared stores remain active");
 });
 
-test("account switching archives all cleared personal local state, including an in-progress GPS route",()=>{
- const archiveAt=personal.indexOf("const localStateStorage=Object.fromEntries(localStateKeys.map");
- const payloadAt=personal.indexOf("driveActiveSession:localStateStorage.myshift_drive_active_v1");
- const clearAt=personal.indexOf("localStateKeys.forEach(key=>localStorage.removeItem(key))");
- assert.ok(archiveAt>=0,"all account-local keys must be captured before archive creation");
- assert.ok(payloadAt>archiveAt,"the active GPS session and reminder state must be included in the archive");
- assert.ok(clearAt>payloadAt,"local keys may be cleared only after the complete archive payload is created");
- assert.match(personal,/if\(localStorage\.getItem\(localArchiveKey\)!==localArchivePayload\)throw new Error/);
- assert.match(personal,/localStateKeys=\[[^;]*myshift_drive_active_v1[^;]*myshiftCloudOwnerKey/);
+test("account switching archives owner-scoped state without deleting shared legacy keys",()=>{
+ const archiveAt=personal.indexOf("const ownerKeys=ownerRoute.storage.listKeys()");
+ const payloadAt=personal.indexOf("ownerStorage:ownerState",archiveAt);
+ const writeAt=personal.indexOf("ownerRoute.storage.setItem(localArchiveKey,localArchivePayload)",payloadAt);
+ const verifyAt=personal.indexOf("ownerRoute.storage.getItem(localArchiveKey)!==localArchivePayload",writeAt);
+ assert.ok(archiveAt>=0,"all current owner-scoped keys must be captured before archive creation");
+ assert.ok(payloadAt>archiveAt,"the owner archive must include the complete owner storage inventory");
+ assert.ok(writeAt>payloadAt,"the archive must be written through the authenticated owner adapter");
+ assert.ok(verifyAt>writeAt,"the owner archive write must be read back and verified");
+ assert.match(personal,/ownerKeys\.some\(key=>ownerRoute\.storage\.getItem\(key\)!==ownerState\[key\]\)/);
+ assert.doesNotMatch(personal,/localStateKeys=\[[^;]*myshift_drive_active_v1/);
+ assert.doesNotMatch(personal,/localStateKeys\.forEach\(key=>localStorage\.removeItem/);
 });
-
+ 
 test("company and central browser storage cannot access personal work data stores",()=>{
  assert.match(companyApp,/const savedKey="myshift_ceges_org_"\+myshiftCloudUser\.id/);
  assert.match(companyApp,/const legacySavedKey="myshift_company_org_"\+myshiftCloudUser\.id/);
