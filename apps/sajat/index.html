@@ -6088,13 +6088,28 @@ function myshiftCloudEnsureDriveIds(list){
 const myshiftCloudCanonical=window.MYSHIFT_SYNC_ENGINE.canonical;
 const myshiftCloudBaselineKey="myshift_cloud_baseline_v1";
 function myshiftCloudSetBaseline(data){
+ const route=myshiftCloudRequireOwnerRoute();
+ if(!route.isCurrent()||localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)throw new Error("A szinkron alapállapot csak igazolt tulajdonosi munkamenetben menthető.");
  const clean={...data,drives:JSON.parse(JSON.stringify(data.drives||[]))};delete clean.updatedAt;
- myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(clean));
- try{localStorage.setItem(myshiftCloudBaselineKey,myshiftCloudBaseline);}catch(error){console.warn("A szinkron alapállapot mentése nem sikerült:",error);}
+ const serialized=JSON.stringify(myshiftCloudCanonical(clean));
+ route.storage.setItem("cloud_baseline_v1",serialized);
+ if(!route.isCurrent()||route.storage.getItem("cloud_baseline_v1")!==serialized)throw new Error("A tulajdonoshoz kötött szinkron alapállapot visszaellenőrzése sikertelen.");
+ myshiftCloudBaseline=serialized;
+ try{localStorage.setItem(myshiftCloudBaselineKey,serialized);}catch(error){console.warn("A kompatibilitási szinkron alapállapot mentése nem sikerült:",error);}
 }
 function myshiftCloudLoadBaseline(){
  if(myshiftCloudBaseline)return myshiftCloudBaseline;
- try{const saved=localStorage.getItem(myshiftCloudBaselineKey);if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.app==="MYSHIFT")myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(parsed));}}catch(error){console.warn("A korábbi szinkron alapállapot nem olvasható:",error);}
+ const route=myshiftCloudResolveOwnerRoute();
+ if(!route||!route.isCurrent())return null;
+ try{
+  if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)return null;
+  const ownerSaved=route.storage.getItem("cloud_baseline_v1");
+  const saved=ownerSaved||localStorage.getItem(myshiftCloudBaselineKey);
+  if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.app==="MYSHIFT"&&route.isCurrent()){
+   myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(parsed));
+   if(!ownerSaved){route.storage.setItem("cloud_baseline_v1",myshiftCloudBaseline);if(!route.isCurrent()||route.storage.getItem("cloud_baseline_v1")!==myshiftCloudBaseline)return null;}
+  }}
+ }catch(error){console.warn("A tulajdonoshoz kötött szinkron alapállapot nem olvasható:",error);}
  return myshiftCloudBaseline;
 }
 const myshiftCloudEqual=window.MYSHIFT_SYNC_ENGINE.equal;
