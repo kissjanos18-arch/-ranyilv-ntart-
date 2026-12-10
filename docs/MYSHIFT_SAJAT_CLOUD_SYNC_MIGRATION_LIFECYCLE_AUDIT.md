@@ -217,3 +217,21 @@ A previously verified merge journal is not blindly trusted: the live archive, so
 The planner and executor are implemented and exported from the migration module. They are not yet wired to an automatic startup action or user-facing migration button. No live browser IndexedDB merge has been invoked. The new unit tests cover planner decisions (add-only, identical duplicates, ID conflicts, owner mismatch, quiescence/archive gates) and executor fail-closed entry gates; the complete executor transaction/recovery path still requires a deterministic IndexedDB integration test before enabling it in the app.
 
 No live backup or JOB FILE database was opened for writing by this development work. No user browser data, production Supabase data, or `main` branch was modified.
+
+
+### 2026-12-10 – deterministic existing-target executor integration tests
+
+Added `apps/sajat/indexeddb-existing-target-merge.integration.test.js` and wired it into the dedicated storage-migration GitHub Actions workflow.
+
+The integration fixture provides two populated v1 legacy databases and two already-existing owner-scoped v1 targets. It exercises the exported `executeExistingTargetMerge()` path end to end against a deterministic IndexedDB test double:
+
+- archive creation, persistence, journal verification and owner binding;
+- add-only writes to both existing targets, while preserving all source and pre-existing target rows;
+- JOB FILE Blob byte/type preservation after the target transaction;
+- completed-journal idempotency (a second run performs no target additions);
+- an injected JOB FILE transaction interruption after the backup target has committed;
+- durable `recovery-required` journal state and safe retry, which adds only the missing JOB FILE row.
+
+GitHub Actions run 936 (commit `283c8027be3d12ee981e55f35c7b4eb52c928f57`) completed successfully: **353 passed, 0 failed** across the storage-migration and boundary suite, including both new integration tests.
+
+This closes the deterministic executor transaction/retry test gap; it does not replace a real-browser IndexedDB run. The merge executor remains unwired to startup and the user-facing migration panel, and has not been run against personal browser data. Safari/Chrome browser validation, real owner/session cutover, cross-device cloud-sync validation, and final acceptance remain outstanding. No production data was changed.
