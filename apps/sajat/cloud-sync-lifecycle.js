@@ -12,6 +12,7 @@ function createPersonalCloudSyncLifecycle(options){
  const lifecycle=factory.createPersonalMigrationLifecycle({initialState:"legacy-active",sessionUserId:config.sessionUserId});
  const timers=new Map();let timerSequence=0;
  function snapshot(){const state=lifecycle.snapshot();return Object.freeze({...state,pendingTimers:timers.size,migrationAllowed:state.migrationAllowed&&timers.size===0,quiesceComplete:state.state==="quiesced"&&state.activeOperations===0&&timers.size===0});}
+ function migrationProtectionSnapshot(){const state=snapshot();return Object.freeze({...state,status:state.state,ownerUserId:state.sessionUserId,generation:String(state.generation)});}
  function run(kind,userId,operation){
   if(typeof operation!=="function")return Promise.reject(new TypeError("operation-must-be-function"));
   const started=lifecycle.startOperation(kind,userId);
@@ -49,7 +50,7 @@ function createPersonalCloudSyncLifecycle(options){
  function wait(kind,userId,milliseconds){return run(kind,userId,async context=>{const elapsed=await delay(milliseconds);return elapsed===true&&context.isCurrent();});}
  function cancelAllTimers(){const entries=Array.from(timers.entries());timers.clear();for(const [,entry] of entries){try{entry.cancel(entry.handle);}catch(_){}}return entries.length;}
  function requestQuiesce(){cancelAllTimers();const result=lifecycle.requestQuiesce();return Object.freeze({...result,snapshot:snapshot()});}
- return Object.freeze({snapshot,run,registerTimer,createDelay,delay,wait,waitForIdle,waitForQuiescence,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
+ return Object.freeze({snapshot,migrationProtectionSnapshot,run,registerTimer,createDelay,delay,wait,waitForIdle,waitForQuiescence,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
 }
 global.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE=Object.freeze({createPersonalCloudSyncLifecycle});
 })(typeof window!=="undefined"?window:globalThis);
