@@ -215,3 +215,12 @@ The guard is applied to the central `persist()` path (work, driving, project and
 The Service Worker cache was advanced to v56. Shell-boundary tests assert that the principal write entry points require the current owner and completed initial sync.
 
 **Remaining limitation:** the active legacy localStorage schema is still the compatibility write target after authorization; the owner-scoped adapter is not yet the primary store. The guard prevents unauthenticated or stale-owner writes but does not itself finish owner-scoped migration. IndexedDB copy/restore, archive lifecycle, baseline ownership and end-to-end account-switch tests remain outstanding. No live Supabase data/configuration was changed.
+
+
+## Sync baseline is now owner-namespaced
+
+The three-way merge baseline is no longer treated as an unqualified global localStorage value. Saving requires a current owner route and an exact match between the authenticated owner and the legacy local-owner marker. The canonical baseline is written and read back through the owner's namespaced adapter under `cloud_baseline_v1`; only then is the compatibility copy written to the legacy key. Loading first requires the same owner check and prefers the owner namespace. A legacy baseline is considered only inside that verified owner context and is copied into the owner namespace with readback verification.
+
+This reduces the chance that a baseline left by another account could influence merge decisions and gives the future local-storage cutover a per-owner baseline record. The Service Worker cache was advanced to v57 and a boundary test covers owner-bound baseline reads and writes.
+
+The compatibility baseline key remains present for now; this is a staged migration, not deletion or final cutover. No existing owner archive or business record was deleted or rewritten outside the normal authenticated sync path.
