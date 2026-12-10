@@ -430,6 +430,7 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   };
   const migrationApi = {
     validateMigrationJournalTransitions: () => ({ ok: true, stepStates: { backups: "inspecting", jobFiles: "new" } }),
+    isMigrationPreflightRevalidated: () => true,
     classifyMigrationRecoveryAttempt: input => {
       assert.equal(input.previousJournal.attemptId, "attempt-old");
       assert.equal(input.currentJournal.attemptId, "attempt-new");
@@ -450,6 +451,8 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   }, migrationApi);
   assert.equal(result.ok, true);
   assert.equal(result.classification, "manual-recovery-review-required");
+  assert.equal(result.resumeAllowed, false);
+  assert.equal(result.manualReviewRequired, true);
   assert.equal(result.readOnly, true);
   assert.equal(result.writesJournal, false);
   assert.equal(result.createsTargets, false);
