@@ -100,6 +100,7 @@
     });
   }
 
+  // Copy targets store JOB FILE payloads as ArrayBuffer while preserving source hashes across realms.
   function isBlobValue(value) {
     return Boolean(value && (
       (typeof Blob !== "undefined" && value instanceof Blob) ||
