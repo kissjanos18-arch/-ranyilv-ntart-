@@ -200,6 +200,13 @@ test("SAJÁT owner readiness validates persisted business data and owner-only st
  assert.match(body,/route\.storage\.getItem\("unlockedWorkhourMilestones"\)/);
  assert.match(body,/checks:Object\.freeze\(checks\)/);
  assert.match(body,/const preparedPlanVerified=ownerMatches&&prepared\?\.ownerUserId===ownerId/);
+ assert.match(body,/preparedPlan\?\.ownerUserId===ownerId/);
+ assert.match(body,/preparedPlan\.archiveId===prepared\.archiveId/);
+ assert.match(body,/preparedPlan\.protectionGeneration===prepared\.protectionGeneration/);
+ assert.match(body,/preparedPlan\.databases\[0\]\?\.sourceName==="myshift_auto_backups_v1"/);
+ assert.match(body,/preparedPlan\.databases\[0\]\?\.storeName==="snapshots"/);
+ assert.match(body,/preparedPlan\.databases\[1\]\?\.sourceName==="myshift_job_file_v1"/);
+ assert.match(body,/preparedPlan\.databases\[1\]\?\.storeName==="files"/);
  assert.match(body,/preparedPlan\.databases\[0\]\?\.targetName===MYSHIFT_AUTO_BACKUP_DB_PREFIX/);
  assert.match(body,/preparedPlan\.databases\[1\]\?\.targetName===MYSHIFT_JOBFILE_DB_PREFIX/);
  assert.match(body,/prepared\.mergePlan\?\.ok===true/);
