@@ -8529,14 +8529,15 @@ async function jobFileAddAttachmentsCore(input){
  const accepted=files.filter(file=>file.size<=25*1024*1024);
  let db;
  try{
+  db=await myshiftJobFileOpen();
+  const route=myshiftJobFileRequireCurrent(db);
   const preparedFiles=await Promise.all(accepted.map(async file=>({
    id:myshiftJobFileId(),projectName,name:file.name,type:file.type||"application/octet-stream",
    size:file.size,createdAt:new Date().toISOString(),
    blob:await window.MYSHIFT_PERSONAL_FILE_UTILS.myshiftJobFileToStoredBytes(file),
    blobStorageFormat:"arraybuffer-v1"
   })));
-  db=await myshiftJobFileOpen();
-  const route=myshiftJobFileRequireCurrent(db);
+  myshiftJobFileRequireCurrent(db);
   const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
   const project=projects.find(item=>item.name===projectName),folders=project?myshiftJobFileFolders(project):[];
   const targetFolder=jobFileSelectedFolder!=="__all__"&&folders.includes(jobFileSelectedFolder)?jobFileSelectedFolder:"Egyéb dokumentumok";
