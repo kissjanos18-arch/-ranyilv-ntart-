@@ -5681,17 +5681,22 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
      prepared.plan.databases.some((row,index)=>!row||row.targetName!==ownerTargetNames[index])){
    throw new Error("A másolás biztonsági zárolása aktív: a terv céladatbázis-nevei még nem egyeznek a SAJÁT alkalmazás tulajdonoshoz kötött tárhelyeivel. Nem történt adatbázis-létrehozás vagy másolás.");
   }
+  const copyPhase=myshiftCloudLifecycle.beginCopy();
+  if(!copyPhase.ok)throw new Error("A migrációs lifecycle nem engedélyezte a másolási szakaszt: "+copyPhase.code);
   const protectionProvider=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
   const verifyPersistedArchive=(ownerId,archiveId)=>window.MYSHIFT_INDEXEDDB_MIGRATION.verifyPersistedOwnerArchive(
    indexedDB,indexedDB,ownerId,archiveId,protectionProvider
   );
   const id=()=>crypto.randomUUID();
+  const attemptId="personal-attempt-"+id();
   const result=await window.MYSHIFT_INDEXEDDB_COPY_ENGINE.copyIndexedDBTargets(indexedDB,{
    copyPlan:prepared.plan,getProtectionSnapshot:protectionProvider,verifyPersistedArchive,
-   migrationId:"personal-migration-"+id(),attemptId:"personal-attempt-"+id(),verificationId:"personal-verification-"+id()
+   migrationId:"personal-migration-"+id(),attemptId,verificationId:"personal-verification-"+id()
   },window.MYSHIFT_INDEXEDDB_MIGRATION);
   if(!result.ok)throw new Error("A másolás nem fejeződött be igazoltan: "+(result.reason||result.code||"ismeretlen hiba"));
   if(result.code!=="indexeddb-targets-copied-and-verified"||result.ownerUserId!==userId||result.databases.length!==2||result.databases.some(row=>row.status!=="verified"||!ownerTargetNames.includes(row.targetName)))throw new Error("A céladatbázisok teljes visszaellenőrzése nem igazolt.");
+  const verificationPhase=myshiftCloudLifecycle.requireVerification();
+  if(!verificationPhase.ok)throw new Error("A migrációs ellenőrzési szakasz nem aktiválható: "+verificationPhase.code);
   // The copy engine returns success only after the persistent lifecycle reaches target-verified.
   if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A tulajdonosi munkamenet megváltozott; a JOB FILE átirányítása blokkolva.");
   if(typeof indexedDB.databases!=="function")throw new Error("A céladatbázisok létezése nem ellenőrizhető; a JOB FILE átirányítása blokkolva.");
@@ -5700,7 +5705,19 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const jobFileOwnerMarker="owner-scoped-v1:"+userId;
   localStorage.setItem("myshift_job_file_legacy_owner_v1",jobFileOwnerMarker);
   if(localStorage.getItem("myshift_job_file_legacy_owner_v1")!==jobFileOwnerMarker)throw new Error("A JOB FILE tulajdonosi átállási jelölése nem ellenőrizhető; kézi ellenőrzés szükséges.");
+  const protection=myshiftCloudLifecycle.migrationProtectionSnapshot();
+  const activated=myshiftCloudLifecycle.activateNewNamespace({
+   verified:true,
+   localStorageVerified:localStorage.getItem("myshift_job_file_legacy_owner_v1")===jobFileOwnerMarker,
+   indexedDBVerified:ownerTargetNames.every(name=>liveTargetInventory.some(row=>row&&row.name===name))&&result.databases.every(row=>row.status==="verified"),
+   ownerBaselineVerified:localStorage.getItem(myshiftCloudOwnerKey)===userId,
+   cloudSyncQuiesced:protection.quiesceComplete===true&&protection.syncAllowed===false&&protection.ownerUserId===userId,
+   attemptId
+  });
+  if(!activated.ok)throw new Error("Az új adattér aktiválása blokkolva: "+activated.code);
   myshiftPreparedMigration=null;
+  myshiftCloudStatus("Az új, tulajdonoshoz kötött adattér aktiválva. Felhőszinkron újraellenőrzése…");
+  void myshiftCloudSyncNow().catch(error=>myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron újraindítása ellenőrzést igényel: "+(error.message||"ismeretlen hiba"),true));
   return result;
  }
 });
