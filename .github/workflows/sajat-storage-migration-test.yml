@@ -66,6 +66,24 @@ jobs:
       - name: Run storage migration and three-app boundary tests
         run: node --test apps/sajat/cloud-sync-engine.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/personal-migration-panel.test.js apps/sajat/indexeddb-copy-engine.test.js apps/sajat/owner-cloud-routing.test.js apps/sajat/owner-storage-bridge.test.js apps/sajat/owner-storage-session.test.js apps/sajat/owner-storage.test.js apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/indexeddb-existing-target-merge.integration.test.js apps/sajat/indexeddb-app-cutover-routing.test.js apps/sajat/personal-shell-boundary.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/cloud-sync-integration.test.js apps/shared/runtime-boundary.test.js
 
+  sajat-complete-regression:
+    name: SAJÁT complete regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        timeout-minutes: 4
+        run: npx playwright install chromium
+      - name: Run every SAJÁT test file
+        run: node --test --test-reporter=spec apps/sajat/*.test.js
+
   company-regression:
     name: CÉGES complete regression suite
     runs-on: ubuntu-24.04
