@@ -188,8 +188,8 @@ test("JOB FILE switches to owner-scoped storage only after target-verified copy 
  const route=source.slice(routeStart,routeEnd);
  assert.ok(executeStart>=0&&executeEnd>executeStart);
  assert.ok(routeStart>=0&&routeEnd>routeStart);
- assert.ok(execute.indexOf("copyIndexedDBTargets(")<execute.indexOf("owner-scoped-v1:"+userId));
- assert.ok(execute.indexOf("indexedDB.databases()")<execute.indexOf("owner-scoped-v1:"+userId));
+ assert.ok(execute.indexOf("copyIndexedDBTargets(")<execute.indexOf('owner-scoped-v1:"+userId'));
+ assert.ok(execute.indexOf("indexedDB.databases()")<execute.indexOf('owner-scoped-v1:"+userId'));
  assert.match(route,/owner-scoped-v1:\"\+route\.ownerId/);
  assert.match(route,/await indexedDB\.databases\(\)/);
  assert.match(route,/Az átállított JOB FILE céladatbázis hiányzik/);
