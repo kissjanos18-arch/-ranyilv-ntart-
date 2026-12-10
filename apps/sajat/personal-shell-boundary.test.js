@@ -577,3 +577,23 @@ test("SAJÁT automatic backups use a separate IndexedDB database per authenticat
  assert.match(open,/MYSHIFT_AUTO_BACKUP_DB_PREFIX\+encodeURIComponent\(route\.ownerId\)/);
  assert.doesNotMatch(open,/myshift_auto_backups_v1/);
 });
+
+
+test("SAJÁT routine personal data writes never mirror the owner namespace into shared legacy keys",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const persist=html.slice(html.indexOf("function persist(){"),html.indexOf("function monthEntries("));
+ assert.match(persist,/myshiftCloudPersistOwnerSnapshot\(\)/);
+ assert.doesNotMatch(persist,/localStorage\.setItem\(/);
+ const apply=html.slice(html.indexOf("function myshiftCloudApply("),html.indexOf("function myshiftCloudEnsureDriveIds("));
+ assert.match(apply,/myshiftCloudPersistOwnerSnapshot\(\{data\}\)/);
+ assert.doesNotMatch(apply,/localStorage\.setItem\(/);
+ const writeValue=html.slice(html.indexOf("function myshiftCloudWriteOwnerValue("),html.indexOf("function myshiftCloudApplySnapshotInMemory("));
+ assert.match(writeValue,/route\.storage\.setItem\(key,String\(value\)\)/);
+ assert.doesNotMatch(writeValue,/localStorage\.setItem\(/);
+ const baseline=html.slice(html.indexOf("function myshiftCloudSetBaseline("),html.indexOf("function myshiftCloudLoadBaseline("));
+ assert.match(baseline,/route\.storage\.setItem\("cloud_baseline_v1"/);
+ assert.doesNotMatch(baseline,/localStorage\.setItem\(/);
+ const gps=html.slice(html.indexOf("function driveGpsSaveSession("),html.indexOf("function initDriveGpsMap("));
+ assert.match(gps,/route\.storage\.setItem\("drive_active_session_v1"/);
+ assert.doesNotMatch(gps,/localStorage\.(?:setItem|removeItem)\(/);
+});
