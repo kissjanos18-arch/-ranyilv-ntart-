@@ -5671,11 +5671,69 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
     indexedDB,indexedDB,{ownerUserId:userId,archiveId,getProtectionSnapshot}
    );
    if(!archive.ok||archive.persisted!==true||archive.code!=="owner-archive-persisted-and-verified")throw new Error("Az archívum mentése/visszaellenőrzése nem sikerült: "+(archive.code||"ismeretlen hiba"));
-   const plan=await window.MYSHIFT_INDEXEDDB_MIGRATION.buildIndexedDBCopyPlan(
-    indexedDB,{ownerUserId:userId,archiveId,archiveIndexedDBApi:indexedDB,getProtectionSnapshot}
-   );
-   if(!plan.ok||plan.code!=="indexeddb-copy-plan-ready"||plan.readOnly!==true||plan.executesMigration!==false||plan.createsTargets!==false||plan.deletesLegacyData!==false)throw new Error("A másolási terv nem ment át az ellenőrzésen: "+(plan.code||"ismeretlen hiba"));
-   myshiftPreparedMigration=Object.freeze({ownerUserId:userId,archiveId,plan,protectionGeneration:plan.protectionGeneration});
+   const migrationApi=window.MYSHIFT_INDEXEDDB_MIGRATION;
+   const encodedOwner=encodeURIComponent(userId);
+   const targetNames=[
+    "myshift_sajat_auto_backups_v1:"+encodedOwner,
+    "myshift_sajat_job_file_v1:"+encodedOwner
+   ];
+   const inventory=await indexedDB.databases();
+   const targetPresence=targetNames.map(name=>inventory.some(row=>row&&row.name===name));
+   let plan,strategy="create-new-targets",mergePlan=null;
+   if(targetPresence.some(Boolean)&&!targetPresence.every(Boolean)){
+    throw new Error("Csak az egyik tulajdonosi céladatbázis létezik. A részleges célállapot kézi helyreállítást igényel; egyik adatbázist sem módosítottuk.");
+   }
+   if(targetPresence.every(Boolean)){
+    const [backupSource,backupTarget,jobFileSource,jobFileTarget]=await Promise.all([
+     migrationApi.readDatabaseRecords(indexedDB,"myshift_auto_backups_v1","snapshots"),
+     migrationApi.readDatabaseRecords(indexedDB,targetNames[0],"snapshots"),
+     migrationApi.readDatabaseRecords(indexedDB,"myshift_job_file_v1","files"),
+     migrationApi.readDatabaseRecords(indexedDB,targetNames[1],"files")
+    ]);
+    const protection=getProtectionSnapshot();
+    mergePlan=await migrationApi.buildExistingTargetMergePlan({
+     ownerUserId:userId,archiveId,jobFileOwnerMarker:legacyJobFileOwner,
+     protection,
+     archiveVerification:{ok:true,ownerArchive:{
+      verified:true,persisted:true,ownerUserId:userId,archiveId,journalStatus:"verified"
+     }},
+     backups:{
+      sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],storeName:"snapshots",
+      sourceVersion:backupSource.databaseVersion,targetVersion:backupTarget.databaseVersion,
+      sourceSchema:backupSource.storeSchema,targetSchema:backupTarget.storeSchema,
+      sourceRecords:backupSource.records,targetRecords:backupTarget.records
+     },
+     jobFiles:{
+      sourceName:"myshift_job_file_v1",targetName:targetNames[1],storeName:"files",
+      sourceVersion:jobFileSource.databaseVersion,targetVersion:jobFileTarget.databaseVersion,
+      sourceSchema:jobFileSource.storeSchema,targetSchema:jobFileTarget.storeSchema,
+      sourceRecords:jobFileSource.records,targetRecords:jobFileTarget.records
+     }
+    });
+    if(!mergePlan.ok||mergePlan.readOnly!==true||mergePlan.executesMigration!==false||
+       mergePlan.overwritesTargetRecords!==false||mergePlan.deletesSourceRecords!==false){
+     throw new Error("A meglévő tulajdonosi céladatbázisok összevezetési előellenőrzése nem sikerült: "+(mergePlan.code||"ismeretlen hiba"));
+    }
+    strategy="merge-existing-targets";
+    plan={
+     ok:true,code:mergePlan.code,ownerUserId:userId,archiveId,
+     protectionGeneration:protection.generation,readOnly:true,executesMigration:false,
+     createsTargets:false,deletesLegacyData:false,mergePlan,
+     databases:[
+      {sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],recordCount:backupSource.records.length,blobCount:backupSource.blobCount,blobBytes:backupSource.blobBytes},
+      {sourceName:"myshift_job_file_v1",targetName:targetNames[1],recordCount:jobFileSource.records.length,blobCount:jobFileSource.blobCount,blobBytes:jobFileSource.blobBytes}
+     ]
+    };
+   }else{
+    plan=await migrationApi.buildIndexedDBCopyPlan(
+     indexedDB,{ownerUserId:userId,archiveId,archiveIndexedDBApi:indexedDB,getProtectionSnapshot}
+    );
+    if(!plan.ok||plan.code!=="indexeddb-copy-plan-ready"||plan.readOnly!==true||
+       plan.executesMigration!==false||plan.createsTargets!==false||plan.deletesLegacyData!==false){
+     throw new Error("A másolási terv nem ment át az ellenőrzésen: "+(plan.code||"ismeretlen hiba"));
+    }
+   }
+   myshiftPreparedMigration=Object.freeze({ownerUserId:userId,archiveId,plan,strategy,mergePlan,protectionGeneration:plan.protectionGeneration});
    return Object.freeze({ok:true,ownerUserId:userId,archive,plan,protection:getProtectionSnapshot()});
   }catch(error){
    myshiftPreparedMigration=null;
@@ -5726,10 +5784,32 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   );
   const id=()=>crypto.randomUUID();
   const attemptId="personal-attempt-"+id();
-  const result=await window.MYSHIFT_INDEXEDDB_COPY_ENGINE.copyIndexedDBTargets(indexedDB,{
-   copyPlan:prepared.plan,getProtectionSnapshot:protectionProvider,verifyPersistedArchive,
-   migrationId:"personal-migration-"+id(),attemptId,verificationId:"personal-verification-"+id()
-  },window.MYSHIFT_INDEXEDDB_MIGRATION);
+  let result;
+  if(prepared.strategy==="merge-existing-targets"){
+   const merged=await window.MYSHIFT_INDEXEDDB_MIGRATION.executeExistingTargetMerge(indexedDB,{
+    ownerUserId:userId,archiveId:prepared.archiveId,jobFileOwnerMarker:userId,
+    getProtectionSnapshot:protectionProvider
+   });
+   if(!merged.ok||!["existing-target-merge-verified","existing-target-merge-already-verified"].includes(merged.code)){
+    const error=new Error("A meglévő céladatbázisok összevezetése nem fejeződött be igazoltan: "+(merged.code||"ismeretlen hiba"));
+    error.code=merged.code||"existing-target-merge-failed";
+    error.details=merged.details||null;
+    throw error;
+   }
+   result={
+    ok:true,code:"indexeddb-targets-copied-and-verified",ownerUserId:userId,
+    databases:[
+     {targetName:ownerTargetNames[0],status:"verified",recordCount:merged.backups.total},
+     {targetName:ownerTargetNames[1],status:"verified",recordCount:merged.jobFiles.total}
+    ],
+    mergeJournal:merged.journal,mergeResult:merged
+   };
+  }else{
+   result=await window.MYSHIFT_INDEXEDDB_COPY_ENGINE.copyIndexedDBTargets(indexedDB,{
+    copyPlan:prepared.plan,getProtectionSnapshot:protectionProvider,verifyPersistedArchive,
+    migrationId:"personal-migration-"+id(),attemptId,verificationId:"personal-verification-"+id()
+   },window.MYSHIFT_INDEXEDDB_MIGRATION);
+  }
   if(!result.ok)throw new Error("A másolás nem fejeződött be igazoltan: "+(result.reason||result.code||"ismeretlen hiba"));
   if(result.code!=="indexeddb-targets-copied-and-verified"||result.ownerUserId!==userId||result.databases.length!==2||result.databases.some(row=>row.status!=="verified"||!ownerTargetNames.includes(row.targetName)))throw new Error("A céladatbázisok teljes visszaellenőrzése nem igazolt.");
   const verificationPhase=myshiftCloudLifecycle.requireVerification();
