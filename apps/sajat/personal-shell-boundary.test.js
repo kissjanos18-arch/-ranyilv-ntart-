@@ -1,0 +1,400 @@
+"use strict";
+
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const test=require("node:test");
+
+const root=__dirname;
+const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const moduleSource=fs.readFileSync(path.join(root,"personal-shell.js"),"utf8");
+const bootstrap=fs.readFileSync(path.join(root,"personal-bootstrap.js"),"utf8");
+const appLock=fs.readFileSync(path.join(root,"personal-app-lock.js"),"utf8");
+const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+const dashboardUtils=fs.readFileSync(path.join(root,"personal-dashboard-utils.js"),"utf8");
+
+test("SAJÁT entry loads the extracted desktop shell script at its original point",()=>{
+ const scriptPosition=entry.indexOf('<script src="./personal-shell.js"></script>');
+ const mainPosition=entry.indexOf("<main>");
+ assert.ok(scriptPosition>=0,"personal-shell.js must be loaded by the SAJÁT entry");
+ assert.ok(mainPosition>scriptPosition,"desktop shell script must run before main content");
+ assert.doesNotMatch(entry,/Desktop sidebar stays permanently expanded/);
+});
+
+test("SAJÁT identity bootstrap executes before external runtime scripts",()=>{
+ const bootstrapTag=entry.indexOf('<script src="./personal-bootstrap.js"></script>');
+ const runtimeTag=entry.indexOf('<script src="../shared/runtime.js"></script>');
+ assert.ok(bootstrapTag>=0,"personal bootstrap must be loaded");
+ assert.ok(runtimeTag>bootstrapTag,"personal identity must be set before shared runtime");
+ assert.match(bootstrap,/window\.MYSHIFT_APP_KIND = "sajat"/);
+ assert.match(bootstrap,/myshift_sajat_last_workspace_v1/);
+ assert.doesNotMatch(bootstrap,/myshift_company_org_|myshift_platform/);
+});
+
+test("desktop shell keeps its desktop-only and navigation-group behavior",()=>{
+ assert.match(moduleSource,/nav\.glass-nav/);
+ assert.match(moduleSource,/min-width: 761px/);
+ assert.match(moduleSource,/\.nav-group/);
+ assert.match(moduleSource,/is-collapsed/);
+ assert.match(moduleSource,/is-expanded/);
+ assert.match(moduleSource,/nav-group-label/);
+ assert.match(moduleSource,/removeAttribute\('aria-expanded'\)/);
+});
+
+test("SAJÁT service worker precaches the extracted shell module",()=>{
+ assert.match(serviceWorker,/\"\.\/personal-shell\.js\"/);
+});
+
+test("SAJÁT app lock is loaded at the original end-of-body execution point",()=>{
+ const lockTag=entry.indexOf('<script src="./personal-app-lock.js"></script>');
+ const bodyEnd=entry.lastIndexOf("</body>");
+ assert.ok(lockTag>=0,"personal app lock module must be loaded");
+ assert.ok(bodyEnd>lockTag,"personal app lock must run after the page markup");
+ assert.doesNotMatch(entry,/<script id="myshift-personal-app-lock">/);
+ assert.match(serviceWorker,/"\.\/personal-app-lock\.js"/);
+ assert.match(appLock,/myshift_sajat_last_workspace_v1/);
+ assert.match(appLock,/myshift-company-active/);
+ assert.match(appLock,/myshift-platform-active/);
+ assert.match(appLock,/myshiftSelectWorkspace/);
+ assert.match(appLock,/myshiftRestoreWorkspace/);
+ assert.doesNotMatch(appLock,/myshift_company_org_|myshift_platform_/);
+});
+
+test("SAJÁT app boundary stylesheet is loaded and precached",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-app-boundary.css"),"utf8");
+ const linkPosition=entry.indexOf('<link rel="stylesheet" href="./personal-app-boundary.css">');
+ const bodyEnd=entry.lastIndexOf("</body>");
+ assert.ok(linkPosition>=0,"personal boundary stylesheet must be linked");
+ assert.ok(bodyEnd>linkPosition,"personal boundary stylesheet must retain its original late-cascade position before body end");
+ assert.doesNotMatch(entry,/<style id="myshift-personal-app-boundary">/);
+ assert.match(serviceWorker,/"\.\/personal-app-boundary\.css"/);
+ assert.match(css,/body\.myshift-app-sajat/);
+ assert.match(css,/\.workspace-switch-row/);
+ assert.match(css,/#workspaceSwitcherDialog/);
+ assert.match(css,/#myshiftHeaderNotificationButton/);
+ assert.match(css,/\[id\^="company"\]/);
+ assert.match(css,/\[id\^="platform"\]/);
+});
+
+test("SAJÁT typography stylesheet preserves the global type scale and offline loading",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-typography.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-typography.css">');
+ const nextStyle=entry.indexOf('<style id="myshift-icon-button-polish">');
+ assert.ok(link>=0,"typography stylesheet must be linked");
+ assert.ok(nextStyle>link,"typography stylesheet must retain its cascade position");
+ assert.doesNotMatch(entry,/<style id="myshift-typography-system">/);
+ assert.match(serviceWorker,/"\.\/personal-typography\.css"/);
+ assert.match(css,/--ms-font-family/);
+ assert.match(css,/--ms-type-page-title/);
+ assert.match(css,/font-family:var\(--ms-font-family\)!important/);
+ assert.match(css,/@media\(max-width:760px\)/);
+});
+
+test("SAJÁT navigation stylesheet keeps desktop-only personal navigation density",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-navigation.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-navigation.css">');
+ const boundary=entry.indexOf('<link rel="stylesheet" href="./personal-app-boundary.css">');
+ assert.ok(link>=0,"personal navigation stylesheet must be linked");
+ assert.ok(boundary>link,"navigation stylesheet must retain its cascade order before app boundary rules");
+ assert.doesNotMatch(entry,/<style id="myshift-personal-navigation-density-v2">/);
+ assert.match(serviceWorker,/"\.\/personal-navigation\.css"/);
+ assert.match(css,/@media\s*\(min-width:\s*761px\)/);
+ assert.match(css,/body:not\(\.myshift-company-active\):not\(\.myshift-platform-active\)/);
+ assert.match(css,/nav\.glass-nav \.nav-group/);
+ assert.match(css,/nav\.glass-nav button/);
+ assert.match(css,/Mobile submenu keeps the original popup panel rules/);
+});
+
+test("SAJÁT header workspace stylesheet preserves its late cascade position and offline loading",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-header-workspace.css">');
+ const appLock=entry.indexOf('<script src="./personal-app-lock.js"></script>');
+ assert.ok(link>=0,"header workspace stylesheet must be linked");
+ assert.ok(appLock>link,"header workspace stylesheet must retain its late cascade position");
+ assert.doesNotMatch(entry,/<style id="myshift-header-user-workspace-inline-v1">/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
+ assert.match(serviceWorker,/"\.\/personal-header-workspace\.css"/);
+ assert.match(css,/Fejléc: emberke \+ név \+ munkaterület egy sorban/);
+ assert.match(css,/header \.brand-user/);
+ assert.match(css,/header \.workspace-switch-row/);
+ assert.match(css,/header \.cloud-connection-status/);
+});
+
+test("SAJÁT header notification and connection-status styles preserve cascade and offline loading",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-header-notifications.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-header-notifications.css">');
+ const workspace=entry.indexOf('<link rel="stylesheet" href="./personal-header-workspace.css">');
+ assert.ok(link>=0,"header notification stylesheet must be linked");
+ assert.ok(workspace>link,"notification styles must remain before the header workspace refinements");
+ assert.doesNotMatch(entry,/<style id="myshift-header-(profile-notifications-v1|avatar-status-fix)">/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
+ assert.match(serviceWorker,/"\.\/personal-header-notifications\.css"/);
+ assert.match(css,/header \.brand-user \.myshift-header-notification-button/);
+ assert.match(css,/header \.connection-status-group/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(css,/@media\(max-width:600px\)/);
+});
+
+test("SAJÁT platform administration styles remain isolated and available offline",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-platform-admin.css"),"utf8");
+ const link=entry.indexOf('<link rel="stylesheet" href="./personal-platform-admin.css">');
+ const header=entry.indexOf('<link rel="stylesheet" href="./personal-header-notifications.css">');
+ assert.ok(link>=0,"platform administration stylesheet must be linked");
+ assert.ok(header>link,"platform administration rules must retain their original cascade position");
+ assert.doesNotMatch(entry,/<style id="myshift-platform-(backup-restore-visual-hierarchy|account-actions-v1)">/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
+ assert.match(serviceWorker,/"\.\/personal-platform-admin\.css"/);
+ assert.match(css,/#platform-admin \.platform-org-backup/);
+ assert.match(css,/#platform-admin \.platform-user-actions/);
+ assert.match(css,/#platform-admin \.platform-org-restore-execute/);
+});
+
+
+test("SAJÁT work utilities load after time helpers and before legacy consumers",()=>{
+ const moduleTag='<script src="./personal-work-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const timePosition=entry.indexOf('<script src="./personal-time-utils.js"></script>');
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>timePosition,"work utilities must follow the time utility module");
+ assert.ok(mainPosition>modulePosition,"work utilities must load before their legacy consumers");
+ for(const declaration of ["function fmt(n){","function money(n){","function hours(e){","function overtime(e){"]){
+  assert.equal(entry.includes(declaration),false,"legacy inline declaration removed: "+declaration);
+ }
+ assert.ok(/const CACHE_VERSION = "v[0-9]+"/.test(serviceWorker));
+ assert.ok(serviceWorker.includes('"./personal-work-utils.js"'));
+});
+
+test("SAJÁT time utilities load before the legacy application script and are cached offline",()=>{
+ const moduleTag='<script src="./personal-time-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const dataPosition=entry.indexOf('<script src="./personal-data-utils.js"></script>');
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>dataPosition,"time utilities must follow the data utility module");
+ assert.ok(mainPosition>modulePosition,"time utilities must load before their legacy consumers");
+ assert.equal(entry.includes("function timeMinutes(value){"),false);
+ assert.equal(entry.includes("function minutesTime(value){"),false);
+ assert.ok(/const CACHE_VERSION = "v[0-9]+"/.test(serviceWorker));
+ assert.ok(serviceWorker.includes('"./personal-time-utils.js"'));
+});
+
+test("SAJÁT paginated data helper loads before the legacy application script and is cached offline",()=>{
+ const moduleTag='<script src="./personal-data-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>=0,"personal data utility module must be loaded");
+ assert.ok(mainPosition>modulePosition,"data utility must load before its legacy consumers");
+ assert.equal(entry.includes("async function myshiftFetchAllRows("),false);
+ assert.ok(/const CACHE_VERSION = "v[0-9]+"/.test(serviceWorker));
+ assert.ok(serviceWorker.includes('"./personal-data-utils.js"'));
+});
+
+test("SAJÁT calendar utilities load before the legacy application script and are cached offline",()=>{
+ const moduleTag='<script src="./personal-calendar-utils.js"></script>';
+ const modulePosition=entry.indexOf(moduleTag);
+ const timePosition=entry.indexOf('<script src="./personal-time-utils.js"></script>');
+ const mainPosition=entry.indexOf("<script>");
+ assert.ok(modulePosition>timePosition,"calendar utilities must follow the time utility module");
+ assert.ok(mainPosition>modulePosition,"calendar utilities must load before their legacy consumers");
+ assert.equal(entry.includes("function getHungarianEasterSunday(year){"),false);
+ assert.match(serviceWorker,/"\.\/personal-calendar-utils\.js"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
+});
+
+test("SAJÁT dashboard helpers are extracted, loaded, and cached offline",()=>{
+ const moduleTag=entry.indexOf('<script src="./personal-dashboard-utils.js"></script>');
+ const mainPosition=entry.indexOf("<main>");
+ assert.ok(moduleTag>=0,"dashboard utility module must be loaded");
+ assert.ok(mainPosition>moduleTag,"dashboard helpers must load before dashboard markup");
+ assert.doesNotMatch(entry,/function metricHTML\s*\(/);
+ assert.doesNotMatch(entry,/function animateCountUps\s*\(/);
+ assert.match(serviceWorker,/"\.\/personal-dashboard-utils\.js"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
+});
+
+test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function buildYearHeatmap\(year\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
+ assert.match(entry,/MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
+ assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
+});
+
+test("SAJÁT yearly heatmap renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function buildYearHeatmap\(year\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearHeatmap\(/);
+ assert.match(dashboardUtils,/function buildYearHeatmap\(year, entries, escapeHtml\)/);
+});
+
+test("SAJÁT achievement preview renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function renderAchievementsPreview\(\)\s*\{\s*const host=\$\("achievementPreview"\),toggle=\$\("achievementsEnabled"\);[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.achievementPreviewHTML\(/);
+ assert.match(dashboardUtils,/function achievementPreviewHTML\(enabled, works, drives, hours, fmt\)/);
+});
+
+test("SAJÁT watchdog renderer is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function renderWatchdog\(\)\s*\{\s*const host=\$\("watchdogHint"\);if\(!host\)return;\s*host\.innerHTML=window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.watchdogHTML\(getWatchdogIssues\(\)\);/);
+ assert.match(dashboardUtils,/function watchdogHTML\(issues\)/);
+});
+
+test("SAJÁT watchdog issue analysis is isolated in the dashboard utility module",()=>{
+ assert.match(entry,/function getWatchdogIssues\(\)\s*\{\s*return window\.MYSHIFT_PERSONAL_DASHBOARD_UTILS\.getWatchdogIssues\(\s*works,drives,hours,duration\s*\);\s*\}/);
+ assert.match(dashboardUtils,/function getWatchdogIssues\(works, drives, hours, duration\)/);
+});
+
+test("SAJÁT daily timeline renderer delegates its view to the dashboard utility module",()=>{
+ assert.match(entry,/function renderDailyTimeline\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildDailyTimelineView\(/);
+ assert.match(dashboardUtils,/function buildDailyTimelineView\(date, works, drives, helpers\)/);
+});
+
+test("SAJÁT home dashboard aggregation and markup are delegated to dashboard utilities",()=>{
+ assert.match(entry,/buildHomeDashboardView\(\s*now,es,works,drives,projects/);
+ assert.match(dashboardUtils,/function buildHomeDashboardView\(now, monthEntries, allWorks, drives, projects, helpers\)/);
+});
+
+test("SAJÁT yearly dashboard aggregation is delegated to the dashboard utility module",()=>{
+ assert.match(entry,/function renderYearly\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildYearlyDashboardView\(/);
+ assert.match(dashboardUtils,/function buildYearlyDashboardView\(year, entries, helpers\)/);
+});
+
+test("SAJÁT statistics dashboard aggregation is delegated to the dashboard utility module",()=>{
+ assert.match(entry,/function renderStatistics\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildStatisticsDashboardView\(/);
+ assert.match(dashboardUtils,/function buildStatisticsDashboardView\(month, getMonthEntries, allWorks, drives, helpers\)/);
+});
+
+test("SAJÁT monthly report generation delegates to dashboard utilities",()=>{
+ assert.match(entry,/function exportStatisticsReport\(\)\s*\{[\s\S]*?MYSHIFT_PERSONAL_DASHBOARD_UTILS\.buildMonthlyReportView\(/);
+ assert.match(dashboardUtils,/function buildMonthlyReportView\(month, employeeName, entries, drives, helpers\)/);
+});
+
+test("personal app contains no platform-admin company-role override",()=>{
+  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+  assert.doesNotMatch(html,/myshiftIsPlatformAdmin|myshift_platform_update_company_member_role_by_id|myshift_set_org_owner_capability|myshiftCompanySetOwnerCapability/);
+  assert.match(html,/const canManageMember=canEditMembers&&!protectedMember/);
+  assert.match(html,/return myshiftCompanyCanManageWorkGroups\(\);/);
+});
+
+test("SAJÁT authenticated owner storage session loads after shared Auth and is precached",()=>{
+ const runtime=entry.indexOf('<script src="../shared/runtime.js"></script>');
+ const ownerStorage=entry.indexOf('<script src="owner-storage.js"></script>');
+ const ownerSession=entry.indexOf('<script src="owner-storage-session.js"></script>');
+ assert.ok(runtime>=0&&ownerStorage>runtime&&ownerSession>ownerStorage);
+ assert.ok(serviceWorker.includes("\"./owner-storage-session.js\""));
+});
+
+test("SAJÁT company invitation state is extracted, loaded and independently tested",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const serviceWorker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
+ assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
+ assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v44"/);
+ assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
+});
+
+test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ for(const method of ["canManageMembers","isProtectedMember","canManageWorkGroups","canManagePayroll","canViewPayroll","canManageVehicles","canManageShiftSchedule","canViewInspectionDashboard","canViewWorkEntries","canReviewWork","canManageApproval"]) {
+  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
+ }
+});
+
+test("SAJÁT active company role identity and audit rules are delegated to extracted policy",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ for(const method of ["isCompanyAdmin","isCompanyOwner","isGroupLeader","canViewAudit","canManageCompanyProjects"]) {
+  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
+ }
+});
+
+
+test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ const runtimeAt=html.indexOf('<script src="../shared/runtime.js"></script>');
+ const domAt=html.indexOf('<script src="../shared/dom.js"></script>');
+ const inlineAt=html.indexOf('const $=id=>window.MYSHIFT_DOM.getElementById(id);');
+ assert.ok(runtimeAt>=0&&domAt>runtimeAt&&domAt<inlineAt);
+ assert.match(html,/const myshiftFetchAllRows=\(\.\.\.args\)=>window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
+ assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
+ assert.doesNotMatch(html,/document\.querySelectorAll\(/);
+ assert.ok(worker.includes('"../shared/dom.js"'));
+ assert.match(worker,/const CACHE_VERSION = "v44"/);
+});
+
+
+test("SAJÁT pagination delegates to shared DOM loaded before personal data utilities",()=>{
+ const sharedDom=fs.readFileSync(path.join(root,"..","shared","dom.js"),"utf8");
+ const dataUtils=fs.readFileSync(path.join(root,"personal-data-utils.js"),"utf8");
+ const sharedDomTag=entry.indexOf('<script src="../shared/dom.js"></script>');
+ const dataUtilsTag=entry.indexOf('<script src="./personal-data-utils.js"></script>');
+ assert.ok(sharedDomTag>=0&&dataUtilsTag>sharedDomTag,"shared DOM must load before personal data utilities");
+ assert.match(dataUtils,/window\.MYSHIFT_DOM\.fetchAllRows\(\.\.\.args\)/);
+ assert.match(dataUtils,/window\.MYSHIFT_PERSONAL_DATA_UTILS = Object\.freeze\(\{ fetchAllRows, escapeHtml \}\)/);
+ assert.match(sharedDom,/async function fetchAllRows\(queryFactory,pageSize=1000\)/);
+ assert.doesNotMatch(dataUtils,/for\s*\(let from\s*=\s*0/);
+});
+
+
+test("SAJÁT element lookup delegates to shared DOM namespace",()=>{
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const sharedDom=fs.readFileSync(path.join(root,"..","shared","dom.js"),"utf8");
+ assert.match(html,/const \$=id=>window\.MYSHIFT_DOM\.getElementById\(id\)/);
+ assert.match(sharedDom,/function getElementById\(id\)/);
+ assert.match(sharedDom,/global\.MYSHIFT_DOM=Object\.freeze\(\{getElementById,querySelectorAll,fetchAllRows,escapeHtml\}\)/);
+});
+
+
+test("SAJÁT invitation state keeps its legacy shape while delegating to the shared policy",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
+ const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
+ const sharedAt=html.indexOf('<script src="../shared/company-invitation-utils.js"></script>');
+ const localAt=html.indexOf('<script src="./personal-company-utils.js"></script>');
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.ok(sharedAt>=0&&localAt>sharedAt);
+ assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
+ assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
+ assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
+ assert.match(worker,/CACHE_VERSION = "v44"/);
+});
+
+
+test("SAJÁT protected-member policy delegates to the shared company policy",()=>{
+ const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
+ const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
+ assert.match(utils,/invitationPolicy\.isProtectedMember\(member\)/);
+ assert.match(shared,/function isProtectedMember\(member\)/);
+});
+
+test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.ok(html.includes('if(workspace==="company"){'));
+ assert.ok(html.includes('window.location.assign("../ceges/")'));
+ assert.ok(html.includes('if(workspace!=="personal")return;'));
+ assert.match(worker,/CACHE_VERSION = "v44"/);
+});
+
+
+test("SAJÁT cloud sync is independent from legacy company workspace access",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const syncStart=html.indexOf("async function myshiftCloudCheckRemoteCore(context)");
+ const syncEnd=html.indexOf("\n}",syncStart)+2;
+ const syncSource=html.slice(syncStart,syncEnd);
+ assert.ok(!syncSource.includes("myshiftCompanyVerifyActiveAccess"));
+ assert.ok(!syncSource.includes("myshiftCurrentWorkspace"));
+ assert.ok(!html.includes("function myshiftCurrentWorkspace"));
+ assert.ok(!html.includes("async function myshiftCompanyVerifyActiveAccess"));
+ assert.ok(!html.includes("MYSHIFT_WORKSPACE_KEY"));
+});
+
+test("SAJÁT company notification entry opens the standalone CÉGES PWA",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const start=html.indexOf("function myshiftCompanyOpenNotifications()");
+ const end=html.indexOf("\n}",start)+2;
+ assert.ok(html.slice(start,end).includes('window.location.assign("../ceges/")'));
+});
+
+
+test("SAJÁT blocks company organization selection and contains no orphan approval handler",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const selectStart=html.indexOf("async function myshiftCompanySelectOrganization(organizationId)");
+ const selectEnd=html.indexOf("\n}",selectStart)+2;
+ assert.ok(html.slice(selectStart,selectEnd).includes('if(window.MYSHIFT_APP_KIND==="sajat")return;'));
+ assert.ok(!html.includes("myshiftCompanySetWorkApprovalRequired"));
+});
