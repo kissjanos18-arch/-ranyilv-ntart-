@@ -1294,8 +1294,17 @@ test("recovery inspector requires manual review when both targets exist after an
     isMigrationPreflightRevalidated: (previous, current) => previous !== current,
     classifyMigrationRecoveryAttempt: input => {
       assert.deepEqual(input.currentTargets, {
-        backups: { exists: true }, jobFiles: { exists: true }
+        backups: {
+          exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1,
+          missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0
+        },
+        jobFiles: {
+          exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1,
+          missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0
+        }
       });
+      assert.equal(input.currentPreflight.comparisons.backups.status, "complete");
+      assert.equal(input.currentPreflight.comparisons.jobFiles.status, "complete");
       return "already-migrated-verified";
     },
     inspectExistingMigrationTargets: async () => ({
