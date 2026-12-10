@@ -1667,6 +1667,16 @@
     } finally { if (db) db.close(); }
   }
 
+  async function prepareJobFileRecordsForIndexedDB(records) {
+    return Promise.all(records.map(async record => {
+      if (!record || typeof Blob === "undefined" || !(record.blob instanceof Blob)) return record;
+      return Object.assign({}, record, {
+        blob: await record.blob.arrayBuffer(),
+        blobStorageFormat: "arraybuffer-v1"
+      });
+    }));
+  }
+
   async function storeOwnerArchiveEnvelope(indexedDBApi, envelope, expected) {
     const sourceVerification = await verifyOwnerArchiveEnvelope(envelope, expected);
     if (!sourceVerification.ok) return { ok: false, code: "source-envelope-not-verified", verification: sourceVerification, readOnly: false };
@@ -1687,7 +1697,11 @@
       }
       const writing = await transitionOwnerArchiveJournal(indexedDBApi, envelope.ownerUserId, envelope.archiveId, "writing", { sourceVerified: true, retry: existingJournal.ok });
       if (!writing.ok) return { ok: false, code: "archive-journal-start-failed", journal: writing, readOnly: false };
-      const record = Object.assign({}, envelope, { archiveKey: archiveKeyFor(envelope), storedAt: new Date().toISOString() });
+      const storedJobFiles = await prepareJobFileRecordsForIndexedDB(envelope.records.jobFiles);
+      const storageEnvelope = Object.assign({}, envelope, {
+        records: Object.assign({}, envelope.records, { jobFiles: storedJobFiles })
+      });
+      const record = Object.assign({}, storageEnvelope, { archiveKey: archiveKeyFor(envelope), storedAt: new Date().toISOString() });
       const existingTx = db.transaction(OWNER_ARCHIVE_STORE, "readonly");
       const existingDone = idbTransactionDone(existingTx);
       const existingRecord = await idbRequest(existingTx.objectStore(OWNER_ARCHIVE_STORE).get(record.archiveKey));
@@ -2148,10 +2162,13 @@
       if (!Array.isArray(plan.addRecords) || !plan.addRecords.length) {
         return { ok: true, added: 0 };
       }
+      const recordsToAdd = plan.storeName === "files"
+        ? await prepareJobFileRecordsForIndexedDB(plan.addRecords)
+        : plan.addRecords;
       const tx = db.transaction(plan.storeName, "readwrite");
       const done = idbTransactionDone(tx);
       const store = tx.objectStore(plan.storeName);
-      for (const record of plan.addRecords) store.add(record);
+      for (const record of recordsToAdd) store.add(record);
       await done;
       const after = await protectionProvider();
       if (!isStableMigrationProtectionSnapshot(after, ownerUserId) ||
