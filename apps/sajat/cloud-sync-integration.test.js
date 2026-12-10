@@ -339,27 +339,27 @@ test("cloud upload reports verified write, conflict, and stale-session outcomes 
 
 
 test("SAJÁT inline application scripts are syntactically valid JavaScript",()=>{
- const scripts=[...source.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match=>match[1]).filter(code=>code.trim());
+ const scripts=[...source.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).filter(code=>code.trim());
  assert.ok(scripts.length>0);
  scripts.forEach((code,index)=>assert.doesNotThrow(()=>new vm.Script(code,{filename:"sajat-inline-"+index+".js"})));
 });
 
 test("cloud conflict resolution re-reads the latest row and preserves changed or failed conflicts",()=>{
  const start=source.indexOf("async function myshiftCloudResolveCore(choice,context,userId)");
- const end=source.indexOf("\\nasync function myshiftCloudResolve(choice)",start);
+ const end=source.indexOf("\nasync function myshiftCloudResolve(choice)",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
- assert.match(body,/readRemote\\(myshiftSupabase,userId\\)/);
- assert.match(body,/myshiftCloudEqual\\(latest\\.data\\.data,pending\\)/);
+ assert.match(body,/readRemote\(myshiftSupabase,userId\)/);
+ assert.match(body,/myshiftCloudEqual\(latest\.data\.data,pending\)/);
  assert.match(body,/A felhőadat a döntés közben ismét megváltozott/);
- assert.match(body,/upload\\?\\.status!=="synchronized"/);
+ assert.match(body,/upload\?\.status!=="synchronized"/);
  assert.match(body,/myshiftCloudPending=null/);
  assert.doesNotMatch(body,/readRemoteVersion/);
 });
 
 test("cloud first-adoption checks contain no account-specific date exceptions",()=>{
  const start=source.indexOf("function myshiftCloudRemoteAdoptionBlocker(remote)");
- const end=source.indexOf("\\nfunction ",start+10);
+ const end=source.indexOf("\nfunction ",start+10);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  assert.doesNotMatch(body,/2026-12-01|2026-12-02|expectedLocal|exactLocalTestEntries/);
