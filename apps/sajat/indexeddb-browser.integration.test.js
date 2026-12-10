@@ -189,7 +189,7 @@ async function createFixture(page, originUrl, options = {}) {
 }
 
 test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes`, async () => {
-  const browser = await browserType.launch({ headless: process.env.MYSHIFT_BROWSER === "webkit" ? false : true });
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
@@ -210,7 +210,7 @@ test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blo
 });
 
 test(`${browserLabel} native IndexedDB blocks conflicting target content before either target write`, async () => {
-  const browser = await browserType.launch({ headless: process.env.MYSHIFT_BROWSER === "webkit" ? false : true });
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
@@ -229,7 +229,7 @@ test(`${browserLabel} native IndexedDB blocks conflicting target content before 
 });
 
 test(`${browserLabel} native IndexedDB blocks a binary payload changed after archive verification`, async () => {
-  const browser = await browserType.launch({ headless: process.env.MYSHIFT_BROWSER === "webkit" ? false : true });
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
@@ -248,7 +248,7 @@ test(`${browserLabel} native IndexedDB blocks a binary payload changed after arc
 });
 
 test(`${browserLabel} ephemeral IndexedDB stores JOB FILE as ArrayBuffer and restores a Blob for use`, async () => {
-  const browser = await browserType.launch({ headless: process.env.MYSHIFT_BROWSER === "webkit" ? false : true });
+  const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
