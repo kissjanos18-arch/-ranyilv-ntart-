@@ -208,6 +208,80 @@ test("SAJÁT owner readiness validates persisted business data and owner-only st
  assert.doesNotMatch(body,/route\.storage\.setItem|route\.storage\.writeBatch|localStorage\.setItem|localStorage\.removeItem/);
 });
 
+test("SAJÁT owner readiness executes read-only snapshot and migration-plan checks",()=>{
+ const start=source.indexOf("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({");
+ const end=source.indexOf("\nfunction myshiftJobFileRequireCurrent",start);
+ const readinessSource=source.slice(start,end);
+ const ownerId="readiness-owner";
+ const snapshot={app:"MYSHIFT",works:[],drives:[],projects:[],settings:{},garageVehicles:[]};
+ const values={personal_snapshot_v1:JSON.stringify(snapshot)};
+ const storage={
+  getItem(key){return Object.prototype.hasOwnProperty.call(values,key)?values[key]:null;},
+  listKeys(){return Object.keys(values);}
+ };
+ const route={ok:true,ownerId,storage,isCurrent:()=>true};
+ const makeContext=overrides=>{
+  const context={
+   window:{MYSHIFT_SAJAT_OWNER_SESSION:{getState:()=>({ready:true,ownerId,storage})}},
+   myshiftCloudResolveOwnerRoute:()=>route,
+   myshiftCloudUser:{id:ownerId},
+   myshiftCloudOwnerKey:"owner-marker",
+   localStorage:{getItem:key=>key==="owner-marker"?ownerId:null},
+   myshiftCloudSnapshot:()=>snapshot,
+   myshiftCloudCanonical:value=>value,
+   myshiftCloudBaseline:null,
+   myshiftCloudLoadBaseline:()=>null,
+   myshiftCloudSetBaseline(){},
+   MYSHIFT_AUTO_BACKUP_DB_PREFIX:"myshift_sajat_auto_backups_v1:",
+   MYSHIFT_JOBFILE_DB_PREFIX:"myshift_sajat_job_file_v1:",
+   myshiftAutoBackupOpen(){},
+   myshiftJobFileOpen(){},
+   myshiftCloudPersistOwnerSnapshot(){},
+   myshiftCloudReadOwnerValue(){},
+   myshiftCloudWriteOwnerValue(){},
+   myshiftCloudCaptureLegacyOwnerStorage(){},
+   persist(){},
+   driveGpsSession:null,
+   lastReminderDate:"",
+   myshiftPreparedMigration:{
+    ownerUserId:ownerId,archiveId:"archive-readiness",
+    strategy:"create-new-targets",mergePlan:null,
+    plan:{readOnly:true,executesMigration:false,code:"indexeddb-copy-plan-ready",databases:[
+     {targetName:"myshift_sajat_auto_backups_v1:"+encodeURIComponent(ownerId)},
+     {targetName:"myshift_sajat_job_file_v1:"+encodeURIComponent(ownerId)}
+    ]}
+   },
+   Object,encodeURIComponent
+  };
+  context.window.MYSHIFT_SYNC_ENGINE={validateSnapshot:value=>({ok:!!value&&value.app==="MYSHIFT"})};
+  return Object.assign(context,overrides||{});
+ };
+ const context=makeContext();
+ vm.runInNewContext(readinessSource,context);
+ const ready=context.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(ready.ready,true);
+ assert.equal(ready.paths.length,13);
+ assert.equal(ready.readOnly,true);
+ assert.equal(ready.legacyFallbackAllowed,false);
+ assert.equal(Object.values(ready.checks).every(Boolean),true);
+
+ const mismatchedSnapshot=makeContext({myshiftCloudSnapshot:()=>({...snapshot,works:[{date:"2026-12-10"}]})});
+ vm.runInNewContext(readinessSource,mismatchedSnapshot);
+ const staleData=mismatchedSnapshot.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(staleData.ready,false);
+ assert.equal(staleData.checks.works,false);
+ assert.equal(staleData.checks.drives,false);
+
+ const wrongTarget=makeContext();
+ wrongTarget.myshiftPreparedMigration.plan.databases[1].targetName="shared-job-file";
+ vm.runInNewContext(readinessSource,wrongTarget);
+ const wrongPlan=wrongTarget.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(wrongPlan.ready,false);
+ assert.equal(wrongPlan.checks.autoBackups,false);
+ assert.equal(wrongPlan.checks.jobFiles,false);
+ assert.equal(wrongPlan.checks.legacyArchiveCapture,false);
+});
+
 test("JOB FILE switches to owner-scoped storage only after target-verified copy and refuses missing targets",()=>{
  const executeStart=source.indexOf("async executePreparedCopy()");
  const executeEnd=source.indexOf("\nconst myshiftCloudPendingWaits",executeStart);
