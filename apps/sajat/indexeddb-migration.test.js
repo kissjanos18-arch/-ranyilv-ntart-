@@ -235,6 +235,34 @@ test("existing-target merge preflight rejects non-quiesced sessions and unverifi
   assert.equal(noArchive.code, "existing-target-merge-archive-not-verified");
 });
 
+test("existing-target merge executor refuses to run without a stable quiesced owner session", async () => {
+  let opened = false;
+  const api = load();
+  const result = await api.executeExistingTargetMerge({
+    async databases() { return []; },
+    open() { opened = true; throw new Error("must not open"); }
+  }, {
+    ownerUserId: "owner-merge-test",
+    archiveId: "archive-1",
+    jobFileOwnerMarker: "owner-merge-test",
+    async getProtectionSnapshot() { return { state: "legacy-active" }; }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "existing-target-merge-session-not-quiesced");
+  assert.equal(opened, false);
+});
+
+test("existing-target merge executor rejects malformed inputs without opening IndexedDB", async () => {
+  let opened = false;
+  const result = await load().executeExistingTargetMerge({
+    async databases() { return []; },
+    open() { opened = true; throw new Error("must not open"); }
+  }, null);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "existing-target-merge-execution-input-invalid");
+  assert.equal(opened, false);
+});
+
 test("unsupported browsers fail closed without opening a database", async () => {
   const result = await load().inspectIndexedDB({ open() { throw new Error("must not open"); } });
   assert.equal(result.supported, false);
