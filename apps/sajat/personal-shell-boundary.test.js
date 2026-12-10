@@ -279,7 +279,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v79"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v80"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -309,7 +309,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v79"/);
+ assert.match(worker,/const CACHE_VERSION = "v80"/);
 });
 
 
@@ -346,7 +346,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v79"/);
+ assert.match(worker,/CACHE_VERSION = "v80"/);
 });
 
 
@@ -363,7 +363,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v79"/);
+ assert.match(worker,/CACHE_VERSION = "v80"/);
 });
 
 
@@ -745,6 +745,14 @@ test("SAJÁT shell no longer contains legacy company functions or generated comp
 test("SAJÁT legacy cleanup leaves no orphaned async tokens",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.doesNotMatch(html,/^[ \t]*async(?:[ \t]+async)*[ \t]*$/m);
+});
+
+test("SAJÁT no longer ships legacy platform-admin styles",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const central=fs.readFileSync(path.join(__dirname,"..","kozponti","index.html"),"utf8");
+ const styles=[...html.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi)].map(match=>match[0]).join("\n");
+ assert.doesNotMatch(styles,/#platform-admin|\.platform-[A-Za-z0-9_-]+|workspace-icon-platform|icon-platform-orbit|myshift-platform-/);
+ assert.match(central,/central\.css/,"platform administration must use the standalone KÖZPONTI stylesheet");
 });
 
 test("CÉGES company.js DOM references resolve across its shell and mounted workspace",()=>{
