@@ -10,6 +10,10 @@
     };
   }
   window.myshiftSelectWorkspace = async function(workspace) {
+    if (workspace === "company") {
+      window.location.assign("../ceges/");
+      return;
+    }
     if (workspace !== "personal") return;
     try { localStorage.setItem(KEY, "personal"); } catch (error) {}
     document.body.classList.remove("myshift-company-active", "myshift-platform-active");
