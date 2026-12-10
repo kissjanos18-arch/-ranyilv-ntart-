@@ -245,3 +245,10 @@ Extended `apps/sajat/indexeddb-existing-target-merge.integration.test.js` with t
 - A legacy JOB FILE Blob changed after the verified archive was persisted must fail the live-source-versus-archive check before either target receives a write.
 
 These cases specifically exercise the rule that same-ID conflicts are never resolved by overwrite and that the archive is not treated as a substitute for rechecking the live source. CI is triggered by commit `925faee44aa59ae99fbc3cb74b615171f6cc17f1`; its result must be checked before counting these tests as passed. Browser-native IndexedDB validation and application wiring remain outstanding.
+
+
+The two new negative-path integration tests initially exposed a defect in the test assertions: the fake IndexedDB audit records some journal operations without a database-name field, and the assertion assumed every log entry had one. The assertions were corrected to treat an absent audit label safely; no migration implementation change was needed for that test-harness issue.
+
+The corrected commit `952c66985881a382e19941ceb42bc7515b41d583` passed the storage-migration workflow: **355 passed, 0 failed** (run 940). The three-PWA syntax workflow also completed its JavaScript and inline-HTML checks successfully (run 799). The new negative-path cases now pass: same-ID/different-content target conflicts and post-archive legacy JOB FILE Blob drift both block before writes to either owner target.
+
+This is still automated test evidence only. No browser profile, personal live IndexedDB, or production cloud data was used.
