@@ -810,11 +810,17 @@
         typeof input.previousAttemptId !== "string" || !input.previousAttemptId.trim() ||
         typeof input.nextAttemptId !== "string" || !input.nextAttemptId.trim() ||
         input.previousAttemptId === input.nextAttemptId ||
+        typeof input.migrationId !== "string" || !input.migrationId.trim() ||
         !input.previousPreflight || !input.currentPreflight ||
         !input.currentTargets || typeof input.currentTargets !== "object" ||
+        !Object.prototype.hasOwnProperty.call(input.currentTargets, "backups") ||
+        !Object.prototype.hasOwnProperty.call(input.currentTargets, "jobFiles") ||
+        !input.currentTargets.backups || typeof input.currentTargets.backups.exists !== "boolean" ||
+        !input.currentTargets.jobFiles || typeof input.currentTargets.jobFiles.exists !== "boolean" ||
         !migrationApi ||
         typeof migrationApi.validateMigrationJournalTransitions !== "function" ||
-        typeof migrationApi.classifyMigrationRecoveryAttempt !== "function") {
+        typeof migrationApi.classifyMigrationRecoveryAttempt !== "function" ||
+        typeof migrationApi.isMigrationPreflightRevalidated !== "function") {
       return { ok: false, code: "migration-recovery-inspection-input-invalid", readOnly: true };
     }
     try {
@@ -823,6 +829,18 @@
       );
       if (!previous.ok) {
         return { ok: false, code: "previous-migration-journal-not-verified", previous, readOnly: true };
+      }
+      if (previous.record.migrationId !== input.migrationId ||
+          previous.record.context.ownerUserId !== input.ownerUserId ||
+          previous.record.context.archiveId !== input.archiveId) {
+        return { ok: false, code: "previous-migration-identity-mismatch", readOnly: true };
+      }
+      if (!migrationApi.isMigrationPreflightRevalidated(input.previousPreflight, input.currentPreflight)) {
+        return {
+          ok: false, code: "fresh-migration-preflight-required",
+          classification: "fresh-preflight-required",
+          readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+        };
       }
       const next = await readPersistentJournal(
         factory, input.ownerUserId, input.archiveId, input.nextAttemptId, migrationApi
@@ -845,15 +863,21 @@
         currentPreflight: input.currentPreflight,
         currentTargets: input.currentTargets
       });
+      const canRestartFromEmpty = classification === "safe-to-restart-from-empty" &&
+        input.currentTargets.backups.exists === false &&
+        input.currentTargets.jobFiles.exists === false;
       return {
         ok: true,
-        code: "persistent-migration-recovery-inspected",
+        code: canRestartFromEmpty ? "recovery-safe-to-restart-from-empty" : "recovery-manual-review-required",
         ownerUserId: input.ownerUserId,
         archiveId: input.archiveId,
+        migrationId: input.migrationId,
         previousAttemptId: input.previousAttemptId,
         nextAttemptId: input.nextAttemptId,
         previousMigrationId: previous.record.migrationId,
         classification,
+        resumeAllowed: canRestartFromEmpty,
+        manualReviewRequired: !canRestartFromEmpty,
         previousJournalValidation: previous.validation,
         currentAttemptJournalEmpty: true,
         readOnly: true,
