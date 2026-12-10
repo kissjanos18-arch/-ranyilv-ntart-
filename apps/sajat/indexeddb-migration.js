@@ -310,10 +310,13 @@
   }
 
   function isStableMigrationProtectionSnapshot(snapshot, ownerUserId) {
-    return Boolean(snapshot && snapshot.status === "quiesced" &&
+    return Boolean(snapshot && snapshot.state === "quiesced" && snapshot.status === "quiesced" &&
       snapshot.pendingWrites === 0 && snapshot.pendingRetries === 0 &&
-      snapshot.pendingPulls === 0 && snapshot.sessionUserId === ownerUserId &&
-      snapshot.ownerUserId === ownerUserId &&
+      snapshot.pendingPulls === 0 && snapshot.pendingApplies === 0 &&
+      snapshot.pendingPolls === 0 && snapshot.pendingTimers === 0 &&
+      snapshot.quiesceComplete === true && snapshot.migrationAllowed === true &&
+      snapshot.syncAllowed === false && snapshot.failClosed === true &&
+      snapshot.sessionUserId === ownerUserId && snapshot.ownerUserId === ownerUserId &&
       typeof snapshot.generation === "string" && snapshot.generation.trim());
   }
 
