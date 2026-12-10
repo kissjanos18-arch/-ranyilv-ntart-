@@ -5876,8 +5876,11 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
  }
 });
 window.MYSHIFT_PERSONAL_MIGRATION_CANCEL=async function(){
- myshiftPreparedMigration=null;
  const state=myshiftCloudLifecycle.snapshot();
+ if(!["quiesced","legacy-active","new-namespace-active"].includes(state.state)){
+  return {ok:false,code:"migration-recovery-required"};
+ }
+ myshiftPreparedMigration=null;
  if(state.state==="quiesced"){
   const resumed=myshiftCloudLifecycle.abortQuiesce();
   if(!resumed.ok)return {ok:false,code:resumed.code};
@@ -5938,8 +5941,14 @@ window.MYSHIFT_PERSONAL_MIGRATION_CANCEL=async function(){
    execute.hidden=true;if(cancel)cancel.hidden=true;
    show("SIKERES: mindkét tulajdonosi adatbázis másolása és visszaellenőrzése kész. Felhőszinkron: "+(result.cloudSyncStatus||"ellenőrzés alatt")+". A régi forrásadatok megmaradtak.");
   }catch(error){
+   const lifecycleState=myshiftCloudLifecycle.snapshot().state;
    show("A másolás leállt: "+(error?.message||error)+". A régi forrásadatok megmaradtak; a helyreállítási állapot ellenőrzése szükséges.",true);
-   prepare.disabled=false;inspect.disabled=false;
+   if(lifecycleState==="recovery-required"||lifecycleState==="copying"||lifecycleState==="verification-required"){
+    execute.hidden=true;if(cancel)cancel.hidden=true;
+    prepare.disabled=true;inspect.disabled=true;
+   }else{
+    prepare.disabled=false;inspect.disabled=false;
+   }
   }
  });
 })();
