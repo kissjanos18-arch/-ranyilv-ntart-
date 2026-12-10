@@ -437,6 +437,7 @@ test("SAJÁT account-switch archive is owner-scoped and retains shared legacy ke
  assert.match(archive,/ownerRoute\.storage\.listKeys\(\)/);
  assert.match(archive,/ownerRoute\.storage\.setItem\(localArchiveKey,localArchivePayload\)/);
  assert.match(archive,/ownerRoute\.storage\.getItem\(localArchiveKey\)!==localArchivePayload/);
+ assert.match(archive,/currentOwnerKeys\.length!==ownerKeys\.length/);
  assert.match(archive,/account_archive_v1_/);
  assert.doesNotMatch(archive,/localStorage\.setItem\(localArchiveKey/);
  assert.doesNotMatch(archive,/localStateKeys\.forEach\(key=>localStorage\.removeItem/);
