@@ -670,13 +670,14 @@ test("SAJÁT JOB FILE async reads and writes revalidate the captured owner route
 
 test("SAJÁT delete-local removes only the deleted owner's namespaced data and tagged backups",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const tagged=html.slice(html.indexOf("async function myshiftCloudDeleteTaggedLegacyBackups("),html.indexOf("async function myshiftCloudDeleteOwnerLocalData("));
  const cleanup=html.slice(html.indexOf("async function myshiftCloudDeleteOwnerLocalData("),html.indexOf("async function myshiftCloudDeleteAccount("));
  assert.match(cleanup,/myshift_sajat_owner_v1:/);
  assert.match(cleanup,/myshift_local_archive_v1:/);
  assert.match(cleanup,/myshift_sajat_auto_backups_v1:/);
  assert.match(cleanup,/myshift_sajat_job_file_v1:/);
  assert.match(cleanup,/legacyPersonalOwner===userId/);
- assert.match(cleanup,/item\.ownerId===userId/);
+ assert.match(tagged,/item\.ownerId===userId/);
  assert.match(cleanup,/legacyJobFileOwner===userId/);
- assert.match(cleanup,/localCleanup=await myshiftCloudDeleteOwnerLocalData\(deletingUserId\)/);
+ assert.match(html,/localCleanup=await myshiftCloudDeleteOwnerLocalData\(deletingUserId\)/);
 });
