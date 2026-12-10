@@ -50,3 +50,20 @@ test("capture never accepts a different owner or deletes legacy data",()=>{
  const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:s.owner,ownerId:"user-1"});
  assert.equal(result.code,"legacy-owner-mismatch");assert.equal(s.legacy.getItem("works"),"[1]");
 });
+
+test("capture rolls back newly written owner values if a legacy source changes afterward",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1",works:"old-value"});
+ let reads=0;
+ const legacy={
+  getItem(key){if(key==="works"){reads++;return reads>=5?"changed-value":"old-value";}return s.legacy.getItem(key);},
+  setItem:(...args)=>s.legacy.setItem(...args),
+  removeItem:(...args)=>s.legacy.removeItem(...args),
+  key:i=>s.legacy.key(i),
+  get length(){return s.legacy.length;}
+ };
+ const result=s.api.captureLegacySnapshot({legacyStorage:legacy,ownerStorage:s.owner,ownerId:"user-1"});
+ assert.equal(result.code,"legacy-source-changed-after-capture");
+ assert.equal(result.rolledBack,true);
+ assert.equal(s.owner.getItem("works"),null);
+ assert.equal(s.legacy.getItem("works"),"old-value");
+});
