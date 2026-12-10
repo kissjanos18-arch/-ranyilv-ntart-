@@ -7,6 +7,10 @@ const test = require("node:test");
 const { webcrypto } = require("node:crypto");
 const { TextEncoder } = require("node:util");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-copy-engine.js"), "utf8");
+function ownerTargetName(kind, owner) {
+  const prefix = kind === "backups" ? "myshift_sajat_auto_backups_v1:" : "myshift_sajat_job_file_v1:";
+  return prefix + encodeURIComponent(owner);
+}
 const migrationSource = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
 
 function load() {
@@ -233,8 +237,8 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
       ownerUserId: "owner-a", archiveId: "archive-a",
       protectionGeneration: "generation-a",
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
       ]
     },
     migrationId: "migration-a",
@@ -321,7 +325,7 @@ test("copy records recovery-required when the second target cannot be created", 
   }
   const originalOpen = factory.open.bind(factory);
   factory.open = (name, version) => {
-    if (name === "myshift_sajat_job_file_v1") throw new Error("simulated-second-target-create-failure");
+    if (name === ownerTargetName("jobFiles", "owner-a")) throw new Error("simulated-second-target-create-failure");
     return originalOpen(name, version);
   };
   const plan = {
@@ -330,8 +334,8 @@ test("copy records recovery-required when the second target cannot be created", 
     ownerUserId: "owner-a", archiveId: "archive-a",
     protectionGeneration: "generation-a",
     databases: [
-      { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
-      { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+      { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+      { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
     ]
   };
   const result = await api.copyIndexedDBTargets(factory, {
@@ -362,7 +366,7 @@ test("copy records recovery-required when the second target cannot be created", 
   });
   assert.equal(result.ok, false);
   assert.match(result.reason, /simulated-second-target-create-failure/);
-  assert.deepEqual(Array.from(result.createdTargets), ["myshift_sajat_auto_backups_v1"]);
+  assert.deepEqual(Array.from(result.createdTargets), [ownerTargetName("backups", "owner-a")]);
   const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
     ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-partial"
   }, migrationApi);
@@ -372,8 +376,8 @@ test("copy records recovery-required when the second target cannot be created", 
   const names = new Set((await factory.databases()).map(row => row.name));
   assert.equal(names.has("myshift_auto_backups_v1"), true);
   assert.equal(names.has("myshift_job_file_v1"), true);
-  assert.equal(names.has("myshift_sajat_auto_backups_v1"), true);
-  assert.equal(names.has("myshift_sajat_job_file_v1"), false);
+  assert.equal(names.has(ownerTargetName("backups", "owner-a")), true);
+  assert.equal(names.has(ownerTargetName("jobFiles", "owner-a")), false);
 });
 
 test("copy fails closed when target-created lifecycle journaling is rejected", async () => {
@@ -404,8 +408,8 @@ test("copy fails closed when target-created lifecycle journaling is rejected", a
     ownerUserId: "owner-a", archiveId: "archive-a",
     protectionGeneration: "generation-a",
     databases: [
-      { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
-      { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+      { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+      { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
     ]
   };
   const result = await api.copyIndexedDBTargets(factory, {
@@ -436,7 +440,7 @@ test("copy fails closed when target-created lifecycle journaling is rejected", a
   });
   assert.equal(result.ok, false);
   assert.equal(result.reason, "migration-lifecycle-transition-rejected");
-  assert.equal(result.createdTargets.includes("myshift_sajat_auto_backups_v1"), true);
+  assert.equal(result.createdTargets.includes(ownerTargetName("backups", "owner-a")), true);
   assert.equal(result.lifecycleRecoveryError, null);
   const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
     ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-event-fail"
@@ -474,8 +478,8 @@ test("copy fails closed when records-copied or target-verified lifecycle append 
       ownerUserId: "owner-a", archiveId: "archive-a",
       protectionGeneration: "generation-a",
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
       ]
     };
     const migrationId = "migration-" + rejectedState;
@@ -558,10 +562,10 @@ test("persistent journal read rejects unsupported journal schema versions", asyn
     context: {
       schemaVersion: 1, migrationId: "migration-schema-version", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -610,10 +614,10 @@ test("persistent journal write abort leaves no partially committed record", asyn
     context: {
       schemaVersion: 1, migrationId: "migration-write-failure",
       ownerUserId: "owner-write-failure", archiveId: "archive-write-failure",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-write-failure"), ownerTargetName("jobFiles", "owner-write-failure")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-write-failure"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-write-failure"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-write-failure", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -657,10 +661,10 @@ test("persistent journal read reports validator exceptions without rejecting", a
     context: {
       schemaVersion: 1, migrationId: "migration-read-validator", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -689,10 +693,10 @@ test("persistent journal refuses to append over a malformed stored journal", asy
     context: {
       schemaVersion: 1, migrationId: "migration-malformed-existing", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -736,10 +740,10 @@ test("persistent migration journal aborts cleanly when transition validation thr
     context: {
       schemaVersion: 1, migrationId: "migration-validator-throws", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -769,10 +773,10 @@ test("persistent migration journal rejects completion events without a recognize
     context: {
       schemaVersion: 1, migrationId: "migration-invalid-step", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -801,10 +805,10 @@ test("persistent migration journal stores validated owner-bound phase transition
     verificationId: "verification-a",
     context: {
       schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
-      archiveId: "archive-a", targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      archiveId: "archive-a", targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -873,10 +877,10 @@ test("persistent migration journal fails closed when identity scanning is unsupp
     context: {
       schemaVersion: 1, migrationId: "migration-no-getall", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ]
     }
   };
@@ -909,10 +913,10 @@ test("persistent migration journal rejects malformed identity scan results", asy
     context: {
       schemaVersion: 1, migrationId: "migration-malformed-scan", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ]
     }
   };
@@ -948,10 +952,10 @@ test("persistent migration journal fails closed when the identity scan errors", 
     context: {
       schemaVersion: 1, migrationId: "migration-scan-error", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -989,10 +993,10 @@ test("migration identity scan ignores the separate lifecycle journal record", as
     context: {
       schemaVersion: 1, migrationId: identity.migrationId, ownerUserId: identity.ownerUserId,
       archiveId: identity.archiveId,
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1015,10 +1019,10 @@ test("persistent migration journal rejects a migration ID rebound to another att
     context: {
       schemaVersion: 1, migrationId: "migration-single-use", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1058,10 +1062,10 @@ test("persistent migration journal binds one attempt ID to exactly one migration
     context: {
       schemaVersion: 1, migrationId: "migration-original", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1101,10 +1105,10 @@ test("persistent migration journal rejects owner identity changes and invalid ev
     verificationId: "verification-a",
     context: {
       schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
-      archiveId: "archive-a", targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      archiveId: "archive-a", targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1152,10 +1156,10 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
     context: {
       schemaVersion: 1, migrationId: "migration-old", ownerUserId: "owner-a",
       archiveId: "archive-a",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-a"), ownerTargetName("jobFiles", "owner-a")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1198,7 +1202,7 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
 test("recovery inspector never authorizes restart when only one target database exists", async () => {
   const api = load();
   const factory = new FakeIndexedDBFactory();
-  const partialTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const partialTarget = new FakeDatabase(ownerTargetName("backups", "owner-partial"), 1);
   const partialStore = partialTarget.createObjectStore("snapshots", { keyPath: "id" });
   partialStore.rows.set("preserve-me", { id: "preserve-me", value: "manual review fixture" });
   factory.dbs.set(partialTarget.name, partialTarget);
@@ -1209,10 +1213,10 @@ test("recovery inspector never authorizes restart when only one target database 
     context: {
       schemaVersion: 1, migrationId: "migration-partial", ownerUserId: "owner-partial",
       archiveId: "archive-partial",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-partial"), ownerTargetName("jobFiles", "owner-partial")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-partial"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-partial"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
       ],
       protectionGeneration: "generation-partial", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1232,8 +1236,8 @@ test("recovery inspector never authorizes restart when only one target database 
     inspectExistingMigrationTargets: async () => ({
       readOnly: true, ready: true,
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 0, uniqueIdCount: 0, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-missing" }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-partial"), storeName: "snapshots", status: "target-exact-match", recordCount: 0, uniqueIdCount: 0, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-partial"), storeName: "files", status: "target-missing" }
       ]
     })
   };
@@ -1264,18 +1268,18 @@ test("recovery inspector never authorizes restart when only one target database 
   assert.deepEqual(Array.from(partialStore.rows.values()), [
     { id: "preserve-me", value: "manual review fixture" }
   ]);
-  assert.equal((await factory.databases()).some(row => row.name === "myshift_sajat_job_file_v1"), false);
+  assert.equal((await factory.databases()).some(row => row.name === ownerTargetName("jobFiles", "owner-partial")), false);
 });
 
 
 test("recovery inspector requires manual review when both targets exist after an incomplete journal", async () => {
   const api = load();
   const factory = new FakeIndexedDBFactory();
-  const backupsTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const backupsTarget = new FakeDatabase(ownerTargetName("backups", "owner-both-targets"), 1);
   const backupsStore = backupsTarget.createObjectStore("snapshots", { keyPath: "id" });
   backupsStore.rows.set("backup-kept", { id: "backup-kept", value: "preserve backup target" });
   factory.dbs.set(backupsTarget.name, backupsTarget);
-  const filesTarget = new FakeDatabase("myshift_sajat_job_file_v1", 1);
+  const filesTarget = new FakeDatabase(ownerTargetName("jobFiles", "owner-both-targets"), 1);
   const filesStore = filesTarget.createObjectStore("files", { keyPath: "id" });
   filesStore.rows.set("file-kept", { id: "file-kept", value: "preserve file target" });
   factory.dbs.set(filesTarget.name, filesTarget);
@@ -1286,10 +1290,10 @@ test("recovery inspector requires manual review when both targets exist after an
     context: {
       schemaVersion: 1, migrationId: "migration-both", ownerUserId: "owner-both-targets",
       archiveId: "archive-both-targets",
-      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      targetDbNames: [ownerTargetName("backups", "owner-both-targets"), ownerTargetName("jobFiles", "owner-both-targets")],
       sourceSnapshots: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "c".repeat(64) },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "d".repeat(64) }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-both-targets"), sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "c".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-both-targets"), sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "d".repeat(64) }
       ],
       protectionGeneration: "generation-both", createdAt: "2026-12-10T00:00:00.000Z"
     }
@@ -1315,8 +1319,8 @@ test("recovery inspector requires manual review when both targets exist after an
     inspectExistingMigrationTargets: async () => ({
       readOnly: true, ready: true,
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } }
+        { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-both-targets"), storeName: "snapshots", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-both-targets"), storeName: "files", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } }
       ]
     })
   };
@@ -1383,8 +1387,8 @@ test("copy engine fails closed for malformed plans without opening IndexedDB", a
 
 function makeCompletePreflight() {
   const databases = [
-    { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
-    { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 }
+    { sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-a"), storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+    { sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-a"), storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 }
   ];
   const comparison = () => ({ ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] });
   return {
@@ -1486,7 +1490,7 @@ test("recovery inspector rejects non-array IndexedDB inventory", async () => {
 test("recovery inspector rejects caller-reported missing targets that exist in IndexedDB", async () => {
   const api = load();
   const factory = new FakeIndexedDBFactory();
-  const existingTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const existingTarget = new FakeDatabase(ownerTargetName("backups", "owner-a"), 1);
   existingTarget.createObjectStore("snapshots", { keyPath: "id" });
   factory.dbs.set(existingTarget.name, existingTarget);
   const result = await api.inspectPersistentMigrationRecovery(factory, {
@@ -1934,13 +1938,13 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
     protectionGeneration: "generation-copy-test",
     databases: [
       {
-        sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1",
+        sourceName: "myshift_auto_backups_v1", targetName: ownerTargetName("backups", "owner-copy-test"),
         storeName: "snapshots", sourceVersion: 1,
         storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] },
         recordCount: backupSummary.recordCount, blobCount: backupSummary.blobCount, blobBytes: backupSummary.blobBytes
       },
       {
-        sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1",
+        sourceName: "myshift_job_file_v1", targetName: ownerTargetName("jobFiles", "owner-copy-test"),
         storeName: "files", sourceVersion: 1,
         storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] },
         recordCount: jobSummary.recordCount, blobCount: jobSummary.blobCount, blobBytes: jobSummary.blobBytes
@@ -1974,8 +1978,8 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   assert.equal(result.databases[1].blobBytes, fileBlob.size);
 
   for (const [sourceName, targetName, storeName, expectedRecords] of [
-    ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots", backupRecords],
-    ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files", jobRecords]
+    ["myshift_auto_backups_v1", ownerTargetName("backups", "owner-copy-test"), "snapshots", backupRecords],
+    ["myshift_job_file_v1", ownerTargetName("jobFiles", "owner-copy-test"), "files", jobRecords]
   ]) {
     const source = await migrationApi.readDatabaseRecords(factory, sourceName, storeName);
     const target = await migrationApi.readDatabaseRecords(factory, targetName, storeName);
@@ -1988,7 +1992,7 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
     assert.equal(source.records.length, 1);
   }
 
-  const copiedJob = await migrationApi.readDatabaseRecords(factory, "myshift_sajat_job_file_v1", "files");
+  const copiedJob = await migrationApi.readDatabaseRecords(factory, ownerTargetName("jobFiles", "owner-copy-test"), "files");
   assert.equal(copiedJob.records[0].blob instanceof Blob, true);
   assert.equal(copiedJob.records[0].blob.size, fileBlob.size);
   assert.equal(await copiedJob.records[0].blob.text(), await fileBlob.text());
@@ -2003,7 +2007,7 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   const names = new Set((await factory.databases()).map(row => row.name));
   for (const name of [
     "myshift_auto_backups_v1", "myshift_job_file_v1",
-    "myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"
+    ownerTargetName("backups", "owner-copy-test"), ownerTargetName("jobFiles", "owner-copy-test")
   ]) assert.equal(names.has(name), true);
   assert.deepEqual(Array.from(backupStore.rows.values()), backupRecords);
   assert.deepEqual(Array.from(jobStore.rows.values()), jobRecords);
@@ -2141,14 +2145,14 @@ test("recovery target inspection rejects unexpected object stores and schema dri
   backupSourceStore.rows.set("backup-1", { id: "backup-1", value: "source" });
   factory.dbs.set(backupSource.name, backupSource);
 
-  const backupTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const backupTarget = new FakeDatabase(ownerTargetName("backups", "owner-1"), 1);
   const backupTargetStore = backupTarget.createObjectStore("snapshots", { keyPath: "id" });
   backupTargetStore.rows.set("backup-1", { id: "backup-1", value: "source" });
   const backupMeta = backupTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
   backupMeta.rows.set("owner-bound-copy-v1", {
     id: "owner-bound-copy-v1", schemaVersion: 1, ownerUserId: "owner-1",
     archiveId: "archive-1", sourceName: "myshift_auto_backups_v1",
-    targetName: "myshift_sajat_auto_backups_v1", migrationId: "migration-1",
+    targetName: ownerTargetName("backups", "owner-1"), migrationId: "migration-1",
     sourceSha256: await engineApi.hashRecordSet(Array.from(backupSourceStore.rows.values())), recordCount: 1, createdAt: "2026-12-10T00:00:00.000Z"
   });
   // This extra store must prevent an exact-match recovery classification.
@@ -2159,13 +2163,13 @@ test("recovery target inspection rejects unexpected object stores and schema dri
   filesSource.createObjectStore("files", { keyPath: "id" });
   factory.dbs.set(filesSource.name, filesSource);
 
-  const filesTarget = new FakeDatabase("myshift_sajat_job_file_v1", 1);
+  const filesTarget = new FakeDatabase(ownerTargetName("jobFiles", "owner-1"), 1);
   filesTarget.createObjectStore("files", { keyPath: "id" });
   const filesMeta = filesTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
   filesMeta.rows.set("owner-bound-copy-v1", {
     id: "owner-bound-copy-v1", schemaVersion: 1, ownerUserId: "owner-1",
     archiveId: "archive-1", sourceName: "myshift_job_file_v1",
-    targetName: "myshift_sajat_job_file_v1", migrationId: "migration-1",
+    targetName: ownerTargetName("jobFiles", "owner-1"), migrationId: "migration-1",
     sourceSha256: await engineApi.hashRecordSet([]), recordCount: 0, createdAt: "2026-12-10T00:00:00.000Z"
   });
   factory.dbs.set(filesTarget.name, filesTarget);
@@ -2178,10 +2182,10 @@ test("recovery target inspection rejects unexpected object stores and schema dri
   assert.equal(report.createsDatabases, false);
   assert.equal(report.overwritesTargets, false);
   assert.equal(
-    report.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    report.databases.find(row => row.targetName === ownerTargetName("backups", "owner-1")).status,
     "target-schema-review-required"
   );
-  const exactFilesEntry = report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1");
+  const exactFilesEntry = report.databases.find(row => row.targetName === ownerTargetName("jobFiles", "owner-1"));
   assert.equal(exactFilesEntry.status, "target-exact-match");
   assert.equal(exactFilesEntry.targetMetadata.sourceSha256, await engineApi.hashRecordSet([]));
   assert.equal(exactFilesEntry.targetMetadata.sourceSha256MatchesCurrentSource, true);
@@ -2195,8 +2199,8 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   const engineApi = load();
   const factory = new FakeIndexedDBFactory();
   const pairs = [
-    { source: "myshift_auto_backups_v1", target: "myshift_sajat_auto_backups_v1", store: "snapshots", wrongOwner: true },
-    { source: "myshift_job_file_v1", target: "myshift_sajat_job_file_v1", store: "files", wrongOwner: false }
+    { source: "myshift_auto_backups_v1", target: ownerTargetName("backups", "owner-1"), store: "snapshots", wrongOwner: true },
+    { source: "myshift_job_file_v1", target: ownerTargetName("jobFiles", "owner-1"), store: "files", wrongOwner: false }
   ];
   for (const pair of pairs) {
     const source = new FakeDatabase(pair.source, 1);
@@ -2220,14 +2224,14 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   assert.equal(report.readOnly, true);
   assert.equal(report.ready, false);
   assert.equal(
-    report.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    report.databases.find(row => row.targetName === ownerTargetName("backups", "owner-1")).status,
     "target-meta-identity-review-required"
   );
   assert.equal(
-    report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1").status,
+    report.databases.find(row => row.targetName === ownerTargetName("jobFiles", "owner-1")).status,
     "target-exact-match"
   );
-  const backupMetaRecord = factory.dbs.get("myshift_sajat_auto_backups_v1")
+  const backupMetaRecord = factory.dbs.get(ownerTargetName("backups", "owner-1"))
     .stores.get("__myshift_migration_meta").rows.get("owner-bound-copy-v1");
   assert.equal(backupMetaRecord.ownerUserId, "different-owner");
 
@@ -2239,7 +2243,7 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   }, engineApi.hashRecordSet);
   assert.equal(archiveMismatch.ready, false);
   assert.equal(
-    archiveMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    archiveMismatch.databases.find(row => row.targetName === ownerTargetName("backups", "owner-1")).status,
     "target-meta-identity-review-required"
   );
 
@@ -2251,7 +2255,7 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   }, engineApi.hashRecordSet);
   assert.equal(migrationMismatch.ready, false);
   assert.equal(
-    migrationMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    migrationMismatch.databases.find(row => row.targetName === ownerTargetName("backups", "owner-1")).status,
     "target-meta-identity-review-required"
   );
 
@@ -2263,7 +2267,7 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   }, engineApi.hashRecordSet);
   assert.equal(staleHash.ready, false);
   assert.equal(
-    staleHash.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    staleHash.databases.find(row => row.targetName === ownerTargetName("backups", "owner-1")).status,
     "target-meta-identity-review-required"
   );
   assert.equal((await factory.databases()).length, 4);
