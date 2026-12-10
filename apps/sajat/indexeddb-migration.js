@@ -608,6 +608,7 @@
     }
   }
 
+  // Binary equality intentionally treats legacy Blob and normalized ArrayBuffer payloads as the same file bytes.
   function comparisonSignature(value) {
     if (value === null) return "null";
     const type = typeof value;
