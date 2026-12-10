@@ -83,6 +83,12 @@
     mp_last_reminder_date: "myshift_sajat_last_reminder_date"
   });
 
+  // Keys already created inside the personal namespace are inventoried separately:
+  // they are native target data, not legacy values to be copied.
+  const PERSONAL_NATIVE_KEYS = Object.freeze([
+    "myshift_sajat_last_workspace_v1"
+  ]);
+
   const PERSONAL_ARCHIVE_PREFIX = Object.freeze({
     legacy: "myshift_local_archive_v1:",
     target: "myshift_sajat_local_archive_v1:"
@@ -219,11 +225,21 @@
     const archives = inspectPrefixedLocalStorage(
       storage, PERSONAL_ARCHIVE_PREFIX.legacy, PERSONAL_ARCHIVE_PREFIX.target
     );
+    const nativeKeys = PERSONAL_NATIVE_KEYS.map(key => {
+      const value = storage.getItem(key);
+      return {
+        key,
+        exists: value !== null,
+        valueLength: value === null ? 0 : value.length,
+        status: value === null ? "not-yet-created" : "native-personal-key"
+      };
+    });
     return {
       ok: inspection.ok && archives.ok,
       readOnly: true,
       contentExposed: false,
       rows,
+      nativeKeys,
       archives
     };
   }
