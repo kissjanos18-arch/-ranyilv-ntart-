@@ -6067,7 +6067,7 @@ function myshiftCloudWriteOwnerValue(key,value,legacyKey){
   if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)return false;
   route.storage.setItem(key,String(value));
   if(!route.isCurrent()||route.storage.getItem(key)!==String(value))return false;
-  if(legacyKey)localStorage.setItem(legacyKey,String(value));
+  // Personal values remain in the authenticated owner namespace; no shared-key mirror.
   return route.isCurrent();
  }catch(error){console.warn("MYSHIFT owner value write:",error);return false;}
 }
@@ -6152,7 +6152,7 @@ function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
 function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
 function myshiftCloudHasLocalData(){return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys:["works","drives","projects","settings","myshift_garage_vehicles_v1"].filter(key=>localStorage.getItem(key)!==null)});}
 function myshiftCloudQueuePreApplyBackup(backup,sourceContext){const ownerId=myshiftCloudUser?.id;if(!backup||!ownerId||typeof sourceContext?.isCurrent!=="function"||!sourceContext.isCurrent())return;void myshiftCloudLifecycle.run("apply",ownerId,async backupContext=>{if(!backupContext.isCurrent()||!sourceContext.isCurrent())return false;await myshiftAutoBackupSave(backup);return backupContext.isCurrent()&&sourceContext.isCurrent();});}
-function myshiftCloudApply(data,lifecycleContext=null){const ownerRoute=myshiftCloudRequireOwnerRoute();if(typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A felhőművelet munkamenete időközben megváltozott.");if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);const ownerSave=myshiftCloudPersistOwnerSnapshot({data});if(!ownerSave.ok)throw new Error("A tulajdonoshoz kötött helyi mentés nem sikerült ("+ownerSave.code+").");if(!ownerRoute.isCurrent()||typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
+function myshiftCloudApply(data,lifecycleContext=null){const ownerRoute=myshiftCloudRequireOwnerRoute();if(typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A felhőművelet munkamenete időközben megváltozott.");if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);const ownerSave=myshiftCloudPersistOwnerSnapshot({data});if(!ownerSave.ok)throw new Error("A tulajdonoshoz kötött helyi mentés nem sikerült ("+ownerSave.code+").");if(!ownerRoute.isCurrent()||typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
 function myshiftCloudEnsureDriveIds(list){
  // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
  // provide a durable identity across devices. The merge layer handles these conservatively.
@@ -6169,7 +6169,7 @@ function myshiftCloudSetBaseline(data){
  route.storage.setItem("cloud_baseline_v1",serialized);
  if(!route.isCurrent()||route.storage.getItem("cloud_baseline_v1")!==serialized)throw new Error("A tulajdonoshoz kötött szinkron alapállapot visszaellenőrzése sikertelen.");
  myshiftCloudBaseline=serialized;
- try{localStorage.setItem(myshiftCloudBaselineKey,serialized);}catch(error){console.warn("A kompatibilitási szinkron alapállapot mentése nem sikerült:",error);}
+ // The synchronization baseline is owner-scoped; never mirror it to a shared legacy key.
 }
 function myshiftCloudLoadBaseline(){
  if(myshiftCloudBaseline)return myshiftCloudBaseline;
@@ -6178,7 +6178,7 @@ function myshiftCloudLoadBaseline(){
  try{
   if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)return null;
   const ownerSaved=route.storage.getItem("cloud_baseline_v1");
-  const saved=ownerSaved||localStorage.getItem(myshiftCloudBaselineKey);
+  const saved=ownerSaved;
   if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.app==="MYSHIFT"&&route.isCurrent()){
    myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(parsed));
    if(!ownerSaved){route.storage.setItem("cloud_baseline_v1",myshiftCloudBaseline);if(!route.isCurrent()||route.storage.getItem("cloud_baseline_v1")!==myshiftCloudBaseline)return null;}
@@ -6585,10 +6585,7 @@ async function exportLatestAutoBackup(){
 function persist(){
  if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
  const ownerSave=myshiftCloudPersistOwnerSnapshot();if(!ownerSave.ok)return myshiftCloudBlockUnownedLocalWrite();
- localStorage.setItem("works",JSON.stringify(works));
- localStorage.setItem("drives",JSON.stringify(drives));
- localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));
- localStorage.setItem("projects",JSON.stringify(projects));
+ // The verified owner snapshot is the only routine personal-data persistence path.
  myshiftAutoBackupSchedule();
  myshiftCloudSchedule();
 
@@ -9424,7 +9421,6 @@ function saveSettings(){
  };
  const ownerSave=myshiftCloudPersistOwnerSnapshot();if(!ownerSave.ok){settings=previousSettings;loadSettings();myshiftCloudBlockUnownedLocalWrite();return;}
 
- localStorage.setItem("settings",JSON.stringify(settings));
  myshiftAutoBackupSchedule();
  myshiftCloudSchedule();
  updateHeader();
@@ -10124,8 +10120,8 @@ function driveGpsDistance(a,b){
 function driveGpsSaveSession(){
  if(!myshiftCloudCanWriteLocalState())return false;
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
- if(driveGpsSession){const value=JSON.stringify(driveGpsSession);route.storage.setItem("drive_active_session_v1",value);if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==value)return false;localStorage.setItem(driveGpsStoreKey,value);}
- else{route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return false;localStorage.removeItem(driveGpsStoreKey);}
+ if(driveGpsSession){const value=JSON.stringify(driveGpsSession);route.storage.setItem("drive_active_session_v1",value);if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==value)return false;}
+ else{route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return false;}
  return true;
 }
 function initDriveGpsMap(){
@@ -10137,12 +10133,8 @@ function initDriveGpsMap(){
  setTimeout(()=>driveGpsMap&&driveGpsMap.invalidateSize(),150);
 }
 function getTodayGpsBlockReason(){
- // Always read the persisted calendar state as well as in-memory state.
- let entries=works;
- try{
-  const saved=localStorage.getItem("works")||localStorage.getItem("mp_works");
-  if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))entries=parsed;}
- }catch(error){}
+ // The in-memory collection is hydrated from this owner snapshot before GPS use.
+ const entries=works;
  const entry=entries.find(e=>e&&e.date===today());
  const category=String(entry?.category||"").trim();
  return ["Szabadság","Betegszabadság"].includes(category)?category:"";
