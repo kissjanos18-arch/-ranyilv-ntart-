@@ -117,8 +117,12 @@ test("every standalone JOB FILE and backup IndexedDB action enters the owner lif
   ["deleteJobFileAttachment","write"],
   ["openJobFilePreview","read"]
  ]){
-  assert.match(appSource,new RegExp("function "+name+"\\([\\s\\S]{0,180}myshiftSajatRunOwnerStorageOperation\\(\\""+kind+"\\""));
-  assert.match(appSource,new RegExp("function "+name+"Core\\("));
+  const wrapperStart=appSource.indexOf("async function "+name+"(");
+  const wrapperEnd=appSource.indexOf("\\n}",wrapperStart)+2;
+  assert.ok(wrapperStart>=0&&wrapperEnd>wrapperStart,name+" wrapper must exist");
+  const wrapper=appSource.slice(wrapperStart,wrapperEnd);
+  assert.ok(wrapper.includes('myshiftSajatRunOwnerStorageOperation("'+kind+'"'),name+" must use the "+kind+" lifecycle token");
+  assert.ok(appSource.includes("async function "+name+"Core("),name+" core must remain available");
  }
- assert.match(lifecycleSource,/\["read","write","retry","pull","apply","poll"\]/);
+ assert.ok(lifecycleSource.includes('["read","write","retry","pull","apply","poll"]'));
 });
