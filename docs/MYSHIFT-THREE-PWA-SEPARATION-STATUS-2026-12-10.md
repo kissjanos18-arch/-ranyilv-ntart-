@@ -209,3 +209,19 @@ A határtesztek forrásszinten ellenőrzik a DOM-azonosítókat, a modulbetölt�
 **A CÉGES/KÖZPONTI forráskód-szétválasztás fejlesztési státusza:** a külön belépési pontok, saját modulok, hozzáférési policyk és automatikus határtesztek elkészültek. A teljes rendszer kiadásra kész állapota ettől külön kezelendő: a böngészős, többfiókos, offline/cache, mobil Safari és ténylegesen több eszközös integrációs ellenőrzés még kiadás előtti kötelező kapu.
 
 A legutóbbi feljegyzett teljes Node CI 473/473 tesztet jelzett a `ff8e6279c4015c67c56559e2fc1b3f2cf5980903` commiton. Ezt nem szabad automatikusan a jelenlegi PR-fejre kiterjeszteni; a fej aktuális CI-állapotát külön kell lekérni és naprakészen rögzíteni.
+
+
+## Frissített ellenőrzési kiegészítés – root Service Worker leválasztása
+
+A korábbi, 21:53 UTC időbélyegű CI-pillanatkép elavult; a következő adatokat külön, újabb kódfejre kell alkalmazni.
+
+- Ellenőrzött kódfej: `db814d0` (PR #549, Draft).
+- A gyökér `service-worker.js` most kihagyja az önálló SAJÁT, CÉGES és KÖZPONTI PWA útvonalait, így nem foghatja el és nem cache-elheti az új alkalmazások navigációit vagy erőforrásait.
+- Új `apps/root-service-worker-boundary.test.js` teszt ellenőrzi a három útvonal kizárását, a gyökér PWA működésének megőrzését és az útvonal-alapú deploy prefixet.
+- A teszt bekerült a `.github/workflows/sajat-indexeddb-browser-test.yml` Chromium CI-jobjába.
+- A `db814d0` kódfejen: Chromium IndexedDB integráció sikeres; root Service Worker boundary teszt sikeres; mindhárom PWA Chromium smoke tesztje sikeres; SAJÁT storage migration tesztek sikeresek; három PWA és inline JavaScript szintaxisellenőrzés sikeres.
+- A WebKit/Safari job ugyanazon kódfejen még a böngésző telepítésénél tartott az utolsó ellenőrzéskor; WebKit smoke eredmény még nincs, ezért Safari-kompatibilitás nem tekinthető igazoltnak.
+- A Supabase/Auth audit pontosította, hogy a közös runtime külön Auth-tárolókulcsot ad a CÉGES (`myshift-company-auth-token`) és KÖZPONTI (`myshift-central-auth-token`) alkalmazásnak; a SAJÁT a korábbi alapértelmezett kulcsot tartja meg. A runtime boundary teszt ezt a szétválasztást és a hibás app-identitás fail-closed működését ellenőrzi.
+- A telepítési/cache audit dokumentációját a tényleges forráskódhoz igazítottam. A root gateway/legacy PWA teljes kivezetése továbbra sincs végrehajtva.
+
+A fenti CI-bizonyíték a `db814d0` kódfejhez tartozik. Az ezt követő dokumentációs commitok nem módosítottak futásidejű kódot. A PR Draft marad; a `main`, az éles PWA, az élő Supabase adatbázis és konfiguráció változatlan.
