@@ -37,7 +37,20 @@
   if(!window.supabase?.createClient)throw new Error("A Supabase klienskönyvtár nem töltődött be.");
   // A Supabase JS alapértelmezett auth storage kulcsa azonos projekt/origin
   // mellett közös, így az alkalmazások ugyanazt a bejelentkezést látják.
-  state.client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey);
+  // A SAJÁT alkalmazás megtartja a korábbi Supabase auth-kulcsot a meglévő
+  // munkamenet folytonosságához. A CÉGES és KÖZPONTI külön kulcsot kap:
+  // ugyanazon origin alatt se írják felül egymás frissítési tokenjeit.
+  const root=document.documentElement;
+  const isCompany=root.classList.contains("myshift-app-ceges");
+  const isCentral=root.classList.contains("myshift-app-kozponti");
+  const isPersonal=root.classList.contains("myshift-app-sajat");
+  if(Number(isCompany)+Number(isCentral)+Number(isPersonal)!==1){
+   throw new Error("A MYSHIFT alkalmazástípus nem azonosítható; az auth-tároló biztonságosan nem indítható.");
+  }
+  const clientOptions=(isCompany||isCentral)?{
+   auth:{storageKey:isCompany?"myshift-company-auth-token":"myshift-central-auth-token"}
+  }:{};
+  state.client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,clientOptions);
   state.client.auth.onAuthStateChange((event,session)=>publish(session,event));
   return state.client;
  }
