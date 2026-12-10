@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v57"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v58"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v57"/);
+ assert.match(worker,/const CACHE_VERSION = "v58"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v57"/);
+ assert.match(worker,/CACHE_VERSION = "v58"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v57"/);
+ assert.match(worker,/CACHE_VERSION = "v58"/);
 });
 
 
@@ -476,4 +476,23 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
  assert.match(loadBaseline,/localStorage\.getItem\(myshiftCloudOwnerKey\)!==route\.ownerId/);
  assert.match(loadBaseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
  assert.match(loadBaseline,/if\(!ownerSaved\).*myshiftCloudBaselineKey/s);
+});
+
+
+test("SAJÁT owner-scoped personal snapshot is read before legacy state and written before legacy mirrors",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const persist=html.slice(html.indexOf("function myshiftCloudPersistOwnerSnapshot("),html.indexOf("function myshiftCloudCanWriteLocalState("));
+ assert.match(persist,/route\.storage\.writeBatch\(\[\{key:"personal_snapshot_v1",value:snapshot\}\]\)/);
+ assert.match(persist,/route\.storage\.getItem\("personal_snapshot_v1"\)===snapshot/);
+ const hydrate=html.slice(html.indexOf("function myshiftCloudHydrateLegacyForOwner("),html.indexOf("function myshiftCloudSnapshot("));
+ assert.match(hydrate,/route\.storage\.getItem\("personal_snapshot_v1"\)/);
+ assert.match(hydrate,/code:"owner-scoped-data-loaded"/);
+ assert.ok(hydrate.indexOf('route.storage.getItem("personal_snapshot_v1")')<hydrate.indexOf('const keys=["works"'));
+ assert.match(hydrate,/myshiftCloudPersistOwnerSnapshot\(\{allowUnclaimed:claimUnowned&&ownerBefore===null\}\)/);
+ const write=html.slice(html.indexOf("function persist(){"),html.indexOf("function monthEntries("));
+ assert.ok(write.indexOf("myshiftCloudPersistOwnerSnapshot()")<write.indexOf('localStorage.setItem("works"'));
+ const apply=html.slice(html.indexOf("function myshiftCloudApply("),html.indexOf("function myshiftCloudEnsureDriveIds("));
+ assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot()")<apply.indexOf('localStorage.setItem("works"'));
+ const settings=html.slice(html.indexOf("function saveSettings(){"),html.indexOf("function changeMonth("));
+ assert.ok(settings.indexOf("myshiftCloudPersistOwnerSnapshot()")<settings.indexOf('localStorage.setItem("settings"'));
 });
