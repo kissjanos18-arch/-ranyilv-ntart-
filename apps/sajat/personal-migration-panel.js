@@ -142,7 +142,15 @@
       for (const entry of result.databases) {
         line(entry.sourceName + " → " + entry.targetName + " · " + entry.recordCount + " rekord · " + entry.blobCount + " Blob · " + entry.blobBytes + " bájt · ellenőrizve");
       }
-      line("A régi adatbázisok változatlanul megmaradtak. A felhőszinkron biztonsági okból szünetel a következő integrációs lépésig.", "migration-report-success");
+      const syncLabels = {
+        synchronized: "Felhőszinkron: sikeresen elindult az új, tulajdonoshoz kötött adattérben.",
+        "conflict-review-required": "Felhőszinkron: az új adattér aktív, de felhőadat-ütközés felhasználói döntést igényel.",
+        "retry-required": "Felhőszinkron: az új adattér aktív, a felhőkapcsolat ellenőrzése vagy újrapróbálása szükséges."
+      };
+      const syncMessage = syncLabels[result.cloudSyncStatus] ||
+        "Felhőszinkron: az átállás eredménye nem érkezett vissza; ellenőrzés szükséges.";
+      line("A régi adatbázisok változatlanul megmaradtak. " + syncMessage,
+        result.cloudSyncStatus === "synchronized" ? "migration-report-success" : "migration-report-warning");
       executeButton.hidden = true;
     } catch (error) {
       line("A másolás megállt, helyreállítási ellenőrzés szükséges: " + String(error && error.message || error), "migration-report-warning");
