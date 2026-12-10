@@ -257,3 +257,19 @@ test("legacy owner-scoped key capture is connected to every authenticated SAJÁT
  assert.match(source,/myshiftCloudPrepareLifecycleSession\(nextUserId\)\.then\(async ok=>[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(nextUserId\)/);
  assert.match(source,/myshiftCloudPrepareLifecycleSession\(session\.user\.id\)[\s\S]*?await myshiftCloudCaptureLegacyOwnerStorage\(session\.user\.id\)/);
 });
+
+
+test("prepared owner-scoped copy awaits post-activation cloud sync and reports its outcome",()=>{
+ const start=source.indexOf("async executePreparedCopy()");
+ const end=source.indexOf("\n }\n});",start);
+ const body=source.slice(start,end);
+ const activation=body.indexOf("myshiftCloudLifecycle.activateNewNamespace");
+ const sync=body.indexOf("await myshiftCloudSyncNow()",activation);
+ const result=body.indexOf("return Object.freeze({...result,cloudSyncStatus})",sync);
+ assert.ok(activation>=0&&sync>activation&&result>sync);
+ assert.match(body,/cloudSyncStatus="synchronized"/);
+ assert.match(body,/cloudSyncStatus="conflict-review-required"/);
+ assert.match(body,/cloudSyncStatus="retry-required"/);
+ assert.match(body,/syncState\.state!=="new-namespace-active"/);
+ assert.match(body,/myshiftCloudReady\?"synchronized":myshiftCloudPending\?"conflict-review-required":"retry-required"/);
+});
