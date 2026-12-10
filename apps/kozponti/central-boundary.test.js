@@ -398,3 +398,9 @@ test("KÖZPONTI platform-admin authorization stays isolated from company members
   assert.ok(!app.includes("MYSHIFT_COMPANY_MEMBERSHIP_POLICY"));
   assert.ok(accessPolicy.includes("function isAcceptedPlatformAdminResult"));
 });
+
+
+test("KÖZPONTI does not access browser personal-data stores",()=>{
+ assert.doesNotMatch(app,/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/);
+ assert.doesNotMatch(app,/myshift_sajat_owner_v1|myshift_sajat_job_file_v1|myshift_sajat_auto_backups_v1/);
+});
