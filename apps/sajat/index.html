@@ -6067,9 +6067,10 @@ function myshiftCloudSetBaselineCore(data){
  // The synchronization baseline is owner-scoped; never mirror it to a shared legacy key.
 }
 function myshiftCloudSetBaseline(...args){
- const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())throw new Error("A baseline tulajdonosi útvonala nem érvényes.");
  const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudSetBaselineCore(...args));
- return result.ok?result.value:false;
+ if(!result.ok)throw result.error||new Error("A baseline mentését a lifecycle letiltotta: "+result.code);
+ return result.value;
 }
 function myshiftCloudLoadBaseline(){
  if(myshiftCloudBaseline)return myshiftCloudBaseline;
