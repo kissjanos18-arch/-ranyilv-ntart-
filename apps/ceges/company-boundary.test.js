@@ -52,7 +52,7 @@ test("company module DOM references exist in the standalone shell", () => {
 
 test("SAJÁT entry no longer contains legacy company function declarations", () => {
   assert.deepEqual([...personalCompanyFunctions], []);
-  assert.doesNotMatch(personal, /\\bmyshiftCompany[A-Za-z0-9_$]*\\s*\\(/);
+  assert.doesNotMatch(personal, /\bmyshiftCompany[A-Za-z0-9_$]*\s*\(/);
 });
 
 test("company bootstrap does not retain the removed empty workspace-switcher stub", () => {
