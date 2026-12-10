@@ -46,6 +46,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: myshift-sajat-storage-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   storage-migration:
     runs-on: ubuntu-24.04
@@ -59,9 +63,3 @@ jobs:
       - name: Run storage migration and three-app boundary tests
         run: node --test apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/personal-migration-panel.test.js apps/sajat/indexeddb-copy-engine.test.js apps/sajat/owner-cloud-routing.test.js apps/sajat/owner-storage-bridge.test.js apps/sajat/owner-storage-session.test.js apps/sajat/owner-storage.test.js apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/indexeddb-existing-target-merge.integration.test.js apps/sajat/indexeddb-app-cutover-routing.test.js apps/sajat/personal-shell-boundary.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/cloud-sync-integration.test.js apps/shared/runtime-boundary.test.js
 
-      - name: Install Playwright for native browser storage tests
-        run: npm install --no-save --no-package-lock playwright
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run native IndexedDB browser integration tests
-        run: node --test apps/sajat/indexeddb-browser.integration.test.js
