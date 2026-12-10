@@ -159,3 +159,23 @@ A conflict-safe merge is therefore not implemented in this audit step. The requi
 The present executor still blocks this existing target before any copy begins. This is a deliberate data-preservation stop, not a completed migration. The JOB FILE target requires its own independent schema and owner-data audit; it must not be inferred from the backup DB result.
 
 No target database was opened for writing, upgraded, overwritten or merged in this review. No browser data or production Supabase data was changed. The current PR head `5c20994efbca42f1f43aa3167528ebc85cecfae1` had no PR workflow runs or combined status checks reported at review time; the previously observed 343/343 suite and syntax success belong to code commit `5994f220fcea3cd5d3c9be8396a2d35722b9a280`, not this newer head.
+
+
+## 2026-12-10 – existing JOB FILE target schema and ownership audit
+
+The live SAJÁT JOB FILE IndexedDB route was traced through `myshiftJobFileOpen()` and its readers/writers:
+
+- Legacy database: `myshift_job_file_v1`.
+- Owner-scoped database: `myshift_sajat_job_file_v1:<encodeURIComponent(ownerId)>`.
+- Both are opened at IndexedDB version 1 with a single `files` object store, key path `id`, and no declared secondary indexes.
+- The current record shape written by the app is `id`, `projectName`, `name`, `type`, `size`, `folder`, `createdAt`, and `blob`. The app's file records do not carry an `ownerId` field.
+- The legacy ownership claim first persists and verifies a raw archive of both legacy databases, then checks the backup rows and marks the legacy JOB FILE database with `myshift_job_file_legacy_owner_v1=<ownerId>`. The marker is the ownership assertion for legacy JOB FILE records; unlike backup snapshots, the file rows themselves cannot independently prove their owner.
+- After cutover, the app recognizes `owner-scoped-v1:<ownerId>` and refuses to create an absent target DB. It requires the already-existing owner-scoped DB to be present before opening it. This prevents silently switching a missing migrated file store to an empty DB.
+
+The copy engine's new-target format is not the same as the live JOB FILE format: it creates a version-1 database with both `files` and `__myshift_migration_meta`, then copies records and migration metadata in one transaction. A populated owner-scoped JOB FILE DB containing only `files` must not be overwritten, dropped, or upgraded without a separately designed compatibility path. The current executor rejects any existing target before creating either target, and the read-only inventory reports existing targets as `target-exists-review-required`.
+
+A focused regression test was added to `apps/sajat/indexeddb-migration.test.js`: when both owner-scoped backup and JOB FILE targets already exist, inventory must classify both as review-required, report read-only, and never call `open()`. This tests the safety gate; it does not perform a merge.
+
+JOB FILE merge remains blocked until the implementation can prove the legacy owner marker and archive identity, validate every record and Blob payload, compare by `id`, treat identical duplicates as no-ops, reject same-ID/different-content conflicts, and add only missing records using `add()` in a single transaction. Because JOB FILE rows lack owner IDs, no merge may proceed from the database name alone. The target's metadata-journal strategy must also avoid an unreviewed version upgrade or keep the current reader/writer fully compatible.
+
+No JOB FILE target was opened for writing, upgraded, merged, or deleted in this audit. No source attachment or production cloud record was modified. The new owner-scoped target regression test has not yet been executed on the latest commit; CI must report its result before claiming it passed.
