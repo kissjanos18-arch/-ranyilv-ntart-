@@ -137,3 +137,31 @@ test("read-only migration panel only recognizes a fully quiesced owner-bound syn
   assert.match(text, /Felhőszinkron-védelem: leállított/);
   assert.match(text, /archiválás, tulajdonosi alapállapot és másolási terv továbbra is szükséges/);
 });
+
+test("migration preparation requires explicit confirmation and calls only the readonly preparation API", async () => {
+  const handlers = {};
+  let calls = 0, confirms = 0;
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const inspectButton = { disabled: false, textContent: "", addEventListener(type, handler) { handlers.inspect = handler; } };
+  const prepareButton = { disabled: false, textContent: "", addEventListener(type, handler) { handlers.prepare = handler; } };
+  const window = {
+    confirm: () => { confirms += 1; return true; },
+    MYSHIFT_PERSONAL_MIGRATION_PREPARATION: { createArchiveAndReadOnlyPlan: async () => {
+      calls += 1;
+      return { ownerUserId: "user-1", archive: { archiveId: "archive-1" }, plan: {
+        code: "indexeddb-copy-plan-ready", databases: [
+          { sourceName: "legacy-a", targetName: "target-a", recordCount: 1, blobCount: 0, blobBytes: 0 },
+          { sourceName: "legacy-b", targetName: "target-b", recordCount: 2, blobCount: 1, blobBytes: 512 }
+        ]
+      } };
+    } }
+  };
+  const document = { getElementById(id) { return id === "personalMigrationInspect" ? inspectButton : id === "personalMigrationReport" ? output : id === "personalMigrationPrepare" ? prepareButton : null; }, createElement() { return { textContent: "", className: "" }; } };
+  vm.runInNewContext(source, { window, document, String, Number, Array, Promise });
+  await handlers.prepare();
+  const rendered = output.children.map(node => node.textContent).join("\\n");
+  assert.equal(confirms, 1);
+  assert.equal(calls, 1);
+  assert.match(rendered, /archivum.*mentve és visszaellenőrizve/i);
+  assert.match(rendered, /céladatbázis nem jött létre/i);
+});
