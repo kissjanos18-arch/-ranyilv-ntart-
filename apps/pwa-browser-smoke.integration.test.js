@@ -1,0 +1,129 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const test = require("node:test");
+const { chromium } = require("playwright");
+
+const repositoryRoot = path.resolve(__dirname, "..");
+const mimeTypes = {
+  ".css": "text/css; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json; charset=utf-8"
+};
+
+let server;
+let browser;
+let baseUrl;
+
+const supabaseBrowserStub = `
+window.supabase = {
+  createClient() {
+    const listeners = new Set();
+    return {
+      auth: {
+        onAuthStateChange(callback) {
+          listeners.add(callback);
+          return { data: { subscription: { unsubscribe() { listeners.delete(callback); } } } };
+        },
+        async getSession() { return { data: { session: null }, error: null }; },
+        async signInWithPassword() { return { data: { session: null }, error: { message: "Smoke-test only" } }; },
+        async signUp() { return { data: { session: null }, error: { message: "Smoke-test only" }; },
+        async resetPasswordForEmail() { return { data: {}, error: null }; },
+        async updateUser() { return { data: {}, error: null }; },
+        async signOut() { return { error: null }; }
+      },
+      from() {
+        const query = {
+          select() { return query; },
+          eq() { return query; },
+          order() { return query; },
+          limit() { return query; },
+          then(resolve) { return Promise.resolve({ data: [], error: null }).then(resolve); }
+        };
+        return query;
+      },
+      async rpc() { return { data: null, error: { message: "Smoke-test only" } }; }
+    };
+  }
+};
+`;
+
+async function openIsolatedApp(pathname, appKind, title, readySelector) {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + pathname, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(selector => !!document.querySelector(selector), readySelector, { timeout: 15000 });
+  await page.waitForFunction(expected => window.MYSHIFT_APP_KIND === expected, appKind, { timeout: 15000 });
+  await page.waitForFunction(async () => {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return registrations.length > 0 && registrations.some(registration => registration.active);
+  }, { timeout: 15000 });
+  const registrations = await page.evaluate(async () =>
+    (await navigator.serviceWorker.getRegistrations()).map(registration => registration.scope)
+  );
+  assert.deepEqual(registrations, [baseUrl + pathname.replace(/index\\.html$/, "").replace(/\\/$/, "") + "/"]);
+  assert.equal(await page.title(), title);
+  assert.deepEqual(pageErrors, [], appKind + " must not produce uncaught browser errors");
+  await context.close();
+}
+
+test.before(async () => {
+  server = http.createServer((request, response) => {
+    const requestUrl = new URL(request.url, "http://127.0.0.1");
+    let filePath;
+    try {
+      filePath = path.resolve(repositoryRoot, "." + decodeURIComponent(requestUrl.pathname));
+    } catch {
+      response.writeHead(400).end("Bad request");
+      return;
+    }
+    if (filePath !== repositoryRoot && !filePath.startsWith(repositoryRoot + path.sep)) {
+      response.writeHead(403).end("Forbidden");
+      return;
+    }
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) filePath = path.join(filePath, "index.html");
+    fs.readFile(filePath, (error, data) => {
+      if (error) {
+        response.writeHead(404).end("Not found");
+        return;
+      }
+      response.writeHead(200, {
+        "Content-Type": mimeTypes[path.extname(filePath)] || "application/octet-stream",
+        "Cache-Control": "no-store"
+      });
+      response.end(data);
+    });
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  baseUrl = "http://127.0.0.1:" + server.address().port;
+  browser = await chromium.launch({ headless: true });
+});
+
+test.after(async () => {
+  if (browser) await browser.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+});
+
+test("SAJÁT PWA starts with its own identity and Service Worker scope", async () => {
+  await openIsolatedApp("/apps/sajat/", "sajat", "MYSHIFT SAJÁT", "#cloudSyncPanel");
+});
+
+test("CÉGES PWA mounts its standalone workspace and keeps its own Service Worker scope", async () => {
+  await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace");
+});
+
+test("KÖZPONTI PWA starts its admin shell and keeps its own Service Worker scope", async () => {
+  await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-login-button");
+});
