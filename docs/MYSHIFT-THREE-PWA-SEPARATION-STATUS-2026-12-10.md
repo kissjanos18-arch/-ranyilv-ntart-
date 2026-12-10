@@ -13,7 +13,7 @@ A három külön alkalmazáskönyvtár és belépési pont létrejött. Mindhár
 
 A teljes leválasztás azonban még nem kész:
 - A SAJÁT monolitikus HTML-ben még maradtak korábbi céges kódutak és kompatibilitási kezelők; a végleges eltávolítás csak a külön CÉGES alkalmazás teljes futásidejű ellenőrzése után biztonságos.
-- A SAJÁT-ban a platform-adminhoz jelenleg csak egy régi navigációs címke/oldalcsoport-hozzárendelés és egy régi CSS-hivatkozás található; platform-admin panelkonténer és közvetlen privilegizált platform RPC-hívás nem azonosítható. A KÖZPONTI alkalmazásban vannak a tényleges admin RPC-k és a külön adminfelület. A maradék navigációs kompatibilitást csak a workspace-váltási útvonalak teljes feltérképezése után szabad eltávolítani.
+- A SAJÁT platform-admin maradványainak egy része már eltávolítva: kikerült a régi navigációs címke/oldalcsoport-hozzárendelés, az exportált jelentés admin-stíluslap hivatkozása és a stíluslap offline precache-bejegyzése (cache-verzió: v75). A SAJÁT app-lock továbbra is blokkolja a régi platform-admin oldalhívásokat. A tényleges adminfelület és privilegizált RPC-k a KÖZPONTI alkalmazásban vannak. A külön CSS-fájl törlését repo-szintű hivatkozásvizsgálat után lehet biztonságosan elvégezni.
 - A CÉGES felület dinamikus DOM-elemeinek, modaljainak, térképeinek és teljes mobil/asztali működésének böngészős ellenőrzése hátravan.
 - A KÖZPONTI alkalmazás teljes modul- és dinamikus betöltési láncának ellenőrzése, valamint a platform-admin műveletek böngészős szerepkörös tesztje hátravan.
 - A SAJÁT cloud-sync lifecycle és a másoló/restore engine közötti végleges, tényleges alkalmazásintegráció még nincs kész. A migráció nincs bekapcsolva.
