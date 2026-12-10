@@ -168,7 +168,7 @@ test("cloud-apply backup writes are tracked by the originating lifecycle operati
 
 test("prepared copy fails closed until destinations match the live owner-scoped SAJÁT readers",()=>{
  const start=source.indexOf("async executePreparedCopy()");
- const end=source.indexOf("\n  }\n});",start);
+ const end=source.indexOf("\nconst myshiftCloudPendingWaits",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  const guard=body.indexOf("ownerTargetNames");
