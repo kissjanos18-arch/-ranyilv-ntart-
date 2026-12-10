@@ -33,6 +33,12 @@ A `inspectPersistentMigrationJournal` API olvasási módban visszaadja a naplót
 
 A restore útvonal immár nemcsak a rekordok darabszámát ellenőrzi. Az archívum `sources` leltárát minden rekordcsoportnál összeveti a tényleges rekord-, egyedi azonosító-, Blob-darab- és Blob-bájt adatokkal. A célba írás előtt SHA-256 lenyomat készül a teljes rekordhalmazról; ez bekerül a cél metaadatába, majd a cél visszaolvasott rekordhalmazán újra kiszámításra kerül. A visszaállítás csak egyező hash, Blob-leltár, rekord-összehasonlítás és pontos cél-store készlet esetén jelölhet egy célrészt ellenőrzöttnek. Az archívum deklarált leltárának eltérése még a cél létrehozása előtt leállítja a műveletet.
 
+## Globális migrációs életciklus-ellenőrző
+
+Az `indexeddb-migration.js` új, tisztán ellenőrző `validateMigrationLifecycleJournal` függvénye a globális állapotok szigorú sorrendjét validálja: `prepared` → `target-created` → `records-copied` → `target-verified` → `restore-verified` → `committed`. A `committed` állapot restore-ellenőrzés nélkül érvénytelen; a `recovery-required` terminális állapot, amely után további esemény nem fogadható el. Minden eseményhez egyező migration/owner/archive kötés, egyedi eseményazonosító, folytonos sorszám és monoton időbélyeg szükséges.
+
+Fontos korlátozás: ez jelenleg tiszta validátor és célzott teszt, nem a copy engine tartós journaljába bekötött globális eseménysor. A tényleges migráció ezért továbbra sem állítható `committed` állapotba ezen API alapján; a persistens integráció külön fejlesztési feladat.
+
 ## Megszakítás és helyreállítás
 
 A motor minden adatbázis előtt, a célírás után, az ellenőrzés után és a teljes folyamat végén újra ellenőrzi a munkamenet-generációt és a quiesced állapotot.
@@ -43,9 +49,9 @@ Ez a viselkedés tudatosan fail-closed. A két külön adatbázis nem vonható e
 
 ## Teszt és CI
 
-Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a lépésátmenet, a tulajdonosváltás, a hibás eseménysorrend, a forrás hash-ének utólagos módosítása, a Blob SHA-256 stabilitása, az olvasási recovery-inspection, valamint a részleges/módosult célleltár és a hiányos recovery-bemenet elutasítása is szerepel. A fájl 17 célzott tesztesetet tartalmaz; tényleges Node futtatásuk még nem igazolt. Az új recovery-classifier teszt igazolja, hogy újraindításra csak két hiányzó cél mellett adható `safe-to-restart-from-empty`; a már létező, tartalmilag egyező célpár is külön `already-migrated-verified` besorolást kap, nem újraindítási engedélyt. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
+Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a lépésátmenet, a tulajdonosváltás, a hibás eseménysorrend, a forrás hash-ének utólagos módosítása, a Blob SHA-256 stabilitása, az olvasási recovery-inspection, valamint a részleges/módosult célleltár és a hiányos recovery-bemenet elutasítása is szerepel. A fájl 21 célzott tesztesetet tartalmaz; tényleges Node futtatásuk még nem igazolt. Az új recovery-classifier teszt igazolja, hogy újraindításra csak két hiányzó cél mellett adható `safe-to-restart-from-empty`; a már létező, tartalmilag egyező célpár is külön `already-migrated-verified` besorolást kap, nem újraindítási engedélyt. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
 
-A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
+A globális életciklus-ellenőrző külön teszteli a restore előtti commit tiltását, az owner/archive kötés sérülését és a recovery-required terminális állapotát. A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
 
 ## Ami továbbra sem aktiválható
 
