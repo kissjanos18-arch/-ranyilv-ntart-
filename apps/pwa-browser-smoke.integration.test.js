@@ -48,13 +48,25 @@ window.supabase = {
           return { data: smokeScenario.functionResponse || { success: true }, error: smokeScenario.functionError || null };
         }
       },
-      from() {
+      from(table) {
         const query = {
           select() { return query; },
           eq() { return query; },
+          in() { return query; },
           order() { return query; },
           limit() { return query; },
-          then(resolve) { return Promise.resolve({ data: [], error: null }).then(resolve); }
+          maybeSingle() {
+            const rows = table === "organization_members" ? (smokeScenario.companyMemberships || []) : [];
+            return Promise.resolve({ data: rows[0] || null, error: null });
+          },
+          then(resolve) {
+            const rows = table === "organization_members"
+              ? (smokeScenario.companyMemberships || [])
+              : table === "organizations"
+                ? (smokeScenario.companyOrganizations || [])
+                : [];
+            return Promise.resolve({ data: rows, error: null }).then(resolve);
+          }
         };
         return query;
       },
@@ -276,6 +288,71 @@ test("CÉGES keeps an authenticated account without active membership out of eve
       user: { id: "smoke-unassigned-user", email: "unassigned@example.invalid" }
     }
   });
+});
+
+test("CÉGES mounts real workspace UI with owner controls and hides them for active worker", async () => {
+  async function checkRole(role) {
+    const context = await browser.newContext({ serviceWorkers: "allow" });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+    await page.addInitScript(value => {
+      window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+    }, {
+      session: {
+        access_token: "smoke-test-company-ui-" + role + "-access-token",
+        refresh_token: "smoke-test-company-ui-" + role + "-refresh-token",
+        token_type: "bearer",
+        user: { id: "smoke-company-ui-" + role, email: role + "@example.invalid" }
+      },
+      platformAdmin: false,
+      companyMemberships: [{
+        organization_id: "org-ui-smoke",
+        user_id: "smoke-company-ui-" + role,
+        role,
+        status: "active",
+        permissions: {},
+        work_group_id: null
+      }],
+      companyOrganizations: [{
+        id: "org-ui-smoke",
+        name: "UI Jogosultság Teszt",
+        work_approval_required: true
+      }]
+    });
+    await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+    );
+    await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+    await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "UI Jogosultság Teszt");
+    const state = await page.evaluate(() => ({
+      workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
+      roleLabel: document.querySelector("#companyWorkspaceRole")?.textContent || "",
+      approvalPanelHidden: document.querySelector("#companyApprovalPanel")?.classList.contains("hidden"),
+      approvalControlDisabled: document.querySelector("#companyWorkApprovalRequired")?.disabled,
+      auditPanelHidden: document.querySelector("#companyAuditPanel")?.classList.contains("hidden"),
+      membersPanelHidden: document.querySelector("#companyMembersPanel")?.classList.contains("hidden")
+    }));
+    assert.equal(state.workspaceVisible, true);
+    if (role === "company_owner") {
+      assert.match(state.roleLabel, /Cégvezető/);
+      assert.equal(state.approvalPanelHidden, false);
+      assert.equal(state.approvalControlDisabled, false);
+      assert.equal(state.auditPanelHidden, false);
+      assert.equal(state.membersPanelHidden, false);
+    } else {
+      assert.match(state.roleLabel, /Dolgozó|Munkatárs|worker/i);
+      assert.equal(state.approvalPanelHidden, true);
+      assert.equal(state.approvalControlDisabled, true);
+      assert.equal(state.auditPanelHidden, true);
+      assert.equal(state.membersPanelHidden, true);
+    }
+    assert.deepEqual(pageErrors, [], "CÉGES " + role + " workspace must not produce uncaught browser errors");
+    await context.close();
+  }
+  await checkRole("company_owner");
+  await checkRole("worker");
 });
 
 test("CÉGES browser capability policy grants active owner rights but keeps worker and inactive roles restricted", async () => {
