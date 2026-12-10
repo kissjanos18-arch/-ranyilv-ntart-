@@ -149,3 +149,20 @@ test("synchronous owner snapshot writes are counted and released without async g
  gate.requestQuiesce();
  assert.equal(gate.runSync("write","user-1",()=>true).code,"sync-blocked-by-lifecycle");
 });
+
+
+test("cloud baseline reads are owner-bound lifecycle reads and fail closed during quiesce",()=>{
+ const start=appSource.indexOf("function myshiftCloudLoadBaseline(){");
+ const end=appSource.indexOf("\n}",start)+2;
+ assert.ok(start>=0&&end>start);
+ const wrapper=appSource.slice(start,end);
+ assert.match(wrapper,/runSync\("read",route\.ownerId/);
+ assert.match(appSource,/function myshiftCloudLoadBaselineCore\(route\)/);
+ assert.doesNotMatch(wrapper,/localStorage\.setItem|route\.storage\.setItem/);
+ const gate=create();
+ const result=gate.runSync("read","user-1",()=>"baseline");
+ assert.equal(result.ok,true);
+ assert.equal(result.value,"baseline");
+ gate.requestQuiesce();
+ assert.equal(gate.runSync("read","user-1",()=>"must-not-read").code,"sync-blocked-by-lifecycle");
+});
