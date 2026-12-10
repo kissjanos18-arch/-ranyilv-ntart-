@@ -103,6 +103,8 @@
           archiveId: metadata.archiveId,
           sourceName: metadata.sourceName,
           targetName: metadata.targetName,
+          migrationId: metadata.migrationId,
+          sourceSha256: metadata.sourceSha256,
           recordCount: records.length,
           createdAt: new Date().toISOString()
         });
@@ -337,6 +339,7 @@
                 existing.archiveId !== identity.archiveId ||
                 existing.attemptId !== identity.attemptId ||
                 existing.verificationId !== identity.verificationId ||
+                existing.migrationId !== identity.context.migrationId ||
                 stableContextString(existing.context) !== stableContextString(identity.context)) {
               outcome = { ok: false, code: "migration-journal-identity-conflict" };
               try { tx.abort(); } catch (_) {}
@@ -348,6 +351,19 @@
               event.verificationId !== identity.verificationId ||
               event.sequence !== journal.events.length + 1) {
             outcome = { ok: false, code: "migration-journal-event-sequence-conflict" };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const snapshot = identity.context.sourceSnapshots.find(item =>
+            item.sourceName === (event.step === "backups" ? "myshift_auto_backups_v1" : "myshift_job_file_v1")
+          );
+          if ((event.type === "inspection-finished" &&
+               (event.sourceSha256 !== snapshot.sha256 || typeof event.sourceRevision !== "string")) ||
+              (event.type === "verification-finished" &&
+               (event.sourceSha256 !== snapshot.sha256 ||
+                typeof event.targetSha256 !== "string" || !/^[a-f0-9]{64}$/.test(event.targetSha256) ||
+                typeof event.sourceRevision !== "string" || typeof event.targetRevision !== "string"))) {
+            outcome = { ok: false, code: "migration-journal-hash-binding-invalid" };
             try { tx.abort(); } catch (_) {}
             return;
           }
@@ -441,6 +457,7 @@
         targetDbNames: plan.databases.map(row => row.targetName),
         sourceSnapshots: plan.databases.map(row => ({
           sourceName: row.sourceName,
+          targetName: row.targetName,
           sourceVersion: row.sourceVersion,
           storeName: row.storeName,
           recordCount: row.recordCount,
@@ -531,7 +548,9 @@
           ownerUserId: plan.ownerUserId,
           archiveId: plan.archiveId,
           sourceName: row.sourceName,
-          targetName: row.targetName
+          targetName: row.targetName,
+          migrationId: settings.migrationId,
+          sourceSha256: sourceHash
         });
         target.db.close();
         target.db = null;
@@ -540,7 +559,8 @@
         const meta = await readTargetMeta(factory, row.targetName);
         if (!meta || meta.ownerUserId !== plan.ownerUserId ||
             meta.archiveId !== plan.archiveId || meta.sourceName !== row.sourceName ||
-            meta.targetName !== row.targetName || meta.recordCount !== row.recordCount) {
+            meta.targetName !== row.targetName || meta.migrationId !== settings.migrationId ||
+            meta.sourceSha256 !== sourceHash || meta.recordCount !== row.recordCount) {
           throw new Error("target-owner-metadata-readback-failed:" + row.targetName);
         }
         const copied = await migrationApi.readDatabaseRecords(factory, row.targetName, row.storeName);
