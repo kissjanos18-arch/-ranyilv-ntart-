@@ -11,8 +11,6 @@
  * - Leaflet L for the company project map and GPS drive map
  *
  * Keep as a classic script while the extracted workspace uses inline HTML handlers.
- * The original company source remains in the SAJÁT PWA until the full three-app
- * separation and final regression pass are complete.
  */
 const $=window.MYSHIFT_DOM.getElementById;
 const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll(selector);
