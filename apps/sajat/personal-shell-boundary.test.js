@@ -259,7 +259,7 @@ test("personal app contains no platform-admin company-role override",()=>{
   const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
   assert.doesNotMatch(html,/myshiftIsPlatformAdmin|myshift_platform_update_company_member_role_by_id|myshift_set_org_owner_capability|myshiftCompanySetOwnerCapability/);
   assert.match(html,/const canManageMember=canEditMembers&&!protectedMember/);
-  assert.match(html,/return myshiftCompanyCanManageWorkGroups\(\);/);
+   assert.doesNotMatch(html,/myshiftCompanyCanManageWorkGroups/);
 });
 
 test("SAJÁT authenticated owner storage session loads after shared Auth and is precached",()=>{
