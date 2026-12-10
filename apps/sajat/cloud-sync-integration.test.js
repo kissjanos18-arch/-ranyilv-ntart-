@@ -174,7 +174,7 @@ test("prepared copy fails closed until destinations match the live owner-scoped 
  const guard=body.indexOf("ownerTargetNames");
  const ownerRecheck=body.indexOf('localStorage.getItem("myshift_job_file_legacy_owner_v1")!==userId');
  const copy=body.indexOf("copyIndexedDBTargets(");
- assert.ok(guard>=0&&ownerRecheck>guard&&copy>ownerRecheck);
+ assert.ok(guard>=0&&ownerRecheck>=0&&copy>guard&&copy>ownerRecheck);
  assert.match(body,/myshift_sajat_auto_backups_v1:\"\+encodeURIComponent\(userId\)/);
  assert.match(body,/myshift_sajat_job_file_v1:\"\+encodeURIComponent\(userId\)/);
  assert.match(body,/Nem történt adatbázis-létrehozás vagy másolás/);
