@@ -37,4 +37,5 @@ jobs:
       - name: Run native IndexedDB browser integration tests
         run: node --test apps/sajat/indexeddb-browser.integration.test.js
       - name: Run isolated browser smoke tests for all three PWAs
-        run: node --test apps/pwa-browser-smoke.integration.test.js
+        timeout-minutes: 6
+        run: node --test --test-timeout=90000 --test-force-exit apps/pwa-browser-smoke.integration.test.js
