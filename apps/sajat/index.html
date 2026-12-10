@@ -6281,6 +6281,7 @@ async function myshiftCloudArchiveAndSwitch(){
    if(!archived.ok||archived.persisted!==true||archived.code!=="owner-archive-persisted-and-verified"){
     throw new Error("A régi adatbázisok archiválása nem igazolt. Az adatok megmaradtak. Részlet: "+(archived.code||"ismeretlen archiválási hiba"));
    }
+   throw new Error("A régi mentési és JOB FILE adatbázisok még közös néven érhetők el. A tulajdonosi archívum elkészült, de a fiókváltást az elkülönített adatbázisokra történő biztonságos áttérésig letiltottuk. A helyi forrásadatok változatlanok maradtak.");
   }
   if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A tulajdonosi munkamenet archiválás közben megváltozott. A fiókváltást leállítottuk.");
   const localStateKeys=["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer","mp_unlocked_workhour_milestones",myshiftCloudBaselineKey,myshiftCloudOwnerKey];
