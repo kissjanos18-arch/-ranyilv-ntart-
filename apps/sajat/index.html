@@ -6030,7 +6030,7 @@ function myshiftCloudRequireOwnerRoute(userId=myshiftCloudUser?.id){
  if(!route)throw new Error("A tulajdonosi munkamenet nem érvényes. A felhőművelet biztonsági okból leállt.");
  return route;
 }
-function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null}={}){
+function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null,includeDriveActive=false,driveActiveValue=null}={}){
  const route=myshiftCloudRequireOwnerRoute();
  if(!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id)return {ok:false,code:"owner-route-stale"};
  let ownerMarker;try{ownerMarker=localStorage.getItem(myshiftCloudOwnerKey);}catch(_){return {ok:false,code:"owner-marker-unavailable"};}
@@ -6039,12 +6039,12 @@ function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null}={}){
  const entries=[{key:"personal_snapshot_v1",value:snapshot}];
  let activeDrive=null;
  try{
-  if(driveGpsSession)activeDrive=JSON.stringify(driveGpsSession);else if(ownerMarker===route.ownerId||allowUnclaimed&&ownerMarker===null)activeDrive=localStorage.getItem("myshift_drive_active_v1");
+  activeDrive=includeDriveActive?driveActiveValue:(driveGpsSession?JSON.stringify(driveGpsSession):route.storage.getItem("drive_active_session_v1"));
   if(activeDrive!==null)entries.push({key:"drive_active_session_v1",value:activeDrive});
   route.storage.writeBatch(entries);
   if(!route.isCurrent()||route.storage.getItem("personal_snapshot_v1")!==snapshot)return {ok:false,code:"owner-snapshot-readback-failed"};
   if(activeDrive!==null&&route.storage.getItem("drive_active_session_v1")!==activeDrive)return {ok:false,code:"owner-drive-session-readback-failed"};
-  if(activeDrive===null&&route.storage.getItem("drive_active_session_v1")!==null){route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return {ok:false,code:"owner-drive-session-clear-failed"};}
+  if(includeDriveActive&&activeDrive===null&&route.storage.getItem("drive_active_session_v1")!==null){route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return {ok:false,code:"owner-drive-session-clear-failed"};}
   return {ok:true,ownerId:route.ownerId,revision:route.revision};
  }catch(error){return {ok:false,code:"owner-snapshot-write-failed",error};}
 }
@@ -6134,7 +6134,7 @@ function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
   const old=parsedSettings;
   settings={commuteDistance:0,commuteRate:30,kmRate:7,...old,rate:old.rate??old.hourlyRate,overtime:old.overtime??old.overtimePercent,sick:old.sick??old.sickPercent,vacation:old.vacation??old.vacationAllowance};
   loadSettings();loadWork(works.find(entry=>entry&&entry.date===selectedDate)||null);renderAll();
-  const ownerSave=myshiftCloudPersistOwnerSnapshot({allowUnclaimed:claimUnowned&&ownerBefore===null});
+  const ownerSave=myshiftCloudPersistOwnerSnapshot({allowUnclaimed:claimUnowned&&ownerBefore===null,includeDriveActive:true,driveActiveValue:first.myshift_drive_active_v1});
   if(!ownerSave.ok)return {ok:false,code:"owner-snapshot-save-failed",details:ownerSave.code};
   lastReminderDate=myshiftCloudReadOwnerValue("lastReminderDate","mp_last_reminder_date",{allowUnclaimed:claimUnowned&&ownerBefore===null})||"";
   if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
