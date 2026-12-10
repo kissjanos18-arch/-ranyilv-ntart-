@@ -402,7 +402,7 @@ test("SAJÁT blocks company organization selection and contains no orphan approv
 });
 
 test("SAJÁT owner capture remains explicit and storage migration stays inactive",()=>{
- assert.doesNotMatch(entry,/captureLegacySnapshot\s*\\(/);
+ assert.doesNotMatch(entry,/captureLegacySnapshot\s*\(/);
  assert.doesNotMatch(entry,/<script[^>]+storage-migration\.js/i);
  assert.match(entry,/<script src="owner-storage-bridge\.js"><\/script>/);
  assert.match(entry,/<script src="owner-storage-session\.js"><\/script>/);
