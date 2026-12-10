@@ -97,9 +97,15 @@ A betöltési sorrend: Supabase kliens → shared runtime → shared DOM → sha
 
 ## Tesztelési állapot
 
-A repositoryban több tucat célzott Node teszt és két GitHub Actions workflow található. A statikus tesztek létezése nem bizonyítja, hogy a teljes tesztcsomag sikeresen lefutott. A legutóbbi ellenőrzéskor a PR aktuális commitjához nem jelent meg workflow run vagy combined status; ezért zöld CI-t nem állítunk.
+A fejlesztési ágon a három-PWA szintaxis- és boundary workflow most már push eseményre is fut, nem csak pull request eseményre. A legutóbbi ellenőrzött commit: `ff8e6279c4015c67c56559e2fc1b3f2cf5980903`.
 
-A 49 IndexedDB copy-engine teszteset a tesztfájlban szereplő tesztdefiníciók száma; a tényleges Node-futtatás nincs igazolva. A teljes regressziós tesztet a fejlesztések végére hagyjuk, ahogy a projekt munkamenete előírja.
+- **MYSHIFT three PWA syntax checks:** sikeres.
+- A workflow összesen **473 Node tesztesetet** futtatott: 473 sikeres, 0 hibás.
+- A CÉGES `company-boundary.test.js` és a KÖZPONTI `central-boundary.test.js` is sikeresen lefutott.
+- A külön SAJÁT storage-migration workflow ugyanazon a commiton szintén sikeres.
+- A három PWA HTML belépési pontjainak inline JavaScript-ellenőrzése sikeres; a CÉGES workspace markup dinamikus betöltésű, ezért abban 0 inline script blokkot talált az ellenőrző.
+
+Ez a zöld CI a statikus és Node-alapú ellenőrzéseket igazolja. **Nem helyettesíti a böngészős futásidejű, valódi platform-főadmin/céges tagsági, többfiókos, mobil Safari, offline/cache és több eszközös próbát.** A végső teljes regressziós teszt a fejlesztési sorozat végén marad, ahogy a projekt munkamenete előírja.
 
 ## Biztonsági és változtatási korlátok
 
