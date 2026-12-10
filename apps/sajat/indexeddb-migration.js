@@ -2014,7 +2014,7 @@
         targetCount: value.targetRecords.length,
         addCount: missing.size,
         addRecords: value.sourceRecords.filter(record => missing.has(record.id)),
-        identicalDuplicateCount: value.sourceRecords.length - missing.size - comparison.mismatchedIds.length
+        alreadyPresentCount: value.sourceRecords.length - missing.size - comparison.mismatchedIds.length
       };
     }
     return {
@@ -2172,10 +2172,8 @@
       return blocked("existing-target-merge-session-not-quiesced");
     }
 
-    let journal = await readExistingTargetMergeJournal(factory, ownerUserId, input.archiveId);
-    if (journal.ok && journal.record.status === "verified") {
-      return { ok: true, code: "existing-target-merge-already-verified", journal: journal.record, overwritesTargetRecords: false, deletesSourceRecords: false };
-    }
+    const journal = await readExistingTargetMergeJournal(factory, ownerUserId, input.archiveId);
+    const wasPreviouslyVerified = journal.ok && journal.record.status === "verified";
     if (!journal.ok && journal.code !== "merge-journal-not-found") {
       return blocked("existing-target-merge-journal-unreadable", journal);
     }
@@ -2240,6 +2238,22 @@
         comparisonOptions: input.comparisonOptions
       });
       if (!plan.ok) return blocked(plan.code, plan.details);
+      if (wasPreviouslyVerified) {
+        if (plan.plans.backups.addCount || plan.plans.jobFiles.addCount) {
+          return blocked("verified-merge-target-drift-review-required", {
+            backupMissing: plan.plans.backups.addCount,
+            jobFilesMissing: plan.plans.jobFiles.addCount
+          });
+        }
+        return {
+          ok: true, code: "existing-target-merge-already-verified",
+          ownerUserId, archiveId: input.archiveId,
+          backups: { added: 0, total: plan.plans.backups.targetCount },
+          jobFiles: { added: 0, total: plan.plans.jobFiles.targetCount },
+          journal: journal.record,
+          overwritesTargetRecords: false, deletesSourceRecords: false
+        };
+      }
 
       const prepared = await writeExistingTargetMergeJournal(factory, {
         ownerUserId, archiveId: input.archiveId, status: "prepared",
