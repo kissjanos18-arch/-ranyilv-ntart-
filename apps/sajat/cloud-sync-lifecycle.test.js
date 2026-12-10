@@ -90,3 +90,19 @@ test("migration protection remains quiesced across copy and verification phases"
  assert.equal(verifying.migrationAllowed,true);
  assert.equal(verifying.syncAllowed,false);
 });
+
+test("owner-scoped IndexedDB reads are tracked and drained by quiesce",async()=>{
+ const gate=create();
+ let finish;
+ const running=gate.run("read","user-1",()=>new Promise(resolve=>{finish=resolve;}));
+ await Promise.resolve();
+ assert.equal(gate.snapshot().pendingReads,undefined);
+ assert.equal(gate.snapshot().activeOperations,1);
+ const stopped=gate.requestQuiesce();
+ assert.equal(stopped.code,"quiescing");
+ assert.equal((await gate.run("read","user-1",()=>true)).code,"sync-blocked-by-lifecycle");
+ finish("read-complete");
+ await running;
+ assert.equal(gate.snapshot().activeOperations,0);
+ assert.equal(gate.snapshot().quiesceComplete,true);
+});
