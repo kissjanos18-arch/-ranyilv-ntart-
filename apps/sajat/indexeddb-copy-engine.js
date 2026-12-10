@@ -263,5 +263,111 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_COPY_ENGINE = Object.freeze({ copyIndexedDBTargets });
+
+  const RESTORE_TARGETS = Object.freeze([
+    Object.freeze({ sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_restore_auto_backups_v1", storeName: "snapshots", recordKey: "backups" }),
+    Object.freeze({ sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_restore_job_file_v1", storeName: "files", recordKey: "jobFiles" })
+  ]);
+
+  async function restoreOwnerArchiveToIsolatedTargets(factory, input, migrationApi) {
+    const settings = input || {};
+    const ownerUserId = settings.ownerUserId;
+    const archiveId = settings.archiveId;
+    const provider = settings.getProtectionSnapshot;
+    if (!factory || typeof factory.open !== "function" || typeof factory.databases !== "function" ||
+        typeof provider !== "function" || typeof settings.readPersistedArchive !== "function" ||
+        typeof settings.verifyPersistedArchive !== "function" ||
+        !migrationApi || typeof migrationApi.compareRecords !== "function" ||
+        typeof migrationApi.inspectRecordSet !== "function" ||
+        typeof migrationApi.isComparisonSafeForMigration !== "function") {
+      return { ok: false, code: "restore-engine-dependencies-missing", writesTargets: false };
+    }
+    const created = [];
+    try {
+      if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
+          typeof archiveId !== "string" || !archiveId.trim()) throw new Error("invalid-restore-owner-or-archive");
+      const protection = await getStableProtection(provider, ownerUserId, settings.protectionGeneration);
+      const stored = await settings.readPersistedArchive(ownerUserId, archiveId);
+      if (!stored || stored.ok !== true || !stored.envelope) throw new Error("persisted-owner-archive-not-found");
+      const envelope = stored.envelope;
+      if (envelope.schemaVersion !== 1 || envelope.ownerUserId !== ownerUserId ||
+          envelope.archiveId !== archiveId ||
+          !Array.isArray(envelope.records && envelope.records.backups) ||
+          !Array.isArray(envelope.records && envelope.records.jobFiles)) {
+        throw new Error("restore-archive-owner-or-shape-mismatch");
+      }
+      const archiveVerification = await settings.verifyPersistedArchive(ownerUserId, archiveId, envelope);
+      if (!archiveVerification || archiveVerification.ok !== true) throw new Error("persisted-owner-archive-not-verified");
+      const recordsByTarget = RESTORE_TARGETS.map(target => ({
+        target,
+        records: envelope.records[target.recordKey]
+      }));
+      for (const item of recordsByTarget) {
+        const summary = migrationApi.inspectRecordSet(item.records);
+        if (!summary.ok) throw new Error("restore-archive-record-integrity-failed:" + item.target.recordKey);
+      }
+      const inventory = await factory.databases();
+      const names = new Set((inventory || []).map(row => row && row.name).filter(Boolean));
+      for (const item of recordsByTarget) {
+        if (names.has(item.target.targetName)) {
+          throw new Error("restore-target-must-be-empty:" + item.target.targetName);
+        }
+      }
+      await getStableProtection(provider, ownerUserId, protection.generation);
+      const results = [];
+      for (const item of recordsByTarget) {
+        await getStableProtection(provider, ownerUserId, protection.generation);
+        const target = await openNewTarget(factory, item.target.targetName,
+          item.target.storeName, ownerUserId, archiveId, item.target.sourceName);
+        created.push(target);
+        await writeNewTarget(target, item.records, {
+          ownerUserId, archiveId,
+          sourceName: item.target.sourceName,
+          targetName: item.target.targetName
+        });
+        target.db.close();
+        target.db = null;
+        const meta = await readTargetMeta(factory, item.target.targetName);
+        if (!meta || meta.ownerUserId !== ownerUserId || meta.archiveId !== archiveId ||
+            meta.targetName !== item.target.targetName || meta.recordCount !== item.records.length) {
+          throw new Error("restore-target-metadata-readback-failed:" + item.target.targetName);
+        }
+        const copied = await migrationApi.readDatabaseRecords(factory, item.target.targetName, item.target.storeName);
+        const comparison = await migrationApi.compareRecords(item.records, copied.records);
+        const summary = migrationApi.inspectRecordSet(copied.records);
+        if (!migrationApi.isComparisonSafeForMigration(comparison) || !summary.ok ||
+            summary.recordCount !== item.records.length) {
+          throw new Error("restore-target-content-verification-failed:" + item.target.targetName);
+        }
+        await getStableProtection(provider, ownerUserId, protection.generation);
+        results.push({
+          targetName: item.target.targetName, storeName: item.target.storeName,
+          status: "restore-verified", recordCount: summary.recordCount,
+          blobCount: summary.blobCount, blobBytes: summary.blobBytes
+        });
+      }
+      return {
+        ok: true, code: "owner-archive-restored-and-verified",
+        ownerUserId, archiveId, targets: results,
+        sourceArchivePreserved: true, legacySourcesModified: false
+      };
+    } catch (error) {
+      for (const target of created) {
+        if (target.db) {
+          try { target.db.close(); } catch (_) {}
+          target.db = null;
+        }
+      }
+      return {
+        ok: false, code: "owner-archive-restore-recovery-required",
+        reason: String(error && error.message || error),
+        createdTargets: created.map(target => target.targetName),
+        manualReviewRequired: true,
+        sourceArchivePreserved: true,
+        automaticTargetDeletion: false
+      };
+    }
+  }
+
+  global.MYSHIFT_INDEXEDDB_COPY_ENGINE = Object.freeze({ copyIndexedDBTargets, restoreOwnerArchiveToIsolatedTargets });
 })(typeof window !== "undefined" ? window : globalThis);
