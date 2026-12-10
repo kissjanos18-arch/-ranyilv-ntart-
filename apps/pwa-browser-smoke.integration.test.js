@@ -73,7 +73,7 @@ async function openIsolatedApp(pathname, appKind, title, readySelector) {
   const registrations = await page.evaluate(async () =>
     (await navigator.serviceWorker.getRegistrations()).map(registration => registration.scope)
   );
-  assert.deepEqual(registrations, [baseUrl + pathname.replace(/index\\.html$/, "").replace(/\\/$/, "") + "/"]);
+  assert.deepEqual(registrations, [new URL(pathname, baseUrl).href]);
   assert.equal(await page.title(), title);
   assert.deepEqual(pageErrors, [], appKind + " must not produce uncaught browser errors");
   await context.close();
