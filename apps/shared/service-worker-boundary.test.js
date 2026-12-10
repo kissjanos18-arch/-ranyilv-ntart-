@@ -205,3 +205,28 @@ test("company role changes and central platform account administration use separ
  assert.doesNotMatch(centralApp,/\.from\s*\(\s*["']organization_members["']\s*\)\s*\.update/,"central must not directly update company memberships");
  assert.doesNotMatch(centralApp,/myshift_platform_update_company_member_role_by_id|myshift_set_org_owner_capability/,"central account administration must not reuse company UI mutation handlers");
 });
+
+ 
+test("service workers never cache navigations outside their own app scope", () => {
+  for (const app of apps) {
+    const source = workers[app];
+    const scopeGuard = source.indexOf("isAppRequest");
+    const navigateGuard = source.includes('request.mode === "navigate"')
+      ? source.indexOf('request.mode === "navigate"')
+      : source.indexOf('request.mode==="navigate"');
+    assert.ok(scopeGuard >= 0, app + " computes an app-scope guard");
+    assert.ok(navigateGuard > scopeGuard, app + " checks scope before navigation handling");
+    const navBlock = source.slice(navigateGuard, source.indexOf("return;", navigateGuard));
+    assert.ok(navBlock.includes("!isAppRequest"), app + " ignores cross-app navigation requests");
+  }
+});
+
+test("same-origin cache handling is restricted to the app scope and approved shared modules", () => {
+  for (const app of apps) {
+    const source = workers[app];
+    assert.ok(source.includes("isAppRequest || isSharedRequest") || source.includes("isAppRequest||isSharedRequest"));
+    assert.ok(source.includes('new URL("../shared/", scopeUrl)') || source.includes('new URL("../shared/",scopeUrl)'));
+    assert.ok(source.includes("url.pathname.startsWith(scopeUrl.pathname)"));
+    assert.ok(source.includes("url.pathname.startsWith(sharedPath)"));
+  }
+});
