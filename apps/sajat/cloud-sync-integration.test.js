@@ -207,10 +207,10 @@ test("SAJÁT owner readiness validates persisted business data and owner-only st
  assert.match(body,/legacyFallbackAllowed:false/);
  assert.match(body,/preparedPlanVerified&&MYSHIFT_AUTO_BACKUP_DB_PREFIX/);
  assert.match(body,/preparedPlanVerified&&MYSHIFT_JOBFILE_DB_PREFIX/);
- assert.match(body,/preparedPlan\\?\\.readOnly===true/);
- assert.match(body,/preparedPlan\\?\\.executesMigration===false/);
- assert.match(body,/preparedPlan\\.code===\\"existing-target-merge-preflight-ready\\"/);
- assert.match(body,/preparedPlan\\.code===\\"indexeddb-copy-plan-ready\\"/);
+ assert.match(body,/preparedPlan\?\.readOnly===true/);
+ assert.match(body,/preparedPlan\?\.executesMigration===false/);
+ assert.match(body,/preparedPlan\.code==="existing-target-merge-preflight-ready"/);
+ assert.match(body,/preparedPlan\.code==="indexeddb-copy-plan-ready"/);
 
  assert.doesNotMatch(body,/route\.storage\.setItem|route\.storage\.writeBatch|localStorage\.setItem|localStorage\.removeItem/);
 });
