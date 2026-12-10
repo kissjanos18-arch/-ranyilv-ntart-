@@ -1,16 +1,6 @@
 name: MYSHIFT three PWA syntax checks
 
 on:
-  push:
-    branches:
-      - "architecture/three-app-separation-plan"
-    paths:
-      - "apps/sajat/**"
-      - "apps/ceges/**"
-      - "apps/kozponti/**"
-      - "apps/shared/**"
-      - "apps/pwa-browser-smoke.integration.test.js"
-      - ".github/workflows/myshift-three-pwa-syntax.yml"
   pull_request:
     paths:
       - "apps/sajat/**"
