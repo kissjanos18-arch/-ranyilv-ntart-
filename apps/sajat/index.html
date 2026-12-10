@@ -5944,7 +5944,7 @@ function myshiftCloudWriteOwnerValueCore(key,value,legacyKey){
 }
 function myshiftCloudReadOwnerValue(...args){
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return null;
- const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudReadOwnerValueCore(...args));
+ const result=myshiftCloudLifecycle.runSync("read",route.ownerId,()=>myshiftCloudReadOwnerValueCore(...args));
  return result.ok?result.value:null;
 }
 function myshiftCloudWriteOwnerValue(...args){
