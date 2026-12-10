@@ -177,3 +177,17 @@ The current PR HEAD has no Actions run or check result reported yet; the newly a
 The read-only routing result now includes an `isCurrent()` guard. A route is valid only while the shared Auth runtime still has the same authenticated user and revision, the runtime's revision check accepts that revision, and the owner-session facade still exposes the exact same owner ID, revision and adapter instance. A route captured before sign-out, account switch, storage failure or owner-session replacement therefore becomes stale and reports `false`; consumers must check this immediately before and after each asynchronous operation.
 
 Dedicated tests cover Auth revision changes and owner-session replacement. The SAJÁT Service Worker cache was advanced to v52. This remains a prepared safety primitive: cloud sync and initial data loading have not yet been switched to it, and no legacy keys or cloud data have been changed.
+
+
+## Cloud operation owner-route enforcement – connected, storage cutover still pending
+
+The SAJÁT cloud execution paths now consume the revision-bound owner route:
+
+- `myshiftCloudApply()` requires a current route before mutating in-memory business data or writing the legacy local cache; if a lifecycle context is supplied, it must also still be current.
+- `myshiftCloudSyncNowCore()` (remote pull) captures the owner route and includes `route.isCurrent()` in its operation-current predicate.
+- `myshiftCloudUploadCore()` (remote write) does the same and rechecks the route around its asynchronous remote read/write operations through the existing current-operation predicate.
+- `myshiftCloudCheckRemoteCore()` (polling) also refuses work when the owner route is unavailable or stale.
+
+This binds remote operations to the same Auth revision and owner-session adapter instance, preventing an old lifecycle operation from applying data after a sign-out or account switch. The SAJÁT Service Worker cache is now v53; the shell-boundary test asserts that pull, upload, polling and apply all require the current route.
+
+**Remaining limitation:** these guards do not yet move business data into the owner-scoped namespace. The existing legacy localStorage keys remain the active data source and cloud apply still writes those legacy keys, but only after the owner-route guard passes. Pre-auth startup reads, local writes, baseline persistence, backup/restore and the explicit legacy capture/cutover protocol remain to be redesigned and tested. Therefore this is a cloud-operation safety improvement, not completion of the full three-app storage isolation.
