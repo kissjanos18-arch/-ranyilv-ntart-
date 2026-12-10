@@ -898,7 +898,10 @@
         nextAttemptId: input.nextAttemptId,
         previousMigrationId: previous.record.migrationId,
         classification,
-        resumeAllowed: canRestartFromEmpty,
+        // This inspector never resumes an existing target. It can only authorize a
+        // brand-new attempt when both target databases are proven absent.
+        resumeAllowed: false,
+        restartFromEmptyAllowed: canRestartFromEmpty,
         manualReviewRequired: !canRestartFromEmpty,
         previousJournalValidation: previous.validation,
         currentAttemptJournalEmpty: true,
