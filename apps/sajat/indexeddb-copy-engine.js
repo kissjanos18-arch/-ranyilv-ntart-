@@ -1050,7 +1050,16 @@
     try {
       // Do not trust a caller-provided "missing" flag without checking the actual
       // origin-wide IndexedDB inventory at the moment recovery is inspected.
-      const databaseInventory = await factory.databases();
+      let databaseInventory;
+      try {
+        databaseInventory = await factory.databases();
+      } catch (inventoryError) {
+        return {
+          ok: false, code: "recovery-target-inventory-unavailable",
+          reason: String(inventoryError && inventoryError.message || inventoryError),
+          readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+        };
+      }
       if (!Array.isArray(databaseInventory)) {
         return { ok: false, code: "recovery-target-inventory-unavailable", readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false };
       }
