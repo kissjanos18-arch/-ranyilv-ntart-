@@ -455,3 +455,30 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   assert.equal(result.createsTargets, false);
   assert.equal(result.previousMigrationId, "migration-old");
 });
+
+test("copy engine fails closed for malformed plans without opening IndexedDB", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.copyIndexedDBTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    copyPlan: { ok: true, ownerUserId: "owner-a", databases: null },
+    attemptId: "attempt-a",
+    migrationId: "migration-a",
+    verificationId: "verification-a",
+    getProtectionSnapshot: async () => ({ status: "quiesced" }),
+    verifyPersistedArchive: async () => ({ ok: true })
+  }, {
+    readDatabaseRecords: async () => ({}),
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: () => ({ ok: true }),
+    isSupportedLegacyStoreSchema: () => true,
+    isComparisonSafeForMigration: () => true,
+    validateMigrationJournalTransitions: () => ({ ok: true })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "indexeddb-copy-recovery-required");
+  assert.equal(result.reason, "reviewed-copy-plan-required");
+  assert.equal(opens, 0);
+});
