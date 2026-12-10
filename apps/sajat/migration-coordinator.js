@@ -80,11 +80,20 @@
       reasons.push("job-file-blob-verification-missing");
     }
     const sync = input.cloudSync;
-    if (!sync || sync.status !== "quiesced" || sync.pendingWrites !== 0 ||
-        sync.pendingRetries !== 0 || sync.pendingPulls !== 0 ||
+    const generationValid = typeof (sync && sync.generation) === "string"
+      ? !!sync.generation.trim()
+      : Number.isSafeInteger(sync && sync.generation) && sync.generation >= 0;
+    const quiesced = !!sync && (sync.state === "quiesced" || sync.status === "quiesced");
+    if (!sync || !quiesced ||
+        sync.activeOperations !== 0 ||
+        sync.pendingWrites !== 0 || sync.pendingRetries !== 0 ||
+        sync.pendingPulls !== 0 || sync.pendingApplies !== 0 ||
+        sync.pendingPolls !== 0 || sync.pendingTimers !== 0 ||
+        sync.quiesceComplete !== true || sync.migrationAllowed !== true ||
+        sync.syncAllowed !== false || sync.failClosed !== true ||
         typeof sync.sessionUserId !== "string" || !sync.sessionUserId.trim() ||
         typeof sync.ownerUserId !== "string" || sync.ownerUserId !== sync.sessionUserId ||
-        typeof sync.generation !== "string" || !sync.generation.trim()) {
+        !generationValid) {
       reasons.push("cloud-sync-not-quiesced");
     }
     const ownerArchive = input.ownerArchive;
