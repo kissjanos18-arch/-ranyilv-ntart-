@@ -276,7 +276,7 @@ test("prepared owner-scoped copy awaits post-activation cloud sync and reports i
 test("legacy IndexedDB ownership claim requires explicit consent and a verified raw archive before tagging records",()=>{
  assert.match(source,/async function myshiftCloudClaimLegacyIndexedDBSources\(userId\)/);
  const start=source.indexOf("async function myshiftCloudClaimLegacyIndexedDBSources(userId)");
- const end=source.indexOf("\\nasync function myshiftCloudClaimLegacy()",start);
+ const end=source.indexOf("\nasync function myshiftCloudClaimLegacy()",start);
  const body=source.slice(start,end);
  const consent=body.indexOf("window.confirm(");
  const archive=body.indexOf("archiveOwnerSources(");
@@ -291,7 +291,7 @@ test("legacy IndexedDB ownership claim requires explicit consent and a verified 
 
 test("legacy JOB FILE marker is not replaced with an unowned sentinel during explicit claim",()=>{
  const start=source.indexOf("async function myshiftCloudClaimLegacy()");
- const end=source.indexOf("\\nasync function myshiftCloudArchiveAndSwitch()",start);
+ const end=source.indexOf("\nasync function myshiftCloudArchiveAndSwitch()",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  assert.match(body,/await myshiftCloudClaimLegacyIndexedDBSources\(userId\)/);
