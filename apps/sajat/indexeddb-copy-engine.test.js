@@ -14,7 +14,7 @@ function load() {
 
 test("copy engine import is inert and exposes only the explicit copy operation", () => {
   const api = load();
-  assert.deepEqual(Object.keys(api), ["copyIndexedDBTargets"]);
+  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets"].sort());
 });
 
 test("copy engine refuses missing dependencies without opening or creating a database", async () => {
@@ -82,5 +82,51 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
   });
   assert.equal(result.ok, false);
   assert.equal(result.reason, "owner-session-or-cloud-sync-not-stable");
+  assert.equal(opens, 0);
+});
+
+test("restore engine refuses missing dependencies without creating an isolated target", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.restoreOwnerArchiveToIsolatedTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {}, {});
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "restore-engine-dependencies-missing");
+  assert.equal(opens, 0);
+});
+
+test("restore engine rejects an archive belonging to another owner before target creation", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.restoreOwnerArchiveToIsolatedTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    ownerUserId: "owner-a",
+    archiveId: "archive-a",
+    protectionGeneration: "generation-a",
+    getProtectionSnapshot: async () => ({
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
+    }),
+    readPersistedArchive: async () => ({
+      ok: true,
+      envelope: {
+        schemaVersion: 1, ownerUserId: "owner-b", archiveId: "archive-a",
+        records: { backups: [], jobFiles: [] }
+      }
+    }),
+    verifyPersistedArchive: async () => ({ ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" } })
+  }, {
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: () => ({ ok: true }),
+    isComparisonSafeForMigration: () => true,
+    isSupportedLegacyStoreSchema: () => true,
+    readDatabaseRecords: async () => ({})
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "restore-archive-owner-or-shape-mismatch");
   assert.equal(opens, 0);
 });
