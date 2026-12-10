@@ -1225,7 +1225,7 @@ test("recovery inspector never authorizes restart when only one target database 
     inspectExistingMigrationTargets: async () => ({
       readOnly: true, ready: false,
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 0, uniqueIdCount: 0, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, missingIds: [], mismatchedIds: [], extraIds: [] } },
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 0, uniqueIdCount: 0, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
         { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-missing" }
       ]
     })
@@ -1244,10 +1244,10 @@ test("recovery inspector never authorizes restart when only one target database 
     currentTargets: { backups: { exists: true }, jobFiles: { exists: false } }
   }, migrationApi);
 
-  assert.equal(result.ok, true);
-  assert.equal(result.code, "recovery-manual-review-required");
-  assert.equal(result.classification, "safe-to-restart-from-empty");
-  assert.equal(result.resumeAllowed, false);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "recovery-target-content-review-required");
+  assert.equal(result.classification, undefined);
+  assert.equal(result.resumeAllowed, undefined);
   assert.equal(result.restartFromEmptyAllowed, false);
   assert.equal(result.manualReviewRequired, true);
   assert.equal(result.readOnly, true);
@@ -1299,8 +1299,8 @@ test("recovery inspector requires manual review when both targets exist after an
     inspectExistingMigrationTargets: async () => ({
       readOnly: true, ready: true,
       databases: [
-        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, missingIds: [], mismatchedIds: [], extraIds: [] } },
-        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, missingIds: [], mismatchedIds: [], extraIds: [] } }
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } }
       ]
     })
   };
