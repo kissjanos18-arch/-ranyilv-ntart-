@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v52"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v53"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v52"/);
+ assert.match(worker,/const CACHE_VERSION = "v53"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v52"/);
+ assert.match(worker,/CACHE_VERSION = "v53"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v52"/);
+ assert.match(worker,/CACHE_VERSION = "v53"/);
 });
 
 
@@ -409,4 +409,21 @@ test("SAJÁT owner capture remains explicit and storage migration stays inactive
  assert.doesNotMatch(entry,/<script[^>]+storage-migration\.js/i);
  assert.match(entry,/<script src="owner-storage-bridge\.js"><\/script>/);
  assert.match(entry,/<script src="owner-storage-session\.js"><\/script>/);
+});
+
+
+test("SAJÁT cloud apply, pull, upload and remote polling require a current owner-bound route",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.match(html,/function myshiftCloudResolveOwnerRoute\(/);
+ assert.match(html,/function myshiftCloudRequireOwnerRoute\(/);
+ assert.match(html,/function myshiftCloudApply\(data,lifecycleContext=null\)\{const ownerRoute=myshiftCloudRequireOwnerRoute\(\)/);
+ const upload=html.slice(html.indexOf("async function myshiftCloudUploadCore("),html.indexOf("async function myshiftCloudPrepareLifecycleSession("));
+ assert.match(upload,/const ownerRoute=myshiftCloudResolveOwnerRoute\(uploadUserId\)/);
+ assert.match(upload,/ownerRoute\.isCurrent\(\)/);
+ const pull=html.slice(html.indexOf("async function myshiftCloudSyncNowCore("),html.indexOf("async function myshiftCloudSyncNow\("));
+ assert.match(pull,/const ownerRoute=myshiftCloudResolveOwnerRoute\(syncUserId\)/);
+ assert.match(pull,/ownerRoute\.isCurrent\(\)/);
+ const poll=html.slice(html.indexOf("async function myshiftCloudCheckRemoteCore("),html.indexOf("async function myshiftCloudCheckRemote\("));
+ assert.match(poll,/const ownerRoute=myshiftCloudResolveOwnerRoute\(checkUserId\)/);
+ assert.match(poll,/ownerRoute\.isCurrent\(\)/);
 });
