@@ -372,12 +372,13 @@ test("SAJÁT no longer persists legacy workspace mode or exposes company-mode na
  assert.doesNotMatch(navigation,/myshift-company-active|myshift-platform-active/);
 });
 
-test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA",()=>{
+test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
- assert.ok(html.includes('if(workspace==="company"){'));
- assert.ok(html.includes('window.location.assign("../ceges/")'));
- assert.ok(html.includes('if(workspace!=="personal")return;'));
+ assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
+ assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
+ assert.match(lock,/if\(workspace!=="personal"\)return/);
  assert.match(worker,/CACHE_VERSION = "v81"/);
 });
 
