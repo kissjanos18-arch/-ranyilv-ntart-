@@ -482,7 +482,7 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
 test("SAJÁT owner-scoped personal snapshot is read before legacy state and written before legacy mirrors",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const persist=html.slice(html.indexOf("function myshiftCloudPersistOwnerSnapshot("),html.indexOf("function myshiftCloudCanWriteLocalState("));
- assert.match(persist,/route\.storage\.writeBatch\(\[\{key:"personal_snapshot_v1",value:snapshot\}\]\)/);
+ assert.match(persist,/const entries=\[\{key:"personal_snapshot_v1",value:snapshot\}\]/);\n assert.match(persist,/route\.storage\.writeBatch\(entries\)/);
  assert.match(persist,/route\.storage\.getItem\("personal_snapshot_v1"\)===snapshot/);
  const hydrate=html.slice(html.indexOf("function myshiftCloudHydrateLegacyForOwner("),html.indexOf("function myshiftCloudSnapshot("));
  assert.match(hydrate,/route\.storage\.getItem\("personal_snapshot_v1"\)/);
@@ -524,7 +524,7 @@ test("SAJÁT reminder and milestone preferences are read and written in the owne
  assert.match(html,/function myshiftCloudWriteOwnerValue\(/);
  assert.match(html,/let lastReminderDate=""/);
  const milestone=html.slice(html.indexOf("function checkMilestoneCrossing("),html.indexOf("let myshiftCalendarSaveInProgress"));
- assert.match(milestone,/myshiftCloudReadOwnerValue\("unlockedWorkhourMilestones","mp_unlocked_workhour_milestones"\)/);
+ assert.match(milestone,/storageKey="unlockedWorkhourMilestones"/);\n assert.match(milestone,/myshiftCloudReadOwnerValue\(storageKey,"mp_unlocked_workhour_milestones"\)/);
  assert.match(milestone,/myshiftCloudWriteOwnerValue\(storageKey,JSON\.stringify\(unlocked\),"mp_unlocked_workhour_milestones"\)/);
  const reminder=html.slice(html.indexOf("function checkReminder("),html.indexOf("setInterval(checkReminder"));
  assert.match(reminder,/myshiftCloudWriteOwnerValue\("lastReminderDate",date,"mp_last_reminder_date"\)/);
