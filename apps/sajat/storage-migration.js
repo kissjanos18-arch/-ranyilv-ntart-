@@ -142,12 +142,35 @@
     if (!inspection.supported || !inspection.ok) {
       throw new Error("Az archívum-migráció előellenőrzése nem biztonságos: " + inspection.status);
     }
+    // Capture a private source snapshot before writing. Re-check it immediately
+    // before each destination write so a concurrent archive update is never
+    // silently copied as if it were the inspected version.
+    const sourceSnapshot = new Map(
+      inspection.entries.map(entry => [entry.legacyKey, storage.getItem(entry.legacyKey)])
+    );
+    if (inspection.entries.some(entry => sourceSnapshot.get(entry.legacyKey) === null)) {
+      throw new Error("Az archívum forrása az előellenőrzés után megváltozott.");
+    }
+    const confirmed = inspectPrefixedLocalStorage(storage, sourcePrefix, targetPrefix);
+    if (!confirmed.ok ||
+        confirmed.entries.length !== inspection.entries.length ||
+        confirmed.entries.some((entry, index) =>
+          entry.legacyKey !== inspection.entries[index].legacyKey ||
+          storage.getItem(entry.legacyKey) !== sourceSnapshot.get(entry.legacyKey)
+        )) {
+      throw new Error("Az archívum forrása az előellenőrzés közben megváltozott.");
+    }
+
     const created = [];
     const copied = [];
     try {
       for (const entry of inspection.entries) {
         const sourceValue = storage.getItem(entry.legacyKey);
+        const expectedSourceValue = sourceSnapshot.get(entry.legacyKey);
         const currentTarget = storage.getItem(entry.targetKey);
+        if (sourceValue !== expectedSourceValue) {
+          throw new Error("Az archívum forrása másolás közben megváltozott: " + entry.legacyKey);
+        }
         if (currentTarget === sourceValue) {
           copied.push({ ...entry, status: "already-migrated" });
           continue;
