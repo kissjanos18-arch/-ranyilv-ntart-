@@ -317,6 +317,15 @@
       typeof snapshot.generation === "string" && snapshot.generation.trim());
   }
 
+  function isSupportedLegacyStoreSchema(databaseName, storeName, schema) {
+    const expected = expected.find(item => item.name === databaseName && item.store === storeName);
+    if (!expected || !schema || schema.keyPath !== "id" ||
+        schema.autoIncrement !== false || !Array.isArray(schema.indexes)) return false;
+    // The current legacy writers create only the id keyPath and no secondary indexes.
+    // Unknown indexes or schema changes require a manual compatibility review.
+    return schema.indexes.length === 0;
+  }
+
   async function buildIndexedDBCopyPlan(factory, input) {
     const blocked = (code, details) => ({
       ok: false, code, details: details || null, readOnly: true,
@@ -368,8 +377,7 @@
         }
         const summary = inspectRecordSet(source.records);
         const schema = source.storeSchema;
-        if (!summary.ok || !schema || schema.keyPath === null ||
-            !Array.isArray(schema.indexes)) {
+        if (!summary.ok || !isSupportedLegacyStoreSchema(item.sourceName, item.storeName, schema)) {
           return blocked("source-schema-or-record-integrity-review-required", {
             sourceName: item.sourceName, recordCount: summary.recordCount,
             missingIdCount: summary.missingIdCount, duplicateIds: summary.duplicateIds
@@ -1773,5 +1781,5 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
 })(window);
