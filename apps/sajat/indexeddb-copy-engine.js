@@ -604,10 +604,12 @@
         }
       };
 
+      // Revalidate the live owner/quiescence before even opening the persistent journal DB.
+      // A stale or replacement session must not cause any migration-side IndexedDB access.
+      await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
       const priorJournal = await readPersistentJournal(factory, plan.ownerUserId, plan.archiveId, settings.attemptId, migrationApi);
       if (priorJournal.ok) throw new Error("existing-migration-attempt-requires-fresh-recovery-inspection");
       if (priorJournal.code !== "migration-journal-not-found") throw new Error(priorJournal.code);
-      await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
       const archive = await settings.verifyPersistedArchive(plan.ownerUserId, plan.archiveId);
       if (!archive || archive.ok !== true ||
           !archive.ownerArchive || archive.ownerArchive.ownerUserId !== plan.ownerUserId ||
