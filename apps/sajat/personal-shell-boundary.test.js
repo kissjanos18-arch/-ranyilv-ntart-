@@ -790,7 +790,7 @@ test("CÉGES company.js DOM references resolve across its shell and mounted work
 
 
 test("SAJÁT owner readiness requires all thirteen paths and validates existing-target store names", () => {
-  assert.match(index, /window\\.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object\\.freeze\\(\\{\\s*getReadiness\\(ownerId\\)/);
+  assert.match(index, /window\.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object\.freeze\\(\\{\\s*getReadiness\\(ownerId\\)/);
   for (const key of [
     "works", "drives", "projects", "settings", "garageVehicles",
     "cloudBaseline", "ownerMarker", "autoBackups", "jobFiles",
@@ -798,7 +798,7 @@ test("SAJÁT owner readiness requires all thirteen paths and validates existing-
   ]) {
     assert.match(index, new RegExp("\\b" + key + ":"));
   }
-  assert.match(index, /ready:paths\\.length===Object\\.keys\\(checks\\)\\.length/);
+  assert.match(index, /ready:paths\.length===Object\.keys\\(checks\\)\.length/);
   assert.match(index, /sourceName:"myshift_auto_backups_v1",targetName:targetNames\\[0\\],storeName:"snapshots"/);
   assert.match(index, /sourceName:"myshift_job_file_v1",targetName:targetNames\\[1\\],storeName:"files"/);
 });
