@@ -1825,3 +1825,37 @@ test("owner archive journal enforces the complete forward-only lifecycle and ter
   assert.equal(readback.ok, true);
   assert.equal(readback.record.status, "verified");
 });
+
+
+test("legacy IndexedDB source ownership rejects another or unknown owner's records", () => {
+  const api = load();
+  const valid = api.validateLegacySourceOwnership("owner-1", [
+    { id: "backup-1", ownerId: "owner-1" },
+    { id: "backup-2", ownerId: "owner-1" }
+  ], "owner-1");
+  assert.equal(valid.ok, true);
+  assert.equal(valid.backupRecordCount, 2);
+
+  const foreign = api.validateLegacySourceOwnership("owner-1", [
+    { id: "backup-1", ownerId: "owner-1" },
+    { id: "backup-2", ownerId: "owner-2" }
+  ], "owner-1");
+  assert.equal(foreign.ok, false);
+  assert.equal(foreign.code, "legacy-backup-owner-mismatch");
+  assert.equal(foreign.foreignBackupRecords, 1);
+
+  const unbound = api.validateLegacySourceOwnership("owner-1", [
+    { id: "backup-legacy-without-owner" }
+  ], "owner-1");
+  assert.equal(unbound.ok, false);
+  assert.equal(unbound.code, "legacy-backup-owner-unverified");
+  assert.equal(unbound.unboundBackupRecords, 1);
+
+  const wrongJobFileOwner = api.validateLegacySourceOwnership("owner-1", [], "owner-2");
+  assert.equal(wrongJobFileOwner.ok, false);
+  assert.equal(wrongJobFileOwner.code, "legacy-job-file-owner-mismatch");
+
+  const unclaimedJobFile = api.validateLegacySourceOwnership("owner-1", [], "__unowned__");
+  assert.equal(unclaimedJobFile.ok, false);
+  assert.equal(unclaimedJobFile.code, "legacy-job-file-owner-mismatch");
+});
