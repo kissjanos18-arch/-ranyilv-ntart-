@@ -205,5 +205,5 @@ test("owner copy advances through guarded lifecycle phases before activation and
  const activate=source.indexOf("myshiftCloudLifecycle.activateNewNamespace",marker);
  const resume=source.indexOf("myshiftCloudSyncNow()",activate);
  assert.ok(copy>=0&&begin>copy&&engine>begin&&verify>engine&&marker>verify&&activate>marker&&resume>activate);
- assert.match(source,/cloudSyncQuiesced:protection\\.quiesceComplete===true&&protection\\.syncAllowed===false/);
+ assert.ok(source.includes("cloudSyncQuiesced:protection.quiesceComplete===true&&protection.syncAllowed===false"));
 });
