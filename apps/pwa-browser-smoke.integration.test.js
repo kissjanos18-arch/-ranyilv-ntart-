@@ -1066,3 +1066,89 @@ test("CÉGES owner can open and close the project-location dialog from project c
   assert.deepEqual(pageErrors, [], "project-location dialog lifecycle must not produce uncaught browser errors");
   await context.close();
 });
+
+
+test("CÉGES owner can search and save a new project's map coordinates", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(() => {
+    const makeMap = () => ({
+      setView() { return this; },
+      invalidateSize() { return this; },
+      on() { return this; }
+    });
+    window.L = {
+      map: makeMap,
+      tileLayer: () => ({ addTo() { return this; } }),
+      marker: () => ({
+        addTo() { return this; },
+        setLatLng() { return this; },
+        off() { return this; },
+        on() { return this; }
+      }),
+      divIcon: options => options
+    };
+  });
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-company-project-coordinate-access-token",
+      refresh_token: "smoke-test-company-project-coordinate-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-project-coordinate-owner", email: "coordinate-owner@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [{
+      organization_id: "org-project-coordinate-smoke",
+      user_id: "smoke-company-project-coordinate-owner",
+      role: "company_owner",
+      status: "active",
+      permissions: {},
+      work_group_id: null
+    }],
+    companyOrganizations: [{
+      id: "org-project-coordinate-smoke",
+      name: "Koordináta teszt",
+      work_approval_required: true
+    }]
+  });
+  await page.route("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "/* Leaflet test double supplied by addInitScript */" })
+  );
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.route("https://nominatim.openstreetmap.org/search?**", route =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{ lat: "47.49790", lon: "19.04020", display_name: "Budapest, Hungary" }])
+    })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.locator('nav button[data-page="projects"]').click();
+  await page.waitForFunction(() => document.querySelector("#companyProjectCreatePanel")?.classList.contains("hidden") === false);
+  await page.locator('#companyProjectCreateForm button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
+  await page.locator("#companyProjectLocationSearch").fill("Budapest, teszt utca 1.");
+  await page.locator('#companyProjectLocationModal button[onclick="myshiftCompanyProjectSearchLocation()"]').click();
+  await page.waitForFunction(() => document.querySelector("#companyProjectLocationCoordinates")?.textContent === "47.49790, 19.04020");
+  await page.locator('#companyProjectLocationModal button[onclick="myshiftCompanyProjectSaveLocation()"]').click();
+  const saved = await page.evaluate(() => ({
+    latitude: document.querySelector("#companyProjectNewLatitude")?.value,
+    longitude: document.querySelector("#companyProjectNewLongitude")?.value,
+    address: document.querySelector("#companyProjectNewAddress")?.value,
+    modalHidden: document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "true"
+  }));
+  assert.deepEqual(saved, {
+    latitude: "47.4979",
+    longitude: "19.0402",
+    address: "Budapest, teszt utca 1.",
+    modalHidden: true
+  });
+  assert.deepEqual(pageErrors, [], "project coordinate search and save must not produce uncaught browser errors");
+  await context.close();
+});
