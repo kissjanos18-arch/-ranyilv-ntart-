@@ -833,6 +833,31 @@ test("recovery inspector rejects incomplete target inventory before opening jour
 });
 
 
+test("recovery inspector rejects caller-reported missing targets that exist in IndexedDB", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const existingTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  existingTarget.createObjectStore("snapshots", { keyPath: "id" });
+  factory.dbs.set(existingTarget.name, existingTarget);
+  const result = await api.inspectPersistentMigrationRecovery(factory, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a",
+    previousAttemptId: "attempt-old", nextAttemptId: "attempt-new",
+    previousPreflight: {}, currentPreflight: {},
+    currentTargets: { backups: { exists: false }, jobFiles: { exists: false } }
+  }, {
+    validateMigrationJournalTransitions: () => ({ ok: true }),
+    classifyMigrationRecoveryAttempt: () => "safe-to-restart-from-empty",
+    isMigrationPreflightRevalidated: () => true
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "recovery-target-inventory-stale-or-mismatched");
+  assert.equal(result.restartFromEmptyAllowed, false);
+  assert.equal(result.manualReviewRequired, true);
+  assert.deepEqual(result.actualTargets, { backups: true, jobFiles: false });
+  assert.equal(result.writesJournal, false);
+  assert.equal(result.createsTargets, false);
+});
+
 test("recovery classifier permits restart only when both target databases are absent", () => {
   const api = loadMigrationApi();
   const previousPreflight = makeCompletePreflight();
