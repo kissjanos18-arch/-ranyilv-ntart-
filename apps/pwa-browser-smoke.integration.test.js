@@ -321,15 +321,36 @@ test("CÉGES keeps the newest selected organization when an older membership res
     resolvers[0]({ data: { status: "active" }, error: null });
     await olderOrganizationLoad;
     await new Promise(resolve => setTimeout(resolve, 50));
+
+    // Ellenkező válaszsorrend: a régi szervezet ellenőrzése zárul le előbb.
+    const olderFirstLoad = window.myshiftCompanySelectOrganization("org-switch-a");
+    const newerSecondLoad = window.myshiftCompanySelectOrganization("org-switch-b");
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const poll = () => {
+        if (window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length === 4) return resolve();
+        if (Date.now() - started > 3000) return reject(new Error("Second organization membership pair did not start"));
+        setTimeout(poll, 10);
+      };
+      poll();
+    });
+    const olderFirstResolvers = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
+    olderFirstResolvers[2]({ data: { status: "active" }, error: null });
+    const staleOlderGranted = await olderFirstLoad;
+    olderFirstResolvers[3]({ data: { status: "active" }, error: null });
+    await newerSecondLoad;
+    await new Promise(resolve => setTimeout(resolve, 50));
     return {
       newestWorkspaceName,
       finalWorkspaceName: document.querySelector("#companyWorkspaceName")?.textContent || "",
-      selectedOrganization: document.querySelector("#companyOrganizationSelect")?.value || ""
+      selectedOrganization: document.querySelector("#companyOrganizationSelect")?.value || "",
+      staleOlderGranted
     };
   });
   assert.equal(result.newestWorkspaceName, "Második tesztvállalat");
   assert.equal(result.finalWorkspaceName, "Második tesztvállalat", "a későn visszaérkező régi szervezetválasz nem írhatja felül az új munkaterületet");
   assert.equal(result.selectedOrganization, "org-switch-b");
+  assert.equal(result.staleOlderGranted, false, "an older organization selection must not win when its membership response arrives first");
   assert.deepEqual(pageErrors, [], "stale organization responses must not produce uncaught browser errors");
   await context.close();
 });
