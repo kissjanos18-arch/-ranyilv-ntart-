@@ -453,6 +453,7 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   assert.equal(result.ok, true);
   assert.equal(result.classification, "manual-recovery-review-required");
   assert.equal(result.resumeAllowed, false);
+  assert.equal(result.restartFromEmptyAllowed, false);
   assert.equal(result.manualReviewRequired, true);
   assert.equal(result.readOnly, true);
   assert.equal(result.writesJournal, false);
