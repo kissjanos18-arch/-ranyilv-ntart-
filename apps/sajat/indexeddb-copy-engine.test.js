@@ -1119,6 +1119,70 @@ test("restore reports recovery-required when commit append fails after restore v
   assert.equal(lifecycle.validation.committed, false);
 });
 
+test("restore fails closed when restore-verified lifecycle append is rejected", async () => {
+  const api = load();
+  const baseMigrationApi = loadMigrationApi();
+  const migrationApi = {
+    ...baseMigrationApi,
+    validateMigrationLifecycleJournal(journal) {
+      const states = (journal.events || []).map(event => event.state);
+      if (states[states.length - 1] === "restore-verified") {
+        return { ok: false, code: "simulated-restore-verified-append-failure" };
+      }
+      return baseMigrationApi.validateMigrationLifecycleJournal(journal);
+    }
+  };
+  const factory = new FakeIndexedDBFactory();
+  const identity = { ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-restore-event-fail" };
+  for (const state of ["prepared", "target-created", "records-copied", "target-verified"]) {
+    assert.equal((await api.appendPersistentMigrationLifecycleEvent(factory, identity, state, migrationApi)).ok, true);
+  }
+  const envelope = {
+    schemaVersion: 1, ownerUserId: "owner-a", archiveId: "archive-a",
+    records: { backups: [], jobFiles: [] },
+    sources: {
+      backups: { databaseName: "myshift_auto_backups_v1", storeName: "snapshots", recordCount: 0, uniqueIdCount: 0, blobCount: 0, blobBytes: 0 },
+      jobFiles: { databaseName: "myshift_job_file_v1", storeName: "files", recordCount: 0, uniqueIdCount: 0, blobCount: 0, blobBytes: 0 }
+    }
+  };
+  const result = await api.restoreOwnerArchiveToIsolatedTargets(factory, {
+    ...identity, protectionGeneration: "generation-a",
+    getProtectionSnapshot: async () => ({
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
+    }),
+    readPersistedArchive: async () => ({ ok: true, envelope }),
+    verifyPersistedArchive: async () => ({
+      ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" }
+    })
+  }, {
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: records => ({
+      ok: true, recordCount: records.length, uniqueIdCount: records.length,
+      blobCount: 0, blobBytes: 0
+    }),
+    isComparisonSafeForMigration: () => true,
+    validateMigrationLifecycleJournal: migrationApi.validateMigrationLifecycleJournal,
+    isSupportedLegacyStoreSchema: () => true,
+    readDatabaseRecords: async (_factory, name, storeName) => ({
+      databaseVersion: 1, records: [],
+      storeNames: [storeName, "__myshift_migration_meta"],
+      storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }
+    })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "migration-lifecycle-transition-rejected");
+  assert.equal(result.lifecycleRecoveryError, null);
+  assert.deepEqual(result.createdTargets, [
+    "myshift_sajat_restore_auto_backups_v1",
+    "myshift_sajat_restore_job_file_v1"
+  ]);
+  const lifecycle = await api.readPersistentMigrationLifecycle(factory, identity, baseMigrationApi);
+  assert.equal(lifecycle.ok, true);
+  assert.equal(lifecycle.validation.state, "recovery-required");
+  assert.equal(lifecycle.validation.committed, false);
+});
+
 test("restore rejects archive source inventory mismatch before creating targets", async () => {
   const api = load();
   let opens = 0;
