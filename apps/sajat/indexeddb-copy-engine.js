@@ -1189,8 +1189,7 @@
       if (actualTargets.backups || actualTargets.jobFiles) {
         // Existing target databases must be inspected from IndexedDB itself.
         // Caller-supplied counts/comparison reports are not proof of target contents.
-        if (typeof migrationApi.inspectExistingMigrationTargets !== "function" ||
-            typeof migrationApi.isComparisonSafeForMigration !== "function") {
+        if (typeof migrationApi.inspectExistingMigrationTargets !== "function") {
           return {
             ok: false, code: "recovery-target-content-inspection-unavailable",
             classification: "fresh-recovery-inspection-required",
@@ -1200,7 +1199,8 @@
         }
         const targetReport = await migrationApi.inspectExistingMigrationTargets(factory);
         if (!targetReport || targetReport.readOnly !== true ||
-            !Array.isArray(targetReport.databases)) {
+            targetReport.ready !== true || !Array.isArray(targetReport.databases) ||
+            targetReport.databases.length !== 2) {
           return {
             ok: false, code: "recovery-target-content-inspection-invalid",
             restartFromEmptyAllowed: false, manualReviewRequired: true,
@@ -1228,6 +1228,7 @@
               !Number.isSafeInteger(entry.comparison.sourceCount) ||
               !Number.isSafeInteger(entry.comparison.targetCount) ||
               entry.comparison.sourceCount !== entry.comparison.targetCount ||
+              entry.comparison.sourceCount !== entry.recordCount ||
               !Array.isArray(entry.comparison.missingIds) || entry.comparison.missingIds.length !== 0 ||
               !Array.isArray(entry.comparison.mismatchedIds) || entry.comparison.mismatchedIds.length !== 0 ||
               !Array.isArray(entry.comparison.extraIds) || entry.comparison.extraIds.length !== 0) {
