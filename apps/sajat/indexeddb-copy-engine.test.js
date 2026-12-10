@@ -1979,6 +1979,7 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   assert.equal(result.databases[1].blobCount, 1);
   assert.equal(result.databases[1].blobBytes, fileBlob.size);
 
+  // File targets intentionally store ArrayBuffer while preserving source bytes and metadata.
   for (const [sourceName, targetName, storeName, expectedRecords] of [
     ["myshift_auto_backups_v1", ownerTargetName("backups", "owner-copy-test"), "snapshots", backupRecords],
     ["myshift_job_file_v1", ownerTargetName("jobFiles", "owner-copy-test"), "files", jobRecords]
