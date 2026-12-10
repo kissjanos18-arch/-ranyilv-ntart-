@@ -8528,6 +8528,7 @@ async function renderJobFileAttachmentsCore(projectName){
  }catch(error){console.error("MYSHIFT JOB FILE list:",error);if(host)host.innerHTML='<div class="jobfile-empty">A helyi fájllista most nem olvasható.</div>';}
  finally{if(db)db.close();}
 }
+// Persist new JOB FILE bytes as ArrayBuffer for WebKit private/ephemeral IndexedDB; readers also accept historical Blob records.
 async function jobFileAddAttachmentsCore(input){
  const projectName=$("jobFileProject")?.value,files=Array.from(input?.files||[]);
  if(!projectName||!files.length){if(input)input.value="";return;}
