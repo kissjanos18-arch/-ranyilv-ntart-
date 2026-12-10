@@ -395,3 +395,10 @@ A kódellenőrzés során kiderült, hogy a 13 útvonalas `MYSHIFT_SAJAT_OWNER_D
 A tényleges UI-hibát javítottuk: a migrációs panel eddig minden sikeres futás után azt állította, hogy két új adatbázis jött létre, miközben létező owner-célok esetén add-only merge fut. Most a panel a kiválasztott stratégiának megfelelő külön megerősítést kér, és a sikerüzenet is különbséget tesz az új célok létrehozása és a már létező célok összevezetése között. A merge jelentésben mindkét forrás/cél adatbázis neve, a célrekordok száma, az újonnan hozzáadott rekordok száma és a forrásleltár Blob-mutatói szerepelnek. A régi adatbázisok megőrzése és a célrekordok felülírásának tilalma változatlan.
 
 A SAJÁT Service Worker cache v97-re frissült; a shell-boundary cache assertionök is követik.
+
+
+A create-vs-merge UI javítás utáni CI a következő kódrevízión teljesen sikeres: storage migration + boundary **430/430**, ugyanebben a workflow-ban natív Chromium IndexedDB **3/3**, külön Chromium workflow **3/3**, három PWA szintaxisellenőrzés sikeres. A korábbi sikertelen futásban az új UI-szövegre vonatkozó régi tesztassertionök maradtak elavultak; ezeket frissítettük, majd az új futás zöld lett.
+
+- Storage migration: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48609553055
+- Native Chromium IndexedDB: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48609552891
+- Three PWA syntax: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48609553025
