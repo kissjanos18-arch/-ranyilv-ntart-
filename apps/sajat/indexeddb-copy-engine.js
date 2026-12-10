@@ -549,6 +549,18 @@
         contextSnapshot.sha256 = sourceSnapshots.get(row.sourceName).sha256;
       }
 
+      const lifecycleIdentity = {
+        ownerUserId: plan.ownerUserId, archiveId: plan.archiveId,
+        migrationId: settings.migrationId
+      };
+      const existingLifecycle = await readPersistentMigrationLifecycle(factory, lifecycleIdentity, migrationApi);
+      if (existingLifecycle.ok || existingLifecycle.code !== "migration-lifecycle-not-found") {
+        throw new Error("existing-migration-lifecycle-requires-recovery-inspection");
+      }
+      await appendPersistentMigrationLifecycleEvent(factory, lifecycleIdentity, "prepared", migrationApi).then(result => {
+        if (!result.ok) throw new Error(result.code);
+      });
+      let lifecycleStarted = true;
       const results = [];
       for (const row of plan.databases) {
         const step = row.sourceName === "myshift_auto_backups_v1" ? "backups" : "jobFiles";
@@ -579,6 +591,12 @@
         const target = await openNewTarget(factory, row.targetName, row.storeName,
           plan.ownerUserId, plan.archiveId, row.sourceName);
         targets.push(target);
+        if (targets.length === 1) {
+          const createdEvent = await appendPersistentMigrationLifecycleEvent(
+            factory, lifecycleIdentity, "target-created", migrationApi
+          );
+          if (!createdEvent.ok) throw new Error(createdEvent.code);
+        }
         await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "copy-started");
         await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
         await writeNewTarget(target, source.records, {
@@ -633,6 +651,10 @@
         });
       }
 
+      const recordsCopiedEvent = await appendPersistentMigrationLifecycleEvent(
+        factory, lifecycleIdentity, "records-copied", migrationApi
+      );
+      if (!recordsCopiedEvent.ok) throw new Error(recordsCopiedEvent.code);
       const finalArchive = await settings.verifyPersistedArchive(plan.ownerUserId, plan.archiveId);
       await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
       if (!finalArchive || finalArchive.ok !== true ||
@@ -641,6 +663,10 @@
           finalArchive.ownerArchive.archiveId !== plan.archiveId) {
         throw new Error("owner-archive-final-verification-failed");
       }
+      const targetVerifiedEvent = await appendPersistentMigrationLifecycleEvent(
+        factory, lifecycleIdentity, "target-verified", migrationApi
+      );
+      if (!targetVerifiedEvent.ok) throw new Error(targetVerifiedEvent.code);
       return {
         ok: true, code: "indexeddb-targets-copied-and-verified",
         ownerUserId: plan.ownerUserId, archiveId: plan.archiveId,
@@ -648,6 +674,21 @@
         deletesLegacyData: false, rollbackDeletesTargets: false
       };
     } catch (error) {
+      let lifecycleRecoveryError = null;
+      if (typeof lifecycleIdentity !== "undefined" && lifecycleIdentity) {
+        try {
+          const lifecycle = await readPersistentMigrationLifecycle(factory, lifecycleIdentity, migrationApi);
+          if (lifecycle.ok && lifecycle.validation.state !== "committed" &&
+              lifecycle.validation.state !== "recovery-required") {
+            const recovery = await appendPersistentMigrationLifecycleEvent(
+              factory, lifecycleIdentity, "recovery-required", migrationApi
+            );
+            if (!recovery.ok) lifecycleRecoveryError = recovery.code;
+          }
+        } catch (journalError) {
+          lifecycleRecoveryError = String(journalError && journalError.message || journalError);
+        }
+      }
       if (activeJournalStep && journalIdentity) {
         try {
           const prior = await readPersistentJournal(factory, journalIdentity.ownerUserId, journalIdentity.archiveId, journalIdentity.attemptId, migrationApi);
@@ -669,6 +710,7 @@
       return {
         ok: false, code: "indexeddb-copy-recovery-required",
         reason: String(error && error.message || error),
+        lifecycleRecoveryError,
         createdTargets: targets.map(target => target.targetName),
         manualReviewRequired: true,
         deletesLegacyData: false,
