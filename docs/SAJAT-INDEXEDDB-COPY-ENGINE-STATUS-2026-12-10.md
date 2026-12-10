@@ -21,6 +21,12 @@ A cél adatbázis létrehozása kizárólag új, 1-es verziójú adatbázisban t
 
 A motor külön `restoreOwnerArchiveToIsolatedTargets` műveletet is tartalmaz. Ez kizárólag a két dedikált, üres SAJÁT restore céladatbázisba írhat, másik tulajdonos archívumát elutasítja, a célok létezését előzetesen ellenőrzi, és visszaolvasás után rekord- és Blob-ellenőrzést végez. A visszaállítás a forrásarchívumot és a legacy adatbázisokat nem módosítja. A művelet továbbra sincs az alkalmazásba bekötve; explicit hívói oldali archívum-ellenőrző callback szükséges.
 
+## Tartós migrációs journal
+
+Az új motor külön, SAJÁT névterű `myshift_sajat_indexeddb_migration_journal_v1` adatbázisban tárolja a másolási kísérletet. A napló kulcsa a tulajdonos, az archívum és a kísérlet azonosítójához kötött. Minden esemény tranzakciós, növekvő sorszámú és azonos `attemptId` / `verificationId` értékkel kötött. A napló a meglévő migrációs állapotgép validátorát használja; az elfogadott lépések: ellenőrzés indítása/befejezése, másolás indítása/befejezése, cél ellenőrzése és hiba.
+
+A motor explicit kísérlet- és ellenőrzésazonosítót követel. Már létező azonos kísérletet nem ír felül és nem indít újra automatikusan. A `inspectPersistentMigrationJournal` API olvasási módban visszaadja a naplót és az állapotgép eredményét. Ez a megszakítás utáni friss leltározás és helyreállítási döntés alapja; automatikus folytatás jelenleg szándékosan nincs engedélyezve.
+
 ## Megszakítás és helyreállítás
 
 A motor minden adatbázis előtt, a célírás után, az ellenőrzés után és a teljes folyamat végén újra ellenőrzi a munkamenet-generációt és a quiesced állapotot.
@@ -31,7 +37,7 @@ Ez a viselkedés tudatosan fail-closed. A két külön adatbázis nem vonható e
 
 ## Teszt és CI
 
-Az `apps/sajat/indexeddb-copy-engine.test.js` jelenleg az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását, valamint az idegen tulajdonos archívumának restore előtti elutasítását teszteli.
+Az `apps/sajat/indexeddb-copy-engine.test.js` jelenleg a tartós journal azonosítóinak kötelező megadását és a journal-olvasás hiányzó IndexedDB-függőség melletti elutasítását is ellenőrzi. Az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását, valamint az idegen tulajdonos archívumának restore előtti elutasítását teszteli.
 
 A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
 
