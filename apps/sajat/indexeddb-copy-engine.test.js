@@ -616,27 +616,19 @@ test("persistent migration journal stores validated owner-bound phase transition
 test("persistent migration journal fails closed when the identity scan errors", async () => {
   const api = load();
   const migrationApi = loadMigrationApi();
-  class BrokenScanFactory extends FakeIndexedDBFactory {
-    open(name, version) {
-      const request = super.open(name, version);
-      const originalSuccess = request.onsuccess;
-      request.onsuccess = event => {
-        if (request.result && request.result.stores.has("attempts")) {
-          request.result.stores.get("attempts").getAll = function () {
-            const failed = {};
-            queueMicrotask(() => {
-              failed.error = new Error("identity-scan-failed");
-              if (failed.onerror) failed.onerror();
-            });
-            return failed;
-          };
-        }
-        if (originalSuccess) originalSuccess(event);
-      };
-      return request;
-    }
-  }
-  const factory = new BrokenScanFactory();
+  const factory = new FakeIndexedDBFactory();
+  await api.appendPersistentMigrationLifecycleEvent(factory, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-scan-error"
+  }, "prepared", migrationApi);
+  const journalDb = factory.dbs.get("myshift_sajat_indexeddb_migration_journal_v1");
+  journalDb.stores.get("attempts").getAll = function () {
+    const failed = {};
+    queueMicrotask(() => {
+      failed.error = new Error("identity-scan-failed");
+      if (failed.onerror) failed.onerror();
+    });
+    return failed;
+  };
   const identity = {
     ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-scan-error",
     verificationId: "verification-a",
@@ -664,6 +656,7 @@ test("persistent migration journal fails closed when the identity scan errors", 
   assert.equal(journal.ok, false);
   assert.equal(journal.code, "migration-journal-not-found");
 });
+
 
 test("migration identity scan ignores the separate lifecycle journal record", async () => {
   const api = load();
