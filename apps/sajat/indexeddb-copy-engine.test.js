@@ -1985,7 +1985,17 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   ]) {
     const source = await migrationApi.readDatabaseRecords(factory, sourceName, storeName);
     const target = await migrationApi.readDatabaseRecords(factory, targetName, storeName);
-    assert.deepEqual(Array.from(target.records), expectedRecords);
+    if (storeName === "files") {
+      const expected = expectedRecords[0];
+      const actual = target.records[0];
+      const { blob: expectedBlob, ...expectedMetadata } = expected;
+      const { blob: actualBlob, ...actualMetadata } = actual;
+      assert.deepEqual(actualMetadata, expectedMetadata);
+      assert.equal(actualBlob instanceof ArrayBuffer, true);
+      assert.equal(await new Blob([actualBlob], { type: expectedBlob.type }).text(), await expectedBlob.text());
+    } else {
+      assert.deepEqual(Array.from(target.records), expectedRecords);
+    }
     assert.equal(target.databaseVersion, 1);
     assert.deepEqual(Array.from(target.storeNames).sort(), [storeName, "__myshift_migration_meta"].sort());
     assert.equal(migrationApi.isComparisonSafeForMigration(
@@ -1995,9 +2005,9 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   }
 
   const copiedJob = await migrationApi.readDatabaseRecords(factory, ownerTargetName("jobFiles", "owner-copy-test"), "files");
-  assert.equal(copiedJob.records[0].blob instanceof Blob, true);
-  assert.equal(copiedJob.records[0].blob.size, fileBlob.size);
-  assert.equal(await copiedJob.records[0].blob.text(), await fileBlob.text());
+  assert.equal(copiedJob.records[0].blob instanceof ArrayBuffer, true);
+  assert.equal(copiedJob.records[0].blob.byteLength, fileBlob.size);
+  assert.equal(await new Blob([copiedJob.records[0].blob], { type: fileBlob.type }).text(), await fileBlob.text());
 
   const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
     ownerUserId: "owner-copy-test", archiveId: "archive-copy-test", migrationId: "migration-copy-success"
