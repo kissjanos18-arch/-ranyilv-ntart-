@@ -1152,3 +1152,55 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
   assert.deepEqual(pageErrors, [], "project coordinate search and save must not produce uncaught browser errors");
   await context.close();
 });
+
+
+test("KÖZPONTI platform-admin lists apply company, account, role and invitation filters", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-central-filters-access-token",
+      refresh_token: "smoke-test-central-filters-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-central-filter-admin", email: "filter-admin@example.invalid" }
+    },
+    platformAdmin: true,
+    adminWorkflow: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+
+  await page.locator('[data-central-tab="companies"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-company-list")?.textContent.includes("Teszt Vállalkozás"));
+  await page.locator("#central-company-filter").selectOption("inactive");
+  assert.equal(await page.locator(".central-company").first().isVisible(), false);
+  await page.locator("#central-company-filter").selectOption("active");
+  assert.equal(await page.locator(".central-company").first().isVisible(), true);
+  await page.locator("#central-company-filter").selectOption("invites");
+  assert.equal(await page.locator(".central-company").first().isVisible(), true);
+
+  await page.locator('[data-central-tab="users"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-user-list")?.textContent.includes("Teszt Dolgozó"));
+  await page.locator("#central-user-status-filter").selectOption("suspended");
+  assert.equal(await page.locator(".central-user-card").first().isVisible(), false);
+  await page.locator("#central-user-status-filter").selectOption("active");
+  assert.equal(await page.locator(".central-user-card").first().isVisible(), true);
+  await page.locator("#central-user-role-filter").selectOption({ label: "worker" });
+  assert.equal(await page.locator(".central-user-card").first().isVisible(), true);
+
+  await page.locator('[data-central-tab="invitations"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-invitation-list")?.textContent.includes("Teszt Vállalkozás"));
+  await page.locator("#central-invitation-filter").selectOption("expired");
+  assert.equal(await page.locator(".central-invitation-card").first().isVisible(), false);
+  await page.locator("#central-invitation-filter").selectOption("pending");
+  assert.equal(await page.locator(".central-invitation-card").first().isVisible(), true);
+  assert.deepEqual(pageErrors, [], "central admin list filters must not produce uncaught browser errors");
+  await context.close();
+});
