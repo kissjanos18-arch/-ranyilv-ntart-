@@ -422,3 +422,18 @@ test("KÖZPONTI Service Worker precaches only central and shared runtime assets"
  assert.match(worker,/"\.\/central-access-policy\.js"/);
  assert.match(worker,/"\.\.\/shared\/runtime\.js"/);
 });
+
+
+test("central access reset re-enables controls after stale requests are invalidated",()=>{
+  const start=app.indexOf("function showSignedOut(message)");
+  const end=app.indexOf("\n      function isCurrentAuthRevision",start);
+  assert.notEqual(start,-1,"signed-out reset function must exist");
+  assert.notEqual(end,-1,"signed-out reset function boundary must exist");
+  const body=app.slice(start,end);
+  for(const id of ["central-login-button","central-refresh","central-user-refresh","central-invitation-refresh","central-signout-button"]){
+    assert.match(body,new RegExp(id+"[\\s\\S]*?disabled = false|"+id+"[\\s\\S]*?disabled=false"),id+" must be re-enabled");
+  }
+  assert.match(body,/adminDataGeneration\+\+/);
+  assert.match(body,/userListGeneration\+\+/);
+  assert.match(body,/invitationListGeneration\+\+/);
+});
