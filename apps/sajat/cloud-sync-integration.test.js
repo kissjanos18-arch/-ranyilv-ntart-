@@ -1,6 +1,7 @@
 /* Run: node --test apps/sajat/cloud-sync-integration.test.js */
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),test=require("node:test");
 const source=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+const panelSource=fs.readFileSync(path.join(__dirname,"personal-migration-panel.js"),"utf8");
 test("personal lifecycle and IndexedDB archive modules load before inline application code",()=>{const runtime=source.indexOf('<script src="../shared/runtime.js"></script>'),migration=source.indexOf('<script src="migration-lifecycle.js"></script>'),adapter=source.indexOf('<script src="cloud-sync-lifecycle.js"></script>'),engine=source.indexOf('<script src="cloud-sync-engine.js"></script>'),archive=source.indexOf('<script src="indexeddb-migration.js"></script>'),inline=source.indexOf("<script>",archive);assert.ok(runtime>=0&&runtime<migration&&migration<adapter&&adapter<engine&&engine<archive&&archive<inline);});
 test("migration copy helpers are loaded but execute only after explicit user confirmation",()=>{
  const coordinator=source.indexOf('<script src="migration-coordinator.js"></script>');
@@ -10,7 +11,7 @@ test("migration copy helpers are loaded but execute only after explicit user con
  assert.ok(coordinator>=0&&copyEngine>=0&&archive>=0&&coordinator<inline&&copyEngine<inline&&archive<inline);
  assert.match(source,/async executePreparedCopy\(\)[\s\S]*?MYSHIFT_INDEXEDDB_COPY_ENGINE\.copyIndexedDBTargets/);
  assert.match(source,/personalMigrationExecute/);
- assert.ok(source.includes('window.confirm("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis'));
+ assert.ok(panelSource.includes('window.confirm("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis'));
 });
 
 test("retry and upload-lock waits use tracked cancellable lifecycle delays",()=>{assert.match(source,/while\(myshiftCloudUploading\)\{const elapsed=await myshiftCloudLifecycleDelay\(100\);if\(elapsed!==true\|\|!uploadIsCurrent\(\)\)return;\}/);assert.match(source,/const elapsed=await myshiftCloudLifecycleDelay\(delays\[attempt\]\);if\(elapsed!==true\|\|generation!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==userId\)return;/);assert.doesNotMatch(source,/await new Promise\(resolve=>setTimeout\(resolve,\s*(100|delays\[attempt\])\)\)/);});
@@ -30,7 +31,7 @@ test("cloud upload core checks lifecycle ownership after every remote wait befor
  assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.writeRemote\([\s\S]*?if\(!uploadIsCurrent\(\)\)return;/);
  assert.match(source,/myshiftCloudLifecycle\.run\("write",userId,context=>myshiftCloudUploadCore\(force,retryContext,context\)\)/);
 });
-test("upload core retains generation and owner checks",()=>{assert.match(source,/const uploadIsCurrent=\(\)=>!!uploadUserId&&!!lifecycleContext\?\.isCurrent\(\)&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===uploadUserId/);assert.match(source,/const owner=localStorage\.getItem\(myshiftCloudOwnerKey\);/);});
+test("upload core retains generation and owner checks",()=>{assert.ok(source.includes("const uploadIsCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!uploadUserId&&!!lifecycleContext?.isCurrent()&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId"));assert.match(source,/const owner=localStorage\.getItem\(myshiftCloudOwnerKey\);/);});
 
 test("initial cloud sync is lifecycle pull operation",()=>{assert.match(source,/async function myshiftCloudSyncNowCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,context=>myshiftCloudSyncNowCore\(context\)\)/);});
 test("remote polling is lifecycle poll operation",()=>{assert.match(source,/async function myshiftCloudCheckRemoteCore\(/);assert.match(source,/myshiftCloudLifecycle\.run\("poll",userId,context=>myshiftCloudCheckRemoteCore\(context\)\)/);});
@@ -100,7 +101,7 @@ test("remote polling captures its originating lifecycle owner before remote acce
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  assert.match(body,/const checkUserId=myshiftCloudUser\?\.id,checkGeneration=myshiftCloudRetryGeneration/);
- assert.match(body,/const isCurrent=\(\)=>!!checkUserId&&!!context\?\.isCurrent\(\)&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===checkUserId/);
+ assert.ok(body.includes("const isCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!checkUserId&&!!context?.isCurrent()&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId"));
  assert.match(body,/if\(!isCurrent\(\)\|\|document\.visibilityState==="hidden"\)return;[\s\S]*?if\(!isCurrent\(\)\|\|!myshiftCloudReady/);
  assert.doesNotMatch(body,/myshiftCompanyVerifyActiveAccess|myshiftCurrentWorkspace/);
  assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.readRemote\(myshiftSupabase,checkUserId\);[\s\S]*?if\(!isCurrent\(\)\|\|!myshiftCloudReady/);
@@ -123,7 +124,7 @@ test("initial cloud pull checks lifecycle ownership after every remote wait befo
  const end=source.indexOf("\nasync function myshiftCloudSyncNow()",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
- assert.match(body,/const syncIsCurrent=\(\)=>!!syncUserId&&!!context\?\.isCurrent\(\)&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser\?\.id===syncUserId/);
+ assert.ok(body.includes("const syncIsCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!syncUserId&&!!context?.isCurrent()&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===syncUserId"));
  assert.match(body,/await window\.MYSHIFT_SYNC_ENGINE\.readRemote\(myshiftSupabase,syncUserId\);[\s\S]*?if\(!syncIsCurrent\(\)\|\|myshiftCloudSavePending/);
  assert.match(body,/if\(!syncIsCurrent\(\)\)return;[\s\S]*?myshiftCloudApply\(remote,context\)/);
  assert.match(source,/myshiftCloudLifecycle\.run\("pull",userId,context=>myshiftCloudSyncNowCore\(context\)\)/);
