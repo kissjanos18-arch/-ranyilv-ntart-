@@ -1244,6 +1244,35 @@
               readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
             };
           }
+          // Bind the live target to the exact source and target hashes recorded
+          // by the previous attempt. A fresh source/target match alone cannot
+          // prove that this is the same completed migration.
+          const journalSnapshot = (previous.record.context.sourceSnapshots || []).find(item =>
+            item && item.sourceName === expected.sourceName &&
+            item.targetName === expected.targetName && item.storeName === expected.storeName
+          );
+          const verificationEvents = (previous.record.journal.events || []).filter(event =>
+            event && event.step === expected.step && event.type === "verification-finished"
+          );
+          const journalVerification = verificationEvents.length === 1 ? verificationEvents[0] : null;
+          const validJournalHashBinding = Boolean(journalSnapshot &&
+            typeof journalSnapshot.sha256 === "string" &&
+            /^[a-f0-9]{64}$/.test(journalSnapshot.sha256) &&
+            journalVerification && journalVerification.verified === true &&
+            journalVerification.sourceSha256 === journalSnapshot.sha256 &&
+            journalVerification.targetSha256 === journalSnapshot.sha256 &&
+            entry.targetMetadata &&
+            entry.targetMetadata.sourceSha256 === journalSnapshot.sha256 &&
+            entry.targetMetadata.sourceSha256MatchesCurrentSource === true);
+          if (!validJournalHashBinding) {
+            return {
+              ok: false, code: "recovery-target-journal-hash-binding-review-required",
+              classification: "manual-recovery-review-required",
+              targetStatus: "target-journal-hash-binding-mismatch",
+              restartFromEmptyAllowed: false, manualReviewRequired: true,
+              readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+            };
+          }
           inspectedComparisons[expected.step] = {
             ok: true, incomplete: false, status: "complete",
             sourceCount: entry.comparison.sourceCount,
