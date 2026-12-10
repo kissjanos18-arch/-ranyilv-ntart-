@@ -104,10 +104,7 @@
     if (storeName !== "files") return records;
     return Promise.all(records.map(async record => {
       if (!record || typeof Blob === "undefined" || !(record.blob instanceof Blob)) return record;
-      return Object.assign({}, record, {
-        blob: await record.blob.arrayBuffer(),
-        blobStorageFormat: "arraybuffer-v1"
-      });
+      return Object.assign({}, record, { blob: await record.blob.arrayBuffer() });
     }));
   }
 
