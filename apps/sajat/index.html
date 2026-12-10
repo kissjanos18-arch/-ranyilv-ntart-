@@ -5852,6 +5852,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }catch(error){
    myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron ellenőrzése még szükséges: "+(error.message||"ismeretlen hiba"),true);
   }
+  // Preserve the actual branch in the UI result: create-new and add-only merge are not interchangeable.
   return Object.freeze({...result,strategy:prepared.strategy,cloudSyncStatus});
   }catch(error){
    myshiftPreparedMigration=null;
