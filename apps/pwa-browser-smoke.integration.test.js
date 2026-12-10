@@ -731,8 +731,8 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   const secondStart = await page.evaluate(() => {
     const pending = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
     const start = pending.length;
-    window.__MYSHIFT_RACE_NEWER_DENIED__ = window.myshiftCompanyVerifyActiveAccess();
     window.__MYSHIFT_RACE_OLDER_STALE_ACTIVE__ = window.myshiftCompanyVerifyActiveAccess();
+    window.__MYSHIFT_RACE_NEWER_DENIED__ = window.myshiftCompanyVerifyActiveAccess();
     window.__MYSHIFT_RACE_NEWER_DENIED__.then(value => { window.__MYSHIFT_RACE_RESULTS__.newerDenied = value; });
     window.__MYSHIFT_RACE_OLDER_STALE_ACTIVE__.then(value => { window.__MYSHIFT_RACE_RESULTS__.olderStaleActive = value; });
     return start;
@@ -1250,7 +1250,8 @@ test("CÉGES owner can update an existing project's saved map location", async (
         off() { return this; },
         on() { return this; }
       }),
-      divIcon: options => options
+      divIcon: options => options,
+      latLngBounds: () => ({})
     };
   });
   await page.addInitScript(value => {
@@ -1436,7 +1437,7 @@ test("KÖZPONTI discards an in-flight invitation overview after the admin sessio
       token_type: "bearer",
       user: { id: "smoke-central-invitation-old-admin", email: "old-admin@example.invalid" }
     },
-    platformAdmin: true,
+    deferAdminChecks: true,
     adminWorkflow: true,
     deferInvitationOverview: true
   });
@@ -1444,10 +1445,16 @@ test("KÖZPONTI discards an in-flight invitation overview after the admin sessio
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
   await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__?.length === 1);
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__[0]({ data: true, error: null }));
+  await page.waitForFunction(() =>
+    document.querySelector("#central-admin-panel")?.hidden === false
+  );
   await page.locator('[data-central-tab="invitations"]').click();
   await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_INVITATION_OVERVIEWS__?.length === 1);
   await page.evaluate(() => {
+    const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
+    scenario.currentAuthUserId = "smoke-central-invitation-new-non-admin";
     const listener = window.__MYSHIFT_AUTH_LISTENERS__?.[0];
     if (!listener) throw new Error("Supabase auth listener was not registered");
     listener("SIGNED_IN", {
@@ -1457,6 +1464,8 @@ test("KÖZPONTI discards an in-flight invitation overview after the admin sessio
       user: { id: "smoke-central-invitation-new-non-admin", email: "new-user@example.invalid" }
     });
   });
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__?.length === 2);
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__[1]({ data: false, error: null }));
   await page.waitForFunction(() =>
     document.querySelector("#central-admin-panel")?.hidden === true &&
     document.querySelector("#central-auth-panel")?.hidden === false
