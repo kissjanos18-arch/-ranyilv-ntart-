@@ -37,13 +37,16 @@ test("copy engine refuses an unreviewed plan before touching IndexedDB", async (
     databases: async () => []
   }, {
     copyPlan: { ok: true, ownerUserId: "owner-a" },
+    attemptId: "attempt-a",
+    verificationId: "verification-a",
     getProtectionSnapshot: async () => ({})
   }, {
     readDatabaseRecords: async () => { throw new Error("must not be called"); },
     compareRecords: async () => ({ ok: true }),
     inspectRecordSet: () => ({ ok: true }),
     isSupportedLegacyStoreSchema: () => true,
-    isComparisonSafeForMigration: () => true
+    isComparisonSafeForMigration: () => true,
+    validateMigrationJournalTransitions: () => ({ ok: true })
   });
   assert.equal(result.ok, false);
   assert.equal(result.code, "indexeddb-copy-recovery-required");
@@ -68,6 +71,8 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
         { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
       ]
     },
+    attemptId: "attempt-a",
+    verificationId: "verification-a",
     getProtectionSnapshot: async () => ({
       status: "syncing", pendingWrites: 1, pendingRetries: 0, pendingPulls: 0,
       sessionUserId: "owner-b", ownerUserId: "owner-b", generation: "generation-b"
@@ -78,7 +83,8 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
     compareRecords: async () => ({ ok: true }),
     inspectRecordSet: () => ({ ok: true }),
     isSupportedLegacyStoreSchema: () => true,
-    isComparisonSafeForMigration: () => true
+    isComparisonSafeForMigration: () => true,
+    validateMigrationJournalTransitions: () => ({ ok: true })
   });
   assert.equal(result.ok, false);
   assert.equal(result.reason, "owner-session-or-cloud-sync-not-stable");
