@@ -300,7 +300,7 @@ test("persistent migration journal stores validated owner-bound phase transition
     verificationId: "verification-a",
     context: {
       schemaVersion: 1, migrationId: "migration-a", ownerUserId: "owner-a",
-      archiveId: "archive-a", targetDbNames: ["target-a", "target-b"],
+      archiveId: "archive-a", targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
       sourceSnapshots: [
         { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
         { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
