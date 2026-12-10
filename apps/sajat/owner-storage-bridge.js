@@ -22,8 +22,15 @@
  function rollbackNewWrites(owner,writes){
   const failures=[];
   for(const entry of writes.slice().reverse()){
-   try{if(owner.getItem(entry.key)===entry.value)owner.removeItem(entry.key);}
-   catch(error){failures.push({key:entry.key,error:String(error&&error.message||error)});}
+   try{
+    const current=owner.getItem(entry.key);
+    if(current===entry.value){
+     owner.removeItem(entry.key);
+     if(owner.getItem(entry.key)!==null)failures.push({key:entry.key,error:"Rollback readback failed"});
+    }else if(current!==null){
+     failures.push({key:entry.key,error:"Concurrent replacement preserved; rollback did not remove it"});
+    }
+   }catch(error){failures.push({key:entry.key,error:String(error&&error.message||error)});}
   }
   return failures;
  }
