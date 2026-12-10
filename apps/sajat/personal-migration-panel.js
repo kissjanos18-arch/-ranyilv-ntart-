@@ -15,6 +15,8 @@
     "inspection-error": "Olvasási hiba"
   };
 
+  let preparedStrategy = "unknown";
+
   function line(text, className) {
     const node = document.createElement("p");
     node.textContent = text;
@@ -109,6 +111,7 @@
     prepareButton.textContent = "Biztonságos előkészítés folyamatban…";
     try {
       const result = await preparation.createArchiveAndReadOnlyPlan();
+      preparedStrategy = result.plan && result.plan.mergePlan ? "merge-existing-targets" : "create-new-targets";
       output.replaceChildren();
       if (executeButton) executeButton.hidden = false;
       line("Tulajdonos ellenőrizve: " + result.ownerUserId, "migration-report-success");
@@ -132,15 +135,21 @@
       line("A másolómotor nem érhető el. Nem történt adatmásolás.", "migration-report-warning");
       return;
     }
-    if (typeof window.confirm !== "function" || !window.confirm("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis, és átmásolódnak a rekordok. A régi adatbázisok megmaradnak. Folytatod?")) return;
+    const confirmation = preparedStrategy === "merge-existing-targets"
+      ? "FIGYELEM: a már létező SAJÁT IndexedDB-adatbázisokba csak a hiányzó rekordok kerülnek be. A meglévő rekordokat nem írjuk felül, a régi adatbázisok megmaradnak. Folytatod?"
+      : "FIGYELEM: létrejön a két SAJÁT IndexedDB-céladatbázis, és átmásolódnak a rekordok. A régi adatbázisok megmaradnak. Folytatod?";
+    if (typeof window.confirm !== "function" || !window.confirm(confirmation)) return;
     executeButton.disabled = true;
     executeButton.textContent = "Adatok másolása és ellenőrzése…";
     try {
       const result = await preparation.executePreparedCopy();
       output.replaceChildren();
-      line("A két SAJÁT adatbázis létrejött és teljes tartalmában visszaellenőrzött.", "migration-report-success");
+      line(result.strategy === "merge-existing-targets"
+        ? "A két már létező SAJÁT adatbázis összevezetése befejeződött és teljes tartalmában visszaellenőrzött."
+        : "A két SAJÁT céladatbázis létrejött és teljes tartalmában visszaellenőrzött.", "migration-report-success");
       for (const entry of result.databases) {
-        line(entry.sourceName + " → " + entry.targetName + " · " + entry.recordCount + " rekord · " + entry.blobCount + " Blob · " + entry.blobBytes + " bájt · ellenőrizve");
+        const added = Number.isSafeInteger(entry.addedCount) ? " · újonnan hozzáadva: " + entry.addedCount : "";
+        line(entry.sourceName + " → " + entry.targetName + " · " + entry.recordCount + " rekord" + added + " · " + (entry.blobCount ?? 0) + " Blob · " + (entry.blobBytes ?? 0) + " bájt · ellenőrizve");
       }
       const syncLabels = {
         synchronized: "Felhőszinkron: sikeresen elindult az új, tulajdonoshoz kötött adattérben.",
