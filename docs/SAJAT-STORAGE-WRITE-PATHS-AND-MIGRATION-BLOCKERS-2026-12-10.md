@@ -118,7 +118,7 @@ The new bridge is loaded after the owner-storage adapter and before the authenti
 
 The explicit capture bridge now distinguishes a completed rollback from an incomplete rollback. If a target value changes concurrently after the copy, rollback does not delete the replacement; it reports the key as a rollback conflict and returns `rolledBack:false`. A successful removal is itself read back and verified. Tests cover both a source changing after the copy and a concurrent target replacement.
 
-The shell-boundary test also enforces that the main SAJÁT HTML does not invoke capture automatically and does not load `storage-migration.js`. The bridge remains a manually callable, authenticated helper only. The Service Worker cache version is `v47`.
+The shell-boundary test also enforces that the main SAJÁT HTML does not invoke capture automatically and does not load `storage-migration.js`. The bridge remains a manually callable, authenticated helper only. The Service Worker cache version is `v48`. The authenticated capture facade also catches a browser `localStorage` access exception and fails closed without starting a capture.
 
 The main legacy access paths have now been mapped to these groups:
 
