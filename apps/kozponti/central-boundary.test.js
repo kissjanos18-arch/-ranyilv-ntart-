@@ -404,3 +404,21 @@ test("KÖZPONTI does not access browser personal-data stores",()=>{
  assert.doesNotMatch(app,/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/);
  assert.doesNotMatch(app,/myshift_sajat_owner_v1|myshift_sajat_job_file_v1|myshift_sajat_auto_backups_v1/);
 });
+
+
+test("KÖZPONTI Service Worker precaches only central and shared runtime assets",()=>{
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ for(const forbidden of [
+  "../sajat/index.html",
+  "../sajat/personal-app-lock.js",
+  "../sajat/indexeddb-migration.js",
+  "../ceges/index.html",
+  "../ceges/company.js",
+  "../ceges/company-bootstrap.js"
+ ]){
+  assert.equal(worker.includes(forbidden),false,"KÖZPONTI cache must not include "+forbidden);
+ }
+ assert.match(worker,/"\.\/central\.js"/);
+ assert.match(worker,/"\.\/central-access-policy\.js"/);
+ assert.match(worker,/"\.\.\/shared\/runtime\.js"/);
+});
