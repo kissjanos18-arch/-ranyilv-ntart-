@@ -627,8 +627,8 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
-  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt");
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt", { timeout: 8000 });
   const result = await page.evaluate(async () => {
     const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
     scenario.deferMembershipChecksEnabled = true;
