@@ -23,6 +23,7 @@ let browser;
 let baseUrl;
 
 const supabaseBrowserStub = `
+const smokeScenario = window.__MYSHIFT_SUPABASE_SMOKE__ || {};
 window.supabase = {
   createClient() {
     const listeners = new Set();
@@ -32,7 +33,7 @@ window.supabase = {
           listeners.add(callback);
           return { data: { subscription: { unsubscribe() { listeners.delete(callback); } } } };
         },
-        async getSession() { return { data: { session: null }, error: null }; },
+        async getSession() { return { data: { session: smokeScenario.session || null }, error: null }; },
         async signInWithPassword() { return { data: { session: null }, error: { message: "Smoke-test only" } }; },
         async signUp() { return { data: { session: null }, error: { message: "Smoke-test only" } }; },
         async resetPasswordForEmail() { return { data: {}, error: null }; },
@@ -49,17 +50,25 @@ window.supabase = {
         };
         return query;
       },
-      async rpc() { return { data: null, error: { message: "Smoke-test only" } }; }
+      async rpc(name) {
+        if (name === "myshift_is_platform_admin") {
+          return { data: smokeScenario.platformAdmin === true, error: null };
+        }
+        return { data: null, error: { message: "Smoke-test only" } };
+      }
     };
   }
 };
 `;
 
-async function openIsolatedApp(pathname, appKind, title, readySelector) {
+async function openIsolatedApp(pathname, appKind, title, readySelector, scenario = null) {
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  if (scenario) {
+    await page.addInitScript(value => { window.__MYSHIFT_SUPABASE_SMOKE__ = value; }, scenario);
+  }
   await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
@@ -86,8 +95,11 @@ async function openIsolatedApp(pathname, appKind, title, readySelector) {
     appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
   if (appKind === "central") {
-    await page.waitForFunction(() =>
-      document.querySelector("#central-status")?.textContent.includes("Nincs bejelentkezve.")
+    await page.waitForFunction(hasSession =>
+      hasSession
+        ? document.querySelector("#central-status")?.textContent.includes("nincs központi")
+        : document.querySelector("#central-status")?.textContent.includes("Nincs bejelentkezve."),
+      !!scenario?.session
     );
     const accessState = await page.evaluate(() => ({
       adminHidden: document.querySelector("#central-admin-panel")?.hidden,
@@ -147,4 +159,16 @@ test("CÉGES PWA mounts its standalone workspace and keeps its own Service Worke
 
 test("KÖZPONTI PWA starts its admin shell and keeps its own Service Worker scope", async () => {
   await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-login-button");
+});
+
+test("KÖZPONTI keeps an authenticated non-admin session out of the platform workspace", async () => {
+  await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-login-button", {
+    session: {
+      access_token: "smoke-test-access-token",
+      refresh_token: "smoke-test-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-non-admin-user", email: "non-admin@example.invalid" }
+    },
+    platformAdmin: false
+  });
 });
