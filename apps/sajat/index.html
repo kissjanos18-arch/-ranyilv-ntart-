@@ -5646,13 +5646,19 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const getProtectionSnapshot=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
   const archiveId="personal-migration-"+crypto.randomUUID();
   try{
-   const legacyJobFileOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");
-   const legacyBackups=await window.MYSHIFT_INDEXEDDB_MIGRATION.readDatabaseRecords(
+   let legacyJobFileOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");
+   let legacyBackups=await window.MYSHIFT_INDEXEDDB_MIGRATION.readDatabaseRecords(
     indexedDB,"myshift_auto_backups_v1","snapshots"
    );
-   const sourceOwnership=window.MYSHIFT_INDEXEDDB_MIGRATION.validateLegacySourceOwnership(
+   let sourceOwnership=window.MYSHIFT_INDEXEDDB_MIGRATION.validateLegacySourceOwnership(
     userId,legacyBackups.records,legacyJobFileOwner
    );
+   if(!sourceOwnership.ok&&(sourceOwnership.code==="legacy-backup-owner-unverified"||sourceOwnership.code==="legacy-job-file-owner-mismatch")){
+    await myshiftCloudClaimLegacyIndexedDBSources(userId,{keepQuiesced:true});
+    legacyJobFileOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");
+    legacyBackups=await window.MYSHIFT_INDEXEDDB_MIGRATION.readDatabaseRecords(indexedDB,"myshift_auto_backups_v1","snapshots");
+    sourceOwnership=window.MYSHIFT_INDEXEDDB_MIGRATION.validateLegacySourceOwnership(userId,legacyBackups.records,legacyJobFileOwner);
+   }
    if(!sourceOwnership.ok)throw new Error(
     "A régi IndexedDB-források tulajdonosa nem igazolható ("+sourceOwnership.code+"). "+
     "A mentéseket vagy JOB FILE-fájlokat nem másoltuk át; a régi adatbázisok változatlanok maradtak."
@@ -6144,17 +6150,19 @@ function myshiftCloudStartPolling(){if(!myshiftCloudLifecycle.snapshot().syncAll
 async function myshiftCloudResolveCore(choice,context,userId){try{if(!myshiftCloudPending||myshiftCloudUser?.id!==userId||!context?.isCurrent())return;if(choice==="cloud"){const pending=myshiftCloudPending;myshiftCloudApply(pending,context);myshiftCloudReady=true;const check=await window.MYSHIFT_SYNC_ENGINE.readRemoteVersion(myshiftSupabase,userId);if(check.error)throw check.error;if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;myshiftCloudLastRemoteUpdatedAt=check.data?.updated_at||null;myshiftCloudSetBaseline(myshiftCloudSnapshot());myshiftCloudStatus("A felhőadatok betöltve.");}else{myshiftCloudLastRemoteUpdatedAt=null;await myshiftCloudUpload(true);if(!context.isCurrent()||myshiftCloudUser?.id!==userId)return;}myshiftCloudPending=null;$("cloudConflict")?.classList.add("hidden");myshiftCloudStartPolling();}catch(error){if(context?.isCurrent()&&myshiftCloudUser?.id===userId)myshiftCloudStatus("Nem sikerült: "+(error.message||"Ismeretlen hiba"),true);}}
 async function myshiftCloudResolve(choice){const userId=myshiftCloudUser?.id;if(!userId||!myshiftCloudPending)return;if(!myshiftCloudEnsureLifecycleSession(userId))return;const result=await myshiftCloudLifecycle.run("apply",userId,context=>myshiftCloudResolveCore(choice,context,userId));if(result.code==="operation-failed")myshiftCloudStatus("Nem sikerült: "+(result.error?.message||"Ismeretlen hiba"),true);}
 function myshiftCloudShowOwnershipPrompt(mode){const panel=$("cloudOwnershipPrompt");if(!panel)return;panel.dataset.mode=mode;panel.classList.remove("hidden");$("cloudConflict")?.classList.add("hidden");const title=$("cloudOwnershipTitle"),detail=$("cloudOwnershipDetail"),claim=$("cloudClaimLocalButton");if(mode==="legacy"){if(title)title.textContent="A helyi adatok még nincsenek fiókhoz rendelve.";if(detail)detail.textContent="Csak akkor rendeld ehhez a fiókhoz, ha biztosan ehhez a felhasználóhoz tartoznak. Tesztfióknál válaszd az elkülönítést.";if(claim)claim.classList.remove("hidden");}else{if(title)title.textContent="Ezen az eszközön egy másik fiók adatai vannak.";if(detail)detail.textContent="Ezeket az adatokat nem töltjük fel az új fiókba. Az elkülönítés előtt külön helyi biztonsági másolat készül.";if(claim)claim.classList.add("hidden");}myshiftCloudReady=false;myshiftCloudStatus("Fiókhoz rendelés szükséges. A szinkronizálás szünetel.",true);}
-async async function myshiftCloudClaimLegacyIndexedDBSources(userId){
+async async function myshiftCloudClaimLegacyIndexedDBSources(userId,options){
+ const keepQuiesced=!!(options&&options.keepQuiesced);
  const markerKey="myshift_job_file_legacy_owner_v1";
  const currentMarker=localStorage.getItem(markerKey);
  if(currentMarker!==null&&currentMarker!=="__unowned__"&&currentMarker!==userId)
   throw new Error("A JOB FILE tárhely már másik tulajdonoshoz van kötve.");
  if(!window.confirm("Megerősíted, hogy a régi automatikus mentések és a JOB FILE összes fájlja ehhez a saját fiókodhoz tartozik? A rendszer előbb változatlan archívumot készít, és csak utána rendeli hozzá a hiányzó tulajdonosazonosítókat."))
   throw new Error("A tulajdonosi jóváhagyást megszakítottad; az IndexedDB-adatok változatlanok maradtak.");
- if(!await myshiftCloudPrepareLifecycleSession(userId)||myshiftCloudUser?.id!==userId)
+ let state=myshiftCloudLifecycle.snapshot();
+ if(state.state!=="quiesced"&&(!await myshiftCloudPrepareLifecycleSession(userId)||myshiftCloudUser?.id!==userId))
   throw new Error("A tulajdonosi felhőmunkamenet nem igazolható.");
  myshiftCloudReady=false;myshiftCloudCancelPending();myshiftCloudCancelLifecycleWaits();
- let state=myshiftCloudLifecycle.snapshot();
+ state=myshiftCloudLifecycle.snapshot();
  if(state.state==="legacy-active"){const stopped=myshiftCloudLifecycle.requestQuiesce();if(!stopped.ok)throw new Error("A felhőszinkron biztonságos leállítása nem sikerült.");}
  else if(state.state!=="quiesced"&&state.state!=="quiescing")throw new Error("A jelenlegi szinkronállapotban a tulajdonosi jóváhagyás nem végezhető el.");
  if(!await myshiftCloudLifecycle.waitForQuiescence(10000))throw new Error("Futó felhőművelet maradt; a régi adatokhoz nem nyúltunk.");
@@ -6203,7 +6211,7 @@ async async function myshiftCloudClaimLegacyIndexedDBSources(userId){
   return {ok:true,archiveId,archived:true};
  }finally{
   state=myshiftCloudLifecycle.snapshot();
-  if(state.state==="quiesced"&&myshiftCloudUser?.id===userId&&localStorage.getItem(myshiftCloudOwnerKey)===userId){
+  if(!keepQuiesced&&state.state==="quiesced"&&myshiftCloudUser?.id===userId&&localStorage.getItem(myshiftCloudOwnerKey)===userId){
    const resumed=myshiftCloudLifecycle.abortQuiesce();
    if(resumed.ok){myshiftCloudReady=true;myshiftCloudStartPolling();}
   }
