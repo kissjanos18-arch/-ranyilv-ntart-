@@ -6283,12 +6283,13 @@ async function myshiftCloudArchiveAndSwitch(){
    }
   }
   if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A tulajdonosi munkamenet archiválás közben megváltozott. A fiókváltást leállítottuk.");
+  const localStateKeys=["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer","mp_unlocked_workhour_milestones",myshiftCloudBaselineKey,myshiftCloudOwnerKey];
+  const localStateStorage=Object.fromEntries(localStateKeys.map(key=>[key,localStorage.getItem(key)]));
   const localArchiveKey="myshift_local_archive_v1:"+userId+":"+Date.now();
-  const localArchivePayload=JSON.stringify({ownerUserId:userId,createdAt:new Date().toISOString(),data:myshiftCloudSnapshot(),localState:{unlockedWorkhourMilestones:localStorage.getItem("mp_unlocked_workhour_milestones")}});
+  const localArchivePayload=JSON.stringify({ownerUserId:userId,createdAt:new Date().toISOString(),data:myshiftCloudSnapshot(),localState:{unlockedWorkhourMilestones:localStateStorage.mp_unlocked_workhour_milestones,driveActiveSession:localStateStorage.myshift_drive_active_v1,lastReminderDate:localStateStorage.mp_last_reminder_date,storage:localStateStorage}});
   localStorage.setItem(localArchiveKey,localArchivePayload);
   if(localStorage.getItem(localArchiveKey)!==localArchivePayload)throw new Error("A helyi adatok archívumának visszaellenőrzése nem sikerült. A forrásadatokat nem töröltük.");
-  ["works","drives","settings","projects","myshift_garage_vehicles_v1","myshift_drive_active_v1","mp_works","mp_settings","mp_last_reminder_date","mp_timer","mp_unlocked_workhour_milestones",myshiftCloudBaselineKey].forEach(key=>localStorage.removeItem(key));
-  localStorage.removeItem(myshiftCloudOwnerKey);
+  localStateKeys.forEach(key=>localStorage.removeItem(key));
   if(typeof stopDriveTracking==="function")stopDriveTracking(true);
   myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;
   myshiftCloudStatus("A helyi adatok és a régi adatbázisok archiválása igazolt. Az új fiók betöltődik…");location.reload();
