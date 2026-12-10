@@ -95,18 +95,28 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
     appKind + " Service Worker scope mismatch: " + JSON.stringify(diagnostics) + "; page errors: " + pageErrors.join(" | "));
   assert.equal(await page.title(), title);
   if (appKind === "central") {
-    await page.waitForFunction(hasSession =>
-      hasSession
-        ? document.querySelector("#central-status")?.textContent.includes("nincs központi")
-        : document.querySelector("#central-status")?.textContent.includes("Nincs bejelentkezve."),
-      !!scenario?.session
-    );
+    if (scenario?.session && scenario.platformAdmin === true) {
+      await page.waitForFunction(() =>
+        document.querySelector("#central-admin-panel")?.hidden === false &&
+        document.querySelector("#central-auth-panel")?.hidden === true
+      );
+    } else {
+      await page.waitForFunction(hasSession =>
+        hasSession
+          ? document.querySelector("#central-status")?.textContent.includes("nincs központi")
+          : document.querySelector("#central-status")?.textContent.includes("Nincs bejelentkezve."),
+        !!scenario?.session
+      );
+    }
     const accessState = await page.evaluate(() => ({
       adminHidden: document.querySelector("#central-admin-panel")?.hidden,
       loginVisible: !document.querySelector("#central-auth-panel")?.hidden
     }));
-    assert.deepEqual(accessState, { adminHidden: true, loginVisible: true },
-      "KÖZPONTI must keep its admin workspace locked without an authenticated session");
+    const expectedAccessState = scenario?.session && scenario.platformAdmin === true
+      ? { adminHidden: false, loginVisible: false }
+      : { adminHidden: true, loginVisible: true };
+    assert.deepEqual(accessState, expectedAccessState,
+      "KÖZPONTI access must match the authenticated platform-admin decision");
   }
   assert.deepEqual(pageErrors, [], appKind + " must not produce uncaught browser errors");
   await context.close();
@@ -170,5 +180,17 @@ test("KÖZPONTI keeps an authenticated non-admin session out of the platform wor
       user: { id: "smoke-non-admin-user", email: "non-admin@example.invalid" }
     },
     platformAdmin: false
+  });
+});
+
+test("KÖZPONTI admits an authenticated platform-admin session to the admin workspace", async () => {
+  await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-login-button", {
+    session: {
+      access_token: "smoke-test-admin-access-token",
+      refresh_token: "smoke-test-admin-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-platform-admin-user", email: "platform-admin@example.invalid" }
+    },
+    platformAdmin: true
   });
 });
