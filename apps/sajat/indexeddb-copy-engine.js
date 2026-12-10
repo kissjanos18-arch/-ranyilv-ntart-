@@ -329,6 +329,10 @@
       if (!bindingValid) {
         return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
       }
+      if (!record.journal || record.journal.schemaVersion !== 1 ||
+          record.journal.attemptId !== attemptId || !Array.isArray(record.journal.events)) {
+        return { ok: false, code: "migration-journal-record-malformed", readOnly: true };
+      }
       try {
         validation = migrationApi.validateMigrationJournalTransitions(record.journal);
       } catch (validationError) {
