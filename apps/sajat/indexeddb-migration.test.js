@@ -121,6 +121,31 @@ test("existing target is flagged for review and never treated as overwriteable",
   assert.equal(result.databases[0].status, "target-exists-review-required");
   assert.equal(result.databases[1].status, "source-missing");
 });
+test("owner-scoped existing backup and JOB FILE targets are both review-only", async () => {
+  let opened = false;
+  const ownerId = "owner-existing-targets";
+  const result = await load().inspectIndexedDB({
+    async databases() {
+      return [
+        { name: "myshift_auto_backups_v1", version: 1 },
+        { name: "myshift_job_file_v1", version: 1 },
+        { name: "myshift_sajat_auto_backups_v1:" + encodeURIComponent(ownerId), version: 1 },
+        { name: "myshift_sajat_job_file_v1:" + encodeURIComponent(ownerId), version: 1 }
+      ];
+    },
+    open() { opened = true; throw new Error("read-only inventory must not open databases"); }
+  }, ownerId);
+  assert.equal(result.supported, true);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.databases.length, 2);
+  assert.deepEqual(Array.from(result.databases, row => row.status), [
+    "target-exists-review-required",
+    "target-exists-review-required"
+  ]);
+  assert.ok(result.databases.every(row => row.sourceExists && row.targetExists));
+  assert.equal(opened, false);
+});
+
 test("unsupported browsers fail closed without opening a database", async () => {
   const result = await load().inspectIndexedDB({ open() { throw new Error("must not open"); } });
   assert.equal(result.supported, false);
