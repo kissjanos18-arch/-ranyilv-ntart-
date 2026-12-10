@@ -596,6 +596,53 @@ test("persistent journal read rejects unsupported journal schema versions", asyn
   assert.equal(read.readOnly, true);
 });
 
+test("persistent journal write abort leaves no partially committed record", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-write-failure", archiveId: "archive-write-failure",
+    attemptId: "attempt-write-failure", verificationId: "verification-write-failure",
+    context: {
+      schemaVersion: 1, migrationId: "migration-write-failure",
+      ownerUserId: "owner-write-failure", archiveId: "archive-write-failure",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-write-failure", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const originalPut = FakeStore.prototype.put;
+  FakeStore.prototype.put = function () {
+    const request = {};
+    this.tx.enqueue(() => {
+      request.error = new Error("simulated-write-failure");
+      if (request.onerror) request.onerror();
+      this.tx.abort();
+    });
+    return request;
+  };
+  let result;
+  try {
+    result = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+      sequence: 1, eventId: identity.attemptId + ":1", attemptId: identity.attemptId,
+      verificationId: identity.verificationId, step: "backups",
+      type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+    }, { validateMigrationJournalTransitions: () => ({ ok: true }) });
+  } finally {
+    FakeStore.prototype.put = originalPut;
+  }
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "migration-journal-write-failed");
+  const read = await api.inspectPersistentMigrationJournal(
+    factory, identity.ownerUserId, identity.archiveId, identity.attemptId,
+    { validateMigrationJournalTransitions: () => ({ ok: true }) }
+  );
+  assert.equal(read.ok, false);
+  assert.equal(read.code, "migration-journal-not-found");
+});
+
 test("persistent journal read reports validator exceptions without rejecting", async () => {
   const api = load();
   const factory = new FakeIndexedDBFactory();
