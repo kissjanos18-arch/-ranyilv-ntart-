@@ -609,6 +609,7 @@
   global.MYSHIFT_INDEXEDDB_COPY_ENGINE = Object.freeze({
     copyIndexedDBTargets,
     restoreOwnerArchiveToIsolatedTargets,
-    inspectPersistentMigrationJournal
+    inspectPersistentMigrationJournal,
+    appendPersistentMigrationJournalEvent: appendPersistentJournalEvent
   });
 })(typeof window !== "undefined" ? window : globalThis);
