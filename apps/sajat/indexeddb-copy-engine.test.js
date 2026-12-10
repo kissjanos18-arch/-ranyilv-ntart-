@@ -1392,7 +1392,7 @@ function makeCompletePreflight() {
   ];
   const comparison = () => ({ ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] });
   return {
-    inventory: { supported: true, readOnly: true, ready: true, databases },
+    inventory: { supported: true, ownerUserId: "owner-a", readOnly: true, ready: true, databases },
     comparisons: { backups: comparison(), jobFiles: comparison() }
   };
 }
