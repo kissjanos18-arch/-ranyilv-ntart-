@@ -139,3 +139,10 @@ Az IndexedDB archiválási elővizsgálat és a másoló motor védelmi kapuja m
 A migrációs coordinator, az IndexedDB másoló motor és a copy/restore folyamat továbbra sincs betöltve vagy automatikusan meghívva a SAJÁT alkalmazásban. A SAJÁT indulási útvonal csak a lifecycle adaptert és a meglévő cloud-sync motort tölti be. A migráció nem aktiválódott, legacy localStorage/IndexedDB/JOB FILE adat nem lett átírva vagy törölve.
 
 A cloud-sync-lifecycle.js az alkalmazás offline cache-ében szerepel, ezért a SAJÁT Service Worker cache-verzióját v82-ről v83-ra emeltem. A teljes regressziós és böngészős teszt továbbra is a projekt végére marad.
+## Owner-bound localStorage réteg – integrációs határ
+
+A SAJÁT belépési pont betölti az owner-storage, owner-storage-bridge, owner-storage-session és owner-cloud-routing modulokat. A session modul a megosztott Auth állapotból létrehozza az adott felhasználó névterét, a bridge pedig explicit hívásra, tulajdonos-ellenőrzéssel és readback ellenőrzéssel tud legacy snapshotot másolni. A routing modul kizárólag az aktuális Auth revisionnel és user ID-val egyező owner adaptert adja vissza, legacy fallback nélkül.
+
+A forrásfüggőségi audit azonban nem talált aktív hívót a SAJÁT alkalmazás inline adat- és cloud-sync útvonalában: a személyes belépési HTML nem hívja a MYSHIFT_SAJAT_CLOUD_ROUTING.resolve() API-t, és a cloud-sync működése továbbra is a legacy localStorage kulcsokra épül. A owner-bound adapter betöltése tehát még nem jelenti azt, hogy az alkalmazás már ezen keresztül olvas vagy ír. A captureLegacySnapshot() explicit bridge műveletet sem kapcsoltam automatikus induláshoz.
+
+Ezért a legacy kulcsok megmaradnak, az owner névtérbe történő átállás nincs aktiválva, és a korábbi IndexedDB/JOB FILE adatbázisok sem kerülnek törlésre vagy átnevezésre. A következő migrációs feladat a cloud-sync és a személyes adat-hozzáférési útvonal ellenőrzött, tulajdonoshoz kötött integrációja, előtte/utána visszaolvasható archívummal és visszaállítási ággal.
