@@ -2,13 +2,27 @@
 
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const http = require("node:http");
 const test = require("node:test");
 const { chromium } = require("playwright");
 
 const migrationScript = path.join(__dirname, "indexeddb-migration.js");
 
-async function createFixture(page, options = {}) {
-  await page.setContent("<!doctype html><html><body>MYSHIFT IndexedDB browser integration</body></html>");
+async function startOriginServer() {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end("<!doctype html><html><body>MYSHIFT IndexedDB browser integration</body></html>");
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  return { url: "http://127.0.0.1:" + address.port, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+async function createFixture(page, originUrl, options = {}) {
+  await page.goto(originUrl);
   await page.addScriptTag({ path: migrationScript });
   return page.evaluate(async ({ conflict, sourceDrift }) => {
     const ownerUserId = "chromium-owner";
@@ -135,10 +149,11 @@ async function createFixture(page, options = {}) {
 
 test("Chromium native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
   const browser = await chromium.launch({ headless: true });
+  const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    const result = await createFixture(page);
+    const result = await createFixture(page, origin.url);
     assert.equal(result.result.ok, true, result.result.code);
     assert.equal(result.result.code, "existing-target-merge-verified");
     assert.deepEqual(result.backupTargetIds, ["backup-new", "backup-present"]);
@@ -149,11 +164,13 @@ test("Chromium native IndexedDB executes add-only merge and preserves Blob bytes
     await context.close();
   } finally {
     await browser.close();
+    await origin.close();
   }
 });
 
 test("Chromium native IndexedDB blocks conflicting target content before either target write", async () => {
   const browser = await chromium.launch({ headless: true });
+  const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -166,11 +183,13 @@ test("Chromium native IndexedDB blocks conflicting target content before either 
     await context.close();
   } finally {
     await browser.close();
+    await origin.close();
   }
 });
 
 test("Chromium native IndexedDB blocks a legacy Blob changed after archive verification", async () => {
   const browser = await chromium.launch({ headless: true });
+  const origin = await startOriginServer();
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -183,5 +202,6 @@ test("Chromium native IndexedDB blocks a legacy Blob changed after archive verif
     await context.close();
   } finally {
     await browser.close();
+    await origin.close();
   }
 });
