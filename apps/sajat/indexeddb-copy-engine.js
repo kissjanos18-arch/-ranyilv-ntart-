@@ -182,6 +182,32 @@
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
+  function isValidJournalContext(context, ownerUserId, archiveId) {
+    if (!context || context.schemaVersion !== 1 ||
+        context.ownerUserId !== ownerUserId || context.archiveId !== archiveId ||
+        typeof context.migrationId !== "string" || !context.migrationId.trim() ||
+        typeof context.protectionGeneration !== "string" || !context.protectionGeneration.trim() ||
+        typeof context.createdAt !== "string" || !Number.isFinite(Date.parse(context.createdAt)) ||
+        !Array.isArray(context.targetDbNames) || context.targetDbNames.length !== 2 ||
+        context.targetDbNames[0] !== "myshift_sajat_auto_backups_v1" ||
+        context.targetDbNames[1] !== "myshift_sajat_job_file_v1" ||
+        !Array.isArray(context.sourceSnapshots) || context.sourceSnapshots.length !== 2) return false;
+    const expected = [
+      { sourceName: "myshift_auto_backups_v1", storeName: "snapshots", targetName: "myshift_sajat_auto_backups_v1" },
+      { sourceName: "myshift_job_file_v1", storeName: "files", targetName: "myshift_sajat_job_file_v1" }
+    ];
+    return expected.every((item, index) => {
+      const row = context.sourceSnapshots[index];
+      return Boolean(row && row.sourceName === item.sourceName &&
+        row.storeName === item.storeName && row.targetName === item.targetName &&
+        Number.isSafeInteger(row.sourceVersion) && row.sourceVersion >= 1 &&
+        Number.isSafeInteger(row.recordCount) && row.recordCount >= 0 &&
+        Number.isSafeInteger(row.blobCount) && row.blobCount >= 0 &&
+        Number.isSafeInteger(row.blobBytes) && row.blobBytes >= 0 &&
+        typeof row.sha256 === "string" && /^[a-f0-9]{64}$/.test(row.sha256));
+    });
+  }
+
   function stableContextString(value) {
     if (Array.isArray(value)) return "[" + value.map(stableContextString).join(",") + "]";
     if (value && typeof value === "object") {
@@ -256,12 +282,8 @@
       if (!record) return { ok: false, code: "migration-journal-not-found", readOnly: true };
       if (record.ownerUserId !== ownerUserId || record.archiveId !== archiveId ||
           record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId) ||
-          !record.context || record.context.schemaVersion !== 1 ||
-          typeof record.context.migrationId !== "string" || !record.context.migrationId.trim() ||
-          record.context.ownerUserId !== ownerUserId || record.context.archiveId !== archiveId ||
-          !Array.isArray(record.context.targetDbNames) || record.context.targetDbNames.length !== 2 ||
-          !Array.isArray(record.context.sourceSnapshots) || record.context.sourceSnapshots.length !== 2 ||
-          typeof record.context.protectionGeneration !== "string" || !record.context.protectionGeneration.trim()) {
+          typeof record.verificationId !== "string" || !record.verificationId.trim() ||
+          !isValidJournalContext(record.context, ownerUserId, archiveId)) {
         return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
       }
       const validation = migrationApi.validateMigrationJournalTransitions(record.journal);
@@ -300,12 +322,7 @@
               try { tx.abort(); } catch (_) {}
               return;
             }
-            if (!identity.context || identity.context.schemaVersion !== 1 ||
-                identity.context.ownerUserId !== identity.ownerUserId ||
-                identity.context.archiveId !== identity.archiveId ||
-                !Array.isArray(identity.context.targetDbNames) || identity.context.targetDbNames.length !== 2 ||
-                !Array.isArray(identity.context.sourceSnapshots) || identity.context.sourceSnapshots.length !== 2 ||
-                !identity.context.protectionGeneration) {
+            if (!isValidJournalContext(identity.context, identity.ownerUserId, identity.archiveId)) {
               outcome = { ok: false, code: "migration-journal-context-invalid" };
               try { tx.abort(); } catch (_) {}
               return;
@@ -347,6 +364,7 @@
             archiveId: identity.archiveId,
             attemptId: identity.attemptId,
             verificationId: identity.verificationId,
+            migrationId: identity.context.migrationId,
             context: identity.context,
             updatedAt: new Date().toISOString(),
             journal: next
