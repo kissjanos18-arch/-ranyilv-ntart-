@@ -576,3 +576,41 @@ test("recovery classifier permits restart only when both target databases are ab
     currentTargets: exactTargets
   }), "safe-to-restart-from-empty");
 });
+
+
+test("restore rejects archive source inventory mismatch before creating targets", async () => {
+  const api = load();
+  let opens = 0;
+  const envelope = {
+    schemaVersion: 1, ownerUserId: "owner-a", archiveId: "archive-a",
+    records: { backups: [], jobFiles: [] },
+    sources: {
+      backups: { databaseName: "myshift_auto_backups_v1", storeName: "snapshots", recordCount: 1, uniqueIdCount: 1, blobCount: 0, blobBytes: 0 },
+      jobFiles: { databaseName: "myshift_job_file_v1", storeName: "files", recordCount: 0, uniqueIdCount: 0, blobCount: 0, blobBytes: 0 }
+    }
+  };
+  const result = await api.restoreOwnerArchiveToIsolatedTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    ownerUserId: "owner-a", archiveId: "archive-a", protectionGeneration: "generation-a",
+    getProtectionSnapshot: async () => ({
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
+    }),
+    readPersistedArchive: async () => ({ ok: true, envelope }),
+    verifyPersistedArchive: async () => ({ ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" } })
+  }, {
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: records => ({
+      ok: true, recordCount: records.length, uniqueIdCount: records.length,
+      blobCount: 0, blobBytes: 0
+    }),
+    isComparisonSafeForMigration: () => true,
+    isSupportedLegacyStoreSchema: () => true,
+    readDatabaseRecords: async () => ({})
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "restore-archive-record-integrity-failed:backups");
+  assert.equal(opens, 0);
+});
