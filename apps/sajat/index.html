@@ -5646,6 +5646,21 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const getProtectionSnapshot=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
   const archiveId="personal-migration-"+crypto.randomUUID();
   try{
+   const legacyJobFileOwner=localStorage.getItem("myshift_job_file_legacy_owner_v1");
+   const legacyBackups=await window.MYSHIFT_INDEXEDDB_MIGRATION.readDatabaseRecords(
+    indexedDB,"myshift_auto_backups_v1","snapshots"
+   );
+   const sourceOwnership=window.MYSHIFT_INDEXEDDB_MIGRATION.validateLegacySourceOwnership(
+    userId,legacyBackups.records,legacyJobFileOwner
+   );
+   if(!sourceOwnership.ok)throw new Error(
+    "A régi IndexedDB-források tulajdonosa nem igazolható ("+sourceOwnership.code+"). "+
+    "A mentéseket vagy JOB FILE-fájlokat nem másoltuk át; a régi adatbázisok változatlanok maradtak."
+   );
+   if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId||
+      localStorage.getItem("myshift_job_file_legacy_owner_v1")!==userId){
+    throw new Error("A tulajdonosi munkamenet vagy a JOB FILE tulajdonosi jelölése megváltozott; az előkészítés leállt.");
+   }
    const archive=await window.MYSHIFT_INDEXEDDB_MIGRATION.archiveOwnerSources(
     indexedDB,indexedDB,{ownerUserId:userId,archiveId,getProtectionSnapshot}
    );
