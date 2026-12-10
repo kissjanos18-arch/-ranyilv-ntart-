@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v53"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v54"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v53"/);
+ assert.match(worker,/const CACHE_VERSION = "v54"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v53"/);
+ assert.match(worker,/CACHE_VERSION = "v54"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v53"/);
+ assert.match(worker,/CACHE_VERSION = "v54"/);
 });
 
 
@@ -426,4 +426,17 @@ test("SAJÁT cloud apply, pull, upload and remote polling require a current owne
  const poll=html.slice(html.indexOf("async function myshiftCloudCheckRemoteCore("),html.indexOf("async function myshiftCloudCheckRemote\("));
  assert.match(poll,/const ownerRoute=myshiftCloudResolveOwnerRoute\(checkUserId\)/);
  assert.match(poll,/ownerRoute\.isCurrent\(\)/);
+});
+
+
+test("SAJÁT startup does not read personal legacy data before owner verification",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.match(html,/let works=\[\];\s*let drives=\[\];\s*let garageVehicles=\[\];/);
+ assert.match(html,/function myshiftCloudHydrateLegacyForOwner\(userId,\{claimUnowned=false\}=\{\}\)/);
+ assert.match(html,/ownerBefore!==userId&&!\(claimUnowned&&ownerBefore===null\)/);
+ assert.match(html,/keys\.some\(key=>first\[key\]!==second\[key\]\)/);
+ assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===session\.user\.id\)\{const hydrated=myshiftCloudHydrateLegacyForOwner/);
+ assert.match(html,/myshiftCloudHydrateLegacyForOwner\(userId,\{claimUnowned:true\}\)/);
+ assert.doesNotMatch(html,/^let works=JSON\.parse\(localStorage\.getItem\("works"\)/m);
+ assert.doesNotMatch(html,/^restoreDriveGpsSession\(\);/m);
 });
