@@ -245,3 +245,8 @@ The active GPS drive session now has its own owner namespace key (`drive_active_
 ### Owner-scoped reminder and achievement state
 
 The last-reminder date and unlocked work-hour milestones no longer initialize from unowned legacy keys. They are read from the current authenticated owner's namespace first; legacy values are imported only when the legacy owner marker matches the authenticated account (or during the explicit unowned-data claim). Writes are verified in the owner namespace before the compatibility mirror is updated. The reminder date is reset in memory on identity changes. The Service Worker cache was advanced to v62.
+
+
+### Automatic backup records are owner-filtered
+
+New automatic backup records now carry the authenticated owner ID. Saving and exporting require a current owner route; retention cleanup and export queries filter strictly to that owner, and the route is rechecked after asynchronous IndexedDB work. Existing untagged legacy backup records are left untouched but are not exposed through the current account's export flow because their ownership cannot be proven. The shared legacy database itself is not migrated or deleted; the IndexedDB archive/copy/restore guard remains in force. The Service Worker cache was advanced to v63.
