@@ -53,3 +53,18 @@ Az adapter bevezetése előtt az éles kód átírása túl kockázatos, mert t�
 ## Biztonsági határ
 
 Ez a dokumentum kizárólag kódleltár. Nem futtat migrációt, nem töröl böngészőtárhelyet, nem módosít Supabase-t, és nem változtatja meg a `main` ágat.
+
+## Owner-scoped adapter – első biztonságos alapréteg
+
+A `apps/sajat/owner-storage.js` és a hozzá tartozó teszt bevezetésre került. Az adapter:
+- tulajdonosonként elkülönített `myshift_sajat_owner_v1:<encoded-owner>:` névteret használ;
+- csak szigorúan validált logikai kulcsot fogad el;
+- nem olvas legacy vagy globális kulcsból visszaesésként;
+- csak explicit owner ID-val hozható létre, és az adapter példány tulajdonosa nem változtatható;
+- biztosít kulcsleltárt és visszaellenőrzött kötegelt mentést;
+- írási hiba esetén csak a saját, változatlanul visszaolvasható célértékeket állítja vissza;
+- importáláskor nem olvas és nem ír tárhelyet.
+
+A modult a SAJÁT PWA betölti, de jelenleg **nem ez szolgálja ki az alkalmazás üzleti adatútvonalait**. Ez szándékos: a régi adatbetöltés, cloud sync, backup, GPS és fiókváltás még közvetlen localStorage-hívásokat tartalmaz. Az adapter bekötése csak az owner-hitelesítés, legacy-adatátvételi szabályok és minden érintett olvasó/író közös átvezetése után történhet. Ez a commit tehát az elkülönítés alaprétege, nem a migráció befejezése.
+
+A tesztfájl: `apps/sajat/owner-storage.test.js`. A teljes regressziós teszt továbbra is a fejlesztési sorozat végére marad.
