@@ -653,6 +653,41 @@ test("persistent lifecycle journal appends validated states and refuses prematur
   assert.equal(finalRead.validation.committed, true);
 });
 
+test("persistent lifecycle journal rejects owner/archive rebinding", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const identity = { ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a" };
+  assert.equal((await api.appendPersistentMigrationLifecycleEvent(factory, identity, "prepared", migrationApi)).ok, true);
+  const foreign = await api.readPersistentMigrationLifecycle(factory, {
+    ownerUserId: "owner-b", archiveId: "archive-a", migrationId: "migration-a"
+  }, migrationApi);
+  assert.equal(foreign.ok, false);
+  assert.equal(foreign.code, "migration-lifecycle-not-found");
+  const rebound = await api.appendPersistentMigrationLifecycleEvent(factory, {
+    ownerUserId: "owner-a", archiveId: "archive-b", migrationId: "migration-a"
+  }, "target-created", migrationApi);
+  assert.equal(rebound.ok, true);
+  const original = await api.readPersistentMigrationLifecycle(factory, identity, migrationApi);
+  assert.equal(original.validation.state, "prepared");
+});
+
+test("persistent lifecycle journal makes recovery-required terminal", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const identity = { ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a" };
+  assert.equal((await api.appendPersistentMigrationLifecycleEvent(factory, identity, "prepared", migrationApi)).ok, true);
+  assert.equal((await api.appendPersistentMigrationLifecycleEvent(factory, identity, "target-created", migrationApi)).ok, true);
+  assert.equal((await api.appendPersistentMigrationLifecycleEvent(factory, identity, "recovery-required", migrationApi)).ok, true);
+  const afterFailure = await api.appendPersistentMigrationLifecycleEvent(factory, identity, "records-copied", migrationApi);
+  assert.equal(afterFailure.ok, false);
+  assert.equal(afterFailure.code, "migration-lifecycle-transition-rejected");
+  const read = await api.readPersistentMigrationLifecycle(factory, identity, migrationApi);
+  assert.equal(read.validation.state, "recovery-required");
+  assert.equal(read.validation.committed, false);
+});
+
 test("global lifecycle commits only after restore verification", () => {
   const api = loadMigrationApi();
   const valid = api.validateMigrationLifecycleJournal(lifecycleJournal([
