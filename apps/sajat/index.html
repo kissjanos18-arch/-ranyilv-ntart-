@@ -6181,7 +6181,7 @@ function myshiftCloudLoadBaseline(){
   const saved=ownerSaved;
   if(saved){const parsed=JSON.parse(saved);if(parsed&&parsed.app==="MYSHIFT"&&route.isCurrent()){
    myshiftCloudBaseline=JSON.stringify(myshiftCloudCanonical(parsed));
-   if(!ownerSaved){route.storage.setItem("cloud_baseline_v1",myshiftCloudBaseline);if(!route.isCurrent()||route.storage.getItem("cloud_baseline_v1")!==myshiftCloudBaseline)return null;}
+ 
   }}
  }catch(error){console.warn("A tulajdonoshoz kötött szinkron alapállapot nem olvasható:",error);}
  return myshiftCloudBaseline;
@@ -6336,7 +6336,7 @@ async function myshiftCloudSyncNowCore(context){
   const adoptionBlocker=merged.reason==="missing-baseline"?myshiftCloudRemoteAdoptionBlocker(remote):"";
   if(merged.reason==="missing-baseline"&&!adoptionBlocker){
    myshiftCloudApply(remote,context);myshiftCloudReady=true;myshiftCloudLastRemoteUpdatedAt=row.updated_at;myshiftCloudSetBaseline(remote);
-   myshiftCloudPending=null;myshiftCloudBaseline=localStorage.getItem(myshiftCloudBaselineKey)||myshiftCloudBaseline;
+   myshiftCloudPending=null;myshiftCloudBaseline=myshiftCloudLoadBaseline()||myshiftCloudBaseline;
    $("cloudConflict")?.classList.add("hidden");
    myshiftCloudStatus("A helyi régi adatok mind megtalálhatók a felhőben. A frissebb adatok biztonságosan betöltve; közös alapállapot létrehozva.");
    myshiftCloudStartPolling();return;
@@ -9347,7 +9347,6 @@ function importBackup(event){
    if(hasGarage)garageVehicles=data.garageVehicles;
    applied=true;
    persist();
-   localStorage.setItem("settings",JSON.stringify(settings));
    alert("A MYSHIFT biztonsági mentés visszaállítása sikerült.\nA visszaállítás előtti állapot külön fájlban is letöltődött: "+safetyFile.name);
    location.reload();
   }catch(error){
