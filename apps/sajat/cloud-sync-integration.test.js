@@ -279,6 +279,30 @@ test("SAJÁT owner readiness executes read-only snapshot and migration-plan chec
  assert.equal(ready.legacyFallbackAllowed,false);
  assert.equal(Object.values(ready.checks).every(Boolean),true);
 
+ const existingTargetMerge=makeContext();
+ existingTargetMerge.myshiftPreparedMigration={
+  ...existingTargetMerge.myshiftPreparedMigration,
+  strategy:"merge-existing-targets",
+  mergePlan:{ok:true,code:"existing-target-merge-preflight-ready"},
+  plan:{...existingTargetMerge.myshiftPreparedMigration.plan,code:"existing-target-merge-preflight-ready"}
+ };
+ vm.runInNewContext(readinessSource,existingTargetMerge);
+ const mergeReadiness=existingTargetMerge.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(mergeReadiness.ready,true,JSON.stringify(mergeReadiness.checks));
+
+ const rejectedMerge=makeContext();
+ rejectedMerge.myshiftPreparedMigration={
+  ...rejectedMerge.myshiftPreparedMigration,
+  strategy:"merge-existing-targets",
+  mergePlan:{ok:false,code:"existing-target-merge-conflict"},
+  plan:{...rejectedMerge.myshiftPreparedMigration.plan,code:"existing-target-merge-conflict"}
+ };
+ vm.runInNewContext(readinessSource,rejectedMerge);
+ const rejectedMergeReadiness=rejectedMerge.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(rejectedMergeReadiness.ready,false);
+ assert.equal(rejectedMergeReadiness.checks.autoBackups,false);
+ assert.equal(rejectedMergeReadiness.checks.jobFiles,false);
+
  const mismatchedSnapshot=makeContext({myshiftCloudSnapshot:()=>({...snapshot,works:[{date:"2026-12-10"}]})});
  vm.runInNewContext(readinessSource,mismatchedSnapshot);
  const staleData=mismatchedSnapshot.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
