@@ -8252,6 +8252,17 @@ window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({
     }
    }
   }catch(_){ownerMatches=false;}
+  const prepared=myshiftPreparedMigration;
+  const preparedPlan=prepared?.plan;
+  const preparedPlanVerified=ownerMatches&&prepared?.ownerUserId===ownerId&&
+   typeof prepared.archiveId==="string"&&prepared.archiveId.length>0&&
+   preparedPlan?.readOnly===true&&preparedPlan.executesMigration===false&&
+   Array.isArray(preparedPlan.databases)&&preparedPlan.databases.length===2&&
+   preparedPlan.databases[0]?.targetName===MYSHIFT_AUTO_BACKUP_DB_PREFIX+encodeURIComponent(ownerId)&&
+   preparedPlan.databases[1]?.targetName===MYSHIFT_JOBFILE_DB_PREFIX+encodeURIComponent(ownerId)&&
+   (prepared.strategy==="merge-existing-targets"?
+    prepared.mergePlan?.ok===true&&preparedPlan.code==="existing-target-merge-preflight-ready":
+    prepared.strategy==="create-new-targets"&&preparedPlan.code==="indexeddb-copy-plan-ready");
   const checks={
    works:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.works),
    drives:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.drives),
@@ -8260,12 +8271,12 @@ window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({
    garageVehicles:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.garageVehicles),
    cloudBaseline:ownerMatches&&baselineVerified&&typeof myshiftCloudSetBaseline==="function"&&typeof myshiftCloudLoadBaseline==="function",
    ownerMarker:ownerMatches&&localStorage.getItem(myshiftCloudOwnerKey)===ownerId,
-   autoBackups:ownerMatches&&MYSHIFT_AUTO_BACKUP_DB_PREFIX==="myshift_sajat_auto_backups_v1:"&&typeof myshiftAutoBackupOpen==="function",
-   jobFiles:ownerMatches&&MYSHIFT_JOBFILE_DB_PREFIX==="myshift_sajat_job_file_v1:"&&typeof myshiftJobFileOpen==="function",
+   autoBackups:preparedPlanVerified&&MYSHIFT_AUTO_BACKUP_DB_PREFIX==="myshift_sajat_auto_backups_v1:"&&typeof myshiftAutoBackupOpen==="function",
+   jobFiles:preparedPlanVerified&&MYSHIFT_JOBFILE_DB_PREFIX==="myshift_sajat_job_file_v1:"&&typeof myshiftJobFileOpen==="function",
    driveActiveSession:ownerMatches&&driveSessionVerified&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
    reminders:ownerMatches&&reminderVerified&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
    milestones:ownerMatches&&milestoneVerified&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
-   legacyArchiveCapture:ownerMatches&&typeof myshiftCloudCaptureLegacyOwnerStorage==="function"&&typeof session?.captureLegacySnapshot==="function"&&typeof route.storage.listKeys==="function"
+   legacyArchiveCapture:preparedPlanVerified&&typeof myshiftCloudCaptureLegacyOwnerStorage==="function"&&typeof session?.captureLegacySnapshot==="function"&&typeof route.storage.listKeys==="function"
   };
   const paths=Object.keys(checks).filter(key=>checks[key]);
   return Object.freeze({ready:paths.length===Object.keys(checks).length,ownerId:ownerMatches?ownerId:null,paths:Object.freeze(paths),checks:Object.freeze(checks),readOnly:true,legacyFallbackAllowed:false});
