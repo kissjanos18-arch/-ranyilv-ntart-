@@ -10,10 +10,23 @@ const vm = require("node:vm");
 const test = require("node:test");
 
 const source = fs.readFileSync(path.join(__dirname, "migration-coordinator.js"), "utf8");
+const migrationLifecycleSource = fs.readFileSync(path.join(__dirname, "migration-lifecycle.js"), "utf8");
+const cloudSyncLifecycleSource = fs.readFileSync(path.join(__dirname, "cloud-sync-lifecycle.js"), "utf8");
 function load() {
   const window = {};
   vm.runInNewContext(source, { window, globalThis: window });
   return window.MYSHIFT_PERSONAL_MIGRATION_COORDINATOR;
+}
+function quiescedCloudSyncSnapshot() {
+  const window = {};
+  vm.runInNewContext(migrationLifecycleSource, { window, globalThis: window });
+  vm.runInNewContext(cloudSyncLifecycleSource, { window, globalThis: window });
+  const lifecycle = window.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE.createPersonalCloudSyncLifecycle({
+    sessionUserId: "user-1"
+  });
+  const quiesced = lifecycle.requestQuiesce();
+  assert.equal(quiesced.ok, true);
+  return Object.freeze({ ...lifecycle.snapshot(), ownerUserId: "user-1" });
 }
 const pairs = [
   ["works", "myshift_sajat_works"],
@@ -106,6 +119,18 @@ test("combined readiness rejects an incomplete cloud-sync lifecycle snapshot",()
   assert.equal(result.ready,false);
   assert.ok(Array.from(result.reasons).includes("cloud-sync-not-quiesced"));
  }
+});
+
+test("combined readiness accepts the actual quiesced cloud-sync lifecycle snapshot",()=>{
+ const input=readyInput();
+ input.cloudSync=quiescedCloudSyncSnapshot();
+ input.copyPlan.protectionGeneration=input.cloudSync.generation;
+ const result=load().buildPersonalMigrationReadiness(input);
+ assert.equal(input.cloudSync.state,"quiesced");
+ assert.equal(input.cloudSync.quiesceComplete,true);
+ assert.equal(input.cloudSync.pendingTimers,0);
+ assert.equal(result.ready,true);
+ assert.deepEqual(Array.from(result.reasons),[]);
 });
 
 test("combined readiness opens only when every independent safety gate is satisfied", () => {
