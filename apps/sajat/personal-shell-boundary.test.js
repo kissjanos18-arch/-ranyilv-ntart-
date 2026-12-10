@@ -562,7 +562,7 @@ test("SAJÁT failed backup restore rolls back the owner snapshot and active GPS 
 test("SAJÁT rehydrates a returning owner's snapshot even when another account left the legacy marker",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.match(html,/function myshiftCloudHasOwnerSnapshot\(userId\)/);
- assert.match(html,/function myshiftCloudAdoptOwnerMarker\(userId,route\)/);
+ assert.match(html,/function myshiftCloudAdoptOwnerMarkerCore\(userId,route\)/);
  const hydrate=html.slice(html.indexOf("function myshiftCloudHydrateLegacyForOwner("),html.indexOf("function myshiftCloudSnapshot("));
  assert.match(hydrate,/if\(ownerBefore!==userId&&!\(claimUnowned&&ownerBefore===null\)\)/);
  assert.match(hydrate,/myshiftCloudAdoptOwnerMarker\(userId,route\)/);
