@@ -26,7 +26,8 @@ async function startOriginServer() {
 async function createFixture(page, originUrl, options = {}) {
   await page.goto(originUrl);
   await page.addScriptTag({ path: migrationScript });
-  return page.evaluate(async ({ conflict, sourceDrift }) => {
+  const result = await page.evaluate(async ({ conflict, sourceDrift }) => {
+    try {
     const ownerUserId = "chromium-owner";
     const archiveId = "chromium-archive-" + (conflict ? "conflict" : sourceDrift ? "drift" : "success");
     const backupSourceName = "myshift_auto_backups_v1";
@@ -146,7 +147,12 @@ async function createFixture(page, originUrl, options = {}) {
       copiedBlobType: copied ? copied.blob.type : null,
       sourceJobBlobText: await sourceJobRows.find(row => row.id === "file-new").blob.text()
     };
+    } catch (error) {
+      return { fixtureError: String(error), fixtureStack: error?.stack || null };
+    }
   }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
+  if (result?.fixtureError) throw new Error("Browser IndexedDB fixture failed: " + result.fixtureError + "\n" + (result.fixtureStack || ""));
+  return result;
 }
 
 test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes`, async () => {
