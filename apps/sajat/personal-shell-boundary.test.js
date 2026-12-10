@@ -483,7 +483,7 @@ test("SAJÁT owner-scoped personal snapshot is read before legacy state and writ
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const persist=html.slice(html.indexOf("function myshiftCloudPersistOwnerSnapshot("),html.indexOf("function myshiftCloudCanWriteLocalState("));
  assert.match(persist,/const entries=\[\{key:"personal_snapshot_v1",value:snapshot\}\]/);\n assert.match(persist,/route\.storage\.writeBatch\(entries\)/);
- assert.match(persist,/route\.storage\.getItem\("personal_snapshot_v1"\)===snapshot/);
+ assert.match(persist,/route\.storage\.getItem\("personal_snapshot_v1"\)!==snapshot/);
  const hydrate=html.slice(html.indexOf("function myshiftCloudHydrateLegacyForOwner("),html.indexOf("function myshiftCloudSnapshot("));
  assert.match(hydrate,/route\.storage\.getItem\("personal_snapshot_v1"\)/);
  assert.match(hydrate,/code:"owner-scoped-data-loaded"/);
