@@ -16,7 +16,11 @@
   const userId=snapshot?.ready===true&&typeof snapshot?.user?.id==="string"&&snapshot.user.id.trim()?snapshot.user.id:null;
   if(!Number.isSafeInteger(nextRevision)||nextRevision<revision)return;
   revision=nextRevision;
-  active=userId?Object.freeze({ownerId:userId,revision:nextRevision,storage:ownerApi.createOwnerStorage({storage:global.localStorage,ownerId:userId})}):null;
+  active=null;
+  if(userId){
+   try{active=Object.freeze({ownerId:userId,revision:nextRevision,storage:ownerApi.createOwnerStorage({storage:global.localStorage,ownerId:userId})});}
+   catch(error){console.error("MYSHIFT owner storage is unavailable:",error);}
+  }
   const state=Object.freeze({ready:snapshot?.ready===true,ownerId:active?.ownerId||null,revision,storage:active?.storage||null});
   for(const listener of listeners){try{listener(state);}catch(error){console.error("MYSHIFT owner storage listener:",error);}}
  }
