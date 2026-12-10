@@ -275,30 +275,23 @@ test("SAJÁT authenticated owner storage session loads after shared Auth and is 
  assert.ok(serviceWorker.includes("\"./owner-cloud-routing.js\""));
 });
 
-test("SAJÁT company invitation state is extracted, loaded and independently tested",()=>{
+test("SAJÁT does not load or precache company-only permission utilities",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const serviceWorker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
- assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
- assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
- assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v81"/);
- assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
+ assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
+ assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
+ assert.match(worker,/const CACHE_VERSION = "v82"/);
 });
 
-test("SAJÁT company membership policy decisions are delegated to the extracted utility",()=>{
- const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- for(const method of ["canManageMembers","isProtectedMember","canManageWorkGroups","canManagePayroll","canViewPayroll","canManageVehicles","canManageShiftSchedule","canViewInspectionDashboard","canViewWorkEntries","canReviewWork","canManageApproval"]) {
-  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
+test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
+ const company=fs.readFileSync(path.join(root,"..","ceges","index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(root,"..","ceges","service-worker.js"),"utf8");
+ for(const file of ["company-invitation-utils.js","company-membership-policy.js"]){
+  assert.ok(company.includes('../shared/'+file),file+" must remain loaded by CÉGES");
+  assert.ok(worker.includes('../shared/'+file),file+" must remain available offline in CÉGES");
  }
 });
-
-test("SAJÁT active company role identity and audit rules are delegated to extracted policy",()=>{
- const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- for(const method of ["isCompanyAdmin","isCompanyOwner","isGroupLeader","canViewAudit","canManageCompanyProjects"]) {
-  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS."+method+"("),method+" must be delegated");
- }
-});
-
 
 test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
@@ -311,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v81"/);
+ assert.match(worker,/const CACHE_VERSION = "v82"/);
 });
 
 
@@ -348,7 +341,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v81"/);
+ assert.match(worker,/CACHE_VERSION = "v82"/);
 });
 
 
@@ -379,7 +372,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\(workspace!=="personal"\)return/);
- assert.match(worker,/CACHE_VERSION = "v81"/);
+ assert.match(worker,/CACHE_VERSION = "v82"/);
 });
 
 
