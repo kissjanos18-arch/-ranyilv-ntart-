@@ -733,11 +733,14 @@
     const settings = input || {};
     const ownerUserId = settings.ownerUserId;
     const archiveId = settings.archiveId;
+    const migrationId = settings.migrationId;
     const provider = settings.getProtectionSnapshot;
     if (!factory || typeof factory.open !== "function" || typeof factory.databases !== "function" ||
         typeof provider !== "function" || typeof settings.readPersistedArchive !== "function" ||
         typeof settings.verifyPersistedArchive !== "function" ||
-        !migrationApi || typeof migrationApi.compareRecords !== "function" ||
+        typeof migrationId !== "string" || !migrationId.trim() ||
+        !migrationApi || typeof migrationApi.validateMigrationLifecycleJournal !== "function" ||
+        typeof migrationApi.compareRecords !== "function" ||
         typeof migrationApi.inspectRecordSet !== "function" ||
         typeof migrationApi.isComparisonSafeForMigration !== "function" ||
         typeof migrationApi.isSupportedLegacyStoreSchema !== "function" ||
@@ -745,6 +748,8 @@
       return { ok: false, code: "restore-engine-dependencies-missing", writesTargets: false };
     }
     const created = [];
+    const lifecycleIdentity = { ownerUserId, archiveId, migrationId };
+    let lifecycleStarted = false;
     try {
       if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
           typeof archiveId !== "string" || !archiveId.trim()) throw new Error("invalid-restore-owner-or-archive");
@@ -791,6 +796,10 @@
           throw new Error("restore-target-must-be-empty:" + item.target.targetName);
         }
       }
+      const lifecycle = await readPersistentMigrationLifecycle(factory, lifecycleIdentity, migrationApi);
+      if (!lifecycle.ok || lifecycle.validation.state !== "target-verified") {
+        throw new Error("restore-requires-matching-target-verified-lifecycle");
+      }
       await getStableProtection(provider, ownerUserId, protection.generation);
       const results = [];
       for (const item of recordsByTarget) {
@@ -798,11 +807,12 @@
         const target = await openNewTarget(factory, item.target.targetName,
           item.target.storeName, ownerUserId, archiveId, item.target.sourceName);
         created.push(target);
+        lifecycleStarted = true;
         await writeNewTarget(target, item.records, {
           ownerUserId, archiveId,
           sourceName: item.target.sourceName,
           targetName: item.target.targetName,
-          migrationId: "archive-restore:" + archiveId,
+          migrationId,
           sourceSha256: item.sourceSha256
         });
         target.db.close();
@@ -810,7 +820,7 @@
         const meta = await readTargetMeta(factory, item.target.targetName);
         if (!meta || meta.ownerUserId !== ownerUserId || meta.archiveId !== archiveId ||
             meta.sourceName !== item.target.sourceName || meta.targetName !== item.target.targetName ||
-            meta.migrationId !== "archive-restore:" + archiveId ||
+            meta.migrationId !== migrationId ||
             meta.sourceSha256 !== item.sourceSha256 || meta.recordCount !== item.records.length) {
           throw new Error("restore-target-metadata-readback-failed:" + item.target.targetName);
         }
@@ -845,12 +855,35 @@
         throw new Error("restore-source-archive-final-verification-failed");
       }
       await getStableProtection(provider, ownerUserId, protection.generation);
+      const restoreVerified = await appendPersistentMigrationLifecycleEvent(
+        factory, lifecycleIdentity, "restore-verified", migrationApi
+      );
+      if (!restoreVerified.ok) throw new Error(restoreVerified.code);
+      const committed = await appendPersistentMigrationLifecycleEvent(
+        factory, lifecycleIdentity, "committed", migrationApi
+      );
+      if (!committed.ok) throw new Error(committed.code);
       return {
         ok: true, code: "owner-archive-restored-and-verified",
         ownerUserId, archiveId, targets: results,
         sourceArchivePreserved: true, legacySourcesModified: false
       };
     } catch (error) {
+      let lifecycleRecoveryError = null;
+      if (lifecycleStarted) {
+        try {
+          const currentLifecycle = await readPersistentMigrationLifecycle(factory, lifecycleIdentity, migrationApi);
+          if (currentLifecycle.ok && currentLifecycle.validation.state !== "committed" &&
+              currentLifecycle.validation.state !== "recovery-required") {
+            const recovery = await appendPersistentMigrationLifecycleEvent(
+              factory, lifecycleIdentity, "recovery-required", migrationApi
+            );
+            if (!recovery.ok) lifecycleRecoveryError = recovery.code;
+          }
+        } catch (journalError) {
+          lifecycleRecoveryError = String(journalError && journalError.message || journalError);
+        }
+      }
       for (const target of created) {
         if (target.db) {
           try { target.db.close(); } catch (_) {}
@@ -860,6 +893,7 @@
       return {
         ok: false, code: "owner-archive-restore-recovery-required",
         reason: String(error && error.message || error),
+        lifecycleRecoveryError,
         createdTargets: created.map(target => target.targetName),
         manualReviewRequired: true,
         sourceArchivePreserved: true,
