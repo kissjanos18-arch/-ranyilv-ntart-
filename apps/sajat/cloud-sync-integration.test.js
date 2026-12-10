@@ -168,7 +168,7 @@ test("cloud-apply backup writes are tracked by the originating lifecycle operati
 
 test("prepared copy fails closed until destinations match the live owner-scoped SAJÁT readers",()=>{
  const start=source.indexOf("async executePreparedCopy()");
- const end=source.indexOf("\n }\n});",start);
+ const end=source.indexOf("\n  }\n });",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  const guard=body.indexOf("ownerTargetNames");
@@ -270,6 +270,10 @@ test("prepared owner-scoped copy awaits post-activation cloud sync and reports i
  assert.match(body,/const syncResult=await myshiftCloudSyncNow\(\)/);
  assert.match(body,/cloudSyncStatus=syncResult\?\.status==="synchronized"\?"synchronized":syncResult\?\.status==="conflict-review-required"\?"conflict-review-required":"retry-required"/);
  assert.match(body,/syncState\.state!=="new-namespace-active"/);
+ assert.match(body,/copyPhaseEntered&&\["copying","verification-required"\]\.includes\(state\.state\)/);
+ assert.match(body,/myshiftCloudLifecycle\.requireRecovery\(\)/);
+ assert.match(body,/!copyPhaseEntered&&state\.state==="quiesced"/);
+ assert.match(body,/myshiftCloudLifecycle\.abortQuiesce\(\)/);
 });
 
 
