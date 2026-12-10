@@ -473,7 +473,8 @@
         typeof settings.attemptId !== "string" || !settings.attemptId.trim() ||
         typeof settings.migrationId !== "string" || !settings.migrationId.trim() ||
         typeof settings.verificationId !== "string" || !settings.verificationId.trim() ||
-        typeof migrationApi.validateMigrationJournalTransitions !== "function") {
+        typeof migrationApi.validateMigrationJournalTransitions !== "function" ||
+        typeof migrationApi.validateMigrationLifecycleJournal !== "function") {
       return { ok: false, code: "copy-engine-dependencies-missing", createsTargets: false, deletesLegacyData: false };
     }
 
