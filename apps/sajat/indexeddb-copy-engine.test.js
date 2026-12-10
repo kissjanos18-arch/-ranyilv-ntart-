@@ -538,3 +538,41 @@ test("recovery inspector rejects incomplete target inventory before opening jour
   assert.equal(result.readOnly, true);
   assert.equal(opens, 0);
 });
+
+
+test("recovery classifier permits restart only when both target databases are absent", () => {
+  const api = loadMigrationApi();
+  const previousPreflight = makeCompletePreflight();
+  const currentPreflight = makeCompletePreflight();
+  const previousJournal = {
+    schemaVersion: 1,
+    attemptId: "attempt-old",
+    events: [{
+      sequence: 1, eventId: "attempt-old:1", attemptId: "attempt-old",
+      verificationId: "verification-old", step: "backups",
+      type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+    }]
+  };
+  const currentJournal = { schemaVersion: 1, attemptId: "attempt-new", events: [] };
+  const missingTargets = {
+    backups: { exists: false },
+    jobFiles: { exists: false }
+  };
+  assert.equal(api.classifyMigrationRecoveryAttempt({
+    previousJournal, currentJournal, previousPreflight, currentPreflight,
+    currentTargets: missingTargets
+  }), "safe-to-restart-from-empty");
+
+  const exactTargets = {
+    backups: { exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+    jobFiles: { exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 }
+  };
+  assert.equal(api.classifyMigrationRecoveryAttempt({
+    previousJournal, currentJournal, previousPreflight, currentPreflight,
+    currentTargets: exactTargets
+  }), "already-migrated-verified");
+  assert.notEqual(api.classifyMigrationRecoveryAttempt({
+    previousJournal, currentJournal, previousPreflight, currentPreflight,
+    currentTargets: exactTargets
+  }), "safe-to-restart-from-empty");
+});
