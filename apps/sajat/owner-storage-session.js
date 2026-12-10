@@ -5,7 +5,8 @@
  "use strict";
  const runtime=global.MYSHIFT_RUNTIME;
  const ownerApi=global.MYSHIFT_SAJAT_OWNER_STORAGE;
- if(!runtime||typeof runtime.subscribe!=="function"||!ownerApi||typeof ownerApi.createOwnerStorage!=="function"){
+ const bridgeApi=global.MYSHIFT_SAJAT_OWNER_STORAGE_BRIDGE;
+ if(!runtime||typeof runtime.subscribe!=="function"||!ownerApi||typeof ownerApi.createOwnerStorage!=="function"||!bridgeApi||typeof bridgeApi.captureLegacySnapshot!=="function"){
   throw new Error("A SAJÁT owner-storage session dependency is missing.");
  }
  let active=null;
@@ -32,5 +33,5 @@
   listener(getState());
   return ()=>listeners.delete(listener);
  }
- global.MYSHIFT_SAJAT_OWNER_SESSION=Object.freeze({getState,subscribe,destroy(){unsubscribe();listeners.clear();active=null;}});
+ function captureLegacySnapshot(){\n  const state=getState();\n  if(!state.ready||!state.ownerId||!state.storage)return {ok:false,code:"owner-session-not-ready",readOnly:true,executed:false,deletedLegacyData:false};\n  return bridgeApi.captureLegacySnapshot({legacyStorage:global.localStorage,ownerStorage:state.storage,ownerId:state.ownerId});\n }\n global.MYSHIFT_SAJAT_OWNER_SESSION=Object.freeze({getState,subscribe,captureLegacySnapshot,destroy(){unsubscribe();listeners.clear();active=null;}});
 })(window);
