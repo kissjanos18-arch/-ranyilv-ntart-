@@ -332,3 +332,59 @@ test("migration panel locks every retry and cancel control when copy recovery is
   assert.equal(cancelButton.hidden, true);
   assert.match(output.children.map(node => node.textContent).join("\\n"), /helyreállítási ellenőrzés szükséges/i);
 });
+
+
+test("pre-copy readiness rejection keeps only the safe cancel path available while sync is quiesced", async () => {
+  const handlers = {};
+  const output = { children: [], replaceChildren() { this.children = []; }, appendChild(node) { this.children.push(node); } };
+  const makeButton = key => ({ disabled: false, hidden: true, textContent: "", addEventListener(type, handler) { handlers[key] = handler; } });
+  const inspectButton = makeButton("inspect");
+  const prepareButton = makeButton("prepare");
+  const executeButton = makeButton("execute");
+  const cancelButton = makeButton("cancel");
+  let lifecycleState = "quiesced";
+  let cancelCalls = 0;
+  const window = {
+    confirm: () => true,
+    MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS: { getSnapshot: () => ({ state: lifecycleState }) },
+    MYSHIFT_PERSONAL_MIGRATION_PREPARATION: {
+      createArchiveAndReadOnlyPlan: async () => ({
+        ownerUserId: "user-1",
+        archive: { archiveId: "archive-precopy" },
+        plan: { code: "indexeddb-copy-plan-ready", databases: [
+          { sourceName: "myshift_auto_backups_v1", targetName: "target-a", recordCount: 1, blobCount: 0, blobBytes: 0 },
+          { sourceName: "myshift_job_file_v1", targetName: "target-b", recordCount: 2, blobCount: 1, blobBytes: 512 }
+        ] }
+      }),
+      executePreparedCopy: async () => { throw new Error("owner-data-paths-not-ready"); }
+    },
+    MYSHIFT_PERSONAL_MIGRATION_CANCEL: async () => {
+      cancelCalls += 1;
+      lifecycleState = "legacy-active";
+      return { ok: true, code: "prepared-migration-cancelled" };
+    }
+  };
+  const document = {
+    getElementById(id) {
+      return id === "personalMigrationInspect" ? inspectButton :
+        id === "personalMigrationReport" ? output :
+        id === "personalMigrationPrepare" ? prepareButton :
+        id === "personalMigrationExecute" ? executeButton :
+        id === "personalMigrationCancel" ? cancelButton : null;
+    },
+    createElement() { return { textContent: "", className: "" }; }
+  };
+  vm.runInNewContext(source, { window, document, String, Number, Array, Promise });
+  await handlers.prepare();
+  await handlers.execute();
+  assert.equal(prepareButton.disabled, true);
+  assert.equal(inspectButton.disabled, true);
+  assert.equal(executeButton.hidden, true);
+  assert.equal(cancelButton.hidden, false);
+  assert.equal(cancelButton.disabled, false);
+  await handlers.cancel();
+  assert.equal(cancelCalls, 1);
+  assert.equal(prepareButton.disabled, false);
+  assert.equal(inspectButton.disabled, false);
+  assert.equal(cancelButton.hidden, true);
+});
