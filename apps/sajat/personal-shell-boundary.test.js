@@ -349,7 +349,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
- assert.match(lock,/if\(workspace\s*!==\s*"personal"\)return/);
+ assert.match(lock,/if\(workspace\s*!==\s*"personal"\)\s*return/);
  assert.match(worker,/CACHE_VERSION = "v92"/);
 });
 
@@ -453,7 +453,7 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
  const loadBaseline=html.slice(html.indexOf("function myshiftCloudLoadBaseline("),html.indexOf("const myshiftCloudEqual="));
  assert.match(loadBaseline,/localStorage\.getItem\(myshiftCloudOwnerKey\)!==route\.ownerId/);
  assert.match(loadBaseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
- assert.match(loadBaseline,/if\(!ownerSaved\).*myshiftCloudBaselineKey/s);
+ assert.doesNotMatch(loadBaseline,/localStorage\.getItem\(myshiftCloudBaselineKey\)/);
 });
 
 
