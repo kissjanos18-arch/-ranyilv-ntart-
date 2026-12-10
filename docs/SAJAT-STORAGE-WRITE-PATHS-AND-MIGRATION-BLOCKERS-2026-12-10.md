@@ -170,3 +170,10 @@ Every blocked result explicitly sets `legacyFallbackAllowed:false`. The helper p
 **Important:** this is a routing gate only. It is not yet connected to `myshiftCloudApply()`, upload, remote polling, baseline handling or the initial business-data reads. The application still follows its legacy pre-auth local-first startup path. Therefore no storage cutover has occurred, and signed-out/offline behavior still needs a deliberate design before the cloud engine can use this gate. The account-switch fail-closed guard and inactive migration helper remain unchanged.
 
 The current PR HEAD has no Actions run or check result reported yet; the newly added tests must not be described as passing until GitHub Actions completes successfully on the exact HEAD commit.
+
+
+## Owner cloud route invalidation on session changes
+
+The read-only routing result now includes an `isCurrent()` guard. A route is valid only while the shared Auth runtime still has the same authenticated user and revision, the runtime's revision check accepts that revision, and the owner-session facade still exposes the exact same owner ID, revision and adapter instance. A route captured before sign-out, account switch, storage failure or owner-session replacement therefore becomes stale and reports `false`; consumers must check this immediately before and after each asynchronous operation.
+
+Dedicated tests cover Auth revision changes and owner-session replacement. The SAJÁT Service Worker cache was advanced to v52. This remains a prepared safety primitive: cloud sync and initial data loading have not yet been switched to it, and no legacy keys or cloud data have been changed.
