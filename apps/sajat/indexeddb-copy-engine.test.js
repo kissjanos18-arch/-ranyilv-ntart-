@@ -2173,10 +2173,10 @@ test("recovery target inspection rejects unexpected object stores and schema dri
     report.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
     "target-schema-review-required"
   );
-  assert.equal(
-    report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1").status,
-    "target-exact-match"
-  );
+  const exactFilesEntry = report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1");
+  assert.equal(exactFilesEntry.status, "target-exact-match");
+  assert.equal(exactFilesEntry.targetMetadata.sourceSha256, await engineApi.hashRecordSet([]));
+  assert.equal(exactFilesEntry.targetMetadata.sourceSha256MatchesCurrentSource, true);
   assert.equal((await factory.databases()).length, 4);
   assert.equal(backupTarget.stores.get("snapshots").rows.get("backup-1").value, "source");
 });
