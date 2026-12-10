@@ -174,6 +174,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
    .eq("user_id",userId)
    .maybeSingle();
   if(error)throw error;
+  if(accessCheckGeneration!==myshiftCompanyAccessCheckGeneration)return false;
   if(!myshiftCompanyIsCurrentWorkspace(expectedGeneration,organizationId,userId,authRevision))return false;
   if(membership?.status==="active")return true;
   myshiftCompanyAccessRevoked=true;
@@ -186,6 +187,7 @@ async function myshiftCompanyVerifyActiveAccess(expectedGeneration=myshiftCompan
   queryAll("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
   return false;
  }catch(error){
+  if(accessCheckGeneration!==myshiftCompanyAccessCheckGeneration)return false;
   if(!myshiftCompanyIsCurrentWorkspace(expectedGeneration,organizationId,userId,authRevision))return false;
   console.warn("MYSHIFT céges tagságellenőrzés sikertelen:",error);
   myshiftCompanyAccessRevoked=true;
