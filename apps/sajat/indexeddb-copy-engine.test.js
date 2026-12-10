@@ -200,6 +200,7 @@ test("copy engine refuses an unreviewed plan before touching IndexedDB", async (
     databases: async () => []
   }, {
     copyPlan: { ok: true, ownerUserId: "owner-a" },
+    migrationId: "migration-a",
     attemptId: "attempt-a",
     verificationId: "verification-a",
     getProtectionSnapshot: async () => ({})
@@ -235,6 +236,7 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
         { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
       ]
     },
+    migrationId: "migration-a",
     attemptId: "attempt-a",
     verificationId: "verification-a",
     getProtectionSnapshot: async () => ({
