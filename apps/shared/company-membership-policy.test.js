@@ -52,11 +52,16 @@ test("suspended memberships receive no active company capabilities",()=>{
  }
 });
 
-test("company audit and approval identity helpers retain existing non-active semantics",()=>{
- assert.equal(policy.canViewAudit({role:"company_admin"}),true);
- assert.equal(policy.canViewAudit({role:"worker"}),false);
+test("company audit and approval access require an active membership",()=>{
+ assert.equal(policy.canViewAudit({role:"company_admin",status:"active"}),true);
+ assert.equal(policy.canViewAudit({role:"company_owner",status:"active"}),true);
+ assert.equal(policy.canViewAudit({role:"worker",status:"active"}),false);
+ assert.equal(policy.canViewAudit({role:"company_admin",status:"suspended"}),false);
+ assert.equal(policy.canViewAudit({role:"company_owner",status:"pending"}),false);
  assert.equal(policy.canManageCompanyProjects({role:"company_admin",status:"suspended"}),false);
- assert.equal(policy.canManageCompanyApproval({role:"company_owner",status:"suspended"}),true);
+ assert.equal(policy.canManageCompanyApproval({role:"company_owner",status:"active"}),true);
+ assert.equal(policy.canManageCompanyApproval({role:"company_owner",status:"suspended"}),false);
+ assert.equal(policy.canManageCompanyApproval({role:"company_owner",status:"pending"}),false);
  assert.ok(Object.isFrozen(policy));
 });
 
