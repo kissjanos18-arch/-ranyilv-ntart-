@@ -1142,8 +1142,10 @@ test("record set SHA-256 changes when a Blob payload changes", async () => {
   const first = await api.hashRecordSet([{ id: "file-1", blob: new Blob(["alpha"], { type: "application/pdf" }) }]);
   const second = await api.hashRecordSet([{ id: "file-1", blob: new Blob(["bravo"], { type: "application/pdf" }) }]);
   const same = await api.hashRecordSet([{ id: "file-1", blob: new Blob(["alpha"], { type: "application/pdf" }) }]);
+  const normalized = await api.hashRecordSet([{ id: "file-1", blob: await new Blob(["alpha"], { type: "application/pdf" }).arrayBuffer() }]);
   assert.match(first, /^[a-f0-9]{64}$/);
   assert.equal(first, same);
+  assert.equal(first, normalized);
   assert.notEqual(first, second);
 });
 
