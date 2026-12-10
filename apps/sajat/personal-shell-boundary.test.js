@@ -652,3 +652,18 @@ test("SAJÁT local-data detection prompts for unclaimed legacy keys but ignores 
  assert.match(detect,/unclaimedLegacy=!!route&&legacyOwner===null&&localOwner===null/);
  assert.match(detect,/ownsLegacy\|\|unclaimedLegacy\?legacyKeys/);
 });
+
+
+test("SAJÁT JOB FILE async reads and writes revalidate the captured owner route",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.match(html,/const myshiftJobFileRouteByDatabase=new WeakMap\(\)/);
+ assert.match(html,/function myshiftJobFileRequireCurrent\(db\)/);
+ assert.match(html,/myshiftJobFileRouteByDatabase\.set\(request\.result,route\)/);
+ for(const [name,next] of [["deleteJobFileFolder","async function renderJobFileAttachments"],["renderJobFileAttachments","async function jobFileAddAttachments"],["jobFileAddAttachments","async function downloadJobFileAttachment"],["downloadJobFileAttachment","let jobFilePreviewUrl"],["openJobFilePreview","function closeJobFilePreview"],["deleteJobFileAttachment","function addProject"]]){
+  const start=html.indexOf("function "+name+"(");
+  const end=html.indexOf(next,start);
+  assert.ok(start>=0&&end>start,name+" source range must exist");
+  const body=html.slice(start,end);
+  assert.match(body,/myshiftJobFileRequireCurrent\(db\)|route\.isCurrent\(\)/,name+" must revalidate its owner route");
+ }
+});
