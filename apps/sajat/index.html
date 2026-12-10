@@ -6039,7 +6039,7 @@ function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null}={}){
  const entries=[{key:"personal_snapshot_v1",value:snapshot}];
  let activeDrive=null;
  try{
-  if(ownerMarker===route.ownerId||allowUnclaimed&&ownerMarker===null)activeDrive=localStorage.getItem("myshift_drive_active_v1");
+  if(driveGpsSession)activeDrive=JSON.stringify(driveGpsSession);else if(ownerMarker===route.ownerId||allowUnclaimed&&ownerMarker===null)activeDrive=localStorage.getItem("myshift_drive_active_v1");
   if(activeDrive!==null)entries.push({key:"drive_active_session_v1",value:activeDrive});
   route.storage.writeBatch(entries);
   if(!route.isCurrent()||route.storage.getItem("personal_snapshot_v1")!==snapshot)return {ok:false,code:"owner-snapshot-readback-failed"};
