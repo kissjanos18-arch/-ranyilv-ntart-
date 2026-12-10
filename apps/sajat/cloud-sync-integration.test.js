@@ -11,7 +11,7 @@ test("migration copy helpers are loaded but execute only after explicit user con
  assert.ok(coordinator>=0&&copyEngine>=0&&archive>=0&&coordinator<inline&&copyEngine<inline&&archive<inline);
  assert.match(source,/async executePreparedCopy\(\)[\s\S]*?MYSHIFT_INDEXEDDB_COPY_ENGINE\.copyIndexedDBTargets/);
  assert.match(source,/personalMigrationExecute/);
- assert.ok(panelSource.includes('window.confirm("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis'));
+ assert.match(panelSource,/FIGYELEM: létrejön a két SAJÁT IndexedDB-céladatbázis/);
 });
 
 test("retry and upload-lock waits use tracked cancellable lifecycle delays",()=>{assert.match(source,/while\(myshiftCloudUploading\)\{const elapsed=await myshiftCloudLifecycleDelay\(100\);if\(elapsed!==true\|\|!uploadIsCurrent\(\)\)return Object\.freeze\(\{status:"retry-required",code:"upload-wait-cancelled"\}\);\}/);assert.match(source,/const elapsed=await myshiftCloudLifecycleDelay\(delays\[attempt\]\);if\(elapsed!==true\|\|generation!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==userId\)return;/);assert.doesNotMatch(source,/await new Promise\(resolve=>setTimeout\(resolve,\s*(100|delays\[attempt\])\)\)/);});
@@ -272,7 +272,7 @@ test("prepared owner-scoped copy awaits post-activation cloud sync and reports i
  const body=source.slice(start,end);
  const activation=body.indexOf("myshiftCloudLifecycle.activateNewNamespace");
  const sync=body.indexOf("await myshiftCloudSyncNow()",activation);
- const result=body.indexOf("return Object.freeze({...result,cloudSyncStatus})",sync);
+ const result=body.indexOf("return Object.freeze({...result,strategy:prepared.strategy,cloudSyncStatus})",sync);
  assert.ok(activation>=0&&sync>activation&&result>sync);
  assert.match(body,/const syncResult=await myshiftCloudSyncNow\(\)/);
  assert.match(body,/cloudSyncStatus=syncResult\?\.status==="synchronized"\?"synchronized":syncResult\?\.status==="conflict-review-required"\?"conflict-review-required":"retry-required"/);
