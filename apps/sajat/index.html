@@ -6159,6 +6159,8 @@ async async function myshiftCloudClaimLegacyIndexedDBSources(userId){
  else if(state.state!=="quiesced"&&state.state!=="quiescing")throw new Error("A jelenlegi szinkronállapotban a tulajdonosi jóváhagyás nem végezhető el.");
  if(!await myshiftCloudLifecycle.waitForQuiescence(10000))throw new Error("Futó felhőművelet maradt; a régi adatokhoz nem nyúltunk.");
  const protection=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
+ const expectedProtection=protection();
+ if(!expectedProtection||expectedProtection.status!=="quiesced"||expectedProtection.pendingWrites!==0||expectedProtection.pendingRetries!==0||expectedProtection.pendingPulls!==0||expectedProtection.sessionUserId!==userId||expectedProtection.ownerUserId!==userId)throw new Error("A tulajdonosi munkamenet nem stabil a jóváhagyáshoz.");
  let archived=false;
  try{
   const archiveId="personal-owner-claim-"+crypto.randomUUID();
@@ -6167,6 +6169,8 @@ async async function myshiftCloudClaimLegacyIndexedDBSources(userId){
   });
   if(!archive.ok||archive.persisted!==true||archive.code!=="owner-archive-persisted-and-verified")
    throw new Error("A változatlan forrásarchívum nem készült el és nem lett visszaellenőrizve ("+(archive.code||"ismeretlen hiba")+").");
+  const afterArchiveProtection=protection();
+  if(!afterArchiveProtection||afterArchiveProtection.status!=="quiesced"||afterArchiveProtection.pendingWrites!==0||afterArchiveProtection.pendingRetries!==0||afterArchiveProtection.pendingPulls!==0||afterArchiveProtection.sessionUserId!==userId||afterArchiveProtection.ownerUserId!==userId||afterArchiveProtection.generation!==expectedProtection.generation||myshiftCloudUser?.id!==userId)throw new Error("A tulajdonosi munkamenet megváltozott az archívum után.");
   archived=true;
   const db=await new Promise((resolve,reject)=>{
    const request=indexedDB.open("myshift_auto_backups_v1",1);
@@ -6178,8 +6182,9 @@ async async function myshiftCloudClaimLegacyIndexedDBSources(userId){
    const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots"),request=store.getAll();
    const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("A mentési tulajdonosjelölés megszakadt."));tx.onerror=()=>reject(tx.error||new Error("A mentési tulajdonosjelölés hibás."));});
    request.onsuccess=()=>{
+    const liveProtection=protection();
     const rows=request.result||[];
-    if(rows.some(row=>!row||typeof row.id!=="string"||(row.ownerId&&row.ownerId!==userId))){
+    if(myshiftCloudUser?.id!==userId||!liveProtection||liveProtection.status!=="quiesced"||liveProtection.generation!==expectedProtection.generation||rows.some(row=>!row||typeof row.id!=="string"||(row.ownerId&&row.ownerId!==userId))){
      try{tx.abort();}catch(_){}return;
     }
     rows.forEach(row=>{if(row.ownerId!==userId)store.put(Object.assign({},row,{ownerId:userId}));});
