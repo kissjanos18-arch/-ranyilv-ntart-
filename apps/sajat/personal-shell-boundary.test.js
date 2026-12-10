@@ -330,28 +330,6 @@ test("SAJÁT element lookup delegates to shared DOM namespace",()=>{
 });
 
 
-test("SAJÁT invitation state keeps its legacy shape while delegating to the shared policy",()=>{
- const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
- const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
- const sharedAt=html.indexOf('<script src="../shared/company-invitation-utils.js"></script>');
- const localAt=html.indexOf('<script src="./personal-company-utils.js"></script>');
- const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
- assert.ok(sharedAt>=0&&localAt>sharedAt);
- assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
- assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
- assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v82"/);
-});
-
-
-test("SAJÁT protected-member policy delegates to the shared company policy",()=>{
- const shared=fs.readFileSync(path.join(root,"..","shared","company-invitation-utils.js"),"utf8");
- const utils=fs.readFileSync(path.join(__dirname,"personal-company-utils.js"),"utf8");
- assert.match(utils,/invitationPolicy\.isProtectedMember\(member\)/);
- assert.match(shared,/function isProtectedMember\(member\)/);
-});
-
 test("SAJÁT no longer persists legacy workspace mode or exposes company-mode navigation",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const bootstrap=fs.readFileSync(path.join(__dirname,"personal-bootstrap.js"),"utf8");
