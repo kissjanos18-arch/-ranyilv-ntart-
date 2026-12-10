@@ -135,7 +135,7 @@ class FakeIndexedDBFactory {
 
 test("copy engine import is inert and exposes only explicit operations", () => {
   const api = load();
-  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal", "appendPersistentMigrationJournalEvent"].sort());
+  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal", "inspectPersistentMigrationRecovery", "appendPersistentMigrationJournalEvent", "hashRecordSet"].sort());
 });
 
 test("copy engine refuses missing dependencies without opening or creating a database", async () => {
@@ -399,4 +399,49 @@ test("record set SHA-256 changes when a Blob payload changes", async () => {
   assert.match(first, /^[a-f0-9]{64}$/);
   assert.equal(first, same);
   assert.notEqual(first, second);
+});
+
+test("persistent recovery inspection is read-only and refuses reused attempts", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a",
+    attemptId: "attempt-old", verificationId: "verify-old",
+    context: {
+      schemaVersion: 1, migrationId: "migration-old", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const migrationApi = {
+    validateMigrationJournalTransitions: () => ({ ok: true, stepStates: { backups: "inspecting", jobFiles: "new" } }),
+    classifyMigrationRecoveryAttempt: input => {
+      assert.equal(input.previousJournal.attemptId, "attempt-old");
+      assert.equal(input.currentJournal.attemptId, "attempt-new");
+      assert.equal(input.currentJournal.events.length, 0);
+      return "manual-recovery-review-required";
+    }
+  };
+  const saved = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-old:1", attemptId: "attempt-old",
+    verificationId: "verify-old", step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:01.000Z"
+  }, migrationApi);
+  assert.equal(saved.ok, true);
+  const result = await api.inspectPersistentMigrationRecovery(factory, {
+    ownerUserId: "owner-a", archiveId: "archive-a",
+    previousAttemptId: "attempt-old", nextAttemptId: "attempt-new",
+    previousPreflight: {}, currentPreflight: {}, currentTargets: {}
+  }, migrationApi);
+  assert.equal(result.ok, true);
+  assert.equal(result.classification, "manual-recovery-review-required");
+  assert.equal(result.readOnly, true);
+  assert.equal(result.writesJournal, false);
+  assert.equal(result.createsTargets, false);
+  assert.equal(result.previousMigrationId, "migration-old");
 });
