@@ -771,3 +771,22 @@ test("CÉGES company.js DOM references resolve across its shell and mounted work
  assert.match(shell,/script\.src=["']\.\/company\.js["']/,"the standalone shell must load the company function module");
  assert.match(shell,/mount\.innerHTML=fragment/,"the workspace markup must be mounted before the company module is initialized");
 });
+
+
+test("SAJÁT retained company GPS and map entry points fail closed before side effects",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ for(const [name,next] of [
+  ["myshiftCompanyRenderProjectMap","function myshiftCompanyRenderProjects"],
+  ["myshiftCompanyGpsInitMap","async function myshiftCompanyGpsLoadPoints"],
+  ["myshiftCompanyStartGpsDrive","async function myshiftCompanyStopGpsDrive"],
+  ["myshiftCompanyProjectOpenLocation","function myshiftCompanyProjectUpdateLocationLabel"]
+ ]){
+  const start=html.indexOf("function "+name+"(")>=0?html.indexOf("function "+name+"("):html.indexOf("async function "+name+"(");
+  const end=html.indexOf(next,start+name.length);
+  assert.ok(start>=0&&end>start,name+" source range must exist");
+  const body=html.slice(start,end);
+  assert.match(body,/if\(window\.MYSHIFT_APP_KIND===["']sajat["']\)return/,name+" must fail closed in SAJÁT before touching company-only browser capabilities");
+ }
+ const badge=html.slice(html.indexOf("function myshiftCompanyRefreshNotificationBadge("),html.indexOf("function myshiftCompanyOpenNotifications("));
+ assert.match(badge,/if\(window\.MYSHIFT_APP_KIND===["']sajat["']\)return/,"company notification polling must remain disabled in SAJÁT");
+});
