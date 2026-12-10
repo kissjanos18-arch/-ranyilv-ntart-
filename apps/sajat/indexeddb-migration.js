@@ -5,8 +5,20 @@
     { name: "myshift_auto_backups_v1", target: "myshift_sajat_auto_backups_v1", store: "snapshots" },
     { name: "myshift_job_file_v1", target: "myshift_sajat_job_file_v1", store: "files" }
   ];
+  function ownerScopedTargetName(prefix, ownerUserId) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim()) return null;
+    return prefix + encodeURIComponent(ownerUserId);
+  }
+  function expectedForOwner(ownerUserId) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim()) return expected;
+    return [
+      { name: "myshift_auto_backups_v1", target: ownerScopedTargetName("myshift_sajat_auto_backups_v1:", ownerUserId), store: "snapshots" },
+      { name: "myshift_job_file_v1", target: ownerScopedTargetName("myshift_sajat_job_file_v1:", ownerUserId), store: "files" }
+    ];
+  }
 
-  async function inspectIndexedDB(factory) {
+  async function inspectIndexedDB(factory, ownerUserId) {
+    const expectedDatabases = expectedForOwner(ownerUserId);
     if (!factory || typeof factory.databases !== "function") {
       return { supported: false, readOnly: true, databases: [], reason: "A böngésző nem támogatja az adatbázislista biztonságos lekérdezését." };
     }
@@ -27,7 +39,8 @@
     return {
       supported: true,
       readOnly: true,
-      databases: expected.map(item => {
+      ownerUserId: typeof ownerUserId === "string" ? ownerUserId : null,
+      databases: expectedDatabases.map(item => {
         const source = byName.get(item.name);
         const target = byName.get(item.target);
         return {
@@ -143,8 +156,8 @@
     }
   }
 
-  async function inspectMigrationReadiness(factory) {
-    const inventory = await inspectIndexedDB(factory);
+  async function inspectMigrationReadiness(factory, ownerUserId) {
+    const inventory = await inspectIndexedDB(factory, ownerUserId);
     const report = {
       supported: inventory.supported,
       readOnly: true,
@@ -204,7 +217,7 @@
   }
 
   async function inspectExistingMigrationTargets(factory, expectedIdentity, hashRecordSet) {
-    const inventory = await inspectIndexedDB(factory);
+    const inventory = await inspectIndexedDB(factory, expectedIdentity && expectedIdentity.ownerUserId);
     const report = {
       supported: inventory.supported,
       readOnly: true,
@@ -446,7 +459,7 @@
     if (!archive || archive.ownerUserId !== input.ownerUserId || archive.archiveId !== input.archiveId) {
       return blocked("persisted-owner-archive-identity-mismatch");
     }
-    const inventory = await inspectIndexedDB(factory);
+    const inventory = await inspectIndexedDB(factory, input.ownerUserId);
     if (!inventory.supported) return blocked("indexeddb-inventory-unavailable", inventory.reason);
     const plan = [];
     for (const item of inventory.databases) {
@@ -844,10 +857,8 @@
   }
 
   function isIndexedDBInventorySafeForMigration(report) {
-    const expected = [
-      ["myshift_auto_backups_v1", "myshift_sajat_auto_backups_v1", "snapshots"],
-      ["myshift_job_file_v1", "myshift_sajat_job_file_v1", "files"]
-    ];
+    const expected = expectedForOwner(report && report.ownerUserId)
+      .map(item => [item.name, item.target, item.store]);
     if (!report || report.supported !== true || report.readOnly !== true ||
         report.ready !== true || !Array.isArray(report.databases) ||
         report.databases.length !== expected.length) return false;
@@ -1353,7 +1364,7 @@
     }
 
     try {
-      const inventory = await inspectMigrationReadiness(factory);
+      const inventory = await inspectMigrationReadiness(factory, settings.ownerUserId);
       if (!inventory.ready || inventory.databases.length !== 2) {
         return { ok: false, code: "source-inventory-not-ready", inventory, readOnly: true };
       }
@@ -1377,7 +1388,7 @@
         return { ok: false, code: "cloud-session-changed-during-source-read", readOnly: true };
       }
 
-      const freshInventory = await inspectMigrationReadiness(factory);
+      const freshInventory = await inspectMigrationReadiness(factory, settings.ownerUserId);
       const finalProtection = await protectionProvider();
       if (!sameProtection(initialProtection, finalProtection)) {
         return { ok: false, code: "cloud-session-changed-during-source-read", readOnly: true };
@@ -1793,7 +1804,7 @@
       const [journal, stored, inventory] = await Promise.all([
         readOwnerArchiveJournal(indexedDBApi, ownerUserId, archiveId),
         readOwnerArchiveEnvelope(indexedDBApi, ownerUserId, archiveId),
-        inspectMigrationReadiness(sourceFactory)
+        inspectMigrationReadiness(sourceFactory, ownerUserId)
       ]);
       if (!journal.ok || journal.record.status !== "verified") {
         return { ok: false, code: "owner-archive-journal-not-verified", journal, readOnly: true };
