@@ -285,7 +285,8 @@
       if (record.ownerUserId !== ownerUserId || record.archiveId !== archiveId ||
           record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId) ||
           typeof record.verificationId !== "string" || !record.verificationId.trim() ||
-          !isValidJournalContext(record.context, ownerUserId, archiveId)) {
+          !isValidJournalContext(record.context, ownerUserId, archiveId) ||
+          record.migrationId !== record.context.migrationId) {
         return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
       }
       const validation = migrationApi.validateMigrationJournalTransitions(record.journal);
