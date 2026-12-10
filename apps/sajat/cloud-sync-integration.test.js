@@ -194,3 +194,16 @@ test("JOB FILE switches to owner-scoped storage only after target-verified copy 
  assert.match(route,/await indexedDB\.databases\(\)/);
  assert.match(route,/Az átállított JOB FILE céladatbázis hiányzik/);
 });
+
+
+test("owner copy advances through guarded lifecycle phases before activation and sync resume",()=>{
+ const copy=source.indexOf("async executePreparedCopy()");
+ const begin=source.indexOf("myshiftCloudLifecycle.beginCopy()",copy);
+ const engine=source.indexOf("copyIndexedDBTargets(indexedDB",begin);
+ const verify=source.indexOf("myshiftCloudLifecycle.requireVerification()",engine);
+ const marker=source.indexOf('localStorage.setItem("myshift_job_file_legacy_owner_v1",jobFileOwnerMarker)',verify);
+ const activate=source.indexOf("myshiftCloudLifecycle.activateNewNamespace",marker);
+ const resume=source.indexOf("myshiftCloudSyncNow()",activate);
+ assert.ok(copy>=0&&begin>copy&&engine>begin&&verify>engine&&marker>verify&&activate>marker&&resume>activate);
+ assert.match(source,/cloudSyncQuiesced:protection\\.quiesceComplete===true&&protection\\.syncAllowed===false/);
+});
