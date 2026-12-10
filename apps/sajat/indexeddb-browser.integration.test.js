@@ -149,7 +149,7 @@ async function createFixture(page, originUrl, options = {}) {
   }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
 }
 
-test("${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
+test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
   const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
@@ -170,7 +170,7 @@ test("${browserLabel} native IndexedDB executes add-only merge and preserves Blo
   }
 });
 
-test("${browserLabel} native IndexedDB blocks conflicting target content before either target write", async () => {
+test(`${browserLabel} native IndexedDB blocks conflicting target content before either target write`, async () => {
   const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
@@ -189,7 +189,7 @@ test("${browserLabel} native IndexedDB blocks conflicting target content before 
   }
 });
 
-test("${browserLabel} native IndexedDB blocks a legacy Blob changed after archive verification", async () => {
+test(`${browserLabel} native IndexedDB blocks a legacy Blob changed after archive verification`, async () => {
   const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
