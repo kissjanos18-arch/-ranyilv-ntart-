@@ -113,3 +113,16 @@ A 49 IndexedDB copy-engine teszteset a tesztfájlban szereplő tesztdefiníciók
 ## A százalék értelmezése
 
 A **70%** azt jelenti, hogy a SAJÁT alkalmazásból a régi céges függvény-, állapot- és CSS-kód, valamint a régi platform-admin stílusok kikerültek, miközben a kompatibilitási tiltás megmaradt. A teljes program záró kockázatai – a CÉGES/KÖZPONTI futásidejű igazolása, az adat- és origin-izoláció, a migráció valós integrációja és a teljes regressziós teszt – még hátravannak. A projekt csak ezek lezárása után tekinthető késznek.
+
+## CÉGES belső függőségi audit – 2026-12-10
+
+A CÉGES belépési pont, a company-bootstrap.js, a company.js, a jogosultsági modulok, a megosztott segédek és a Service Worker közötti függőségi láncot újra áttekintettem.
+
+- A scriptbetöltési sorrend a függőségekhez illeszkedik: shared runtime → DOM → dátum → munkaidő-segédek → meghívási segédek → CÉGES domain-ellenőrző → tagsági policy → CÉGES jogosultságok → riportmodulok → bootstrap. A company.js csak a workspace HTML mountolása után, dinamikus klasszikus scriptként töltődik be.
+- A company-permissions.js aktív CÉGES fogyasztó: a tagsági policy és meghívási segédek API-jaira épít, és külön kezeli a munkaidő-jóváhagyást, szerkesztési kérelmeket, projektfelelősi hozzárendeléseket és JOB FILE-hozzáférést. A modul megmarad; a kliensoldali képességvizsgálat nem helyettesíti a szerveroldali RLS/RPC védelmet.
+- A company-domain-utils.js nem tartalmaz duplikált domainlogikát: induláskor fail-fast módon ellenőrzi, hogy a közös MYSHIFT_WORK_ENTRY_UTILS modul betöltődött-e. A CÉGES munkaidő-kategória-, perc- és dátumsegédek tényleges implementációja a közös modulban van. Az ellenőrző shimet megtartottam.
+- A CÉGES Service Worker precache-listája tartalmazza a belépési pont és a bootstrap által használt CÉGES modulokat, valamint a szükséges shared runtime/policy fájlokat. A jelen audit nem módosított futásidejű PWA-erőforrást, ezért a CÉGES cache-verziót nem emeltem.
+- A CÉGES boundary teszt korábbi SAJÁT céges függvényeknek legyen CÉGES megfelelője ellenőrzése a SAJÁT kódtisztítás után üres halmazon is átmehetett. Ezt lecseréltem egy szigorúbb ellenőrzésre, amely megköveteli a régi myshiftCompany... függvénydeklarációk és hívások hiányát a SAJÁT belépési HTML-ből.
+- A célzott tesztet és a teljes regressziós csomagot ebben a körben nem futtattam. A forrás statikus ellenőrzése nem bizonyítja a böngészős futásidejű működést, a teljes jogosultsági izolációt vagy az összes aszinkron útvonal helyességét.
+
+Ez a kör nem talált bizonyítottan eltávolítható CÉGES futásidejű modult. A jogosultsági és domainlogikát változatlanul hagytam; a következő lépés a KÖZPONTI belső függőségek, majd a migrációs coordinator és a cloud-sync lifecycle valós összekapcsolási pontjainak auditja.
