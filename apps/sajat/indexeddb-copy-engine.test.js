@@ -1801,8 +1801,8 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   assert.equal(result.code, "indexeddb-targets-copied-and-verified");
   assert.equal(result.createsTargets, true);
   assert.equal(result.deletesLegacyData, false);
-  assert.deepEqual(result.databases.map(row => row.status), ["verified", "verified"]);
-  assert.deepEqual(result.databases.map(row => row.recordCount), [1, 1]);
+  assert.deepEqual(Array.from(result.databases, row => row.status), ["verified", "verified"]);
+  assert.deepEqual(Array.from(result.databases, row => row.recordCount), [1, 1]);
   assert.equal(result.databases[1].blobCount, 1);
   assert.equal(result.databases[1].blobBytes, fileBlob.size);
 
@@ -1812,9 +1812,9 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
   ]) {
     const source = await migrationApi.readDatabaseRecords(factory, sourceName, storeName);
     const target = await migrationApi.readDatabaseRecords(factory, targetName, storeName);
-    assert.deepEqual(target.records, expectedRecords);
+    assert.deepEqual(Array.from(target.records), expectedRecords);
     assert.equal(target.databaseVersion, 1);
-    assert.deepEqual(target.storeNames.slice().sort(), [storeName, "__myshift_migration_meta"].sort());
+    assert.deepEqual(Array.from(target.storeNames).sort(), [storeName, "__myshift_migration_meta"].sort());
     assert.equal(migrationApi.isComparisonSafeForMigration(
       await migrationApi.compareRecords(source.records, target.records)
     ), true);
