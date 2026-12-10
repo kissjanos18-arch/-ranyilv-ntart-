@@ -83,7 +83,7 @@
     const generationValid = typeof (sync && sync.generation) === "string"
       ? !!sync.generation.trim()
       : Number.isSafeInteger(sync && sync.generation) && sync.generation >= 0;
-    const quiesced = !!sync && (sync.state === "quiesced" || sync.status === "quiesced");
+    const quiesced = !!sync && (sync.state === "quiesced" || (sync.state === undefined && sync.status === "quiesced"));
     if (!sync || !quiesced ||
         sync.activeOperations !== 0 ||
         sync.pendingWrites !== 0 || sync.pendingRetries !== 0 ||
