@@ -369,6 +369,13 @@
         const store = tx.objectStore(JOURNAL_STORE);
         const key = journalKey(identity.ownerUserId, identity.archiveId, identity.attemptId);
         let outcome = null;
+        // Install transaction completion handlers before any fail-closed early abort.
+        tx.oncomplete = () => resolve(outcome || { ok: false, code: "migration-journal-empty-commit" });
+        tx.onabort = () => {
+          if (outcome) resolve(outcome);
+          else reject(tx.error || new Error("migration-journal-transaction-aborted"));
+        };
+        tx.onerror = () => reject(tx.error || new Error("migration-journal-transaction-failed"));
         if (!store || typeof store.getAll !== "function") {
           outcome = { ok: false, code: "migration-journal-identity-scan-unavailable" };
           try { tx.abort(); } catch (_) {}
@@ -520,12 +527,6 @@
           };
         };
         get.onerror = () => reject(get.error || new Error("migration-journal-read-failed"));
-        tx.oncomplete = () => resolve(outcome || { ok: false, code: "migration-journal-empty-commit" });
-        tx.onabort = () => {
-          if (outcome) resolve(outcome);
-          else reject(tx.error || new Error("migration-journal-transaction-aborted"));
-        };
-        tx.onerror = () => reject(tx.error || new Error("migration-journal-transaction-failed"));
       });
     } finally { db.close(); }
   }
