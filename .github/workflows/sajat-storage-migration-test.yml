@@ -22,7 +22,7 @@ on:
       - "apps/sajat/cloud-sync-lifecycle.js"
       - "apps/sajat/cloud-sync-lifecycle.test.js"
       - "apps/sajat/cloud-sync-integration.test.js"
-      - "apps/sajat/indexeddb-migration.js"
+      - "apps/sajat/indexeddb-copy-engine.js"\n      - "apps/sajat/indexeddb-copy-engine.test.js"\n      - "apps/sajat/indexeddb-migration.js"
       - "apps/sajat/indexeddb-migration.test.js"
       - "apps/shared/runtime-boundary.test.js"
       - "apps/shared/runtime.js"
@@ -47,4 +47,4 @@ jobs:
         with:
           node-version: 22
       - name: Run storage migration and three-app boundary tests
-        run: node --test apps/sajat/owner-cloud-routing.test.js apps/sajat/owner-storage-bridge.test.js apps/sajat/owner-storage-session.test.js apps/sajat/owner-storage.test.js apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/cloud-sync-integration.test.js apps/shared/runtime-boundary.test.js
+        run: node --test apps/sajat/indexeddb-copy-engine.test.js apps/sajat/owner-cloud-routing.test.js apps/sajat/owner-storage-bridge.test.js apps/sajat/owner-storage-session.test.js apps/sajat/owner-storage.test.js apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/cloud-sync-integration.test.js apps/shared/runtime-boundary.test.js
