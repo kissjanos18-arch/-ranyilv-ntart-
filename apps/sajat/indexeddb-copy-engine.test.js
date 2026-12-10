@@ -647,6 +647,54 @@ test("restore requires the matching target-verified lifecycle before creating re
   assert.equal(names.has("myshift_sajat_restore_job_file_v1"), false);
 });
 
+test("restore refuses a lifecycle journal from a different migration ID", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const originalIdentity = { ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-original" };
+  for (const state of ["prepared", "target-created", "records-copied", "target-verified"]) {
+    const event = await api.appendPersistentMigrationLifecycleEvent(factory, originalIdentity, state, migrationApi);
+    assert.equal(event.ok, true, state);
+  }
+  const envelope = {
+    schemaVersion: 1, ownerUserId: "owner-a", archiveId: "archive-a",
+    records: { backups: [], jobFiles: [] },
+    sources: {
+      backups: { databaseName: "myshift_auto_backups_v1", storeName: "snapshots", recordCount: 0, uniqueIdCount: 0, blobCount: 0, blobBytes: 0 },
+      jobFiles: { databaseName: "myshift_job_file_v1", storeName: "files", recordCount: 0, uniqueIdCount: 0, blobCount: 0, blobBytes: 0 }
+    }
+  };
+  const result = await api.restoreOwnerArchiveToIsolatedTargets(factory, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-other",
+    protectionGeneration: "generation-a",
+    getProtectionSnapshot: async () => ({
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
+    }),
+    readPersistedArchive: async () => ({ ok: true, envelope }),
+    verifyPersistedArchive: async () => ({
+      ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" }
+    })
+  }, {
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: records => ({
+      ok: true, recordCount: records.length, uniqueIdCount: records.length,
+      blobCount: 0, blobBytes: 0
+    }),
+    isComparisonSafeForMigration: () => true,
+    isSupportedLegacyStoreSchema: () => true,
+    validateMigrationLifecycleJournal: migrationApi.validateMigrationLifecycleJournal,
+    readDatabaseRecords: async () => ({})
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "restore-requires-matching-target-verified-lifecycle");
+  const names = new Set((await factory.databases()).map(row => row.name));
+  assert.equal(names.has("myshift_sajat_restore_auto_backups_v1"), false);
+  assert.equal(names.has("myshift_sajat_restore_job_file_v1"), false);
+  const original = await api.readPersistentMigrationLifecycle(factory, originalIdentity, migrationApi);
+  assert.equal(original.validation.state, "target-verified");
+});
+
 test("restore target-open failure records recovery-required in the matching lifecycle", async () => {
   const api = load();
   const migrationApi = loadMigrationApi();
