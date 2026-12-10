@@ -135,8 +135,8 @@ test("every app-local script and stylesheet referenced by an entry page is preca
 });
 
 
-test("company membership policy is precached only by the two apps that use it",()=>{
- assert.ok(workers.sajat.includes('"../shared/company-membership-policy.js"'));
+test("company membership policy is precached only by the standalone company app",()=>{
+ assert.ok(!workers.sajat.includes('"../shared/company-membership-policy.js"'));
  assert.ok(workers.ceges.includes('"../shared/company-membership-policy.js"'));
  assert.ok(!workers.kozponti.includes('"../shared/company-membership-policy.js"'));
 });
@@ -164,8 +164,6 @@ test("shared browser helpers load before every app module that consumes them",()
   assert.ok(index(app,dependency)<index(app,consumer),app+" loads "+dependency+" before "+consumer);
  };
  before("sajat","../shared/dom.js","./personal-data-utils.js");
- before("sajat","../shared/company-invitation-utils.js","./personal-company-utils.js");
- before("sajat","../shared/company-membership-policy.js","./personal-company-utils.js");
  before("ceges","../shared/company-membership-policy.js","./company-permissions.js");
  before("sajat","../shared/date.js","./personal-time-utils.js");
  before("sajat","../shared/date.js","./personal-calendar-utils.js");
