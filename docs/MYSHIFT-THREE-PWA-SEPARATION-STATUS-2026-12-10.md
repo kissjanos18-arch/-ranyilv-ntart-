@@ -139,20 +139,34 @@ Az IndexedDB archiválási elővizsgálat és a másoló motor védelmi kapuja m
 A migrációs coordinator, az IndexedDB másoló motor és a copy/restore folyamat továbbra sincs betöltve vagy automatikusan meghívva a SAJÁT alkalmazásban. A SAJÁT indulási útvonal csak a lifecycle adaptert és a meglévő cloud-sync motort tölti be. A migráció nem aktiválódott, legacy localStorage/IndexedDB/JOB FILE adat nem lett átírva vagy törölve.
 
 A cloud-sync-lifecycle.js az alkalmazás offline cache-ében szerepel, ezért a SAJÁT Service Worker cache-verzióját v82-ről v83-ra emeltem. A teljes regressziós és böngészős teszt továbbra is a projekt végére marad.
-## Owner-bound localStorage réteg – integrációs határ
+## Owner-bound localStorage réteg – aktuális integrációs állapot
 
-A SAJÁT belépési pont betölti az owner-storage, owner-storage-bridge, owner-storage-session és owner-cloud-routing modulokat. A session modul a megosztott Auth állapotból létrehozza az adott felhasználó névterét, a bridge pedig explicit hívásra, tulajdonos-ellenőrzéssel és readback ellenőrzéssel tud legacy snapshotot másolni. A routing modul kizárólag az aktuális Auth revisionnel és user ID-val egyező owner adaptert adja vissza, legacy fallback nélkül.
+A korábbi dokumentáció azon megállapítása, hogy az owner-alapú tárhelyútvonalnak nincs aktív hívója, elavult volt. A jelenlegi SAJÁT `index.html` már ténylegesen használja a `MYSHIFT_SAJAT_CLOUD_ROUTING.resolve()` útvonalat és a tulajdonoshoz kötött storage adaptert:
 
-A forrásfüggőségi audit azonban nem talált aktív hívót a SAJÁT alkalmazás inline adat- és cloud-sync útvonalában: a személyes belépési HTML nem hívja a MYSHIFT_SAJAT_CLOUD_ROUTING.resolve() API-t, és a cloud-sync működése továbbra is a legacy localStorage kulcsokra épül. A owner-bound adapter betöltése tehát még nem jelenti azt, hogy az alkalmazás már ezen keresztül olvas vagy ír. A captureLegacySnapshot() explicit bridge műveletet sem kapcsoltam automatikus induláshoz.
+- A `myshiftCloudHydrateLegacyForOwner()` először a hitelesített tulajdonos névterében keresi a `personal_snapshot_v1` pillanatképet; csak annak hiányában, az owner-marker és a munkamenet ellenőrzése után olvassa a legacy kulcsokat.
+- A legacy adatok beolvasása stabil, kétszeri forrásolvasással és tulajdonos-ellenőrzéssel történik; az első owner snapshot visszaolvasás-ellenőrzéssel készül.
+- A `myshiftCloudApply()` és a központi `persist()` mentési útvonal az owner namespace-be ír, és a session/revision kötést ellenőrzi.
+- Az eredeti legacy kulcsok automatikus törlése és általános visszaírása nincs bekapcsolva. A legacy adatokat az átmeneti kompatibilitási útvonal még olvashatja, ezért ez nem tekinthető teljes localStorage-migrációnak vagy origin-szintű izolációnak.
+- Az owner-storage bridge külön, explicit capture API-ja továbbra sem része az automatikus indulásnak; az automatikus capture-t nem aktiváltam.
 
-Ezért a legacy kulcsok megmaradnak, az owner névtérbe történő átállás nincs aktiválva, és a korábbi IndexedDB/JOB FILE adatbázisok sem kerülnek törlésre vagy átnevezésre. A következő migrációs feladat a cloud-sync és a személyes adat-hozzáférési útvonal ellenőrzött, tulajdonoshoz kötött integrációja, előtte/utána visszaolvasható archívummal és visszaállítási ággal.
+## IndexedDB és cloud-sync migráció – pontosított végrehajtási határ
 
-## CÉGES bootstrap árva kompatibilitási stub eltávolítása – 2026-12-10
+A SAJÁT belépési pont betölti a `migration-lifecycle.js`, `cloud-sync-lifecycle.js`, `cloud-sync-engine.js` és `indexeddb-migration.js` fájlokat. A `indexeddb-migration.js` olvasási leltárt, rekord- és Blob-összehasonlítást, tulajdonoshoz kötött archívumkészítést és `buildIndexedDBCopyPlan()` elővizsgálati tervet biztosít. A copy plan csak read-only terv: nem hoz létre céladatbázist, nem másol rekordokat és nem töröl forrást.
 
-A CÉGES `company-bootstrap.js` fájlban talált üres `myshiftCloseWorkspaceSwitcher()` függvénynek nem volt hívója vagy markup-fogyasztója a CÉGES belépési ponton és workspace-en. A függvény a korábbi közös munkaterület-váltó eltávolítása után maradt vissza, ezért töröltem. A boundary teszt most külön ellenőrzi, hogy az üres stub ne kerüljön vissza.
+A `migration-coordinator.js` és `storage-migration.js` nincs betöltve a SAJÁT alkalmazás indulásakor. A coordinator tesztjei külön, izolált policy-teszteket definiálnak, de a coordinator nincs összekötve az élő alkalmazásindítással és az IndexedDB copy plan tényleges futtatásával.
 
-A `company.js` fejlécéből eltávolítottam a már elavult állítást, amely szerint az eredeti CÉGES forrás még a SAJÁT PWA-ban marad. A CÉGES Service Worker cache-verziója v27-ről v28-ra emelkedett a bootstrap és a CÉGES runtime fájl frissítésével együtt.
+A fiókváltási archiválási útvonal quiesce-olja a cloud-sync lifecycle-t, megvárja az aktív műveletek és időzítők lezárását, majd tulajdonosi archívumot készít és visszaellenőrzi azt. Ha a két régi adatbázis jelen van, a folyamat szándékosan megáll az archívum után: a legacy adatbázisok közös neve miatt nem engedi a fiókváltás folytatását. A régi IndexedDB-adatbázisok törlése vagy átnevezése ebben a migrációs útvonalban nem történik meg.
 
-A jogosultsági policy, a tagsági és meghívási szabályok, a közös munkaidő-segédek, valamint a domain-utils fail-fast ellenőrző shim változatlan maradt. A domain-utils fájl jelenleg kizárólag azt ellenőrzi, hogy a közös `MYSHIFT_WORK_ENTRY_UTILS` API betöltődött-e; nem tartalmaz önálló, duplikált domainlogikát. A CÉGES függőségi audit nem igazolt további biztonságosan eltávolítható aktív modult.
+A teljes adatátvitelhez még szükséges a valódi, tulajdonoshoz kötött céladatbázisok létrehozása, az összes rekord és JOB FILE Blob másolása, a forrás/cél tartalom és séma ellenőrzése, a journal-állapotok összekötése, a visszaállítási ág véglegesítése, majd csak külön jóváhagyással a legacy adat eltávolítása. Ezt a végrehajtást nem aktiváltam.
 
-Ez célzott statikus forrásmódosítás és boundary tesztfrissítés. A tesztet nem futtattam le, a teljes regressziós kör a projekt végére marad.
+## KÖZPONTI belső függőségi audit – 2026-12-10
+
+A KÖZPONTI belépési pont betöltési sorrendje: Supabase kliens → shared runtime → shared DOM → shared date → `central-access-policy.js` → `central.js` → PWA install modul. A `central.js` 13 különböző `MYSHIFT_CENTRAL_ACCESS` API-t használ; mind a 13 megtalálható a policy-modul exportjában. A korábbi DOM-leltár 29 statikus DOM-hivatkozásból 29-et feloldhatónak talált a belépési markupban. A központi Service Worker v18 cache-e tartalmazza a belépési, policy-, runtime- és stílusfájlokat.
+
+A `central.js` nem tartalmaz közvetlen localStorage-, sessionStorage- vagy IndexedDB-hozzáférést. A platform-admin adatok betöltése előtt a `myshift_is_platform_admin` RPC eredményét ellenőrzi; a kliensoldali policy csak felületi kapu, a szerveroldali RPC/RLS-védelem továbbra is kötelező. Ebben a körben a KÖZPONTI futásidejű kódját nem módosítottam, mert nem találtam bizonyítottan árva modult vagy hibás betöltési sorrendet. A szerepkörös böngészős admin-munkafolyamat és a dinamikus műveletek végső tesztje hátravan.
+
+## CÉGES bootstrap tisztítás – 2026-12-10
+
+A `company-bootstrap.js` fájlból eltávolítottam a korábbi workspace-switcher után maradt, üres és hivatkozás nélküli `myshiftCloseWorkspaceSwitcher()` függvényt. A CÉGES boundary teszt most tiltja a visszakerülését. A `company.js` fejlécéből kikerült az elavult állítás, amely szerint az eredeti CÉGES kód még a SAJÁT PWA-ban marad. A CÉGES Service Worker cache-verziója v27-ről v28-ra emelkedett. A jogosultsági és domainlogika változatlan.
+
+A célzott tesztfájlokat ebben a körben sem futtattam le; a teljes regressziós és böngészős teszt továbbra is a három alkalmazás leválasztásának végére marad.
