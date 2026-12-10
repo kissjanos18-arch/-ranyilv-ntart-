@@ -1353,7 +1353,7 @@ function createTwoSourceArchiveFactory() {
             calls.modes.push(mode);
             const tx = {};
             tx.objectStore = () => ({
-              keyPath: "id",
+              keyPath: dataset.schemaKeyPath || "id",
               autoIncrement: false,
               indexNames: [],
               getAll() {
@@ -1722,28 +1722,8 @@ test("copy plan blocks an unrecognized source store schema without writing or cr
     getProtectionSnapshot: async () => protection
   });
   assert.equal(archived.ok, true);
-  const originalOpen = factory.open.bind(factory);
-  factory.open = name => {
-    const request = originalOpen(name);
-    if (name !== "myshift_job_file_v1") return request;
-    const originalSuccess = request.onsuccess;
-    request.onsuccess = () => {
-      const db = request.result;
-      const originalTransaction = db.transaction.bind(db);
-      db.transaction = (storeName, mode) => {
-        const tx = originalTransaction(storeName, mode);
-        const originalObjectStore = tx.objectStore;
-        tx.objectStore = store => {
-          const objectStore = originalObjectStore(store);
-          objectStore.keyPath = "fileId";
-          return objectStore;
-        };
-        return tx;
-      };
-      originalSuccess && originalSuccess();
-    };
-    return request;
-  };
+  // Change the reported schema only after the archive captured the valid source snapshot.
+  factory.datasets.myshift_job_file_v1.schemaKeyPath = "fileId";
   const result = await api.buildIndexedDBCopyPlan(factory, {
     ownerUserId: "owner-schema", archiveId: "schema-archive",
     archiveIndexedDBApi: archiveDB, getProtectionSnapshot: async () => protection
