@@ -224,3 +224,19 @@ test("IndexedDB copy requires a separate explicit confirmation after the read-on
  assert.ok(executeBody.indexOf("window.confirm")<executeBody.indexOf("await preparation.executePreparedCopy()"));
  assert.match(executeBody,/FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis/);
 });
+
+
+test("automatic IndexedDB backups are tracked writes and must drain before migration quiescence",()=>{
+ const start=source.indexOf("async function myshiftAutoBackupSave(backup)");
+ const end=source.indexOf("\nasync function exportLatestAutoBackup()",start);
+ assert.ok(start>=0&&end>start);
+ const wrapper=source.slice(start,end);
+ assert.match(wrapper,/myshiftCloudLifecycle\.run\("write",route\.ownerId/);
+ assert.match(wrapper,/myshiftAutoBackupSaveCore\(backup,route,context\)/);
+ const coreStart=wrapper.indexOf("async function myshiftAutoBackupSaveCore(");
+ assert.ok(coreStart>=0);
+ const core=wrapper.slice(coreStart);
+ assert.match(core,/lifecycleContext\?\.isCurrent\(\)===true/);
+ assert.match(core,/if\(!isCurrent\(\)\)return false;/);
+ assert.match(core,/if\(!isCurrent\(\)\)\{try\{tx\.abort\(\);\}catch\(_\)\{\}\}return;/);
+});
