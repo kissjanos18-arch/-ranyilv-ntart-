@@ -730,19 +730,19 @@ test("SAJÁT workspace lock routes company selection to the standalone CÉGES PW
 test("SAJÁT shell no longer contains legacy company functions or generated company handlers",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const company=fs.readFileSync(path.join(__dirname,"..","ceges","company.js"),"utf8");
- const legacyNames=[...new Set([...html.matchAll(/(?:async\\s+)?function\\s+(myshiftCompany[A-Za-z0-9_$]*)\\s*\\(/g)].map(match=>match[1]))];
- const companyNames=new Set([...company.matchAll(/(?:async\\s+)?function\\s+(myshiftCompany[A-Za-z0-9_$]*)\\s*\\(/g)].map(match=>match[1]));
+ const legacyNames=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
+ const companyNames=new Set([...company.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]));
  assert.deepEqual(legacyNames,[],"SAJÁT must not retain CÉGES function declarations");
  assert.ok(companyNames.has("myshiftCompanyShowPage"),"the standalone CÉGES module must retain its page router");
  assert.ok(companyNames.has("myshiftCompanyLoadMembers"),"the standalone CÉGES module must retain its member workflow");
- const legacyHandlers=[...html.matchAll(/\\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\\s*=\\s*["'][^"']*myshiftCompany[^"']*["']/gi)];
+ const legacyHandlers=[...html.matchAll(/\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\s*=\s*["'][^"']*myshiftCompany[^"']*["']/gi)];
  assert.equal(legacyHandlers.length,0,"SAJÁT must not retain company-only generated inline handlers");
 });
 
 test("SAJÁT legacy company state is not exposed through executable company functions",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- assert.doesNotMatch(html,/(?:async\\s+)?function\\s+myshiftCompany[A-Za-z0-9_$]*\\s*\\(/);
- assert.doesNotMatch(html,/myshiftCompany(?:ShowPage|LoadMembers|GpsInitMap|JobFileRender)\\s*\\(/);
+ assert.doesNotMatch(html,/(?:async\s+)?function\s+myshiftCompany[A-Za-z0-9_$]*\s*\(/);
+ assert.doesNotMatch(html,/myshiftCompany(?:ShowPage|LoadMembers|GpsInitMap|JobFileRender)\s*\(/);
 });
 
 test("CÉGES company.js DOM references resolve across its shell and mounted workspace",()=>{
