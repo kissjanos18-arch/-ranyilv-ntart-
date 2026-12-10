@@ -8480,9 +8480,15 @@ async function deleteJobFileFolderCore(index){
    return;
   }
   if(matching.length){
+   const normalizedMatching=await Promise.all(matching.map(async item=>({
+    ...item,
+    blob:await window.MYSHIFT_PERSONAL_FILE_UTILS.myshiftJobFileToStoredBytes(item.blob),
+    blobStorageFormat:"arraybuffer-v1",
+    folder:"Egyéb dokumentumok"
+   })));
    myshiftJobFileRequireCurrent(db);
    const tx=db.transaction("files","readwrite"),store=tx.objectStore("files");
-   for(const item of matching){item.folder="Egyéb dokumentumok";store.put(item);}
+   for(const item of normalizedMatching)store.put(item);
    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("A fájlok áthelyezése nem sikerült."));tx.onabort=()=>reject(tx.error||new Error("A fájlok áthelyezése megszakadt."));});
    myshiftJobFileRequireCurrent(db);
   }
