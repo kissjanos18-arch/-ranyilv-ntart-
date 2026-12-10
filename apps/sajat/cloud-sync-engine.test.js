@@ -109,6 +109,55 @@ test("conditional remote update uses the expected version to avoid overwriting n
  assert.ok(calls.some(call=>call[0]==="eq"&&call[1]==="updated_at"&&call[2]==="previous-version"));
 });
 
+test("two independent SAJÁT clients re-read and merge after a stale conditional cloud write",async()=>{
+ const base={app:"MYSHIFT",version:1,works:[],drives:[],projects:[],settings:{rate:3000}};
+ let remote={data:base,updated_at:"version-1"};
+ const makeClient=()=>({
+  from(table){
+   assert.equal(table,"myshift_user_data");
+   let action="select",payload=null,filters=[];
+   return {
+    select(){return this;},
+    update(value){action="update";payload=value;return this;},
+    eq(key,value){filters.push([key,value]);return this;},
+    maybeSingle(){
+     if(action==="select")return Promise.resolve({data:{data:remote.data,updated_at:remote.updated_at},error:null});
+     const expected=filters.find(([key])=>key==="updated_at")?.[1];
+     const userFilter=filters.find(([key])=>key==="user_id")?.[1];
+     assert.equal(userFilter,"shared-personal-owner");
+     if(remote&&remote.updated_at===expected){
+      remote={data:payload.data,updated_at:payload.updated_at};
+      return Promise.resolve({data:{updated_at:remote.updated_at},error:null});
+     }
+     return Promise.resolve({data:null,error:null});
+    }
+   };
+  }
+ });
+ const deviceA=makeClient(),deviceB=makeClient();
+ const [readA,readB]=await Promise.all([
+  engine.readRemote(deviceA,"shared-personal-owner"),
+  engine.readRemote(deviceB,"shared-personal-owner")
+ ]);
+ assert.equal(readA.data.updated_at,"version-1");
+ assert.equal(readB.data.updated_at,"version-1");
+ const localA={...base,works:[{id:"work-from-device-a"}]};
+ const localB={...base,drives:[{id:"drive-from-device-b"}]};
+ const firstWrite=await engine.writeRemote(deviceA,"shared-personal-owner",localA,"version-1","version-2");
+ assert.equal(firstWrite.data.updated_at,"version-2");
+ const staleWrite=await engine.writeRemote(deviceB,"shared-personal-owner",localB,"version-1","version-3");
+ assert.equal(staleWrite.data,null,"device B must not overwrite device A with its stale version");
+ const refreshed=await engine.readRemote(deviceB,"shared-personal-owner");
+ const merged=engine.merge3(base,localB,refreshed.data.data);
+ assert.deepEqual(plain(merged.conflicts),[]);
+ assert.deepEqual(plain(merged.value.works),[{id:"work-from-device-a"}]);
+ assert.deepEqual(plain(merged.value.drives),[{id:"drive-from-device-b"}]);
+ const mergedWrite=await engine.writeRemote(deviceB,"shared-personal-owner",merged.value,refreshed.data.updated_at,"version-3");
+ assert.equal(mergedWrite.data.updated_at,"version-3");
+ assert.deepEqual(plain(remote.data.works),[{id:"work-from-device-a"}]);
+ assert.deepEqual(plain(remote.data.drives),[{id:"drive-from-device-b"}]);
+});
+
 test("polling timer helpers replace and stop an existing timer",()=>{
  const callback=()=>{};
  const first=engine.startPolling(callback,null,1234);
