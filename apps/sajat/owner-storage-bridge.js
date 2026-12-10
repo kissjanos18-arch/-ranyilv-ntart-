@@ -84,11 +84,11 @@
     if(!result||result.ok!==true)return blocked("owner-write-failed");
    }
    for(const entry of sourceEntries){
-    if(owner.getItem(entry.key)!==entry.value)return blocked("owner-readback-failed",{key:entry.key});
+    if(owner.getItem(entry.key)!==entry.value){const rollbackErrors=rollbackNewWrites(owner,writes);return blocked("owner-readback-failed",{key:entry.key,rollbackErrors});}
    }
-   if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId)return blocked("legacy-owner-changed-after-capture");
+   if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId){const rollbackErrors=rollbackNewWrites(owner,writes);return blocked("legacy-owner-changed-after-capture",{rollbackErrors});}
    for(const entry of sourceEntries){
-    if(stableRead(legacy,entry.legacyKey)!==entry.value)return blocked("legacy-source-changed-after-capture",{key:entry.legacyKey});
+    if(stableRead(legacy,entry.legacyKey)!==entry.value){const rollbackErrors=rollbackNewWrites(owner,writes);return blocked("legacy-source-changed-after-capture",{key:entry.legacyKey,rollbackErrors});}
    }
    return {ok:true,code:"owner-snapshot-captured-and-verified",ownerId:input.ownerId,entries:sourceEntries.length,written:writes.length,alreadyPresent:sourceEntries.length-writes.length,readOnly:false,executed:true,deletedLegacyData:false,activated:false};
   }catch(error){return blocked("capture-exception",String(error&&error.message||error));}
