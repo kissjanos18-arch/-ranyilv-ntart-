@@ -5,6 +5,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
+function ownerTargetName(kind, owner) {
+  const prefix = kind === "backups" ? "myshift_sajat_auto_backups_v1:" : "myshift_sajat_job_file_v1:";
+  return prefix + encodeURIComponent(owner);
+}
 
 function createFakeArchiveIndexedDB() {
   const databases = new Map();
