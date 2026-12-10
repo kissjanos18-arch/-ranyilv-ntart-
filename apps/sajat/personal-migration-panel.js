@@ -4,6 +4,7 @@
   const button = document.getElementById("personalMigrationInspect");
   const output = document.getElementById("personalMigrationReport");
   const prepareButton = document.getElementById("personalMigrationPrepare");
+  const executeButton = document.getElementById("personalMigrationExecute");
   if (!button || !output) return;
 
   const labels = {
@@ -106,18 +107,45 @@
     try {
       const result = await preparation.createArchiveAndReadOnlyPlan();
       output.replaceChildren();
+      if (executeButton) executeButton.hidden = false;
       line("Tulajdonos ellenőrizve: " + result.ownerUserId, "migration-report-success");
       line("Archívum: " + result.archive.archiveId + " · tartósan mentve és visszaellenőrizve.", "migration-report-success");
       line("Másolási terv: " + result.plan.code + " · csak olvasás, céladatbázis nem jött létre.", "migration-report-success");
       for (const entry of result.plan.databases) {
         line(entry.sourceName + " → " + entry.targetName + " · " + entry.recordCount + " rekord · " + entry.blobCount + " Blob · " + entry.blobBytes + " bájt");
       }
-      line("A régi adatbázisok érintetlenek maradtak. A tényleges másolás külön, későbbi jóváhagyást igényel.", "migration-report-success");
+      line("A régi adatbázisok érintetlenek maradtak. A tényleges másoláshoz az alábbi külön gomb és újabb jóváhagyás szükséges.", "migration-report-success");
     } catch (error) {
       line("Az előkészítés blokkolva: " + String(error && error.message || error), "migration-report-warning");
     } finally {
       prepareButton.disabled = false;
       prepareButton.textContent = "Biztonsági archívum és másolási terv készítése";
+    }
+  });
+
+  if (executeButton) executeButton.addEventListener("click", async () => {
+    const preparation = window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION;
+    if (!preparation || typeof preparation.executePreparedCopy !== "function") {
+      line("A másolómotor nem érhető el. Nem történt adatmásolás.", "migration-report-warning");
+      return;
+    }
+    if (typeof window.confirm !== "function" || !window.confirm("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis, és átmásolódnak a rekordok. A régi adatbázisok megmaradnak. Folytatod?")) return;
+    executeButton.disabled = true;
+    executeButton.textContent = "Adatok másolása és ellenőrzése…";
+    try {
+      const result = await preparation.executePreparedCopy();
+      output.replaceChildren();
+      line("A két SAJÁT adatbázis létrejött és teljes tartalmában visszaellenőrzött.", "migration-report-success");
+      for (const entry of result.databases) {
+        line(entry.sourceName + " → " + entry.targetName + " · " + entry.recordCount + " rekord · " + entry.blobCount + " Blob · " + entry.blobBytes + " bájt · ellenőrizve");
+      }
+      line("A régi adatbázisok változatlanul megmaradtak. A felhőszinkron biztonsági okból szünetel a következő integrációs lépésig.", "migration-report-success");
+      executeButton.hidden = true;
+    } catch (error) {
+      line("A másolás megállt, helyreállítási ellenőrzés szükséges: " + String(error && error.message || error), "migration-report-warning");
+    } finally {
+      executeButton.disabled = false;
+      executeButton.textContent = "Másolás indítása – külön jóváhagyással";
     }
   });
 })();
