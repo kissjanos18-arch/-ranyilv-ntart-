@@ -1795,5 +1795,63 @@
     }
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged });
+  function validateMigrationLifecycleJournal(journal) {
+    const invalid = (status, state) => ({
+      ok: false, status, state: state || "invalid",
+      committed: false, readOnly: true
+    });
+    if (!journal || typeof journal !== "object" ||
+        journal.schemaVersion !== 1 ||
+        typeof journal.migrationId !== "string" || !journal.migrationId.trim() ||
+        typeof journal.ownerUserId !== "string" || !journal.ownerUserId.trim() ||
+        typeof journal.archiveId !== "string" || !journal.archiveId.trim() ||
+        !Array.isArray(journal.events) || journal.events.length < 1 ||
+        journal.events.length > 32) return invalid("invalid-lifecycle-journal");
+    const sequence = [
+      "prepared", "target-created", "records-copied",
+      "target-verified", "restore-verified", "committed"
+    ];
+    let state = "new";
+    let previousTime = -Infinity;
+    const seen = new Set();
+    for (let index = 0; index < journal.events.length; index += 1) {
+      const event = journal.events[index];
+      if (!event || event.sequence !== index + 1 ||
+          typeof event.eventId !== "string" || !event.eventId.trim() ||
+          seen.has(event.eventId) ||
+          event.migrationId !== journal.migrationId ||
+          event.ownerUserId !== journal.ownerUserId ||
+          event.archiveId !== journal.archiveId ||
+          typeof event.timestamp !== "string" ||
+          !Number.isFinite(Date.parse(event.timestamp)) ||
+          Date.parse(event.timestamp) < previousTime) {
+        return invalid("invalid-lifecycle-event", state);
+      }
+      const next = event.state;
+      if (next === "recovery-required") {
+        if (state === "new" || state === "committed") return invalid("invalid-lifecycle-transition", state);
+      } else {
+        const expectedIndex = state === "new" ? 0 : sequence.indexOf(state) + 1;
+        if (next !== sequence[expectedIndex] || expectedIndex < 0) {
+          return invalid("invalid-lifecycle-transition", state);
+        }
+      }
+      if (state === "recovery-required") return invalid("event-after-recovery-required", state);
+      state = next;
+      previousTime = Date.parse(event.timestamp);
+      seen.add(event.eventId);
+    }
+    return {
+      ok: true,
+      status: state === "committed" ? "committed" :
+        state === "recovery-required" ? "recovery-required" : "incomplete",
+      state,
+      committed: state === "committed",
+      requiresRestoreVerification: state !== "committed" && state !== "recovery-required",
+      eventCount: journal.events.length,
+      readOnly: true
+    };
+  }
+
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
 })(window);
