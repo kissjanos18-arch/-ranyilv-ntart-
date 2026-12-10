@@ -625,6 +625,7 @@
   }
 
   // Binary equality intentionally treats legacy Blob and normalized ArrayBuffer payloads as the same file bytes.
+  // IndexedDB structured clones can cross realms; ordinary record objects remain value-comparable.
   function isPlainObjectValue(value) {
     if (!value || Object.prototype.toString.call(value) !== "[object Object]") return false;
     const prototype = Object.getPrototypeOf(value);
