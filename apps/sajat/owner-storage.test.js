@@ -125,7 +125,7 @@ test("batch rollback reports and preserves a concurrent replacement", () => {
       throw new Error("readback/write race");
     }
   };
-  assert.throws(error => owner.writeBatch([{ key: "works", value: "ours" }]), error => {
+  assert.throws(() => owner.writeBatch([{ key: "works", value: "ours" }]), error => {
     assert.equal(Array.isArray(error.rollbackErrors), true);
     assert.equal(error.rollbackErrors[0].error, "Concurrent replacement preserved; rollback skipped");
     return true;
