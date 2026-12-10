@@ -14,7 +14,7 @@ function load() {
 
 test("copy engine import is inert and exposes only the explicit copy operation", () => {
   const api = load();
-  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets"].sort());
+  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal"].sort());
 });
 
 test("copy engine refuses missing dependencies without opening or creating a database", async () => {
@@ -135,4 +135,35 @@ test("restore engine rejects an archive belonging to another owner before target
   assert.equal(result.ok, false);
   assert.equal(result.reason, "restore-archive-owner-or-shape-mismatch");
   assert.equal(opens, 0);
+});
+
+test("copy engine requires explicit attempt and verification identifiers for durable journaling", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.copyIndexedDBTargets({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    copyPlan: { ok: true, ownerUserId: "owner-a" },
+    getProtectionSnapshot: async () => ({})
+  }, {
+    readDatabaseRecords: async () => ({}),
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: () => ({ ok: true }),
+    isSupportedLegacyStoreSchema: () => true,
+    isComparisonSafeForMigration: () => true,
+    validateMigrationJournalTransitions: () => ({ ok: true })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "copy-engine-dependencies-missing");
+  assert.equal(opens, 0);
+});
+
+test("persistent journal inspection rejects missing IndexedDB support", async () => {
+  const api = load();
+  await assert.rejects(
+    api.inspectPersistentMigrationJournal({}, "owner-a", "archive-a", "attempt-a", {
+      validateMigrationJournalTransitions: () => ({ ok: true })
+    })
+  );
 });
