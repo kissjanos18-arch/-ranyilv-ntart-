@@ -108,6 +108,18 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
       setupVisible: true,
       appVisible: true
     }, "CÉGES must not mount an organization workspace without an active membership");
+    if (scenario.capabilityChecks) {
+      const actualCapabilities = await page.evaluate(checks => checks.map(check => ({
+        role: check.role,
+        status: check.status,
+        capabilities: window.myshiftCompanyResolveCapabilities(
+          { role: check.role, status: check.status },
+          check.context || {}
+        )
+      })), scenario.capabilityChecks);
+      assert.deepEqual(actualCapabilities, scenario.expectedCapabilities,
+        "CÉGES browser capability policy must enforce active role boundaries");
+    }
   }
   if (appKind === "central") {
     if (scenario?.session && scenario.platformAdmin === true) {
@@ -218,5 +230,45 @@ test("CÉGES keeps an authenticated account without active membership out of eve
       token_type: "bearer",
       user: { id: "smoke-unassigned-user", email: "unassigned@example.invalid" }
     }
+  });
+});
+
+test("CÉGES browser capability policy grants active owner rights but keeps worker and inactive roles restricted", async () => {
+  const capabilityChecks = [
+    { role: "company_owner", status: "active" },
+    { role: "worker", status: "active" },
+    { role: "company_owner", status: "suspended" }
+  ];
+  const expectedCapabilities = capabilityChecks.map(check => {
+    const isOwner = check.role === "company_owner" && check.status === "active";
+    const isActiveWorker = check.role === "worker" && check.status === "active";
+    return {
+      role: check.role,
+      status: check.status,
+      capabilities: {
+        manageWorkGroups: isOwner,
+        viewWorkGroups: isOwner,
+        manageVehicles: isOwner,
+        manageShiftSchedule: isOwner,
+        viewInspectionDashboard: isOwner,
+        viewAudit: false,
+        viewWorkEntries: isOwner || isActiveWorker,
+        reviewWork: isOwner,
+        manageApproval: isOwner,
+        manageMembers: isOwner,
+        managePayroll: isOwner,
+        viewPayroll: isOwner
+      }
+    };
+  });
+  await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace", {
+    session: {
+      access_token: "smoke-test-company-policy-access-token",
+      refresh_token: "smoke-test-company-policy-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-policy-user", email: "company-policy@example.invalid" }
+    },
+    capabilityChecks,
+    expectedCapabilities
   });
 });
