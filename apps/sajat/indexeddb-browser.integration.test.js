@@ -45,7 +45,18 @@ async function createFixture(page, originUrl, options = {}) {
           const db = request.result;
           const tx = db.transaction(storeName, "readwrite");
           const store = tx.objectStore(storeName);
-          for (const record of records) store.add(record);
+          for (const record of records) {
+            try {
+              const addRequest = store.add(record);
+              addRequest.onerror = () => reject(new Error(
+                "seed record " + name + "/" + record.id + " failed: " +
+                (addRequest.error?.name || "no request error") + " " +
+                (addRequest.error?.message || "")
+              ));
+            } catch (error) {
+              reject(new Error("seed record " + name + "/" + record.id + " threw: " + String(error)));
+            }
+          }
           tx.oncomplete = () => { db.close(); resolve(); };
           tx.onerror = () => reject(new Error("seed transaction " + name + " failed: " + (tx.error?.name || "no transaction error") + " " + (tx.error?.message || "")));
           tx.onabort = () => reject(new Error("seed transaction " + name + " aborted: " + (tx.error?.name || "no transaction error")));
