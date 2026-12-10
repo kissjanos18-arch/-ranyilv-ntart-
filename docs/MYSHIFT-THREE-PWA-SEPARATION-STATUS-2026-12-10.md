@@ -27,7 +27,7 @@ A teljes leválasztás azonban még nem kész:
 | Három alkalmazás célstruktúrája és külön belépési pontjai | 100% | SAJÁT, CÉGES, KÖZPONTI könyvtár és HTML belépési pont megvan |
 | Manifest, Service Worker, cache és telepítési határok | 95% | Statikus boundary tesztek megvannak; valódi eszközös telepítési/offline teszt kell |
 | Közös Auth/DOM/runtime réteg | 85% | Közös infrastruktúra megvan; teljes, három alkalmazáson átívelő futásidejű ellenőrzés szükséges |
-| SAJÁT alkalmazás kódleválasztása | 88% | A céges kód és a régi platform-admin CSS kikerült; a kompatibilitási lock és a végső futásidejű határok maradtak |
+| SAJÁT alkalmazás kódleválasztása | 90% | A céges kód, platform-admin CSS és a már nem használt workspace-állapotjelölők kikerültek; a régi útvonalakat blokkoló lock megmaradt |
 | CÉGES alkalmazás leválasztása | 75% | Önálló shell, workspace, 174 függvényes modul, jogosultsági és riportmodulok megvannak; teljes DOM/futásidejű lefedés nyitott |
 | KÖZPONTI alkalmazás leválasztása | 70% | Önálló shell, admin policy és külön modul megvan; teljes admin munkafolyamat és dinamikus függőségek ellenőrzése nyitott |
 | Személyes tárhely- és cloud-sync migráció | 45% | Leltár, lifecycle, owner binding, journal, copy/restore motor és célzott tesztek elkészültek; alkalmazásintegráció és végrehajtás nincs |
@@ -61,6 +61,14 @@ Ez célzott, statikus függőségi és forráskód-ellenőrzés. Nem teljes AST-
 
 
 A migrációs readiness coordinator felhőszinkron-kapuja szigorodott: a quiesced állapot mellett már megköveteli a nulla aktív műveletet, írást, retry-t, pullt, apply-t, pollt és regisztrált timert; a `quiesceComplete`, `migrationAllowed`, `syncAllowed=false` és `failClosed` bizonyítékot is. A lifecycle tényleges snapshotja numerikus generációt ad, ezért a coordinator ezt is elfogadja, de a másolt terv generációjával pontosan egyeznie kell. A célzott teszt már a valódi `migration-lifecycle.js` és `cloud-sync-lifecycle.js` modulokat példányosítja, quiesce állapotba lépteti, és a kapott snapshotot adja a readiness policy-nak. Ez csak a tiszta policy-kapcsolatot tesztdefiníció szintjén rögzíti: a coordinator és a `storage-migration.js` továbbra sincs betöltve a SAJÁT alkalmazás indulásakor, a migráció nem aktiválódik és legacy adat nem íródik át vagy törlődik. A `cloud-sync-integration.test.js` külön boundary tesztje azt is rögzíti, hogy a readiness coordinator és a másoló helper nem kerülhet be az automatikus startupba. A teljes tesztfuttatás a fejlesztési szakasz végére marad.
+
+## SAJÁT workspace kompatibilitási útvonal audit
+
+A SAJÁT `myshift_sajat_last_workspace_v1` localStorage-kulcsot a bootstrap és az app-lock csak beírta; a repositoryban nem volt olvasója. A kulcs írását mindkét helyről eltávolítottam. A régi `myshift-company-active` és `myshift-platform-active` body-osztályoknak nem volt aktív beállító útvonaluk; a hozzájuk kötött, már elérhetetlen desktop céges navigációs ágat és az osztályokhoz kötött takarításokat eltávolítottam. A SAJÁT navigációs CSS most közvetlenül a `body.myshift-app-sajat` alkalmazásazonosságra támaszkodik.
+
+A kompatibilitási lock továbbra is blokkolja a `company-workspace`, `companyPayrollSection`, `platform-admin` és `platform*` oldalak megnyitását a SAJÁT routerén keresztül. A CÉGES választás továbbra is a külön `../ceges/` PWA-ra navigál; a személyes visszatérés a saját kezdőlapra irányít. A SAJÁT `index.html` body eleme eleve `myshift-app-sajat` osztályt használ, így a navigációs stílus új scope-ja illeszkedik a tényleges markuphoz.
+
+A célzott boundary teszt most tiltja a régi workspace-kulcs, body-osztályok és céges navigációs ág visszakerülését. A SAJÁT Service Worker cache-verziója v80-ról v81-re emelkedett az új bootstrap, lock és CSS állapot kliensoldali frissítéséhez. Ez statikus forrás- és tesztleltár; a teljes regressziós és böngészős teszt továbbra is a projekt végére marad.
 
 ## KÖZPONTI markup/CSS függőségi audit
 
