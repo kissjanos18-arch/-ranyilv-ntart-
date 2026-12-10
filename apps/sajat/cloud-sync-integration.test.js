@@ -267,9 +267,9 @@ test("prepared owner-scoped copy awaits post-activation cloud sync and reports i
  const sync=body.indexOf("await myshiftCloudSyncNow()",activation);
  const result=body.indexOf("return Object.freeze({...result,cloudSyncStatus})",sync);
  assert.ok(activation>=0&&sync>activation&&result>sync);
- assert.match(body,/cloudSyncStatus="synchronized"/);
- assert.match(body,/cloudSyncStatus="conflict-review-required"/);
- assert.match(body,/cloudSyncStatus="retry-required"/);
+ assert.match(body,/cloudSyncStatus = "synchronized"/);
+ assert.match(body,/cloudSyncStatus = "conflict-review-required"/);
+ assert.match(body,/cloudSyncStatus = "retry-required"/);
  assert.match(body,/syncState\.state!=="new-namespace-active"/);
  assert.match(body,/myshiftCloudReady\?"synchronized":myshiftCloudPending\?"conflict-review-required":"retry-required"/);
 });
