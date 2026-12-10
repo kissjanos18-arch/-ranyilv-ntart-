@@ -78,9 +78,17 @@
     }
    }
    if(writes.length){
-    const result=owner.writeBatch(writes);
-    if(!result||result.ok!==true)return blocked("owner-write-failed");
-    writesApplied=true;
+    let result;
+    try{result=owner.writeBatch(writes);writesApplied=true;}
+    catch(error){
+     const rollbackErrors=Array.isArray(error&&error.rollbackErrors)?error.rollbackErrors.slice():[];
+     return blockedAfterWrite("owner-write-failed",{error:String(error&&error.message||error)},rollbackErrors);
+    }
+    if(!result||result.ok!==true){
+     const rollbackErrors=rollbackNewWrites(owner,writes);
+     writesApplied=false;
+     return blockedAfterWrite("owner-write-failed",null,rollbackErrors);
+    }
    }
    for(const entry of sourceEntries){
     if(owner.getItem(entry.key)!==entry.value){
