@@ -3207,12 +3207,6 @@ html.myshift-workspace-booting #myshiftBootLoader{display:grid}
 @media(max-width:420px){.myshift-boot-lockup{gap:15px}.myshift-boot-clock{flex-basis:108px;width:108px}.myshift-boot-wordmark>div{font-size:38px}.myshift-boot-wordmark small{font-size:8px;letter-spacing:.16em}}
 @media(prefers-reduced-motion:reduce){.myshift-boot-hand,.myshift-boot-neon{animation-duration:8s!important}}
 
-/* MYSHIFT egységes{
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  gap:14px!important;list-style:none!important;list-style-type:none!important;
-  cursor:pointer!important;min-height:58px!important;padding:14px 18px!important;
-  color:var(--text,#f4f5fa)!important;-webkit-user-select:none!important;user-select:none!important;
-}
 @media(max-width:600px){
 }
 
@@ -8544,30 +8538,9 @@ function buildReportPage(title,m,body){
 #driving .drive-day.selected{background:linear-gradient(145deg,#b91636,#f33a59)!important;border-color:#ff647b!important;box-shadow:0 0 16px rgba(255,51,79,.28)!important}
 @media(max-width:760px){#driving .drive-day{min-height:56px!important}#driving .drive-day-km{font-size:8px!important}}
 </style>
-<style id="myshift-reviewed-requests-archive-v2">
-/* Az elbírált kérelmek külön{
- display:block!important;position:relative!important;isolation:isolate!important;
- margin:26px 0 8px!important;padding:0!important;overflow:hidden!important;
- border:1px solid rgba(255,64,95,.27)!important;border-radius:16px!important;
- background:linear-gradient(145deg,rgba(37,29,42,.96),rgba(20,25,36,.98) 58%,rgba(17,23,34,.98))!important;
- box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.045),0 0 24px rgba(255,48,79,.045)!important;
-}
-@media(max-width:600px){
-}
-</style>
 
-<style id="myshift-reviewed-requests-own-panel">
-/* Az elbírált kérelmek valóban önálló{
- display:block!important;position:relative!important;isolation:isolate!important;
- margin:22px 0!important;padding:0!important;overflow:hidden!important;
- border:1px solid rgba(255,64,95,.32)!important;border-radius:20px!important;
- background:linear-gradient(145deg,rgba(31,30,43,.98),rgba(20,25,37,.99) 62%,rgba(16,22,33,.99))!important;
- box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.045),0 0 25px rgba(255,48,79,.055)!important;
-}
-@media(max-width:600px){
-}
-@media(max-width:760px){}
-</style>
+
+
 
 </head><body>
  <h1>${reportEscape(title)}</h1>
