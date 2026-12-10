@@ -8,9 +8,9 @@ test("migration copy helpers are loaded but execute only after explicit user con
  const archive=source.indexOf('<script src="indexeddb-migration.js"></script>');
  const inline=source.indexOf("<script>",archive);
  assert.ok(coordinator>=0&&copyEngine>=0&&archive>=0&&coordinator<inline&&copyEngine<inline&&archive<inline);
- assert.match(source,/async executePreparedCopy\\(\\)[\\s\\S]*?MYSHIFT_INDEXEDDB_COPY_ENGINE\\.copyIndexedDBTargets/);
+ assert.match(source,/async executePreparedCopy\(\)[\s\S]*?MYSHIFT_INDEXEDDB_COPY_ENGINE\.copyIndexedDBTargets/);
  assert.match(source,/personalMigrationExecute/);
- assert.match(source,/window\\.confirm\\("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis/);
+ assert.match(source,/window\.confirm\("FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis/);
 });
 
 test("retry and upload-lock waits use tracked cancellable lifecycle delays",()=>{assert.match(source,/while\(myshiftCloudUploading\)\{const elapsed=await myshiftCloudLifecycleDelay\(100\);if\(elapsed!==true\|\|!uploadIsCurrent\(\)\)return;\}/);assert.match(source,/const elapsed=await myshiftCloudLifecycleDelay\(delays\[attempt\]\);if\(elapsed!==true\|\|generation!==myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==userId\)return;/);assert.doesNotMatch(source,/await new Promise\(resolve=>setTimeout\(resolve,\s*(100|delays\[attempt\])\)\)/);});
