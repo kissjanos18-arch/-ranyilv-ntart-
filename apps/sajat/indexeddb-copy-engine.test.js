@@ -2239,7 +2239,7 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
   backupMetaRecord.migrationId = "different-migration";
   const migrationMismatch = await migrationApi.inspectExistingMigrationTargets(factory, {
     ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
-  });
+  }, engineApi.hashRecordSet);
   assert.equal(migrationMismatch.ready, false);
   assert.equal(
     migrationMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
