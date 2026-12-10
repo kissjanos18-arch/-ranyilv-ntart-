@@ -135,3 +135,27 @@ Latest verification on commit `5994f220fcea3cd5d3c9be8396a2d35722b9a280`:
 - Three-PWA syntax checks: pending at the time this note was written.
 
 No legacy IndexedDB database was deleted, no real user browser data was migrated, and no production Supabase data was changed.
+
+
+## 2026-12-10 – existing automatic-backup target schema audit
+
+The populated owner-scoped automatic-backup target was traced to the live SAJÁT writer:
+
+- Database name: `myshift_sajat_auto_backups_v1:<encoded-owner-id>`.
+- Database version requested by the app: `1`.
+- Object store: `snapshots`, key path `id`, no secondary indexes are declared by the writer.
+- Each live record contains `id`, `ownerId`, `createdAt` and `data`. The writer uses `add()` for new snapshots and prunes old rows only after reading the same owner's records.
+- The explicit legacy ownership-claim path first persists and verifies a raw archive, then annotates legacy backup rows with `ownerId` inside a read/write transaction. It rejects rows already tagged to another owner and verifies the owner-bound state before continuing.
+
+The copy engine's current target contract is intentionally different: a newly-created version-1 target has both the data store and `__myshift_migration_meta`; its copy metadata is written atomically with the copied records. The engine rejects any existing target database before it begins copying. It is not safe to treat the live backup DB as an empty target or to open it at version 2 merely to add the metadata store: that would change the schema used by the running backup reader/writer and would require a separately reviewed compatibility rollout.
+
+A conflict-safe merge is therefore not implemented in this audit step. The required design remains:
+1. Read-only inspection of both databases, exact schema/version validation, and owner validation for every legacy and target row.
+2. Compare records by `id`; byte/content-equivalent duplicates are no-ops, while same-ID/different-content rows are hard conflicts.
+3. Add only missing rows with `add()` in one target-store read/write transaction; never use `put()` and never delete target rows. Abort the transaction on any owner mismatch, collision, stale session, or incomplete comparison.
+4. Persist a separate durable merge journal/recovery marker without forcing an unreviewed target DB schema upgrade; verify the committed target set and retain the original legacy DB/archive.
+5. Update the backup reader/writer only if a versioned schema change is ultimately unavoidable, with explicit backward compatibility tests.
+
+The present executor still blocks this existing target before any copy begins. This is a deliberate data-preservation stop, not a completed migration. The JOB FILE target requires its own independent schema and owner-data audit; it must not be inferred from the backup DB result.
+
+No target database was opened for writing, upgraded, overwritten or merged in this review. No browser data or production Supabase data was changed. The current PR head `5c20994efbca42f1f43aa3167528ebc85cecfae1` had no PR workflow runs or combined status checks reported at review time; the previously observed 343/343 suite and syntax success belong to code commit `5994f220fcea3cd5d3c9be8396a2d35722b9a280`, not this newer head.
