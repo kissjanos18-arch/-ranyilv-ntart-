@@ -260,3 +260,6 @@ The file-based backup restore now snapshots the current owner's personal snapsho
 ### Returning-account owner snapshot rehydration
 
 A returning authenticated account can now restore its own `personal_snapshot_v1` even if a different account left the compatibility owner marker on the device. The owner snapshot is checked through the current Auth-bound namespace first; only after validation and readback is the legacy marker reassigned to that account. If no owner snapshot exists, a mismatched legacy marker still blocks access and requires the existing explicit archive/switch flow. This prevents a returning account's owner-scoped data from being ignored and replaced with an empty cloud snapshot. The Service Worker cache was advanced to v65.
+
+
+The legacy GPS session is copied into the owner namespace only during the owner-verified legacy hydration path. Routine snapshot writes now preserve the existing owner-scoped GPS session or the current in-memory session; they never read the shared legacy GPS key. This prevents a different account's stale compatibility key from being copied after an owner marker switch. The Service Worker cache was advanced to v66.
