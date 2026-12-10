@@ -6,6 +6,8 @@ on:
       - "apps/sajat/indexeddb-migration.js"
       - "apps/sajat/indexeddb-browser.integration.test.js"
       - "apps/pwa-browser-smoke.integration.test.js"
+      - "apps/root-service-worker-boundary.test.js"
+      - "service-worker.js"
       - "apps/ceges/**"
       - "apps/kozponti/**"
       - "apps/shared/**"
@@ -56,6 +58,8 @@ jobs:
         run: npx playwright install chromium
       - name: Run native IndexedDB browser integration tests
         run: node --test apps/sajat/indexeddb-browser.integration.test.js
+      - name: Verify legacy root Service Worker isolation
+        run: node --test apps/root-service-worker-boundary.test.js
       - name: Run isolated browser smoke tests for all three PWAs
         timeout-minutes: 4
         run: node --test --test-reporter=spec --test-timeout=60000 --test-force-exit apps/pwa-browser-smoke.integration.test.js
