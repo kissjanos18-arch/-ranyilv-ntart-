@@ -608,3 +608,19 @@ test("SAJÁT JOB FILE requires the authenticated owner and selects only that own
  assert.match(html,/myshift_job_file_legacy_owner_v1/);
  assert.match(html,/localStorage\.setItem\("myshift_job_file_legacy_owner_v1","__unowned__"\)/);
 });
+
+
+test("SAJÁT settings, import restore, baseline and GPS persistence avoid shared legacy mirrors",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const settings=html.slice(html.indexOf("function saveSettings(){"),html.indexOf("function changeMonth("));
+ assert.match(settings,/myshiftCloudPersistOwnerSnapshot\(\)/);
+ assert.doesNotMatch(settings,/localStorage\.setItem\(/);
+ const restore=html.slice(html.indexOf("function importBackup(event){"),html.indexOf("function readValidatedNumber("));
+ assert.doesNotMatch(restore,/localStorage\.setItem\("settings"/);
+ const baseline=html.slice(html.indexOf("function myshiftCloudLoadBaseline(){"),html.indexOf("const myshiftCloudEqual="));
+ assert.match(baseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
+ assert.doesNotMatch(baseline,/localStorage\.getItem\(myshiftCloudBaselineKey\)/);
+ const gps=html.slice(html.indexOf("function getTodayGpsBlockReason(){"),html.indexOf("function renderDriveGps("));
+ assert.match(gps,/const entries=works/);
+ assert.doesNotMatch(gps,/localStorage\.getItem\(/);
+});
