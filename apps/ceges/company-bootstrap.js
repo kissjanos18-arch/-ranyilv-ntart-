@@ -45,6 +45,12 @@
       if(typeof myshiftCompanyBootstrap==="function")void myshiftCompanyBootstrap();
     }
     async function myshiftCompanyStart(){
+      const root=document.documentElement;
+      const appKinds=["myshift-app-sajat","myshift-app-ceges","myshift-app-kozponti"].filter(kind=>root.classList.contains(kind));
+      if(appKinds.length!==1||appKinds[0]!=="myshift-app-ceges"||!window.MYSHIFT_RUNTIME){
+        myshiftCloudStatus("A CÉGES alkalmazásazonosítás nem megfelelő; az alkalmazásindítás biztonsági okból leállt.",true);
+        return;
+      }
       try{
         const mount=document.getElementById("companyWorkspaceMount"),response=await fetch("./company-workspace.html",{cache:"no-cache"});
         if(!response.ok)throw new Error("A céges felület nem tölthető be ("+response.status+").");
