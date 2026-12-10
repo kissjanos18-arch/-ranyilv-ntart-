@@ -189,7 +189,7 @@ async function fixture(options = {}) {
   const stored = await api.storeOwnerArchiveEnvelope(factory, envelope.envelope, {
     ownerUserId, archiveId, sources: { backups, jobFiles }
   });
-  assert.equal(stored.ok, true, stored.code);
+  assert.equal(stored.ok, true, stored.code + ": " + JSON.stringify(stored.verification || stored));
   return {
     api, factory, ownerUserId, archiveId, backups, jobFiles,
     input: { ownerUserId, archiveId, jobFileOwnerMarker: ownerUserId, getProtectionSnapshot: async () => protection(ownerUserId) }
