@@ -8129,8 +8129,8 @@ function addGarageVehicle(){const name=$("garageName").value.trim(),plate=$("gar
 function removeGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;if(!confirm("Törlöd a(z) "+(v.name||v.plate)+" járművet? A korábbi vezetési bejegyzések megmaradnak, de jármű nélküliek lesznek."))return;garageVehicles=garageVehicles.filter(x=>x.id!==id);persist();renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();}
 
 function renderYearly(){
- const year=Number($("#reportYear").value)||new Date().getFullYear();
- $("#reportYear").value=year;
+ const year=Number($("reportYear").value)||new Date().getFullYear();
+ $("reportYear").value=year;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(
   year,works,{calculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
  );
@@ -9096,7 +9096,7 @@ function buildYearHeatmap(year){
  );
 }
 function exportStatisticsReport(){
- const month=$("#statsMonth")?.value||today().slice(0,7);
+ const month=$("statsMonth")?.value||today().slice(0,7);
  const report=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildMonthlyReportView(
   month,settings.name||"",monthEntries(month),drives,
   {calculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
