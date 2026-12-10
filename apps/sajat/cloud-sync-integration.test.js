@@ -222,7 +222,7 @@ test("SAJÁT owner readiness executes read-only snapshot and migration-plan chec
  const route={ok:true,ownerId,storage,isCurrent:()=>true};
  const makeContext=overrides=>{
   const context={
-   window:{MYSHIFT_SAJAT_OWNER_SESSION:{getState:()=>({ready:true,ownerId,storage})}},
+   window:{MYSHIFT_SAJAT_OWNER_SESSION:{getState:()=>({ready:true,ownerId,storage}),captureLegacySnapshot(){return {ok:true};}}},
    myshiftCloudResolveOwnerRoute:()=>route,
    myshiftCloudUser:{id:ownerId},
    myshiftCloudOwnerKey:"owner-marker",
