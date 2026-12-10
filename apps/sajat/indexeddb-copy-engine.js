@@ -480,6 +480,7 @@
     let targets = [];
     let activeJournalStep = null;
     let journalIdentity = null;
+    let lifecycleIdentity = null;
     try {
       validatePlan(plan);
       journalIdentity = {
@@ -549,7 +550,7 @@
         contextSnapshot.sha256 = sourceSnapshots.get(row.sourceName).sha256;
       }
 
-      const lifecycleIdentity = {
+      lifecycleIdentity = {
         ownerUserId: plan.ownerUserId, archiveId: plan.archiveId,
         migrationId: settings.migrationId
       };
@@ -560,7 +561,6 @@
       await appendPersistentMigrationLifecycleEvent(factory, lifecycleIdentity, "prepared", migrationApi).then(result => {
         if (!result.ok) throw new Error(result.code);
       });
-      let lifecycleStarted = true;
       const results = [];
       for (const row of plan.databases) {
         const step = row.sourceName === "myshift_auto_backups_v1" ? "backups" : "jobFiles";
@@ -675,7 +675,7 @@
       };
     } catch (error) {
       let lifecycleRecoveryError = null;
-      if (typeof lifecycleIdentity !== "undefined" && lifecycleIdentity) {
+      if (lifecycleIdentity) {
         try {
           const lifecycle = await readPersistentMigrationLifecycle(factory, lifecycleIdentity, migrationApi);
           if (lifecycle.ok && lifecycle.validation.state !== "committed" &&
