@@ -65,6 +65,9 @@ jobs:
           node --check apps/sajat/owner-storage.js
           node --check apps/sajat/owner-storage.test.js
           node --test apps/sajat/owner-storage.test.js
+          node --check apps/sajat/owner-storage-bridge.js
+          node --check apps/sajat/owner-storage-bridge.test.js
+          node --test apps/sajat/owner-storage-bridge.test.js
           node --check apps/sajat/owner-storage-session.js
           node --check apps/sajat/owner-storage-session.test.js
           node --test apps/sajat/owner-storage-session.test.js
