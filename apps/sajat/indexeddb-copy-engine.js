@@ -210,6 +210,28 @@
     });
   }
 
+  function isJournalBoundToContext(record) {
+    if (!record || !record.journal || record.journal.attemptId !== record.attemptId ||
+        record.migrationId !== record.context.migrationId ||
+        !Array.isArray(record.journal.events)) return false;
+    return record.journal.events.every(event => {
+      if (!event || event.attemptId !== record.attemptId ||
+          event.verificationId !== record.verificationId) return false;
+      const snapshot = record.context.sourceSnapshots.find(item =>
+        item.sourceName === (event.step === "backups" ? "myshift_auto_backups_v1" : "myshift_job_file_v1")
+      );
+      if (!snapshot) return false;
+      if (event.type === "inspection-finished" || event.type === "verification-finished") {
+        if (event.sourceSha256 !== snapshot.sha256 ||
+            typeof event.sourceRevision !== "string" || !event.sourceRevision.trim()) return false;
+      }
+      if (event.type === "verification-finished" &&
+          (typeof event.targetSha256 !== "string" || !/^[a-f0-9]{64}$/.test(event.targetSha256) ||
+           typeof event.targetRevision !== "string" || !event.targetRevision.trim())) return false;
+      return true;
+    });
+  }
+
   function stableContextString(value) {
     if (Array.isArray(value)) return "[" + value.map(stableContextString).join(",") + "]";
     if (value && typeof value === "object") {
@@ -286,7 +308,8 @@
           record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId) ||
           typeof record.verificationId !== "string" || !record.verificationId.trim() ||
           !isValidJournalContext(record.context, ownerUserId, archiveId) ||
-          record.migrationId !== record.context.migrationId) {
+          record.migrationId !== record.context.migrationId ||
+          !isJournalBoundToContext(record)) {
         return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
       }
       const validation = migrationApi.validateMigrationJournalTransitions(record.journal);
