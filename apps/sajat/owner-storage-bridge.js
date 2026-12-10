@@ -1,0 +1,85 @@
+/* MYSHIFT SAJÁT – explicit, non-destructive legacy capture into an owner namespace.
+ * No automatic migration, no legacy deletion, no fallback reads.
+ */
+(function(global){
+ "use strict";
+ const STATIC_KEYS=Object.freeze({
+  works:"works",
+  drives:"drives",
+  projects:"projects",
+  settings:"settings",
+  garageVehicles:"myshift_garage_vehicles_v1",
+  driveActive:"myshift_drive_active_v1",
+  unlockedWorkhourMilestones:"mp_unlocked_workhour_milestones",
+  cloudBaseline:"myshift_cloud_baseline_v1",
+  legacyWorks:"mp_works",
+  legacySettings:"mp_settings",
+  lastReminderDate:"mp_last_reminder_date"
+ });
+ const LEGACY_OWNER_KEY="myshift_local_owner_v1";
+ const ARCHIVE_PREFIX="myshift_local_archive_v1:";
+ function blocked(code,details){return {ok:false,code,details:details||null,readOnly:true,executed:false,deletedLegacyData:false};}
+ function stableRead(storage,key){
+  const first=storage.getItem(key),second=storage.getItem(key);
+  if(first!==second)throw new Error("A forrásadat a leltár közben megváltozott: "+key);
+  return first;
+ }
+ function captureLegacySnapshot(input){
+  if(!input||!input.legacyStorage||!input.ownerStorage||typeof input.ownerId!=="string"||!input.ownerId.trim()){
+   return blocked("invalid-capture-input");
+  }
+  const legacy=input.legacyStorage,owner=input.ownerStorage;
+  if(typeof owner.listKeys!=="function"||typeof owner.getItem!=="function"||typeof owner.writeBatch!=="function"){
+   return blocked("owner-storage-api-incomplete");
+  }
+  let confirmedOwner;
+  try{confirmedOwner=stableRead(legacy,LEGACY_OWNER_KEY);}catch(error){return blocked("legacy-owner-read-failed",String(error.message||error));}
+  if(confirmedOwner!==input.ownerId)return blocked("legacy-owner-mismatch");
+  const sourceEntries=[];
+  try{
+   for(const [targetKey,legacyKey] of Object.entries(STATIC_KEYS)){
+    const value=stableRead(legacy,legacyKey);
+    if(value!==null)sourceEntries.push({key:targetKey,value,legacyKey});
+   }
+   const archiveKeys=[];
+   for(let i=0;i<legacy.length;i++){
+    const key=legacy.key(i);
+    if(typeof key==="string"&&key.startsWith(ARCHIVE_PREFIX))archiveKeys.push(key);
+   }
+   archiveKeys.sort();
+   for(const legacyKey of archiveKeys){
+    const value=stableRead(legacy,legacyKey);
+    if(value!==null)sourceEntries.push({key:"archive."+legacyKey.slice(ARCHIVE_PREFIX.length),value,legacyKey});
+   }
+   if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId)return blocked("legacy-owner-changed-during-capture");
+   for(const entry of sourceEntries){
+    if(stableRead(legacy,entry.legacyKey)!==entry.value)return blocked("legacy-source-changed-during-capture",{key:entry.legacyKey});
+   }
+   const existing=owner.listKeys();
+   const existingSet=new Set(existing);
+   const writes=[];
+   for(const entry of sourceEntries){
+    const current=owner.getItem(entry.key);
+    if(existingSet.has(entry.key)){
+     if(current!==entry.value)return blocked("owner-target-conflict",{key:entry.key});
+    }else{
+     if(current!==null)return blocked("owner-target-inventory-inconsistent",{key:entry.key});
+     writes.push({key:entry.key,value:entry.value});
+    }
+   }
+   if(writes.length){
+    const result=owner.writeBatch(writes);
+    if(!result||result.ok!==true)return blocked("owner-write-failed");
+   }
+   for(const entry of sourceEntries){
+    if(owner.getItem(entry.key)!==entry.value)return blocked("owner-readback-failed",{key:entry.key});
+   }
+   if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId)return blocked("legacy-owner-changed-after-capture");
+   for(const entry of sourceEntries){
+    if(stableRead(legacy,entry.legacyKey)!==entry.value)return blocked("legacy-source-changed-after-capture",{key:entry.legacyKey});
+   }
+   return {ok:true,code:"owner-snapshot-captured-and-verified",ownerId:input.ownerId,entries:sourceEntries.length,written:writes.length,alreadyPresent:sourceEntries.length-writes.length,readOnly:false,executed:true,deletedLegacyData:false,activated:false};
+  }catch(error){return blocked("capture-exception",String(error&&error.message||error));}
+ }
+ global.MYSHIFT_SAJAT_OWNER_STORAGE_BRIDGE=Object.freeze({captureLegacySnapshot,staticKeys:STATIC_KEYS,legacyOwnerKey:LEGACY_OWNER_KEY,archivePrefix:ARCHIVE_PREFIX});
+})(window);
