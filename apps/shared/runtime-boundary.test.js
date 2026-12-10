@@ -288,6 +288,7 @@ test("account switching archives owner-scoped state without deleting shared lega
  assert.ok(writeAt>payloadAt,"the archive must be written through the authenticated owner adapter");
  assert.ok(verifyAt>writeAt,"the owner archive write must be read back and verified");
  assert.match(personal,/ownerKeys\.some\(key=>ownerRoute\.storage\.getItem\(key\)!==ownerState\[key\]\)/);
+ assert.match(personal,/currentOwnerKeys\.length!==ownerKeys\.length/);
  assert.doesNotMatch(personal,/localStateKeys=\[[^;]*myshift_drive_active_v1/);
  assert.doesNotMatch(personal,/localStateKeys\.forEach\(key=>localStorage\.removeItem/);
 });
