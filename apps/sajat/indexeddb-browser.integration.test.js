@@ -228,7 +228,7 @@ test(`${browserLabel} native IndexedDB blocks conflicting target content before 
   }
 });
 
-test(`${browserLabel} native IndexedDB blocks a legacy Blob changed after archive verification`, async () => {
+test(`${browserLabel} native IndexedDB blocks a binary payload changed after archive verification`, async () => {
   const browser = await browserType.launch({ headless: process.env.MYSHIFT_BROWSER === "webkit" ? false : true });
   const origin = await startOriginServer();
   try {
@@ -240,6 +240,64 @@ test(`${browserLabel} native IndexedDB blocks a legacy Blob changed after archiv
     assert.deepEqual(result.backupTargetIds, ["backup-present"]);
     assert.deepEqual(result.jobTargetIds, ["file-present"]);
     assert.equal(result.sourceJobBlobText, "changed-after-archive");
+    await context.close();
+  } finally {
+    await browser.close();
+    await origin.close();
+  }
+});
+
+test(`${browserLabel} ephemeral IndexedDB stores JOB FILE as ArrayBuffer and restores a Blob for use`, async () => {
+  const browser = await browserType.launch({ headless: process.env.MYSHIFT_BROWSER === "webkit" ? false : true });
+  const origin = await startOriginServer();
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(origin.url);
+    await page.addScriptTag({ path: path.join(__dirname, "personal-file-utils.js") });
+    const result = await page.evaluate(async () => {
+      const databaseName = "myshift-job-file-arraybuffer-smoke";
+      const request = indexedDB.open(databaseName, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("files", { keyPath: "id" });
+      const db = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const source = new Blob(["private-context-job-file"], { type: "application/pdf" });
+      const bytes = await window.MYSHIFT_PERSONAL_FILE_UTILS.myshiftJobFileToStoredBytes(source);
+      const write = db.transaction("files", "readwrite");
+      write.objectStore("files").add({
+        id: "file-1", name: "private.pdf", type: source.type, size: source.size,
+        blob: bytes, blobStorageFormat: "arraybuffer-v1"
+      });
+      await new Promise((resolve, reject) => {
+        write.oncomplete = resolve;
+        write.onerror = () => reject(write.error);
+        write.onabort = () => reject(write.error || new Error("JOB FILE write aborted"));
+      });
+      const read = db.transaction("files", "readonly");
+      const record = await new Promise((resolve, reject) => {
+        const get = read.objectStore("files").get("file-1");
+        get.onsuccess = () => resolve(get.result);
+        get.onerror = () => reject(get.error);
+      });
+      await new Promise((resolve, reject) => {
+        read.oncomplete = resolve;
+        read.onerror = () => reject(read.error);
+      });
+      db.close();
+      const restored = window.MYSHIFT_PERSONAL_FILE_UTILS.myshiftJobFileToBlob(record.blob, record.type);
+      return {
+        storedAsArrayBuffer: record.blob instanceof ArrayBuffer,
+        storedBytes: record.blob.byteLength,
+        restoredType: restored && restored.type,
+        restoredText: restored ? await restored.text() : null
+      };
+    });
+    assert.equal(result.storedAsArrayBuffer, true);
+    assert.equal(result.storedBytes, "private-context-job-file".length);
+    assert.equal(result.restoredType, "application/pdf");
+    assert.equal(result.restoredText, "private-context-job-file");
     await context.close();
   } finally {
     await browser.close();
