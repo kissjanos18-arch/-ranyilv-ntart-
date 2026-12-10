@@ -330,6 +330,38 @@ async function openIsolatedApp(pathname, appKind, title, readySelector, scenario
       "KÖZPONTI access must match the authenticated platform-admin decision");
   }
   if (offlineCheck) {
+    // The offline assertion targets the local PWA shell; keep external SDK/CDN dependencies deterministic.
+    await page.addInitScript(supabaseBrowserStub);
+    await page.addInitScript(() => {
+      const layer = () => ({
+        addTo() { return this; },
+        setLatLng() { return this; },
+        setLatLngs() { return this; },
+        getBounds() { return {}; },
+        bindTooltip() { return this; },
+        bindPopup() { return this; },
+        on() { return this; },
+        off() { return this; }
+      });
+      const map = () => ({
+        setView() { return this; },
+        invalidateSize() { return this; },
+        fitBounds() { return this; },
+        getBounds() { return {}; },
+        on() { return this; },
+        off() { return this; },
+        remove() { return this; }
+      });
+      window.L = window.L || {
+        map,
+        tileLayer: layer,
+        marker: layer,
+        circleMarker: layer,
+        polyline: layer,
+        divIcon: options => options,
+        latLngBounds: () => ({})
+      };
+    });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, { timeout: 10000 });
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded", timeout: 12000 });
