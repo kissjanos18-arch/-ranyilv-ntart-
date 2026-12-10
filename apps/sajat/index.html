@@ -5690,6 +5690,9 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
      migrationApi.readDatabaseRecords(indexedDB,"myshift_job_file_v1","files"),
      migrationApi.readDatabaseRecords(indexedDB,targetNames[1],"files")
     ]);
+    const backupSummary=migrationApi.inspectRecordSet(backupSource.records);
+    const jobFileSummary=migrationApi.inspectRecordSet(jobFileSource.records);
+    if(!backupSummary.ok||!jobFileSummary.ok)throw new Error("A meglévő adatbázisok rekordleltára hiányos; az összevezetés blokkolva.");
     const protection=getProtectionSnapshot();
     mergePlan=await migrationApi.buildExistingTargetMergePlan({
      ownerUserId:userId,archiveId,jobFileOwnerMarker:legacyJobFileOwner,
@@ -5720,8 +5723,8 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
      protectionGeneration:protection.generation,readOnly:true,executesMigration:false,
      createsTargets:false,deletesLegacyData:false,mergePlan,
      databases:[
-      {sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],recordCount:backupSource.records.length,blobCount:backupSource.blobCount,blobBytes:backupSource.blobBytes},
-      {sourceName:"myshift_job_file_v1",targetName:targetNames[1],recordCount:jobFileSource.records.length,blobCount:jobFileSource.blobCount,blobBytes:jobFileSource.blobBytes}
+      {sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],recordCount:backupSummary.recordCount,blobCount:backupSummary.blobCount,blobBytes:backupSummary.blobBytes},
+      {sourceName:"myshift_job_file_v1",targetName:targetNames[1],recordCount:jobFileSummary.recordCount,blobCount:jobFileSummary.blobCount,blobBytes:jobFileSummary.blobBytes}
      ]
     };
    }else{
