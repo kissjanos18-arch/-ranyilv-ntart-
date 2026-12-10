@@ -1694,3 +1694,63 @@ test("persisted owner archive verification refuses a journal that is not verifie
   assert.equal(result.ok, false);
   assert.equal(result.code, "owner-archive-journal-not-verified");
 });
+
+
+test("legacy source schema validator accepts only the observed id-keyed, non-indexed stores", () => {
+  const api = load();
+  const valid = { keyPath: "id", autoIncrement: false, indexes: [] };
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_auto_backups_v1", "snapshots", valid), true);
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_job_file_v1", "files", valid), true);
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_job_file_v1", "snapshots", valid), false);
+  assert.equal(api.isSupportedLegacyStoreSchema("unexpected_database", "files", valid), false);
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_job_file_v1", "files", { ...valid, keyPath: "fileId" }), false);
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_job_file_v1", "files", { ...valid, autoIncrement: true }), false);
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_job_file_v1", "files", { ...valid, indexes: [{ name: "by-project", keyPath: "projectName", unique: false, multiEntry: false }] }), false);
+  assert.equal(api.isSupportedLegacyStoreSchema("myshift_job_file_v1", "files", null), false);
+});
+
+test("copy plan blocks an unrecognized source store schema without writing or creating targets", async () => {
+  const factory = createTwoSourceArchiveFactory();
+  const archiveDB = createFakeArchiveIndexedDB();
+  const protection = {
+    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    sessionUserId: "owner-schema", ownerUserId: "owner-schema", generation: "schema-generation"
+  };
+  const api = load();
+  const archived = await api.archiveOwnerSources(factory, archiveDB, {
+    ownerUserId: "owner-schema", archiveId: "schema-archive",
+    getProtectionSnapshot: async () => protection
+  });
+  assert.equal(archived.ok, true);
+  const originalOpen = factory.open.bind(factory);
+  factory.open = name => {
+    const request = originalOpen(name);
+    if (name !== "myshift_job_file_v1") return request;
+    const originalSuccess = request.onsuccess;
+    request.onsuccess = () => {
+      const db = request.result;
+      const originalTransaction = db.transaction.bind(db);
+      db.transaction = (storeName, mode) => {
+        const tx = originalTransaction(storeName, mode);
+        const originalObjectStore = tx.objectStore;
+        tx.objectStore = store => {
+          const objectStore = originalObjectStore(store);
+          objectStore.keyPath = "fileId";
+          return objectStore;
+        };
+        return tx;
+      };
+      originalSuccess && originalSuccess();
+    };
+    return request;
+  };
+  const result = await api.buildIndexedDBCopyPlan(factory, {
+    ownerUserId: "owner-schema", archiveId: "schema-archive",
+    archiveIndexedDBApi: archiveDB, getProtectionSnapshot: async () => protection
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "source-schema-or-record-integrity-review-required");
+  assert.equal(result.createsTargets, false);
+  assert.equal(result.deletesLegacyData, false);
+  assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
+});
