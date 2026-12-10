@@ -24,7 +24,15 @@
   if(first!==second)throw new Error("A forrásadat a leltár közben megváltozott: "+key);
   return first;
  }
- function rollbackNewWrites(owner,writes){\n  const failures=[];\n  for(const entry of writes.slice().reverse()){\n   try{if(owner.getItem(entry.key)===entry.value)owner.removeItem(entry.key);}\n   catch(error){failures.push({key:entry.key,error:String(error&&error.message||error)});}\n  }\n  return failures;\n }\n function captureLegacySnapshot(input){
+ function rollbackNewWrites(owner,writes){
+  const failures=[];
+  for(const entry of writes.slice().reverse()){
+   try{if(owner.getItem(entry.key)===entry.value)owner.removeItem(entry.key);}
+   catch(error){failures.push({key:entry.key,error:String(error&&error.message||error)});}
+  }
+  return failures;
+ }
+ function captureLegacySnapshot(input){
   if(!input||!input.legacyStorage||!input.ownerStorage||typeof input.ownerId!=="string"||!input.ownerId.trim()){
    return blocked("invalid-capture-input");
   }
