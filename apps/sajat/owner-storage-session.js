@@ -33,5 +33,9 @@
   listener(getState());
   return ()=>listeners.delete(listener);
  }
- function captureLegacySnapshot(){\n  const state=getState();\n  if(!state.ready||!state.ownerId||!state.storage)return {ok:false,code:"owner-session-not-ready",readOnly:true,executed:false,deletedLegacyData:false};\n  return bridgeApi.captureLegacySnapshot({legacyStorage:global.localStorage,ownerStorage:state.storage,ownerId:state.ownerId});\n }\n global.MYSHIFT_SAJAT_OWNER_SESSION=Object.freeze({getState,subscribe,captureLegacySnapshot,destroy(){unsubscribe();listeners.clear();active=null;}});
+ function captureLegacySnapshot(){
+  const state=getState();
+  if(!state.ready||!state.ownerId||!state.storage)return {ok:false,code:"owner-session-not-ready",readOnly:true,executed:false,deletedLegacyData:false};
+  return bridgeApi.captureLegacySnapshot({legacyStorage:global.localStorage,ownerStorage:state.storage,ownerId:state.ownerId});
+ }\n global.MYSHIFT_SAJAT_OWNER_SESSION=Object.freeze({getState,subscribe,captureLegacySnapshot,destroy(){unsubscribe();listeners.clear();active=null;}});
 })(window);
