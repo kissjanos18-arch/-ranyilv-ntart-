@@ -29,6 +29,7 @@ window.__MYSHIFT_FUNCTION_CALLS__ = [];
 window.__MYSHIFT_AUTH_LISTENERS__ = [];
 window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__ = [];
 window.__MYSHIFT_RESOLVE_DASHBOARD__ = [];
+window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__ = [];
 window.supabase = {
   createClient() {
     const listeners = new Set();
@@ -49,6 +50,9 @@ window.supabase = {
       functions: {
         async invoke(name, options) {
           window.__MYSHIFT_FUNCTION_CALLS__.push({ name, options });
+          if (smokeScenario.deferAccountAction) {
+            return new Promise(resolve => window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__.push(resolve));
+          }
           return { data: smokeScenario.functionResponse || { success: true }, error: smokeScenario.functionError || null };
         }
       },
@@ -667,6 +671,69 @@ test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and in
     "myshift_platform_users_overview"
   ]) assert.ok(rpcCalls.includes(expected), "platform-admin workflow must invoke " + expected);
   assert.deepEqual(pageErrors, [], "KÖZPONTI workflow must not produce uncaught browser errors");
+  await context.close();
+});
+
+test("KÖZPONTI ignores an account-action response after the admin session changes", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+    window.confirm = () => true;
+  }, {
+    session: {
+      access_token: "smoke-test-central-action-old-admin",
+      refresh_token: "smoke-test-central-action-old-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-action-old-admin", email: "old-admin@example.invalid" }
+    },
+    platformAdmin: true,
+    adminWorkflow: true,
+    deferAccountAction: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+  await page.locator('[data-central-tab="users"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-user-list")?.textContent.includes("Teszt Dolgozó"));
+  await page.locator(".central-user-card .central-account-action").first().click();
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__?.length === 1);
+  await page.evaluate(() => {
+    const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
+    scenario.platformAdmin = false;
+    const listener = window.__MYSHIFT_AUTH_LISTENERS__?.[0];
+    if (!listener) throw new Error("Supabase auth listener was not registered");
+    listener("SIGNED_IN", {
+      access_token: "smoke-test-central-action-new-user",
+      refresh_token: "smoke-test-central-action-new-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-action-new-non-admin", email: "new-user@example.invalid" }
+    });
+  });
+  await page.waitForFunction(() =>
+    document.querySelector("#central-admin-panel")?.hidden === true &&
+    document.querySelector("#central-auth-panel")?.hidden === false
+  );
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__[0]({
+    data: { success: true },
+    error: null
+  }));
+  await page.waitForTimeout(100);
+  const state = await page.evaluate(() => ({
+    adminPanelHidden: document.querySelector("#central-admin-panel")?.hidden,
+    authPanelVisible: document.querySelector("#central-auth-panel")?.hidden === false,
+    userList: document.querySelector("#central-user-list")?.textContent || "",
+    status: document.querySelector(".central-user-card [role=status]")?.textContent || ""
+  }));
+  assert.equal(state.adminPanelHidden, true, "new non-admin session must remain locked out");
+  assert.equal(state.authPanelVisible, true, "new session must remain on the authentication panel");
+  assert.doesNotMatch(state.userList, /Teszt Dolgozó/, "old admin user data must be cleared");
+  assert.doesNotMatch(state.status, /A fiók felfüggesztve\./, "stale action result must not show a success message");
+  assert.deepEqual(pageErrors, [], "stale account-action response must not produce uncaught browser errors");
   await context.close();
 });
 
