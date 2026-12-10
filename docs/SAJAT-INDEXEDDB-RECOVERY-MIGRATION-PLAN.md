@@ -23,6 +23,17 @@ Mindkét adatbázist a kód 1-es verzióval nyitja meg; a store-okat hiány eset
 
 A JOB FILE `blob` mezője a tényleges fájltartalom. Ennek teljes byte-tartalmát, MIME-típusát és méretét ellenőrizni kell, nem elég a rekord metaadatainak egyezése.
 
+## Kiegészítő böngészőtárhely-leltár – aktuális forráskód
+
+A fejlesztési ágon ellenőrzött fájlok alapján:
+
+- `apps/sajat/index.html`: 52 `localStorage` hivatkozás és 9 statikusan megadott kulcs (`works`, `drives`, `projects`, `settings`, `mp_works`, `mp_settings`, `mp_last_reminder_date`, `mp_timer`, `myshift_garage_vehicles_v1`). A dinamikusan összeállított kulcsok miatt a 9 kulcs nem tekinthető teljes leltárnak. Az IndexedDB hivatkozások is a monolitikus belépőben vannak.
+- `apps/sajat/storage-migration.js`: explicit kulcsleképezést, prefixelt archívumvizsgálatot és nem destruktív másolási segédeket tartalmaz, de jelenleg nincs betöltve az `index.html`-be. A helper megléte ezért nem jelenti azt, hogy az alkalmazás már az új kulcsokat használja.
+- `apps/ceges/company.js`: 5 `localStorage` hivatkozás; a statikus kulcselőtag `myshift_ceges_org_`, továbbá legacy `myshift_company_` előtag is szerepel. A céges alkalmazás nem használ IndexedDB-t.
+- `apps/kozponti/central.js`: a vizsgált fájlban nincs `localStorage`, `sessionStorage` vagy IndexedDB hivatkozás.
+
+**Következtetés:** a SAJÁT alkalmazás adatelérése még nem lett teljesen átvezetve a névterezett tárolóra. A migrációs helper jelenleg előkészítő eszköz. A migráció előtt a dinamikus kulcsképzéseket, archívum-prefixeket, mentési és visszaállítási útvonalakat is teljesen fel kell térképezni; a puszta statikus kulcslista alapján nem biztonságos automatikusan migrálni.
+
 ## Naplóállapotok – két külön életciklus
 
 ### Már implementált tulajdonosi archívumnapló
