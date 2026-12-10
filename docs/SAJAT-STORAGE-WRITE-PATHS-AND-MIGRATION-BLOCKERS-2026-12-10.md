@@ -268,3 +268,10 @@ The legacy GPS session is copied into the owner namespace only during the owner-
 ### New automatic backups use per-owner IndexedDB databases
 
 New automatic backups are now written to a database named with the authenticated owner's encoded ID (`myshift_sajat_auto_backups_v1:<owner>`), rather than the old shared `myshift_auto_backups_v1` database. The owner route is required before opening the database, and records are still tagged and filtered by owner ID. The old shared database and its untagged records are not deleted or imported; the earlier IndexedDB archive/copy/restore guard remains active for the legacy databases. The Service Worker cache was advanced to v67.
+
+
+## Routine legacy-key mirrors removed – owner namespace is now the only write target
+
+The SAJÁT routine save paths no longer mirror personal records into shared origin-wide legacy localStorage keys. Normal work-entry persistence, settings saves, cloud snapshot application, reminder/milestone value writes, GPS active-session writes and cloud baseline persistence now target the authenticated owner's namespaced storage. The cloud baseline is read only from the owner namespace; GPS leave-day checks use the already hydrated in-memory work entries. The old global keys remain read-only migration inputs in the explicit, owner-checked legacy hydration path, and the unclaimed-data ownership prompt still inspects their presence so an existing user's data is not silently discarded or adopted. The owner marker remains a routing marker, not personal data.
+
+This reduces cross-app and cross-account exposure through the shared legacy keys, but does not create a browser-origin security boundary: the three PWAs still share an origin, and same-origin JavaScript can technically inspect the owner-prefixed localStorage namespace. Separate origins/subdomains plus server-side RLS remain the stronger isolation boundary. No legacy data was deleted, no automatic migration was enabled, and IndexedDB JOB FILE/legacy backup migration remains fail-closed.
