@@ -77,3 +77,19 @@ A kliensoldali policy-modulok betöltését és tényleges fogyasztását is ell
 - A módosítási napló panel megjelenítését a runtime az admin/owner szerepkörhöz köti, de ezt a szervezet kiválasztása előtt lefutó aktív-tagság ellenőrzés előzi meg.
 
 A közös policy UI-gating; a tényleges adatvédelmet továbbra is az adatbázis RLS/RPC/Edge Function szabályai adják. Ezért a kód- és policytesztek zöld eredménye nem helyettesíti a valós worker, company owner és platform-admin Auth-sessionnel végzett pozitív/negatív acceptance tesztet.
+
+
+## 2/C. CÉGES RLS helper függvények – live katalógusellenőrzés
+
+Read-only lekérdezéssel ellenőriztem a céges RLS által használt jogosultsági helper függvények definícióit is:
+
+- `myshift_is_org_manager`: csak aktív tagsággal rendelkező `admin`, `company_admin`, `company_owner` vagy kifejezetten `company_owner=true` jogosultságú tagot fogad el.
+- `myshift_is_org_owner`: csak aktív `company_owner` szerepkört vagy explicit owner jogosultságot fogad el.
+- `myshift_is_org_admin`: csak aktív `admin` szerepkört fogad el.
+- `myshift_is_active_org_member`: a célfelhasználónak aktív tagsággal kell rendelkeznie a szervezetben; a hívó vagy saját tagként, vagy aktív szervezeti managerként igazolhatja a lekérdezést.
+- `myshift_is_group_leader_for_work_entry`: az aktív csoportvezetőt és az aktív, azonos szervezet/csoport tagját is ellenőrzi, és nem engedi a saját bejegyzés jóváhagyását.
+- `myshift_is_project_manager`: aktív szervezeti tagságot és konkrét projekt-manager hozzárendelést követel.
+
+Mind a hat függvény `SECURITY DEFINER` és explicit üres `search_path` beállítással fut. A live RLS policy-leltárban a szervezeti auditnapló olvasása aktív manager/owner helperhez, a munkaidő-bejegyzések olvasása pedig saját aktív tagsághoz vagy a megfelelő aktív manager/owner/admin/accountant/projektvezető helperhez kötött.
+
+Ez a live adatbázisban tárolt definíciók és policy-k statikus ellenőrzése; nem hajtottam végre INSERT/UPDATE/DELETE műveletet, és nem teszteltem valós JWT-ket. A tényleges szerepkörös acceptance tesztek továbbra is nyitott kiadási kapuk.
