@@ -191,3 +191,16 @@ The SAJÁT cloud execution paths now consume the revision-bound owner route:
 This binds remote operations to the same Auth revision and owner-session adapter instance, preventing an old lifecycle operation from applying data after a sign-out or account switch. The SAJÁT Service Worker cache is now v53; the shell-boundary test asserts that pull, upload, polling and apply all require the current route.
 
 **Remaining limitation:** these guards do not yet move business data into the owner-scoped namespace. The existing legacy localStorage keys remain the active data source and cloud apply still writes those legacy keys, but only after the owner-route guard passes. Pre-auth startup reads, local writes, baseline persistence, backup/restore and the explicit legacy capture/cutover protocol remain to be redesigned and tested. Therefore this is a cloud-operation safety improvement, not completion of the full three-app storage isolation.
+
+
+## SAJÁT startup and account-switch memory isolation – owner-gated legacy reads
+
+The SAJÁT app no longer initializes its primary in-memory business datasets by reading the shared legacy keys before Auth initialization. Startup begins with empty `works`, `drives`, `projects`, `garageVehicles` and default settings. The legacy GPS active-session restore was also removed from the pre-auth startup sequence.
+
+A dedicated `myshiftCloudHydrateLegacyForOwner(userId)` now loads legacy data only after the revision-bound owner route is current and the stored local owner ID exactly matches the authenticated user. It reads the allowlisted business keys twice and rejects the load if any value or owner marker changes during the read; malformed data, unavailable storage, or a stale owner route fail closed. The explicit “claim legacy data” action is the only path that can hydrate data with no prior owner marker, and it performs the stable read before writing and verifying the new owner marker.
+
+Initial Auth restoration, explicit sign-in/sign-up and Auth identity-change callbacks hydrate same-owner local data before starting cloud sync. When Auth identity changes, the app first clears the previous user's in-memory work, drive, project, vehicle and settings state and stops any active GPS watch/timer without deleting the persisted GPS session or other local data. This prevents a previous account's values from remaining visible while another account is being resolved.
+
+The Service Worker cache was advanced to v55. Shell-boundary tests now cover pre-auth empty initialization, owner-gated hydration, stable reads, explicit legacy claim and in-memory clearing on identity changes.
+
+**Scope boundary:** this is a startup and in-memory isolation improvement, not yet the final owner-scoped storage cutover. Normal business edits and cloud apply still use the legacy localStorage keys; the owner-scoped adapter/bridge is not yet the active primary store. Offline startup without an authenticated owner intentionally does not expose unverified legacy personal data. The IndexedDB copy/restore path and full end-to-end regression suite remain outstanding. No legacy key, cloud row, live Supabase setting or database was changed by this step.
