@@ -1141,3 +1141,9 @@ test("CÉGES JOB FILE rövid aláírt link-élettartamot és projektváltás ell
  const vaultDownload=moduleSource.slice(vaultDownloadStart,vaultDownloadEnd);
  assert.match(vaultDownload,/createSignedUrl\(file\.storage_path,120\)/);
 });
+
+
+test("CÉGES keeps its organization preference namespace separate from SAJÁT owner storage",()=>{
+ assert.doesNotMatch(moduleSource,/myshift_sajat_owner_v1|myshift_sajat_job_file_v1|myshift_sajat_auto_backups_v1/);
+ assert.match(moduleSource,/myshift_ceges_org_/);
+});
