@@ -1,6 +1,6 @@
 /* Run: node --test apps/sajat/cloud-sync-lifecycle.test.js */
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),test=require("node:test");
-const root=__dirname,lifecycleSource=fs.readFileSync(path.join(root,"migration-lifecycle.js"),"utf8"),adapterSource=fs.readFileSync(path.join(root,"cloud-sync-lifecycle.js"),"utf8");
+const root=__dirname,appSource=fs.readFileSync(path.join(__dirname,"index.html"),"utf8"),lifecycleSource=fs.readFileSync(path.join(root,"migration-lifecycle.js"),"utf8"),adapterSource=fs.readFileSync(path.join(root,"cloud-sync-lifecycle.js"),"utf8");
 function create(userId="user-1"){const window={};vm.runInNewContext(lifecycleSource,{window,globalThis:window,setTimeout,clearTimeout});vm.runInNewContext(adapterSource,{window,globalThis:window,setTimeout,clearTimeout});return window.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE.createPersonalCloudSyncLifecycle({sessionUserId:userId});}
 test("adapter requires lifecycle dependency",()=>{const window={};vm.runInNewContext(adapterSource,{window,globalThis:window});assert.throws(()=>window.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE.createPersonalCloudSyncLifecycle({sessionUserId:"user-1"}),/personal-migration-lifecycle-unavailable/);});
 test("operation wrapper tracks and drains successful work",async()=>{const gate=create();const result=await gate.run("pull","user-1",async context=>{assert.equal(context.isCurrent(),true);assert.equal(gate.snapshot().pendingPulls,1);return 42;});assert.equal(result.ok,true);assert.equal(result.value,42);assert.equal(gate.snapshot().activeOperations,0);});
@@ -105,4 +105,20 @@ test("owner-scoped IndexedDB reads are tracked and drained by quiesce",async()=>
  await running;
  assert.equal(gate.snapshot().activeOperations,0);
  assert.equal(gate.snapshot().quiesceComplete,true);
+});
+
+test("every standalone JOB FILE and backup IndexedDB action enters the owner lifecycle gate",()=>{
+ for(const [name,kind] of [
+  ["exportLatestAutoBackup","read"],
+  ["deleteJobFileFolder","write"],
+  ["renderJobFileAttachments","read"],
+  ["jobFileAddAttachments","write"],
+  ["downloadJobFileAttachment","read"],
+  ["deleteJobFileAttachment","write"],
+  ["openJobFilePreview","read"]
+ ]){
+  assert.match(appSource,new RegExp("function "+name+"\\([\\s\\S]{0,180}myshiftSajatRunOwnerStorageOperation\\(\\""+kind+"\\""));
+  assert.match(appSource,new RegExp("function "+name+"Core\\("));
+ }
+ assert.match(lifecycleSource,/\["read","write","retry","pull","apply","poll"\]/);
 });
