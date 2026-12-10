@@ -12,6 +12,7 @@ const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "migration-coordinator.js"), "utf8");
 const migrationLifecycleSource = fs.readFileSync(path.join(__dirname, "migration-lifecycle.js"), "utf8");
 const cloudSyncLifecycleSource = fs.readFileSync(path.join(__dirname, "cloud-sync-lifecycle.js"), "utf8");
+const indexedDBMigrationSource = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
 function load() {
   const window = {};
   vm.runInNewContext(source, { window, globalThis: window });
@@ -131,6 +132,25 @@ test("combined readiness accepts the actual quiesced cloud-sync lifecycle snapsh
  assert.equal(input.cloudSync.pendingTimers,0);
  assert.equal(result.ready,true);
  assert.deepEqual(Array.from(result.reasons),[]);
+});
+
+test("combined readiness rejects the actual fail-closed IndexedDB copy-plan result", async () => {
+  const window = {};
+  vm.runInNewContext(indexedDBMigrationSource, { window, globalThis: window });
+  const blockedPlan = await window.MYSHIFT_INDEXEDDB_MIGRATION.buildIndexedDBCopyPlan(null, {});
+  assert.equal(blockedPlan.ok, false);
+  assert.equal(blockedPlan.readOnly, true);
+  assert.equal(blockedPlan.executesMigration, false);
+  assert.equal(blockedPlan.createsTargets, false);
+  assert.equal(blockedPlan.deletesLegacyData, false);
+
+  const input = readyInput();
+  input.copyPlan = blockedPlan;
+  const result = load().buildPersonalMigrationReadiness(input);
+  assert.equal(result.ready, false);
+  assert.ok(Array.from(result.reasons).includes("indexeddb-copy-plan-not-verified"));
+  assert.equal(result.executesMigration, false);
+  assert.equal(result.deletesLegacyData, false);
 });
 
 test("combined readiness opens only when every independent safety gate is satisfied", () => {
