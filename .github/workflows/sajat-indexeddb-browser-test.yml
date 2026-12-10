@@ -1,0 +1,32 @@
+name: MYSHIFT SAJÁT native IndexedDB browser tests
+
+on:
+  push:
+    branches:
+      - "architecture/three-app-separation-plan"
+  pull_request:
+    paths:
+      - "apps/sajat/indexeddb-migration.js"
+      - "apps/sajat/indexeddb-browser.integration.test.js"
+      - ".github/workflows/sajat-indexeddb-browser-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-indexeddb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run native IndexedDB browser integration tests
+        run: node --test apps/sajat/indexeddb-browser.integration.test.js
