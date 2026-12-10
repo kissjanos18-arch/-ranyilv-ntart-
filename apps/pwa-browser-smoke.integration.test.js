@@ -598,7 +598,19 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
   const pageErrors = [];
+  const browserDiagnostics = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => browserDiagnostics.push("console: " + message.type() + " " + message.text()));
+  page.on("requestfailed", request => browserDiagnostics.push("request failed: " + request.url() + " " + (request.failure()?.errorText || "")));
+  const withTimeout = (promise, label, milliseconds = 12000) => {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label + "; diagnostics: " + browserDiagnostics.slice(-12).join(" | "))), milliseconds);
+      })
+    ]).finally(() => clearTimeout(timer));
+  };
   await page.addInitScript(value => {
     window.__MYSHIFT_SUPABASE_SMOKE__ = value;
   }, {
@@ -664,10 +676,10 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
     })
   );
 
-  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false, undefined, { timeout: 8000 });
-  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt", undefined, { timeout: 8000 });
-  const result = await page.evaluate(async () => {
+  await withTimeout(page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded", timeout: 12000 }), "race smoke timed out during page.goto");
+  await withTimeout(page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false, undefined, { timeout: 8000 }), "race smoke timed out waiting for workspace visibility");
+  await withTimeout(page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt", undefined, { timeout: 8000 }), "race smoke timed out waiting for organization name");
+  const result = await withTimeout(page.evaluate(async () => {
     const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
     scenario.deferMembershipChecksEnabled = true;
     const olderCheck = window.myshiftCompanyVerifyActiveAccess();
@@ -712,7 +724,7 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
       olderStaleActive,
       revokedWorkspaceMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || ""
     };
-  });
+  }), "race smoke timed out during deferred membership scenario", 15000);
   assert.equal(result.newerGranted, true);
   assert.equal(result.olderGranted, false);
   assert.equal(result.workspaceVisible, true);
