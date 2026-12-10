@@ -53,3 +53,12 @@ test("destroy unsubscribes and clears active owner binding",()=>{
  s.window.MYSHIFT_SAJAT_OWNER_SESSION.destroy();
  assert.equal(s.window.MYSHIFT_SAJAT_OWNER_SESSION.getState().storage,null);
 });
+
+test("storage access failure clears the previous owner binding",()=>{
+ const s=setup();
+ s.emit({ready:true,user:{id:"owner-1"},revision:1});
+ Object.defineProperty(s.window,"localStorage",{configurable:true,get(){throw new Error("storage denied");}});
+ s.emit({ready:true,user:{id:"owner-2"},revision:2});
+ const state=s.window.MYSHIFT_SAJAT_OWNER_SESSION.getState();
+ assert.equal(state.ownerId,null);assert.equal(state.storage,null);
+});
