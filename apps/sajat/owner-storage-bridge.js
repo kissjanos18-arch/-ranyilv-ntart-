@@ -49,7 +49,11 @@
    archiveKeys.sort();
    for(const legacyKey of archiveKeys){
     const value=stableRead(legacy,legacyKey);
-    if(value!==null)const archiveSuffix=legacyKey.slice((ARCHIVE_PREFIX+input.ownerId+":").length);\n    if(!/^[0-9]+$/.test(archiveSuffix))return blocked("legacy-archive-key-invalid",{key:legacyKey});\n    sourceEntries.push({key:"archive_"+archiveSuffix,value,legacyKey});
+    if(value!==null){
+     const archiveSuffix=legacyKey.slice((ARCHIVE_PREFIX+input.ownerId+":").length);
+     if(!/^[0-9]+$/.test(archiveSuffix))return blocked("legacy-archive-key-invalid",{key:legacyKey});
+     sourceEntries.push({key:"archive_"+archiveSuffix,value,legacyKey});
+    }
    }
    if(stableRead(legacy,LEGACY_OWNER_KEY)!==input.ownerId)return blocked("legacy-owner-changed-during-capture");
    for(const entry of sourceEntries){
