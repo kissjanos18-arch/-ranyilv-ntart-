@@ -1781,7 +1781,7 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
     ]
   };
   const protection = {
-    status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+    state: "quiesced", status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
     pendingApplies: 0, pendingPolls: 0, pendingTimers: 0,
     quiesceComplete: true, migrationAllowed: true, syncAllowed: false, failClosed: true,
     sessionUserId: "owner-copy-test", ownerUserId: "owner-copy-test", generation: "generation-copy-test"
