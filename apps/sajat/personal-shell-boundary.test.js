@@ -727,3 +727,15 @@ test("SAJÁT workspace lock routes company selection to the standalone CÉGES PW
  assert.match(lock,/startsWith\("platform"\)/);
  assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/\.\/personal-app-lock\.js/);
 });
+
+
+test("SAJÁT keeps retained legacy company entry points fail-closed",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const organization=html.slice(html.indexOf("function myshiftCompanySelectOrganization("),html.indexOf("\nasync function myshiftCompanyLoadMembers("));
+ const inspection=html.slice(html.indexOf("async function myshiftCompanyCheckInspectionAlerts("),html.indexOf("\nfunction ",html.indexOf("async function myshiftCompanyCheckInspectionAlerts(")+10));
+ const companyPage=html.slice(html.indexOf("function myshiftCompanyShowPage("),html.indexOf("\nfunction ",html.indexOf("function myshiftCompanyShowPage(")+10));
+ assert.match(organization,/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
+ assert.match(inspection,/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
+ assert.match(companyPage,/window\.MYSHIFT_APP_KIND===["']sajat["']\)return/);
+ assert.match(html,/window\.MYSHIFT_APP_KIND\s*=\s*["']sajat["']/);
+});
