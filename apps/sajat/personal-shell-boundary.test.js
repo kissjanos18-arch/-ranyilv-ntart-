@@ -491,18 +491,22 @@ test("SAJÁT owner-scoped personal snapshot is read before legacy state and writ
  assert.ok(hydrate.indexOf('route.storage.getItem("personal_snapshot_v1")')<hydrate.indexOf('const keys=["works"'));
  assert.match(hydrate,/myshiftCloudPersistOwnerSnapshot\(\{allowUnclaimed:claimUnowned&&ownerBefore===null\}\)/);
  const write=html.slice(html.indexOf("function persist(){"),html.indexOf("function monthEntries("));
- assert.ok(write.indexOf("myshiftCloudPersistOwnerSnapshot()")<write.indexOf('localStorage.setItem("works"'));
+ assert.match(write,/myshiftCloudPersistOwnerSnapshot\(\)/);
+ assert.doesNotMatch(write,/localStorage\.setItem\(/);
  const apply=html.slice(html.indexOf("function myshiftCloudApply("),html.indexOf("function myshiftCloudEnsureDriveIds("));
- assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot()")<apply.indexOf('localStorage.setItem("works"'));
+ assert.match(apply,/myshiftCloudPersistOwnerSnapshot\(\{data\}\)/);
+ assert.doesNotMatch(apply,/localStorage\.setItem\(/);
  const settings=html.slice(html.indexOf("function saveSettings(){"),html.indexOf("function changeMonth("));
- assert.ok(settings.indexOf("myshiftCloudPersistOwnerSnapshot()")<settings.indexOf('localStorage.setItem("settings"'));
+ assert.match(settings,/myshiftCloudPersistOwnerSnapshot\(\)/);
+ assert.doesNotMatch(settings,/localStorage\.setItem\(/);
 });
 
 test("SAJÁT cloud apply verifies the owner snapshot before replacing in-memory business state",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const apply=html.slice(html.indexOf("function myshiftCloudApply("),html.indexOf("function myshiftCloudEnsureDriveIds("));
  assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot({data})")<apply.indexOf("works=data.works"));
- assert.ok(apply.indexOf("myshiftCloudPersistOwnerSnapshot({data})")<apply.indexOf('localStorage.setItem("works"'));
+ assert.match(apply,/myshiftCloudPersistOwnerSnapshot\(\{data\}\)/);
+ assert.doesNotMatch(apply,/localStorage\.setItem\(/);
 });
 
 test("SAJÁT active GPS session is restored and cleared only through the authenticated owner's namespace",()=>{
