@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v60"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v61"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v60"/);
+ assert.match(worker,/const CACHE_VERSION = "v61"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v60"/);
+ assert.match(worker,/CACHE_VERSION = "v61"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v60"/);
+ assert.match(worker,/CACHE_VERSION = "v61"/);
 });
 
 
@@ -516,4 +516,17 @@ test("SAJÁT active GPS session is restored and cleared only through the authent
  assert.doesNotMatch(restore,/localStorage\.getItem\(driveGpsStoreKey\)/);
  const stop=html.slice(html.indexOf("function stopDriveTracking("),html.indexOf("function restoreDriveGpsSession("));
  assert.match(stop,/if\(canPersistSession\)driveGpsSaveSession\(\)/);
+});
+
+test("SAJÁT reminder and milestone preferences are read and written in the owner namespace",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.match(html,/function myshiftCloudReadOwnerValue\(/);
+ assert.match(html,/function myshiftCloudWriteOwnerValue\(/);
+ assert.match(html,/let lastReminderDate=""/);
+ const milestone=html.slice(html.indexOf("function checkMilestoneCrossing("),html.indexOf("let myshiftCalendarSaveInProgress"));
+ assert.match(milestone,/myshiftCloudReadOwnerValue\("unlockedWorkhourMilestones","mp_unlocked_workhour_milestones"\)/);
+ assert.match(milestone,/myshiftCloudWriteOwnerValue\(storageKey,JSON\.stringify\(unlocked\),"mp_unlocked_workhour_milestones"\)/);
+ const reminder=html.slice(html.indexOf("function checkReminder("),html.indexOf("setInterval(checkReminder"));
+ assert.match(reminder,/myshiftCloudWriteOwnerValue\("lastReminderDate",date,"mp_last_reminder_date"\)/);
+ assert.doesNotMatch(reminder,/localStorage\.setItem\("mp_last_reminder_date"/);
 });
