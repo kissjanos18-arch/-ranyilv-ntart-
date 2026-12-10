@@ -238,5 +238,5 @@ test("automatic IndexedDB backups are tracked writes and must drain before migra
  const core=wrapper.slice(coreStart);
  assert.match(core,/lifecycleContext\?\.isCurrent\(\)===true/);
  assert.match(core,/if\(!isCurrent\(\)\)return false;/);
- assert.match(core,/if\(!isCurrent\(\)\)\{try\{tx\.abort\(\);\}catch\(_\)\{\}\}return;/);
+ assert.match(core,/if\(!isCurrent\(\)\)\{try\{tx\.abort\(\);\}catch\(_\)\{\}return;/);
 });
