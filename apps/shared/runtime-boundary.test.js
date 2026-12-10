@@ -262,12 +262,15 @@ test("company lazy-loaded workspace and application script remain available offl
 });
 
 
-test("account switching archives and clears personal milestone state before another account can use the device",()=>{
- const archiveAt=personal.indexOf('localState:{unlockedWorkhourMilestones:localStorage.getItem("mp_unlocked_workhour_milestones")}');
- const clearAt=personal.indexOf('"mp_unlocked_workhour_milestones",myshiftCloudBaselineKey');
- assert.ok(archiveAt>=0,"milestone state must be included in the verified local archive");
- assert.ok(clearAt>archiveAt,"milestone state may be cleared only after the archive payload is created");
+test("account switching archives all cleared personal local state, including an in-progress GPS route",()=>{
+ const archiveAt=personal.indexOf("const localStateStorage=Object.fromEntries(localStateKeys.map");
+ const payloadAt=personal.indexOf("driveActiveSession:localStateStorage.myshift_drive_active_v1");
+ const clearAt=personal.indexOf("localStateKeys.forEach(key=>localStorage.removeItem(key))");
+ assert.ok(archiveAt>=0,"all account-local keys must be captured before archive creation");
+ assert.ok(payloadAt>archiveAt,"the active GPS session and reminder state must be included in the archive");
+ assert.ok(clearAt>payloadAt,"local keys may be cleared only after the complete archive payload is created");
  assert.match(personal,/if\(localStorage\.getItem\(localArchiveKey\)!==localArchivePayload\)throw new Error/);
+ assert.match(personal,/localStateKeys=\[[^;]*myshift_drive_active_v1[^;]*myshiftCloudOwnerKey/);
 });
 
 test("company and central browser storage cannot access personal work data stores",()=>{
