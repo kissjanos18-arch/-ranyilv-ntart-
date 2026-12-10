@@ -6195,8 +6195,9 @@ async async function myshiftCloudClaimLegacyIndexedDBSources(userId){
    const rows=await new Promise((resolve,reject)=>{check.onsuccess=()=>resolve(check.result||[]);check.onerror=()=>reject(check.error||new Error("A mentési tulajdonosjelölés nem ellenőrizhető."));});
    if(rows.some(row=>!row||row.ownerId!==userId))throw new Error("Nem minden régi mentés tulajdonosa lett visszaellenőrizve.");
   }finally{db.close();}
-  if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)
-   throw new Error("A fiók a tulajdonosi jelölés közben megváltozott.");
+  const finalProtection=protection();
+  if(myshiftCloudUser?.id!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId||!finalProtection||finalProtection.status!=="quiesced"||finalProtection.sessionUserId!==userId||finalProtection.ownerUserId!==userId||finalProtection.generation!==expectedProtection.generation)
+   throw new Error("A fiók vagy a felhőmunkamenet a tulajdonosi jelölés közben megváltozott.");
   localStorage.setItem(markerKey,userId);
   if(localStorage.getItem(markerKey)!==userId)throw new Error("A JOB FILE tulajdonosi jelölése nem menthető.");
   return {ok:true,archiveId,archived:true};
