@@ -6048,6 +6048,28 @@ function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null}={}){
   return {ok:true,ownerId:route.ownerId,revision:route.revision};
  }catch(error){return {ok:false,code:"owner-snapshot-write-failed",error};}
 }
+function myshiftCloudReadOwnerValue(key,legacyKey,{allowUnclaimed=false}={}){
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return null;
+ try{
+  const saved=route.storage.getItem(key);if(saved!==null)return saved;
+  const marker=localStorage.getItem(myshiftCloudOwnerKey);
+  if(marker!==route.ownerId&&!(allowUnclaimed&&marker===null))return null;
+  if(!legacyKey)return null;
+  const legacy=localStorage.getItem(legacyKey);
+  if(legacy!==null){route.storage.setItem(key,legacy);if(!route.isCurrent()||route.storage.getItem(key)!==legacy)return null;}
+  return legacy;
+ }catch(error){console.warn("MYSHIFT owner value read:",error);return null;}
+}
+function myshiftCloudWriteOwnerValue(key,value,legacyKey){
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
+ try{
+  if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)return false;
+  route.storage.setItem(key,String(value));
+  if(!route.isCurrent()||route.storage.getItem(key)!==String(value))return false;
+  if(legacyKey)localStorage.setItem(legacyKey,String(value));
+  return route.isCurrent();
+ }catch(error){console.warn("MYSHIFT owner value write:",error);return false;}
+}
 function myshiftCloudApplySnapshotInMemory(data){
  const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);
  if(!validation.ok)throw new Error(validation.error);
@@ -6071,7 +6093,7 @@ function myshiftCloudClearInMemoryPersonalData(){
  driveGpsSession=null;
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
  if(driveGpsMarker&&driveGpsMap){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
- works=[];drives=[];projects=[];garageVehicles=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};
+ works=[];drives=[];projects=[];garageVehicles=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};lastReminderDate="";
  myshiftCloudBaseline=null;
  loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();
 }
@@ -6105,6 +6127,7 @@ function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
   loadSettings();loadWork(works.find(entry=>entry&&entry.date===selectedDate)||null);renderAll();
   const ownerSave=myshiftCloudPersistOwnerSnapshot({allowUnclaimed:claimUnowned&&ownerBefore===null});
   if(!ownerSave.ok)return {ok:false,code:"owner-snapshot-save-failed",details:ownerSave.code};
+  lastReminderDate=myshiftCloudReadOwnerValue("lastReminderDate","mp_last_reminder_date",{allowUnclaimed:claimUnowned&&ownerBefore===null})||"";
   if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
   return {ok:true,code:"owner-matched-legacy-data-loaded"};
  }catch(error){return {ok:false,code:"legacy-data-read-failed",error};}
@@ -9620,11 +9643,12 @@ function checkMilestoneCrossing(previousHours,currentHours){
  if(!settings.achievementsEnabled||currentHours<=previousHours)return;
  const milestones=[100,250,500,1000,1500,2000,3000,5000],crossed=milestones.filter(value=>previousHours<value&&currentHours>=value);
  if(!crossed.length)return;
- const highest=crossed[crossed.length-1],storageKey="mp_unlocked_workhour_milestones";let unlocked=[];
- try{unlocked=JSON.parse(localStorage.getItem(storageKey)||"[]");if(!Array.isArray(unlocked))unlocked=[]}catch(error){unlocked=[]}
+ const highest=crossed[crossed.length-1],storageKey="unlockedWorkhourMilestones";let unlocked=[];
+ try{unlocked=JSON.parse(myshiftCloudReadOwnerValue(storageKey,"mp_unlocked_workhour_milestones")||"[]");if(!Array.isArray(unlocked))unlocked=[]}catch(error){unlocked=[]}
  if(unlocked.includes(highest))return;
  crossed.forEach(value=>{if(!unlocked.includes(value))unlocked.push(value)});
- localStorage.setItem(storageKey,JSON.stringify(unlocked));showMilestoneCelebration(highest);
+ if(!myshiftCloudWriteOwnerValue(storageKey,JSON.stringify(unlocked),"mp_unlocked_workhour_milestones"))return;
+ showMilestoneCelebration(highest);
 }
 let myshiftCalendarSaveInProgress=false;
 async function saveWork(){
@@ -11166,7 +11190,7 @@ function exportPayHTML(){
  downloadReportHTML(buildReportPage("Havi részletes bérkimutatás",m,body),"reszletes-berkimutatas-"+m+".html");
 }
 
-let lastReminderDate=localStorage.getItem("mp_last_reminder_date")||"";
+let lastReminderDate="";
 function renderHome(){
  renderGarageServiceReminder();
  const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
@@ -11278,8 +11302,9 @@ function checkReminder(){
  if(!settings.reminderEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
  const now=new Date(),date=today();
  if(timeText(now)===settings.reminderTime&&lastReminderDate!==date){
+  if(!myshiftCloudWriteOwnerValue("lastReminderDate",date,"mp_last_reminder_date"))return;
+  lastReminderDate=date;
   new Notification("MYSHIFT",{body:"Ne felejtsd el rögzíteni a mai munkaidődet!"});
-  lastReminderDate=date;localStorage.setItem("mp_last_reminder_date",date);
  }
 }
 setInterval(checkReminder,15000);
