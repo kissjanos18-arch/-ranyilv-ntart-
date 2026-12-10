@@ -1263,10 +1263,12 @@
             readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
           };
         }
-        const expectedTargets = [
-          { step: "backups", sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots" },
-          { step: "jobFiles", sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files" }
-        ];
+        const expectedTargets = expectedForOwner(input.ownerUserId).map((row, index) => ({
+          step: index === 0 ? "backups" : "jobFiles",
+          sourceName: row.sourceName,
+          targetName: row.targetName,
+          storeName: row.storeName
+        }));
         const inspected = {};
         const inspectedComparisons = {};
         for (const expected of expectedTargets) {
