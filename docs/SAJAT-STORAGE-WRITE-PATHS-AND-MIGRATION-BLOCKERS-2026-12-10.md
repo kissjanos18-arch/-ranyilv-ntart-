@@ -152,3 +152,21 @@ The startup and cloud paths were inspected at the current PR head:
 Therefore, the owner-scoped adapter cannot yet be activated by changing only the cloud functions or by installing a global localStorage proxy. The app has a real pre-auth local-first startup path, while the cloud lifecycle already has session-revision and operation-cancellation guards. A safe cutover must explicitly define the signed-out/offline behavior, bind the authenticated owner before cloud reads/writes, and ensure the first render cannot mix another account's legacy values into the active session. No business read/write path was changed in this audit step.
 
 The current state remains deliberately conservative: no legacy data is deleted, no cloud baseline is rewritten, no live database is changed, and the archive/account-switch fail-closed guard remains in place.
+
+
+## Read-only owner-bound cloud routing gate – prepared, not activated
+
+A new `apps/sajat/owner-cloud-routing.js` exposes a read-only decision function for the future cloud/data startup cutover. It returns an owner-scoped storage adapter only when all of the following are true at the same time:
+
+- the shared Auth runtime is initialized;
+- an authenticated user ID exists;
+- the owner-session facade is ready;
+- Auth revision and owner-session revision match;
+- the owner ID in the facade exactly matches the current Auth user ID;
+- the owner-scoped storage adapter is available.
+
+Every blocked result explicitly sets `legacyFallbackAllowed:false`. The helper performs no localStorage access, no migration, no cloud read/write, no legacy fallback, and no data deletion. It is loaded after the authenticated owner-session facade, cached by the SAJÁT Service Worker (v51), and covered by dedicated tests plus shell-boundary assertions.
+
+**Important:** this is a routing gate only. It is not yet connected to `myshiftCloudApply()`, upload, remote polling, baseline handling or the initial business-data reads. The application still follows its legacy pre-auth local-first startup path. Therefore no storage cutover has occurred, and signed-out/offline behavior still needs a deliberate design before the cloud engine can use this gate. The account-switch fail-closed guard and inactive migration helper remain unchanged.
+
+The current PR HEAD has no Actions run or check result reported yet; the newly added tests must not be described as passing until GitHub Actions completes successfully on the exact HEAD commit.
