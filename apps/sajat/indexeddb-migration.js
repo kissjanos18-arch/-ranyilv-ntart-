@@ -2238,6 +2238,29 @@
         comparisonOptions: input.comparisonOptions
       });
       if (!plan.ok) return blocked(plan.code, plan.details);
+      const preWriteProtection = await protectionProvider();
+      if (!isStableMigrationProtectionSnapshot(preWriteProtection, ownerUserId) ||
+          preWriteProtection.generation !== initialProtection.generation) {
+        return blocked("existing-target-merge-session-changed-before-first-write");
+      }
+      const [latestBackups, latestJobFiles] = await Promise.all([
+        readDatabaseRecords(factory, "myshift_auto_backups_v1", "snapshots"),
+        readDatabaseRecords(factory, "myshift_job_file_v1", "files")
+      ]);
+      const [latestBackupCheck, latestJobFileCheck] = await Promise.all([
+        compareRecords(loaded.backups.sourceRecords, latestBackups.records),
+        compareRecords(loaded.jobFiles.sourceRecords, latestJobFiles.records)
+      ]);
+      if (latestBackups.databaseVersion !== loaded.backups.sourceVersion ||
+          latestJobFiles.databaseVersion !== loaded.jobFiles.sourceVersion ||
+          latestBackupCheck.incomplete || latestBackupCheck.missingIds.length ||
+          latestBackupCheck.mismatchedIds.length || latestBackupCheck.extraIds.length ||
+          latestJobFileCheck.incomplete || latestJobFileCheck.missingIds.length ||
+          latestJobFileCheck.mismatchedIds.length || latestJobFileCheck.extraIds.length) {
+        return blocked("existing-target-merge-source-changed-after-preflight", {
+          latestBackupCheck, latestJobFileCheck
+        });
+      }
       if (wasPreviouslyVerified) {
         if (plan.plans.backups.addCount || plan.plans.jobFiles.addCount) {
           return blocked("verified-merge-target-drift-review-required", {
