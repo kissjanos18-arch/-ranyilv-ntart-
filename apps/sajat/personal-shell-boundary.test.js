@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v82"/);
+ assert.match(worker,/const CACHE_VERSION = "v92"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v82"/);
+ assert.match(worker,/const CACHE_VERSION = "v92"/);
 });
 
 
@@ -348,9 +348,9 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
- assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
+ assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\(workspace!=="personal"\)return/);
- assert.match(worker,/CACHE_VERSION = "v82"/);
+ assert.match(worker,/CACHE_VERSION = "v92"/);
 });
 
 
@@ -370,7 +370,7 @@ test("SAJÁT no longer ships an orphan company notification navigation handler",
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.ok(!html.includes("function myshiftCompanyOpenNotifications("));
  const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
- assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
+ assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
 });
 
 
@@ -381,7 +381,7 @@ test("SAJÁT no longer ships orphan company organization-selection or approval h
 });
 
 test("SAJÁT owner capture remains explicit and storage migration stays inactive",()=>{
- assert.doesNotMatch(entry,/captureLegacySnapshot\s*\(/);
+ assert.match(entry,/myshiftCloudCaptureLegacyOwnerStorage\(userId\)/);\n assert.match(entry,/sessionApi\.captureLegacySnapshot\(\)/);\n assert.match(entry,/state\?\.ready\|\|state\.ownerId!==userId/);
  assert.doesNotMatch(entry,/<script[^>]+storage-migration\.js/i);
  assert.match(entry,/<script src="owner-storage-bridge\.js"><\/script>/);
  assert.match(entry,/<script src="owner-storage-session\.js"><\/script>/);
@@ -447,7 +447,7 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
  const setBaseline=html.slice(html.indexOf("function myshiftCloudSetBaseline("),html.indexOf("function myshiftCloudLoadBaseline("));
  assert.match(setBaseline,/myshiftCloudRequireOwnerRoute\(\)/);
  assert.match(setBaseline,/route\.storage\.setItem\("cloud_baseline_v1"/);
- assert.match(setBaseline,/route\.storage\.getItem\("cloud_baseline_v1"\)===serialized/);
+ assert.match(setBaseline,/route\.isCurrent\(\)\|\|route\.storage\.getItem\("cloud_baseline_v1"\)===serialized/);
  const loadBaseline=html.slice(html.indexOf("function myshiftCloudLoadBaseline("),html.indexOf("const myshiftCloudEqual="));
  assert.match(loadBaseline,/localStorage\.getItem\(myshiftCloudOwnerKey\)!==route\.ownerId/);
  assert.match(loadBaseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
@@ -465,7 +465,7 @@ test("SAJÁT owner-scoped personal snapshot is read before legacy state and writ
  assert.match(hydrate,/route\.storage\.getItem\("personal_snapshot_v1"\)/);
  assert.match(hydrate,/code:"owner-scoped-data-loaded"/);
  assert.ok(hydrate.indexOf('route.storage.getItem("personal_snapshot_v1")')<hydrate.indexOf('const keys=["works"'));
- assert.match(hydrate,/myshiftCloudPersistOwnerSnapshot\(\{allowUnclaimed:claimUnowned&&ownerBefore===null\}\)/);
+ assert.match(hydrate,/myshiftCloudPersistOwnerSnapshot\(\{allowUnclaimed:claimUnowned&&ownerBefore===null,includeDriveActive:true,driveActiveValue:first\.myshift_drive_active_v1\}\)/);
  const write=html.slice(html.indexOf("function persist(){"),html.indexOf("function monthEntries("));
  assert.match(write,/myshiftCloudPersistOwnerSnapshot\(\)/);
  assert.doesNotMatch(write,/localStorage\.setItem\(/);
@@ -520,7 +520,7 @@ test("SAJÁT automatic backups are tagged and listed only for the current authen
  assert.match(backup,/const route=myshiftCloudResolveOwnerRoute\(\)/);
  assert.match(backup,/ownerId:route\.ownerId/);
  assert.match(backup,/filter\(item=>item\.ownerId===route\.ownerId\)/);
- assert.match(backup,/if\(!route\.isCurrent\(\)\)return false/);
+ assert.match(backup,/if\(!route\|\|!route\.isCurrent\(\)\)return false/);
  assert.match(backup,/if\(!route\.isCurrent\(\)\)return;/);
  assert.match(backup,/if\(!route\|\|!route\.isCurrent\(\)\)/);
 });
@@ -616,7 +616,7 @@ test("SAJÁT local-data detection ignores legacy keys owned by a different accou
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const detect=html.slice(html.indexOf("function myshiftCloudHasLocalData("),html.indexOf("function myshiftCloudQueuePreApplyBackup("));
  assert.match(detect,/const route=myshiftCloudResolveOwnerRoute\(\)/);
- assert.match(detect,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId/);
+ assert.match(detect,/localOwner===route\.ownerId/);
  assert.match(detect,/const storedKeys=ownsLegacy\?/);
  assert.match(detect,/storedKeys\}\)/);
 });
@@ -705,7 +705,7 @@ test("SAJÁT does not own the platform-admin panel or call privileged platform R
 
 test("SAJÁT workspace lock routes company selection to the standalone CÉGES PWA",()=>{
  const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
- assert.match(lock,/workspace==="company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
+ assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\(workspace!=="personal"\)return/);
  assert.match(lock,/page === "company-workspace" \|\| page === "companyPayrollSection"/);
  assert.match(lock,/page === "platform-admin"/);
@@ -749,12 +749,14 @@ test("CÉGES company.js DOM references resolve across its shell and mounted work
  const shell=fs.readFileSync(path.join(companyRoot,"index.html"),"utf8");
  const workspace=fs.readFileSync(path.join(companyRoot,"company-workspace.html"),"utf8");
  const company=fs.readFileSync(path.join(companyRoot,"company.js"),"utf8");
+ const bootstrap=fs.readFileSync(path.join(companyRoot,"company-bootstrap.js"),"utf8");
  const ids=new Set([...shell,...workspace].join("").matchAll(/\bid=["']([^"']+)["']/g).map(match=>match[1]));
  const references=[...new Set([...company.matchAll(/\$\(\s*["']([^"']+)["']\s*\)/g)].map(match=>match[1]))];
  const missing=references.filter(id=>!ids.has(id));
  assert.equal(references.length,242,"the audited static company DOM reference inventory must remain stable until workspace markup extraction is completed");
  assert.deepEqual(missing,[],"every literal company DOM lookup must exist in the shell or mounted workspace markup");
- assert.match(shell,/fetch\(["']\.\/company-workspace\.html["']/,"the standalone shell must load the company workspace markup");
- assert.match(shell,/script\.src=["']\.\/company\.js["']/,"the standalone shell must load the company function module");
- assert.match(shell,/mount\.innerHTML=fragment/,"the workspace markup must be mounted before the company module is initialized");
+ assert.match(bootstrap,/fetch\(["']\.\/company-workspace\.html["']/,"the standalone bootstrap must load the company workspace markup");
+ assert.match(bootstrap,/script\.src=["']\.\/company\.js["']/,"the standalone bootstrap must load the company function module");
+ assert.match(bootstrap,/mount\.innerHTML=fragment/,"the workspace markup must be mounted before the company module is initialized");
+ assert.ok(shell.includes("./company-bootstrap.js"),"the shell must load its standalone bootstrap");
 });
