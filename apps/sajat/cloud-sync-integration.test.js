@@ -182,7 +182,7 @@ test("prepared copy fails closed until destinations match the live owner-scoped 
 
 test("JOB FILE switches to owner-scoped storage only after target-verified copy and refuses missing targets",()=>{
  const executeStart=source.indexOf("async executePreparedCopy()");
- const executeEnd=source.indexOf("\n }\n});",executeStart);
+ const executeEnd=source.indexOf("\nconst myshiftCloudPendingWaits",executeStart);
  const execute=source.slice(executeStart,executeEnd);
  const routeStart=source.indexOf("async function myshiftJobFileOpen()");
  const routeEnd=source.indexOf("\nfunction myshiftJobFileRequireCurrent",routeStart);
@@ -261,7 +261,7 @@ test("legacy owner-scoped key capture is connected to every authenticated SAJÁT
 
 test("prepared owner-scoped copy awaits post-activation cloud sync and reports its outcome",()=>{
  const start=source.indexOf("async executePreparedCopy()");
- const end=source.indexOf("\n }\n});",start);
+ const end=source.indexOf("\nconst myshiftCloudPendingWaits",start);
  const body=source.slice(start,end);
  const activation=body.indexOf("myshiftCloudLifecycle.activateNewNamespace");
  const sync=body.indexOf("await myshiftCloudSyncNow()",activation);
