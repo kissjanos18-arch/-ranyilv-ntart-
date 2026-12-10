@@ -435,6 +435,79 @@ test("copy fails closed when target-created lifecycle journaling is rejected", a
   assert.equal(lifecycle.validation.state, "recovery-required");
 });
 
+test("copy fails closed when records-copied or target-verified lifecycle append is rejected", async () => {
+  const api = load();
+  const baseMigrationApi = loadMigrationApi();
+  for (const rejectedState of ["records-copied", "target-verified"]) {
+    const migrationApi = {
+      ...baseMigrationApi,
+      validateMigrationLifecycleJournal(journal) {
+        const states = (journal.events || []).map(event => event.state);
+        if (states[states.length - 1] === rejectedState) {
+          return { ok: false, code: "simulated-" + rejectedState + "-append-failure" };
+        }
+        return baseMigrationApi.validateMigrationLifecycleJournal(journal);
+      }
+    };
+    const factory = new FakeIndexedDBFactory();
+    for (const [name, storeName] of [
+      ["myshift_auto_backups_v1", "snapshots"],
+      ["myshift_job_file_v1", "files"]
+    ]) {
+      const sourceDb = new FakeDatabase(name, 1);
+      sourceDb.createObjectStore(storeName, { keyPath: "id" });
+      factory.dbs.set(name, sourceDb);
+    }
+    const plan = {
+      ok: true, code: "indexeddb-copy-plan-ready", readOnly: true,
+      executesMigration: false, createsTargets: false, deletesLegacyData: false,
+      ownerUserId: "owner-a", archiveId: "archive-a",
+      protectionGeneration: "generation-a",
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+      ]
+    };
+    const migrationId = "migration-" + rejectedState;
+    const result = await api.copyIndexedDBTargets(factory, {
+      copyPlan: plan, attemptId: "attempt-" + rejectedState,
+      migrationId, verificationId: "verification-" + rejectedState,
+      getProtectionSnapshot: async () => ({
+        status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+        sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
+      }),
+      verifyPersistedArchive: async () => ({
+        ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" }
+      })
+    }, {
+      readDatabaseRecords: async (_factory, name, storeName) => ({
+        databaseVersion: 1, records: [],
+        storeNames: name.startsWith("myshift_sajat_") ? [storeName, "__myshift_migration_meta"] : [storeName],
+        storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }
+      }),
+      compareRecords: async () => ({ ok: true }),
+      inspectRecordSet: records => ({
+        ok: true, recordCount: records.length, uniqueIdCount: records.length,
+        blobCount: 0, blobBytes: 0
+      }),
+      isSupportedLegacyStoreSchema: () => true,
+      isComparisonSafeForMigration: () => true,
+      validateMigrationJournalTransitions: baseMigrationApi.validateMigrationJournalTransitions,
+      validateMigrationLifecycleJournal: migrationApi.validateMigrationLifecycleJournal
+    });
+    assert.equal(result.ok, false, rejectedState);
+    assert.equal(result.reason, "migration-lifecycle-transition-rejected", rejectedState);
+    assert.equal(result.lifecycleRecoveryError, null, rejectedState);
+    assert.equal(result.createdTargets.length, 2, rejectedState);
+    const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
+      ownerUserId: "owner-a", archiveId: "archive-a", migrationId
+    }, baseMigrationApi);
+    assert.equal(lifecycle.ok, true, rejectedState);
+    assert.equal(lifecycle.validation.state, "recovery-required", rejectedState);
+    assert.equal(lifecycle.validation.committed, false, rejectedState);
+  }
+});
+
 test("copy engine requires explicit attempt and verification identifiers for durable journaling", async () => {
   const api = load();
   let opens = 0;
