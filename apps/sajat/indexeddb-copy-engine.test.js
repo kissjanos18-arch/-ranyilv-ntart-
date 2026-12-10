@@ -41,7 +41,9 @@ test("copy engine refuses an unreviewed plan before touching IndexedDB", async (
   }, {
     readDatabaseRecords: async () => { throw new Error("must not be called"); },
     compareRecords: async () => ({ ok: true }),
-    inspectRecordSet: () => ({ ok: true })
+    inspectRecordSet: () => ({ ok: true }),
+    isSupportedLegacyStoreSchema: () => true,
+    isComparisonSafeForMigration: () => true
   });
   assert.equal(result.ok, false);
   assert.equal(result.code, "indexeddb-copy-recovery-required");
@@ -75,7 +77,8 @@ test("copy engine refuses a non-quiesced or switched owner before target creatio
     readDatabaseRecords: async () => { throw new Error("must not be called"); },
     compareRecords: async () => ({ ok: true }),
     inspectRecordSet: () => ({ ok: true }),
-    isSupportedLegacyStoreSchema: () => true
+    isSupportedLegacyStoreSchema: () => true,
+    isComparisonSafeForMigration: () => true
   });
   assert.equal(result.ok, false);
   assert.equal(result.reason, "owner-session-or-cloud-sync-not-stable");
