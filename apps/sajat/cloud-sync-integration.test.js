@@ -199,6 +199,11 @@ test("SAJÁT owner readiness validates persisted business data and owner-only st
  assert.match(body,/route\.storage\.getItem\("lastReminderDate"\)/);
  assert.match(body,/route\.storage\.getItem\("unlockedWorkhourMilestones"\)/);
  assert.match(body,/checks:Object\.freeze\(checks\)/);
+ assert.match(body,/const preparedPlanVerified=ownerMatches&&prepared\?\.ownerUserId===ownerId/);
+ assert.match(body,/preparedPlan\.databases\[0\]\?\.targetName===MYSHIFT_AUTO_BACKUP_DB_PREFIX/);
+ assert.match(body,/preparedPlan\.databases\[1\]\?\.targetName===MYSHIFT_JOBFILE_DB_PREFIX/);
+ assert.match(body,/prepared\.mergePlan\?\.ok===true/);
+ assert.match(body,/preparedPlan\.code==="indexeddb-copy-plan-ready"/);
  assert.match(body,/legacyFallbackAllowed:false/);
  assert.doesNotMatch(body,/route\.storage\.setItem|route\.storage\.writeBatch|localStorage\.setItem|localStorage\.removeItem/);
 });
