@@ -13,3 +13,18 @@ test("session cannot change while operations active or migration underway",()=>{
 test("quiesce preserves exact operation token for completion",()=>{const g=create({initialState:"legacy-active",sessionUserId:"u1"}),t=g.startOperation("retry","u1").token;g.requestQuiesce();assert.equal(g.finishQuiesceOperation(t).ok,true);assert.equal(g.snapshot().state,"quiesced");});
 
 test("recovery transition waits until active operations are drained",()=>{const g=create({initialState:"legacy-active",sessionUserId:"u1"}),t=g.startOperation("write","u1").token;g.requestQuiesce();assert.equal(g.requireRecovery().code,"active-operations-remain");assert.equal(g.finishQuiesceOperation(t).ok,true);assert.equal(g.requireRecovery().code,"manual-recovery-required");assert.equal(g.snapshot().syncAllowed,false);});
+
+
+test("quiesced migration keeps sync blocked while copy and verification phases advance",()=>{
+ const g=create({initialState:"legacy-active",sessionUserId:"u1"});
+ assert.equal(g.requestQuiesce().ok,true);
+ assert.equal(g.beginCopy().ok,true);
+ assert.equal(g.snapshot().state,"copying");
+ assert.equal(g.snapshot().syncAllowed,false);
+ assert.equal(g.snapshot().migrationAllowed,true);
+ assert.equal(g.requireVerification().ok,true);
+ assert.equal(g.snapshot().state,"verification-required");
+ assert.equal(g.snapshot().syncAllowed,false);
+ assert.equal(g.activateNewNamespace({verified:true,localStorageVerified:true,indexedDBVerified:true,ownerBaselineVerified:true,cloudSyncQuiesced:true,attemptId:"attempt-1"}).code,"new-namespace-activated");
+ assert.equal(g.snapshot().syncAllowed,true);
+});
