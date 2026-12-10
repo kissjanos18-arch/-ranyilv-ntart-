@@ -272,9 +272,11 @@ test("personal app contains no platform-admin company-role override",()=>{
 test("SAJÁT authenticated owner storage session loads after shared Auth and is precached",()=>{
  const runtime=entry.indexOf('<script src="../shared/runtime.js"></script>');
  const ownerStorage=entry.indexOf('<script src="owner-storage.js"></script>');
+ const ownerBridge=entry.indexOf('<script src="owner-storage-bridge.js"></script>');
  const ownerSession=entry.indexOf('<script src="owner-storage-session.js"></script>');
- assert.ok(runtime>=0&&ownerStorage>runtime&&ownerSession>ownerStorage);
+ assert.ok(runtime>=0&&ownerStorage>runtime&&ownerBridge>ownerStorage&&ownerSession>ownerBridge);
  assert.ok(serviceWorker.includes("\"./owner-storage-session.js\""));
+ assert.ok(serviceWorker.includes("\"./owner-storage-bridge.js\""));
 });
 
 test("SAJÁT company invitation state is extracted, loaded and independently tested",()=>{
@@ -283,7 +285,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v43"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v45"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -313,7 +315,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v43"/);
+ assert.match(worker,/const CACHE_VERSION = "v45"/);
 });
 
 
@@ -350,7 +352,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v43"/);
+ assert.match(worker,/CACHE_VERSION = "v45"/);
 });
 
 
@@ -367,7 +369,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v43"/);
+ assert.match(worker,/CACHE_VERSION = "v45"/);
 });
 
 
