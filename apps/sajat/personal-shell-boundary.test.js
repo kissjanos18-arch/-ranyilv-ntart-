@@ -349,7 +349,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
- assert.match(lock,/if\(workspace\s*!==\s*"personal"\)\s*return/);
+ assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
  assert.match(worker,/CACHE_VERSION = "v92"/);
 });
 
@@ -708,7 +708,7 @@ test("SAJÁT does not own the platform-admin panel or call privileged platform R
 test("SAJÁT workspace lock routes company selection to the standalone CÉGES PWA",()=>{
  const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
- assert.match(lock,/if\(workspace!=="personal"\)return/);
+ assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
  assert.match(lock,/page === "company-workspace" \|\| page === "companyPayrollSection"/);
  assert.match(lock,/page === "platform-admin"/);
  assert.match(lock,/startsWith\("platform"\)/);
