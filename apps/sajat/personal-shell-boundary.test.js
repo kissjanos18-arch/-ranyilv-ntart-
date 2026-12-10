@@ -349,7 +349,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
- assert.match(lock,/if\(workspace!=="personal"\)return/);
+ assert.match(lock,/if\(workspace\s*!==\s*"personal"\)return/);
  assert.match(worker,/CACHE_VERSION = "v92"/);
 });
 
@@ -449,7 +449,7 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
  const setBaseline=html.slice(html.indexOf("function myshiftCloudSetBaseline("),html.indexOf("function myshiftCloudLoadBaseline("));
  assert.match(setBaseline,/myshiftCloudRequireOwnerRoute\(\)/);
  assert.match(setBaseline,/route\.storage\.setItem\("cloud_baseline_v1"/);
- assert.match(setBaseline,/route\.isCurrent\(\)\|\|route\.storage\.getItem\("cloud_baseline_v1"\)===serialized/);
+ assert.match(setBaseline,/!route\.isCurrent\(\)\|\|route\.storage\.getItem\("cloud_baseline_v1"\)!==serialized/);
  const loadBaseline=html.slice(html.indexOf("function myshiftCloudLoadBaseline("),html.indexOf("const myshiftCloudEqual="));
  assert.match(loadBaseline,/localStorage\.getItem\(myshiftCloudOwnerKey\)!==route\.ownerId/);
  assert.match(loadBaseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
@@ -619,7 +619,7 @@ test("SAJÁT local-data detection ignores legacy keys owned by a different accou
  const detect=html.slice(html.indexOf("function myshiftCloudHasLocalData("),html.indexOf("function myshiftCloudQueuePreApplyBackup("));
  assert.match(detect,/const route=myshiftCloudResolveOwnerRoute\(\)/);
  assert.match(detect,/localOwner===route\.ownerId/);
- assert.match(detect,/const storedKeys=ownsLegacy\?/);
+ assert.match(detect,/const storedKeys=ownsLegacy\|\|unclaimedLegacy\?/);
  assert.match(detect,/storedKeys\}\)/);
 });
 
