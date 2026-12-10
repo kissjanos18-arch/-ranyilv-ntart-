@@ -23,11 +23,23 @@ Mindkét adatbázist a kód 1-es verzióval nyitja meg; a store-okat hiány eset
 
 A JOB FILE `blob` mezője a tényleges fájltartalom. Ennek teljes byte-tartalmát, MIME-típusát és méretét ellenőrizni kell, nem elég a rekord metaadatainak egyezése.
 
-## Javasolt naplóállapotok
+## Naplóállapotok – két külön életciklus
 
-`prepared` → `target-created` → `records-copied` → `target-verified` → `restore-verified` → `committed`.
+### Már implementált tulajdonosi archívumnapló
 
-Bármely hibánál `blocked` állapot. A `committed` csak ellenőrzött cél és sikeres visszaolvasási próba után engedélyezett. A forrás törlése nem része ennek a migrációnak.
+A jelenlegi `apps/sajat/indexeddb-migration.js` archívumírója ezt az állapotgépet használja:
+
+`prepared` → `writing` → `stored` → `verified`.
+
+Hiba vagy megszakadás esetén az állapot `recovery-required` lehet; innen kizárólag `writing` állapotba lehet visszatérni, majd az archívum tartalmát újra ellenőrizni kell. A `verified` végállapot, abból további átmenet nem engedélyezett. A tulajdonosi kulcsot, archívumazonosítót és állapotot minden naplóolvasásnál és -írásnál ellenőrizni kell.
+
+Ez a napló kizárólag a forrásadatok tulajdonosi archívumának elkészülését igazolja. **Nem jelenti a céladatbázisok migrációját vagy a restore sikerét.**
+
+### Későbbi migrációs napló
+
+A tényleges migráció külön, bővebb életciklust igényel: `prepared` → `target-created` → `records-copied` → `target-verified` → `restore-verified` → `committed`.
+
+A megszakított vagy ellentmondásos migráció külön helyreállítási állapotba kerül. A `committed` csak ellenőrzött cél és sikeres visszaolvasási próba után engedélyezett. A forrás törlése nem része ennek a migrációnak.
 
 ## Fázisok
 
@@ -86,8 +98,10 @@ Bármely hibánál `blocked` állapot. A `committed` csak ellenőrzött cél és
 
 ## Jelenlegi tényleges állapot
 
-A jelenlegi implementáció archívumot készít és ellenőriz, valamint readonly másolási tervet tud előállítani. A tényleges cél-adatbázis létrehozása, másolás és restore még nincs bekötve. A fiókváltás a közös legacy adatbázisok jelenlétében fail-closed módon leáll. Ezt a védelmet nem szabad eltávolítani, amíg a fenti fázisok és tesztek nem készültek el.
+A jelenlegi implementáció tulajdonosi archívumot készít és ellenőriz, a napló állapotmenetét védi, valamint readonly másolási tervet tud előállítani. A naplótesztek lefedik az engedélyezett előrehaladást, a tiltott visszalépést, a végállapotot, a sérült tulajdonosi kötést és az ismeretlen állapotot.
 
-A forrás store-ok keyPath-ja és a két rekordtípus a jelenlegi `apps/sajat/index.html` adatbázisnyitó és író kódjából lett ellenőrizve. A migrációs tesztek fake adatbázisa jelenleg leegyszerűsített; ezeket a tényleges másolás előtt bővíteni kell.
+A tényleges cél-adatbázis létrehozása, rekordmásolás és restore még nincs bekötve. A fiókváltás a közös legacy adatbázisok jelenlétében fail-closed módon leáll. Ezt a védelmet nem szabad eltávolítani, amíg a migrációs és restore fázisok, valamint a hozzájuk tartozó hibatesztek nem készültek el.
+
+A forrás store-ok keyPath-ja és a két rekordtípus a jelenlegi `apps/sajat/index.html` adatbázisnyitó és író kódjából lett ellenőrizve. A migrációs tesztek fake adatbázisa jelenleg leegyszerűsített; a tényleges másolás előtt valós IndexedDB-viselkedést jobban modellező tranzakciós, schema- és abort-tesztekkel kell bővíteni.
 
 Ez a dokumentum kizárólag végrehajtási specifikáció; nem módosít adatbázist, felhasználói adatot vagy éles alkalmazást.
