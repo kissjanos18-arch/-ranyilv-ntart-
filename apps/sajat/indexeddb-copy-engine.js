@@ -1187,9 +1187,10 @@
         return { ok: false, code: "recovery-target-inventory-unavailable", readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false };
       }
       const existingNames = new Set(databaseInventory.map(row => row && row.name).filter(Boolean));
+      const expectedOwnerTargets = expectedForOwner(input.ownerUserId);
       const actualTargets = {
-        backups: existingNames.has("myshift_sajat_auto_backups_v1"),
-        jobFiles: existingNames.has("myshift_sajat_job_file_v1")
+        backups: existingNames.has(expectedOwnerTargets[0].targetName),
+        jobFiles: existingNames.has(expectedOwnerTargets[1].targetName)
       };
       if (actualTargets.backups !== input.currentTargets.backups.exists ||
           actualTargets.jobFiles !== input.currentTargets.jobFiles.exists) {
