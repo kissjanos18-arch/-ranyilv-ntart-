@@ -55,6 +55,10 @@ test("SAJÁT entry no longer contains legacy company function declarations", () 
   assert.doesNotMatch(personal, /\\bmyshiftCompany[A-Za-z0-9_$]*\\s*\\(/);
 });
 
+test("company bootstrap does not retain the removed empty workspace-switcher stub", () => {
+  assert.doesNotMatch(bootstrap, /function\\s+myshiftCloseWorkspaceSwitcher\\s*\\(/);
+});
+
 test("company module does not reference the removed personal workspace switcher", () => {
   assert.doesNotMatch(moduleSource, /workspaceSwitcherDialog|myshiftCloseWorkspaceSwitcher/);
 });
