@@ -826,6 +826,105 @@
     return readPersistentJournal(factory, ownerUserId, archiveId, attemptId, migrationApi);
   }
 
+  function lifecycleJournalKey(ownerUserId, archiveId, migrationId) {
+    return "lifecycle:" + journalKey(ownerUserId, archiveId, migrationId);
+  }
+
+  async function readPersistentMigrationLifecycle(factory, identity, migrationApi) {
+    if (!identity || typeof identity.ownerUserId !== "string" ||
+        typeof identity.archiveId !== "string" || typeof identity.migrationId !== "string" ||
+        !migrationApi || typeof migrationApi.validateMigrationLifecycleJournal !== "function") {
+      return { ok: false, code: "migration-lifecycle-read-dependencies-missing", readOnly: true };
+    }
+    const db = await openJournalDatabase(factory);
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(JOURNAL_STORE, "readonly");
+        const request = tx.objectStore(JOURNAL_STORE).get(
+          lifecycleJournalKey(identity.ownerUserId, identity.archiveId, identity.migrationId)
+        );
+        let record = null;
+        request.onsuccess = () => { record = request.result || null; };
+        request.onerror = () => reject(request.error || new Error("migration-lifecycle-read-failed"));
+        tx.oncomplete = () => {
+          if (!record) return resolve({ ok: false, code: "migration-lifecycle-not-found", readOnly: true });
+          if (record.ownerUserId !== identity.ownerUserId ||
+              record.archiveId !== identity.archiveId ||
+              record.migrationId !== identity.migrationId) {
+            return resolve({ ok: false, code: "migration-lifecycle-identity-mismatch", readOnly: true });
+          }
+          const validation = migrationApi.validateMigrationLifecycleJournal(record.journal);
+          if (!validation || validation.ok !== true) {
+            return resolve({ ok: false, code: "migration-lifecycle-journal-invalid", validation, readOnly: true });
+          }
+          resolve({ ok: true, record, validation, readOnly: true });
+        };
+        tx.onabort = () => reject(tx.error || new Error("migration-lifecycle-read-aborted"));
+      });
+    } finally { db.close(); }
+  }
+
+  async function appendPersistentMigrationLifecycleEvent(factory, identity, state, migrationApi) {
+    if (!identity || typeof identity.ownerUserId !== "string" || !identity.ownerUserId.trim() ||
+        typeof identity.archiveId !== "string" || !identity.archiveId.trim() ||
+        typeof identity.migrationId !== "string" || !identity.migrationId.trim() ||
+        typeof state !== "string" ||
+        !migrationApi || typeof migrationApi.validateMigrationLifecycleJournal !== "function") {
+      return { ok: false, code: "migration-lifecycle-append-dependencies-missing" };
+    }
+    const db = await openJournalDatabase(factory);
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(JOURNAL_STORE, "readwrite");
+        const store = tx.objectStore(JOURNAL_STORE);
+        const key = lifecycleJournalKey(identity.ownerUserId, identity.archiveId, identity.migrationId);
+        const request = store.get(key);
+        let outcome = null;
+        request.onsuccess = () => {
+          const existing = request.result || null;
+          if (existing && (existing.ownerUserId !== identity.ownerUserId ||
+              existing.archiveId !== identity.archiveId ||
+              existing.migrationId !== identity.migrationId)) {
+            outcome = { ok: false, code: "migration-lifecycle-identity-conflict" };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const journal = existing ? existing.journal : {
+            schemaVersion: 1, migrationId: identity.migrationId,
+            ownerUserId: identity.ownerUserId, archiveId: identity.archiveId, events: []
+          };
+          const sequence = journal.events.length + 1;
+          const event = {
+            sequence,
+            eventId: identity.migrationId + ":lifecycle:" + sequence,
+            migrationId: identity.migrationId,
+            ownerUserId: identity.ownerUserId,
+            archiveId: identity.archiveId,
+            state,
+            timestamp: new Date().toISOString()
+          };
+          const next = Object.assign({}, journal, { events: journal.events.concat([event]) });
+          const validation = migrationApi.validateMigrationLifecycleJournal(next);
+          if (!validation || validation.ok !== true) {
+            outcome = { ok: false, code: "migration-lifecycle-transition-rejected", validation };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
+          const record = { key, ownerUserId: identity.ownerUserId,
+            archiveId: identity.archiveId, migrationId: identity.migrationId,
+            updatedAt: new Date().toISOString(), journal: next };
+          const put = store.put(record);
+          put.onsuccess = () => { outcome = { ok: true, record, validation }; };
+          put.onerror = () => { outcome = { ok: false, code: "migration-lifecycle-write-failed" }; };
+        };
+        request.onerror = () => reject(request.error || new Error("migration-lifecycle-read-failed"));
+        tx.oncomplete = () => resolve(outcome || { ok: false, code: "migration-lifecycle-empty-commit" });
+        tx.onabort = () => resolve(outcome || { ok: false, code: "migration-lifecycle-transaction-aborted" });
+        tx.onerror = () => reject(tx.error || new Error("migration-lifecycle-transaction-failed"));
+      });
+    } finally { db.close(); }
+  }
+
   async function inspectPersistentMigrationRecovery(factory, input, migrationApi) {
     if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
         typeof input.archiveId !== "string" || !input.archiveId.trim() ||
@@ -928,6 +1027,8 @@
     restoreOwnerArchiveToIsolatedTargets,
     inspectPersistentMigrationJournal,
     inspectPersistentMigrationRecovery,
+    readPersistentMigrationLifecycle,
+    appendPersistentMigrationLifecycleEvent,
     appendPersistentMigrationJournalEvent: appendPersistentJournalEvent,
     hashRecordSet
   });
