@@ -790,16 +790,16 @@ test("CÉGES company.js DOM references resolve across its shell and mounted work
 
 
 test("SAJÁT owner readiness requires all thirteen paths and validates existing-target store names", () => {
-  assert.ok(index.includes("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({"));
-  assert.ok(index.includes("getReadiness(ownerId){"));
+  assert.ok(entry.includes("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({"));
+  assert.ok(entry.includes("getReadiness(ownerId){"));
   for (const key of [
     "works", "drives", "projects", "settings", "garageVehicles",
     "cloudBaseline", "ownerMarker", "autoBackups", "jobFiles",
     "driveActiveSession", "reminders", "milestones", "legacyArchiveCapture"
   ]) {
-    assert.match(index, new RegExp("\\b" + key + ":"));
+    assert.match(entry, new RegExp("\\b" + key + ":"));
   }
-  assert.ok(index.includes("ready:paths.length===Object.keys(checks).length"));
-  assert.ok(index.includes('sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],storeName:"snapshots"'));
-  assert.ok(index.includes('sourceName:"myshift_job_file_v1",targetName:targetNames[1],storeName:"files"'));
+  assert.ok(entry.includes("ready:paths.length===Object.keys(checks).length"));
+  assert.ok(entry.includes('sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],storeName:"snapshots"'));
+  assert.ok(entry.includes('sourceName:"myshift_job_file_v1",targetName:targetNames[1],storeName:"files"'));
 });
