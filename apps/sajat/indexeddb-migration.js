@@ -933,17 +933,26 @@
       missingIds,
       mismatchedIds,
       extraIds,
-      mismatchDetails: mismatchedIds.map(id => {
+      mismatchDetails: await Promise.all(mismatchedIds.map(async id => {
         const source = sourceById.get(id);
         const target = targetById.get(id);
+        const sourceBlob = source.blob;
+        const targetBlob = target.blob;
+        const sourceBytes = isBlobValue(sourceBlob) ? await sourceBlob.arrayBuffer() : sourceBlob;
+        const targetBytes = isBlobValue(targetBlob) ? await targetBlob.arrayBuffer() : targetBlob;
         return {
           id,
           sourceKeys: Object.keys(source).sort(),
           targetKeys: Object.keys(target).sort(),
-          sourceBlob: describeBinaryValue(source.blob),
-          targetBlob: describeBinaryValue(target.blob)
+          sourceOtherValues: Object.fromEntries(Object.keys(source).filter(key => key !== "blob").map(key => [key, source[key]])),
+          targetOtherValues: Object.fromEntries(Object.keys(target).filter(key => key !== "blob").map(key => [key, target[key]])),
+          sourceBlob: describeBinaryValue(sourceBlob),
+          targetBlob: describeBinaryValue(targetBlob),
+          binaryBytesEqual: isArrayBufferValue(sourceBytes) && isArrayBufferValue(targetBytes)
+            ? equalBytes(sourceBytes, targetBytes)
+            : null
         };
-      })
+      }))
     };
   }
 
