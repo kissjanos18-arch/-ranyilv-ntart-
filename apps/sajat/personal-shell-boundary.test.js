@@ -758,7 +758,7 @@ test("SAJÁT retained legacy company functions have standalone CÉGES counterpar
 
 test("SAJÁT retained company call graph remains reachable from legacy inline event handlers",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const names=[...new Set([...html.matchAll(/(?:async\\s+)?function\\s+(myshiftCompany[A-Za-z0-9_$]*)\\s*\\(/g)].map(match=>match[1]))];
+ const names=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
  const sourceOf=name=>{
   const start=Math.max(html.indexOf("function "+name+"("),html.indexOf("async function "+name+"("));
   if(start<0)return "";
@@ -766,12 +766,12 @@ test("SAJÁT retained company call graph remains reachable from legacy inline ev
   let depth=0,quote="",escape=false,lineComment=false,blockComment=false,regex=false,regexClass=false;
   for(let i=brace;i<html.length;i++){
    const c=html[i],next=html[i+1];
-   if(lineComment){if(c==="\\n")lineComment=false;continue;}
+   if(lineComment){if(c==="\n")lineComment=false;continue;}
    if(blockComment){if(c==="*"&&next==="/"){blockComment=false;i++;}continue;}
-   if(quote){if(escape)escape=false;else if(c==="\\\\")escape=true;else if(c===quote)quote="";continue;}
+   if(quote){if(escape)escape=false;else if(c==="\\")escape=true;else if(c===quote)quote="";continue;}
    if(regex){
     if(escape){escape=false;continue;}
-    if(c==="\\\\"){escape=true;continue;}
+    if(c==="\\"){escape=true;continue;}
     if(c==="["&&!regexClass){regexClass=true;continue;}
     if(c==="]"&&regexClass){regexClass=false;continue;}
     if(c==="/"&&!regexClass){regex=false;while(/[a-z]/i.test(html[i+1]||""))i++;}
@@ -782,7 +782,7 @@ test("SAJÁT retained company call graph remains reachable from legacy inline ev
    if(c==="/"){
     const before=html.slice(brace,i).trimEnd();
     const previous=before[before.length-1]||"";
-    if("([{:;,=!?".includes(previous)||/\\b(?:return|throw|case|delete|void|typeof|new|in|of|yield|await)\\s*$/.test(before)){regex=true;regexClass=false;continue;}
+    if("([{:;,=!?".includes(previous)||/\b(?:return|throw|case|delete|void|typeof|new|in|of|yield|await)\s*$/.test(before)){regex=true;regexClass=false;continue;}
    }
    if(c==="'"||c==='"'||c.charCodeAt(0)===96){quote=c;continue;}
    if(c==="{")depth++;
@@ -791,7 +791,7 @@ test("SAJÁT retained company call graph remains reachable from legacy inline ev
   return "";
  };
  const bodies=Object.fromEntries(names.map(name=>[name,sourceOf(name)]));
- const inlineRoots=[...new Set([...html.matchAll(/\\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\\s*=\\s*["']([^"']+)["']/gi)].flatMap(match=>[...match[1].matchAll(/\\b(myshiftCompany[A-Za-z0-9_$]*)\\s*\\(/g)].map(call=>call[1])))];
+ const inlineRoots=[...new Set([...html.matchAll(/\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\s*=\s*["']([^"']+)["']/gi)].flatMap(match=>[...match[1].matchAll(/\b(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(call=>call[1])))];
  const known=new Set(names);
  const roots=inlineRoots.filter(name=>known.has(name));
  const pending=[...roots],reachable=new Set();
@@ -801,7 +801,7 @@ test("SAJÁT retained company call graph remains reachable from legacy inline ev
   reachable.add(name);
   const body=bodies[name]||"";
   for(const candidate of names){
-   if(candidate!==name&&new RegExp("\\\\b"+candidate+"\\\\b").test(body)&&!reachable.has(candidate))pending.push(candidate);
+   if(candidate!==name&&new RegExp("\\b"+candidate+"\\b").test(body)&&!reachable.has(candidate))pending.push(candidate);
   }
  }
  const unreachable=names.filter(name=>!reachable.has(name));
