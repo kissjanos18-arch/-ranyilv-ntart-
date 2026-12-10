@@ -28,6 +28,7 @@ window.__MYSHIFT_RPC_CALLS__ = [];
 window.__MYSHIFT_FUNCTION_CALLS__ = [];
 window.__MYSHIFT_AUTH_LISTENERS__ = [];
 window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__ = [];
+window.__MYSHIFT_RESOLVE_DASHBOARD__ = [];
 window.supabase = {
   createClient() {
     const listeners = new Set();
@@ -79,7 +80,12 @@ window.supabase = {
           if (smokeScenario.deferAdminChecks) {
             return new Promise(resolve => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__.push(resolve));
           }
-          return { data: smokeScenario.platformAdmin === true, error: null };
+          const byUser = smokeScenario.platformAdminByUser || {};
+          const userId = smokeScenario.currentAuthUserId || "";
+          return { data: Object.prototype.hasOwnProperty.call(byUser, userId) ? byUser[userId] === true : smokeScenario.platformAdmin === true, error: null };
+        }
+        if (name === "myshift_platform_dashboard_stats" && smokeScenario.deferDashboardStats) {
+          return new Promise(resolve => window.__MYSHIFT_RESOLVE_DASHBOARD__.push(resolve));
         }
         if (smokeScenario.adminWorkflow && name === "myshift_platform_dashboard_stats") {
           return { data: { registered_users: 12, registered_organizations: 3, active_memberships: 8, pending_invitations: 2, platform_admins: 1, platform_audit_entries: 24 }, error: null };
@@ -543,6 +549,70 @@ test("KÖZPONTI ignores a stale platform-admin result after the authenticated us
   assert.equal(state.authPanelVisible, true, "the newer non-admin session must remain locked out");
   assert.deepEqual(state.rpcCalls, ["myshift_is_platform_admin", "myshift_is_platform_admin"]);
   assert.deepEqual(pageErrors, [], "stale admin result handling must not produce uncaught browser errors");
+  await context.close();
+});
+
+test("KÖZPONTI discards an in-flight admin dashboard response after the session changes", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-central-dashboard-old-admin",
+      refresh_token: "smoke-test-central-dashboard-old-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-dashboard-old-admin", email: "old-admin@example.invalid" }
+    },
+    platformAdminByUser: {
+      "smoke-central-dashboard-old-admin": true,
+      "smoke-central-dashboard-new-user": false
+    },
+    currentAuthUserId: "smoke-central-dashboard-old-admin",
+    deferDashboardStats: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_DASHBOARD__?.length === 1);
+  await page.evaluate(() => {
+    const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
+    scenario.currentAuthUserId = "smoke-central-dashboard-new-user";
+    window.__MYSHIFT_AUTH_LISTENERS__?.[0]?.("SIGNED_IN", {
+      access_token: "smoke-test-central-dashboard-new-user",
+      refresh_token: "smoke-test-central-dashboard-new-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-dashboard-new-user", email: "new-user@example.invalid" }
+    });
+  });
+  await page.waitForFunction(() =>
+    document.querySelector("#central-admin-panel")?.hidden === true &&
+    document.querySelector("#central-auth-panel")?.hidden === false
+  );
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_DASHBOARD__[0]({
+    data: {
+      registered_users: 999,
+      registered_organizations: 99,
+      active_memberships: 88,
+      pending_invitations: 77,
+      platform_admins: 6,
+      platform_audit_entries: 555
+    },
+    error: null
+  }));
+  await page.waitForTimeout(100);
+  const state = await page.evaluate(() => ({
+    adminPanelHidden: document.querySelector("#central-admin-panel")?.hidden,
+    usersStat: document.querySelector("#central-stat-users")?.textContent,
+    dashboardStatus: document.querySelector("#central-dashboard-status")?.textContent
+  }));
+  assert.equal(state.adminPanelHidden, true, "new non-admin session must remain locked out");
+  assert.equal(state.usersStat, "–", "stale dashboard data must not repopulate the locked workspace");
+  assert.notEqual(state.dashboardStatus, "A statisztikák sikeresen frissültek.");
+  assert.deepEqual(pageErrors, [], "discarding stale dashboard data must not produce uncaught browser errors");
   await context.close();
 });
 
