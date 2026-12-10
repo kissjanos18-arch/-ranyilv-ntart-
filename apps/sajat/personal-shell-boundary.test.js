@@ -814,9 +814,14 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
  assert.match(copy,/prepared\.plan\.databases\.length!==2/);
  assert.match(copy,/row\.targetName!==ownerTargetNames\[index\]/);
  const guard=copy.indexOf("A másolás biztonsági zárolása aktív");
- const merge=copy.indexOf("mergeExistingTargets");
- const copyEngine=copy.indexOf("copyIndexedDBTargets");
+ const beginCopy=copy.indexOf("myshiftCloudLifecycle.beginCopy()");
+ const merge=copy.indexOf("executeExistingTargetMerge(");
+ const copyEngine=copy.indexOf("copyIndexedDBTargets(");
  assert.ok(guard>=0,"mismatched owner targets must trigger the fail-closed guard");
- assert.ok(merge<0||guard<merge,"the target guard must run before existing-target merge");
- assert.ok(copyEngine<0||guard<copyEngine,"the target guard must run before database copying");
+ assert.ok(beginCopy>=0,"the migration copy phase must be present");
+ assert.ok(merge>=0,"the existing-target merge execution path must be present");
+ assert.ok(copyEngine>=0,"the new-target copy execution path must be present");
+ assert.ok(guard<beginCopy,"the target guard must run before entering the copy phase");
+ assert.ok(guard<merge,"the target guard must run before existing-target merge");
+ assert.ok(guard<copyEngine,"the target guard must run before database copying");
 });
