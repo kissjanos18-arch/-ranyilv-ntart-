@@ -464,10 +464,12 @@ test("SAJÁT sync baseline is stored and loaded through the authenticated owner'
  assert.match(setBaseline,/myshiftCloudRequireOwnerRoute\(\)/);
  assert.match(setBaseline,/route\.storage\.setItem\("cloud_baseline_v1"/);
  assert.match(setBaseline,/!route\.isCurrent\(\)\|\|route\.storage\.getItem\("cloud_baseline_v1"\)!==serialized/);
- const loadBaseline=html.slice(html.indexOf("function myshiftCloudLoadBaseline("),html.indexOf("const myshiftCloudEqual="));
+ const loadBaseline=html.slice(html.indexOf("function myshiftCloudLoadBaselineCore("),html.indexOf("const myshiftCloudEqual="));
+ const loadWrapper=html.slice(html.indexOf("function myshiftCloudLoadBaseline(){"),html.indexOf("const myshiftCloudEqual="));
  assert.match(loadBaseline,/localStorage\.getItem\(myshiftCloudOwnerKey\)!==route\.ownerId/);
  assert.match(loadBaseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
  assert.doesNotMatch(loadBaseline,/localStorage\.getItem\(myshiftCloudBaselineKey\)/);
+ assert.match(loadWrapper,/myshiftCloudLifecycle\.runSync\("read",route\.ownerId/);
 });
 
 
@@ -621,9 +623,10 @@ test("SAJÁT settings, import restore, baseline and GPS persistence avoid shared
  assert.doesNotMatch(settings,/localStorage\.setItem\(/);
  const restore=html.slice(html.indexOf("function importBackup(event){"),html.indexOf("function readValidatedNumber("));
  assert.doesNotMatch(restore,/localStorage\.setItem\("settings"/);
- const baseline=html.slice(html.indexOf("function myshiftCloudLoadBaseline(){"),html.indexOf("const myshiftCloudEqual="));
+ const baseline=html.slice(html.indexOf("function myshiftCloudLoadBaselineCore("),html.indexOf("const myshiftCloudEqual="));
  assert.match(baseline,/route\.storage\.getItem\("cloud_baseline_v1"\)/);
  assert.doesNotMatch(baseline,/localStorage\.getItem\(myshiftCloudBaselineKey\)/);
+ assert.match(html,/function myshiftCloudLoadBaseline\(\)\{[\s\S]*?runSync\("read",route\.ownerId/);
  const gps=html.slice(html.indexOf("function getTodayGpsBlockReason(){"),html.indexOf("function renderDriveGps("));
  assert.match(gps,/const entries=works/);
  assert.doesNotMatch(gps,/localStorage\.getItem\(/);
