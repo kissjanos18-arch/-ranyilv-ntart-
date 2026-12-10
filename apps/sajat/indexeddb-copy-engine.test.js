@@ -277,6 +277,7 @@ test("restore engine rejects an archive belonging to another owner before target
     compareRecords: async () => ({ ok: true }),
     inspectRecordSet: () => ({ ok: true }),
     isComparisonSafeForMigration: () => true,
+    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal,
     isSupportedLegacyStoreSchema: () => true,
     readDatabaseRecords: async () => ({})
   });
@@ -635,6 +636,7 @@ test("restore requires the matching target-verified lifecycle before creating re
       blobCount: 0, blobBytes: 0
     }),
     isComparisonSafeForMigration: () => true,
+    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal,
     isSupportedLegacyStoreSchema: () => true,
     readDatabaseRecords: async () => ({})
   });
@@ -674,6 +676,7 @@ test("restore rejects archive source inventory mismatch before creating targets"
       blobCount: 0, blobBytes: 0
     }),
     isComparisonSafeForMigration: () => true,
+    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal,
     isSupportedLegacyStoreSchema: () => true,
     readDatabaseRecords: async () => ({})
   });
