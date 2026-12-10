@@ -204,8 +204,10 @@ test("JOB FILE switches to owner-scoped storage only after target-verified copy 
 
 test("owner copy advances through guarded lifecycle phases before activation and sync resume",()=>{
  const copy=source.indexOf("async executePreparedCopy()");
+ const readiness=source.indexOf("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS",copy);
  const begin=source.indexOf("myshiftCloudLifecycle.beginCopy()",copy);
  const engine=source.indexOf("copyIndexedDBTargets(indexedDB",begin);
+ assert.ok(readiness>copy&&begin>readiness,"owner data paths must be verified before quiescing/copying");
  const verify=source.indexOf("myshiftCloudLifecycle.requireVerification()",engine);
  const marker=source.indexOf('localStorage.setItem("myshift_job_file_legacy_owner_v1",jobFileOwnerMarker)',verify);
  const activate=source.indexOf("myshiftCloudLifecycle.activateNewNamespace",marker);
