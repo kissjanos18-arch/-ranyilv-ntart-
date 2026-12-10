@@ -1147,3 +1147,24 @@ test("CÉGES keeps its organization preference namespace separate from SAJÁT ow
  assert.doesNotMatch(moduleSource,/myshift_sajat_owner_v1|myshift_sajat_job_file_v1|myshift_sajat_auto_backups_v1/);
  assert.match(moduleSource,/myshift_ceges_org_/);
 });
+
+
+test("CÉGES Service Worker precaches only company and shared runtime assets",()=>{
+ const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+ const shellMatch=serviceWorker.match(/const APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
+ assert.ok(shellMatch,"CÉGES Service Worker must declare its own app shell");
+ const shell=Function("return "+shellMatch[1])();
+ assert.ok(shell.includes("./index.html"));
+ assert.ok(shell.includes("./company.js"));
+ assert.ok(shell.includes("../shared/runtime.js"));
+ for(const forbidden of [
+  "../sajat/index.html",
+  "../sajat/personal-app-lock.js",
+  "../sajat/indexeddb-migration.js",
+  "../ceges/index.html",
+  "../kozponti/index.html",
+  "../kozponti/central.js",
+  "../kozponti/central-access-policy.js"
+ ]) assert.ok(!shell.includes(forbidden),"CÉGES cache must not include "+forbidden);
+ assert.match(serviceWorker,/const CACHE_PREFIX\s*=\s*"myshift-ceges-pwa-"/);
+});
