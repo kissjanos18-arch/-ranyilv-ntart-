@@ -17,6 +17,41 @@
     ];
   }
 
+  function validateLegacySourceOwnership(ownerUserId, backupRecords, jobFileOwnerMarker) {
+    if (typeof ownerUserId !== "string" || !ownerUserId.trim() ||
+        !Array.isArray(backupRecords) || typeof jobFileOwnerMarker !== "string") {
+      return { ok: false, code: "legacy-source-ownership-input-invalid", readOnly: true };
+    }
+    if (jobFileOwnerMarker !== ownerUserId) {
+      return { ok: false, code: "legacy-job-file-owner-mismatch", readOnly: true };
+    }
+    let unboundBackupRecords = 0;
+    let foreignBackupRecords = 0;
+    for (const record of backupRecords) {
+      if (!record || typeof record.ownerId !== "string" || !record.ownerId.trim()) {
+        unboundBackupRecords += 1;
+      } else if (record.ownerId !== ownerUserId) {
+        foreignBackupRecords += 1;
+      }
+    }
+    if (unboundBackupRecords || foreignBackupRecords) {
+      return {
+        ok: false,
+        code: unboundBackupRecords ? "legacy-backup-owner-unverified" : "legacy-backup-owner-mismatch",
+        unboundBackupRecords,
+        foreignBackupRecords,
+        readOnly: true
+      };
+    }
+    return {
+      ok: true,
+      code: "legacy-indexeddb-source-ownership-verified",
+      ownerUserId,
+      backupRecordCount: backupRecords.length,
+      readOnly: true
+    };
+  }
+
   async function inspectIndexedDB(factory, ownerUserId) {
     const expectedDatabases = expectedForOwner(ownerUserId);
     if (!factory || typeof factory.databases !== "function") {
@@ -1951,5 +1986,5 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ validateLegacySourceOwnership, isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
 })(window);
