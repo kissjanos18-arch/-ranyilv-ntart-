@@ -341,7 +341,7 @@ test("cloud upload reports verified write, conflict, and stale-session outcomes 
 test("SAJÁT inline application scripts are syntactically valid JavaScript",()=>{
  const scripts=[...source.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).filter(code=>code.trim());
  assert.ok(scripts.length>0);
- scripts.forEach((code,index)=>assert.doesNotThrow(()=>new vm.Script(code,{filename:"sajat-inline-"+index+".js"})));
+ scripts.forEach((code,index)=>{try{new vm.Script(code,{filename:"sajat-inline-"+index+".js"});}catch(error){const match=String(error.stack||"").match(/sajat-inline-\\d+\\.js:(\\d+)/);const line=match?Number(match[1]):0;const excerpt=line?code.split("\\n").slice(Math.max(0,line-3),line+2).join("\\n"):"";throw new Error("Inline script "+index+" syntax error: "+error.message+" at line "+line+"; "+excerpt);}});
 });
 
 test("cloud conflict resolution re-reads the latest row and preserves changed or failed conflicts",()=>{
