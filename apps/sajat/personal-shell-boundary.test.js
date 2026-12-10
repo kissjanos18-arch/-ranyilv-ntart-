@@ -435,7 +435,7 @@ test("SAJÁT startup does not read personal legacy data before owner verificatio
  assert.match(html,/function myshiftCloudHydrateLegacyForOwner\(userId,\{claimUnowned=false\}=\{\}\)/);
  assert.match(html,/ownerBefore!==userId&&!\(claimUnowned&&ownerBefore===null\)/);
  assert.match(html,/keys\.some\(key=>first\[key\]!==second\[key\]\)/);
- assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===session\.user\.id\)\{const hydrated=myshiftCloudHydrateLegacyForOwner/);
+ assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===session\.user\.id\|\|myshiftCloudHasOwnerSnapshot\(session\.user\.id\)\)\{const hydrated=myshiftCloudHydrateLegacyForOwner/);
  assert.match(html,/myshiftCloudHydrateLegacyForOwner\(userId,\{claimUnowned:true\}\)/);
  assert.doesNotMatch(html,/^let works=JSON\.parse\(localStorage\.getItem\("works"\)/m);
  assert.doesNotMatch(html,/^restoreDriveGpsSession\(\);/m);
