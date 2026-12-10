@@ -5891,67 +5891,6 @@ window.MYSHIFT_PERSONAL_MIGRATION_CANCEL=async function(){
  }
  return {ok:true,code:"prepared-migration-cancelled"};
 };
-(function bindPersonalMigrationControls(){
- const inspect=$("personalMigrationInspect"),prepare=$("personalMigrationPrepare");
- const execute=$("personalMigrationExecute"),cancel=$("personalMigrationCancel"),report=$("personalMigrationReport");
- if(!inspect||!prepare||!execute||!report)return;
- const show=(message,isError=false)=>{report.textContent=message;report.style.color=isError?"#ff8b99":"";};
- inspect.addEventListener("click",async()=>{
-  inspect.disabled=true;show("IndexedDB-források leltára…");
-  try{
-   const userId=myshiftCloudUser?.id||null;
-   const result=await window.MYSHIFT_INDEXEDDB_MIGRATION.inspectIndexedDB(indexedDB,userId);
-   if(!result||result.supported!==true)throw new Error(result?.reason||"A böngésző nem támogatja a biztonságos leltárt.");
-   const lines=(result.databases||[]).map(row=>row.sourceName+": "+(row.sourceExists?"forrás megvan":"forrás hiányzik")+", "+(row.targetExists?"cél már létezik":"cél még nincs")+", "+(row.recordCount??"—")+" rekord");
-   show("Csak olvasási ellenőrzés kész. "+lines.join(" • "));
-  }catch(error){show("A leltár nem sikerült: "+(error?.message||error),true);}
-  finally{inspect.disabled=false;}
- });
- prepare.addEventListener("click",async()=>{
-  prepare.disabled=true;inspect.disabled=true;execute.hidden=true;if(cancel)cancel.hidden=true;
-  show("Felhőszinkron leállítása, tulajdonosi archívum készítése és másolási terv ellenőrzése…");
-  try{
-   const result=await window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION.createArchiveAndReadOnlyPlan();
-   if(!result?.ok||!result.plan||result.plan.databases?.length!==2)throw new Error("Nem készült teljes, két adatbázisra szóló terv.");
-   const lines=result.plan.databases.map(row=>row.sourceName+": "+row.recordCount+" rekord, "+(row.blobCount||0)+" Blob, "+(row.blobBytes||0)+" bájt");
-   show("Tulajdonos: "+result.ownerUserId+". Az archívum mentése és visszaellenőrzése sikeres. "+lines.join(" • ")+". A forrásadatok változatlanok; másolás még nem történt.");
-   execute.hidden=false;if(cancel)cancel.hidden=false;
-  }catch(error){
-   show("Az előkészítés blokkolva: "+(error?.message||error)+". A forrásadatok változatlanok maradtak.",true);
-   prepare.disabled=false;inspect.disabled=false;
-  }
- });
- if(cancel)cancel.addEventListener("click",async()=>{
-  cancel.disabled=true;show("Az előkészítés megszakítása és a felhőszinkron visszaállítása…");
-  try{
-   const result=await window.MYSHIFT_PERSONAL_MIGRATION_CANCEL();
-   if(!result.ok)throw new Error(result.code);
-   execute.hidden=true;cancel.hidden=true;prepare.disabled=false;inspect.disabled=false;
-   show("Előkészítés megszakítva. A régi adattár maradt aktív; az elkészült biztonsági archívum érintetlenül megmaradt.");
-  }catch(error){show("A megszakítás nem igazolható: "+(error?.message||error)+". Kézi ellenőrzés szükséges.",true);}
-  finally{cancel.disabled=false;}
- });
- execute.addEventListener("click",async()=>{
-  if(!window.confirm("Elindítod a tulajdonoshoz kötött automatikus mentések és JOB FILE másolását? A régi forrásadatok megmaradnak, a másolás után a rendszer mindkét céladatbázist visszaellenőrzi."))return;
-  execute.disabled=true;prepare.disabled=true;inspect.disabled=true;if(cancel)cancel.disabled=true;
-  show("Másolás folyamatban. A felhőszinkron szünetel, a forrásadatokhoz nem nyúlunk…");
-  try{
-   const result=await window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION.executePreparedCopy();
-   if(!result?.ok||result.code!=="indexeddb-targets-copied-and-verified"||result.databases?.length!==2||result.databases.some(row=>row.status!=="verified"))throw new Error("A két céladatbázis teljes visszaellenőrzése nem sikerült.");
-   execute.hidden=true;if(cancel)cancel.hidden=true;
-   show("SIKERES: mindkét tulajdonosi adatbázis másolása és visszaellenőrzése kész. Felhőszinkron: "+(result.cloudSyncStatus||"ellenőrzés alatt")+". A régi forrásadatok megmaradtak.");
-  }catch(error){
-   const lifecycleState=myshiftCloudLifecycle.snapshot().state;
-   show("A másolás leállt: "+(error?.message||error)+". A régi forrásadatok megmaradtak; a helyreállítási állapot ellenőrzése szükséges.",true);
-   if(lifecycleState==="recovery-required"||lifecycleState==="copying"||lifecycleState==="verification-required"){
-    execute.hidden=true;if(cancel)cancel.hidden=true;
-    prepare.disabled=true;inspect.disabled=true;
-   }else{
-    prepare.disabled=false;inspect.disabled=false;
-   }
-  }
- });
-})();
 const myshiftCloudPendingWaits=new Set();
 async function myshiftCloudLifecycleDelay(milliseconds){const wait=myshiftCloudLifecycle.createDelay(milliseconds);myshiftCloudPendingWaits.add(wait);try{return await wait.promise;}finally{myshiftCloudPendingWaits.delete(wait);}}
 function myshiftCloudCancelLifecycleWaits(){for(const wait of Array.from(myshiftCloudPendingWaits))wait.cancel();}
