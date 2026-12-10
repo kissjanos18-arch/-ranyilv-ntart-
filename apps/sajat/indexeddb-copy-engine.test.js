@@ -2245,5 +2245,17 @@ test("recovery target inspection rejects owner, archive, and migration metadata 
     migrationMismatch.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
     "target-meta-identity-review-required"
   );
+
+  // A syntactically valid but stale SHA-256 must also be rejected.
+  backupMetaRecord.migrationId = "migration-1";
+  backupMetaRecord.sourceSha256 = "d".repeat(64);
+  const staleHash = await migrationApi.inspectExistingMigrationTargets(factory, {
+    ownerUserId: "owner-1", archiveId: "archive-1", migrationId: "migration-1"
+  }, engineApi.hashRecordSet);
+  assert.equal(staleHash.ready, false);
+  assert.equal(
+    staleHash.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    "target-meta-identity-review-required"
+  );
   assert.equal((await factory.databases()).length, 4);
 });
