@@ -1734,3 +1734,46 @@ test("copy plan blocks an unrecognized source store schema without writing or cr
   assert.equal(result.deletesLegacyData, false);
   assert.ok(factory.calls.opened.every(name => !name.startsWith("myshift_sajat_")));
 });
+
+
+test("owner archive journal rejects corrupted owner binding and unknown status on read and transition", async () => {
+  const api = load();
+  const indexedDB = createFakeArchiveIndexedDB();
+  const key = "7:owner-aarchive-a";
+  await api.readOwnerArchiveJournal(indexedDB, "owner-a", "archive-a");
+  indexedDB.seed("myshift_sajat_owner_archives_v1", "journal", {
+    archiveKey: key, ownerUserId: "owner-b", archiveId: "archive-a",
+    status: "prepared", updatedAt: "2026-12-09T10:00:00.000Z", details: {}
+  });
+  const readOwnerMismatch = await api.readOwnerArchiveJournal(indexedDB, "owner-a", "archive-a");
+  assert.equal(readOwnerMismatch.ok, false);
+  assert.equal(readOwnerMismatch.code, "journal-record-identity-or-status-mismatch");
+  const transitionOwnerMismatch = await api.transitionOwnerArchiveJournal(indexedDB, "owner-a", "archive-a", "writing", {});
+  assert.equal(transitionOwnerMismatch.ok, false);
+  assert.equal(transitionOwnerMismatch.code, "journal-record-identity-or-status-mismatch");
+
+  indexedDB.seed("myshift_sajat_owner_archives_v1", "journal", {
+    archiveKey: key, ownerUserId: "owner-a", archiveId: "archive-a",
+    status: "unexpected-state", updatedAt: "2026-12-09T10:00:00.000Z", details: {}
+  });
+  const readUnknownStatus = await api.readOwnerArchiveJournal(indexedDB, "owner-a", "archive-a");
+  assert.equal(readUnknownStatus.ok, false);
+  assert.equal(readUnknownStatus.code, "journal-record-identity-or-status-mismatch");
+  const transitionUnknownStatus = await api.transitionOwnerArchiveJournal(indexedDB, "owner-a", "archive-a", "prepared", {});
+  assert.equal(transitionUnknownStatus.ok, false);
+  assert.equal(transitionUnknownStatus.code, "journal-record-identity-or-status-mismatch");
+});
+
+test("owner archive read rejects a record whose stored key does not match its owner identity", async () => {
+  const api = load();
+  const indexedDB = createFakeArchiveIndexedDB();
+  const key = "7:owner-aarchive-a";
+  await api.readOwnerArchiveEnvelope(indexedDB, "owner-a", "archive-a");
+  indexedDB.seed("myshift_sajat_owner_archives_v1", "archives", {
+    archiveKey: "7:owner-barchive-a", ownerUserId: "owner-a", archiveId: "archive-a",
+    schemaVersion: 1, records: { backups: [], jobFiles: [] }
+  });
+  const result = await api.readOwnerArchiveEnvelope(indexedDB, "owner-a", "archive-a");
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "archive-record-identity-mismatch");
+});
