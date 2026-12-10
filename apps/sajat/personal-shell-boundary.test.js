@@ -135,20 +135,11 @@ test("SAJÁT header notification and connection-status styles preserve cascade a
  assert.match(css,/@media\(max-width:600px\)/);
 });
 
-test("SAJÁT platform administration styles remain isolated and available offline",()=>{
- const css=fs.readFileSync(path.join(root,"personal-platform-admin.css"),"utf8");
- const link=entry.indexOf('<link rel="stylesheet" href="./personal-platform-admin.css">');
- const header=entry.indexOf('<link rel="stylesheet" href="./personal-header-notifications.css">');
- assert.ok(link>=0,"platform administration stylesheet must be linked");
- assert.ok(header>link,"platform administration rules must retain their original cascade position");
- assert.doesNotMatch(entry,/<style id="myshift-platform-(backup-restore-visual-hierarchy|account-actions-v1)">/);
+test("SAJÁT no longer loads or precaches platform-admin presentation assets",()=>{
+ assert.doesNotMatch(entry,/personal-platform-admin\.css/);
+ assert.doesNotMatch(serviceWorker,/"\.\/personal-platform-admin\.css"/);
  assert.match(serviceWorker,/const CACHE_VERSION = "v[0-9]+"/);
- assert.match(serviceWorker,/"\.\/personal-platform-admin\.css"/);
- assert.match(css,/#platform-admin \.platform-org-backup/);
- assert.match(css,/#platform-admin \.platform-user-actions/);
- assert.match(css,/#platform-admin \.platform-org-restore-execute/);
 });
-
 
 test("SAJÁT work utilities load after time helpers and before legacy consumers",()=>{
  const moduleTag='<script src="./personal-work-utils.js"></script>';
