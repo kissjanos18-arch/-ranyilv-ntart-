@@ -6461,6 +6461,23 @@ async function myshiftCloudUpdatePassword(){const password=$("cloudNewPassword")
 async function myshiftCloudSignIn(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}myshiftCloudStatus("Bejelentkezés…");let attemptRevision=window.MYSHIFT_RUNTIME.revision;try{const data=await window.MYSHIFT_RUNTIME.signIn(email,password),userId=data?.user?.id;if(!userId||window.MYSHIFT_RUNTIME.user?.id!==userId)return;attemptRevision=window.MYSHIFT_RUNTIME.revision;myshiftCloudSetSignedIn(data.user);const bound=await myshiftCloudPrepareLifecycleSession(userId);if(window.MYSHIFT_RUNTIME.revision!==attemptRevision||window.MYSHIFT_RUNTIME.user?.id!==userId||myshiftCloudUser?.id!==userId)return;if(!bound)throw new Error("A korábbi fiók felhőműveletei még lezárás alatt vannak.");if(localStorage.getItem(myshiftCloudOwnerKey)===userId||myshiftCloudHasOwnerSnapshot(userId)){const hydrated=myshiftCloudHydrateLegacyForOwner(userId);if(!hydrated.ok)throw new Error("A saját helyi adatok ellenőrzése nem sikerült ("+hydrated.code+").");}myshiftCloudStatus("Sikeres belépés. Adatok ellenőrzése…");await myshiftCloudSyncNow();}catch(error){if(window.MYSHIFT_RUNTIME.revision===attemptRevision)myshiftCloudStatus(error?.message||"A bejelentkezés nem sikerült.",true);}}
 async function myshiftCloudSignUp(){const email=$("cloudEmail")?.value.trim(),password=$("cloudPassword")?.value||"";if(!email||password.length<8){myshiftCloudStatus("Adj meg érvényes e-mail-címet és legalább 8 karakteres jelszót.",true);return;}myshiftCloudStatus("Fiók létrehozása…");let attemptRevision=window.MYSHIFT_RUNTIME.revision;try{const emailRedirectTo=location.origin+location.pathname,{data,error}=await window.MYSHIFT_RUNTIME.signUp(email,password,{emailRedirectTo});if(error)throw error;if(data.session){const userId=data.user?.id;if(!userId||window.MYSHIFT_RUNTIME.user?.id!==userId)return;attemptRevision=window.MYSHIFT_RUNTIME.revision;myshiftCloudSetSignedIn(data.user);const bound=await myshiftCloudPrepareLifecycleSession(userId);if(window.MYSHIFT_RUNTIME.revision!==attemptRevision||window.MYSHIFT_RUNTIME.user?.id!==userId||myshiftCloudUser?.id!==userId)return;if(!bound)throw new Error("A korábbi fiók felhőműveletei még lezárás alatt vannak.");if(localStorage.getItem(myshiftCloudOwnerKey)===userId){const hydrated=myshiftCloudHydrateLegacyForOwner(userId);if(!hydrated.ok)throw new Error("A saját helyi adatok ellenőrzése nem sikerült ("+hydrated.code+").");}myshiftCloudStatus("Fiók létrehozva. Adatok ellenőrzése…");await myshiftCloudSyncNow();}else if(window.MYSHIFT_RUNTIME.revision===attemptRevision)myshiftCloudStatus("Fiók létrehozva. Nyisd meg a megerősítő e-mailt, majd jelentkezz be.");}catch(error){if(window.MYSHIFT_RUNTIME.revision===attemptRevision)myshiftCloudStatus(error?.message||"A fiók létrehozása nem sikerült.",true);}}
 async function myshiftCloudSignOut(){const userId=myshiftCloudUser?.id||"";let authRevision=window.MYSHIFT_RUNTIME.revision;myshiftCloudReady=false;myshiftCloudCancelPending();const idle=await myshiftCloudLifecycle.waitForIdle(10000);if(window.MYSHIFT_RUNTIME.user?.id!==userId||myshiftCloudUser?.id!==userId)return;authRevision=window.MYSHIFT_RUNTIME.revision;if(!idle){myshiftCloudStatus("A kijelentkezést nem fejeztük be, mert még fut egy felhőművelet. A helyi adatok változatlanok.",true);return;}await window.MYSHIFT_RUNTIME.signOut();if(window.MYSHIFT_RUNTIME.user||window.MYSHIFT_RUNTIME.revision<=authRevision)return;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
+async function myshiftCloudDeleteTaggedLegacyBackups(userId){
+ if(!window.indexedDB||typeof indexedDB.databases!=="function")return false;
+ const databases=await indexedDB.databases();
+ if(!(databases||[]).some(item=>item&&item.name==="myshift_auto_backups_v1"))return true;
+ const db=await new Promise((resolve,reject)=>{
+  const request=indexedDB.open("myshift_auto_backups_v1");
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("Legacy backup database open failed"));
+ });
+ try{
+  if(!db.objectStoreNames.contains("snapshots"))return false;
+  const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots"),request=store.getAll();
+  request.onsuccess=()=>{(request.result||[]).filter(item=>item.ownerId===userId).forEach(item=>store.delete(item.id));};
+  await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Legacy backup cleanup failed"));tx.onabort=()=>reject(tx.error||new Error("Legacy backup cleanup aborted"));});
+  return true;
+ }finally{db.close();}
+}
 async function myshiftCloudDeleteOwnerLocalData(userId){
  const errors=[],encoded=encodeURIComponent(userId),ownerPrefix="myshift_sajat_owner_v1:"+encoded+":",archivePrefix="myshift_local_archive_v1:"+userId+":";
  let legacyPersonalOwner=null,localOwner=null,legacyJobFileOwner=null;
@@ -6490,6 +6507,7 @@ async function myshiftCloudDeleteOwnerLocalData(userId){
   for(const name of ["myshift_sajat_auto_backups_v1:"+encoded,"myshift_sajat_job_file_v1:"+encoded]){
    if(!await deleteDatabase(name))errors.push("indexedDB:"+name);
   }
+  try{if(!await myshiftCloudDeleteTaggedLegacyBackups(userId))errors.push("indexedDB:legacy-backups");}catch(_){errors.push("indexedDB:legacy-backups");}
   if(legacyJobFileOwner===userId&&!await deleteDatabase("myshift_job_file_v1"))errors.push("indexedDB:myshift_job_file_v1");
  }
  return {ok:errors.length===0,errors};
