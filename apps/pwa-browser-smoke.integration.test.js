@@ -26,6 +26,8 @@ const supabaseBrowserStub = `
 const smokeScenario = window.__MYSHIFT_SUPABASE_SMOKE__ || {};
 window.__MYSHIFT_RPC_CALLS__ = [];
 window.__MYSHIFT_FUNCTION_CALLS__ = [];
+window.__MYSHIFT_AUTH_LISTENERS__ = [];
+window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__ = [];
 window.supabase = {
   createClient() {
     const listeners = new Set();
@@ -33,6 +35,7 @@ window.supabase = {
       auth: {
         onAuthStateChange(callback) {
           listeners.add(callback);
+          window.__MYSHIFT_AUTH_LISTENERS__.push(callback);
           return { data: { subscription: { unsubscribe() { listeners.delete(callback); } } } };
         },
         async getSession() { return { data: { session: smokeScenario.session || null }, error: null }; },
@@ -73,6 +76,9 @@ window.supabase = {
       async rpc(name) {
         window.__MYSHIFT_RPC_CALLS__.push(name);
         if (name === "myshift_is_platform_admin") {
+          if (smokeScenario.deferAdminChecks) {
+            return new Promise(resolve => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__.push(resolve));
+          }
           return { data: smokeScenario.platformAdmin === true, error: null };
         }
         if (smokeScenario.adminWorkflow && name === "myshift_platform_dashboard_stats") {
@@ -487,6 +493,57 @@ test("CÉGES browser capability policy grants active owner rights but keeps work
     capabilityChecks,
     expectedCapabilities
   });
+});
+
+test("KÖZPONTI ignores a stale platform-admin result after the authenticated user changes", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-central-stale-admin-access-token",
+      refresh_token: "smoke-test-central-stale-admin-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-central-former-admin", email: "former-admin@example.invalid" }
+    },
+    deferAdminChecks: true
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__?.length === 1);
+  await page.evaluate(() => {
+    const listener = window.__MYSHIFT_AUTH_LISTENERS__?.[0];
+    if (!listener) throw new Error("Supabase auth listener was not registered");
+    listener("SIGNED_IN", {
+      access_token: "smoke-test-central-new-non-admin-access-token",
+      refresh_token: "smoke-test-central-new-non-admin-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-central-new-non-admin", email: "new-non-admin@example.invalid" }
+    });
+  });
+  await page.waitForFunction(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__?.length === 2);
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__[1]({ data: false, error: null }));
+  await page.waitForFunction(() =>
+    document.querySelector("#central-admin-panel")?.hidden === true &&
+    document.querySelector("#central-auth-panel")?.hidden === false
+  );
+  await page.evaluate(() => window.__MYSHIFT_RESOLVE_ADMIN_CHECKS__[0]({ data: true, error: null }));
+  await page.waitForTimeout(100);
+  const state = await page.evaluate(() => ({
+    adminPanelHidden: document.querySelector("#central-admin-panel")?.hidden,
+    authPanelVisible: document.querySelector("#central-auth-panel")?.hidden === false,
+    rpcCalls: window.__MYSHIFT_RPC_CALLS__
+  }));
+  assert.equal(state.adminPanelHidden, true, "stale admin approval must not reopen the central workspace");
+  assert.equal(state.authPanelVisible, true, "the newer non-admin session must remain locked out");
+  assert.deepEqual(state.rpcCalls, ["myshift_is_platform_admin", "myshift_is_platform_admin"]);
+  assert.deepEqual(pageErrors, [], "stale admin result handling must not produce uncaught browser errors");
+  await context.close();
 });
 
 test("KÖZPONTI platform-admin workflow loads dashboard, companies, users and invitations and invokes guarded account action", async () => {
