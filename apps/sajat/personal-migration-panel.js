@@ -175,16 +175,21 @@
       const syncDiagnostics = window.MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS;
       const lifecycleState = syncDiagnostics && typeof syncDiagnostics.getSnapshot === "function"
         ? syncDiagnostics.getSnapshot()?.state : "unknown";
-      if (!["legacy-active", "new-namespace-active"].includes(lifecycleState)) {
+      preparedReady = false;
+      if (executeButton) executeButton.hidden = true;
+      if (["copying", "verification-required", "recovery-required"].includes(lifecycleState) ||
+          !["legacy-active", "new-namespace-active", "quiesced"].includes(lifecycleState)) {
         recoveryLocked = true;
-        preparedReady = false;
-        if (executeButton) executeButton.hidden = true;
         if (cancelButton) cancelButton.hidden = true;
         prepareButton.disabled = true;
         button.disabled = true;
+      } else if (lifecycleState === "quiesced") {
+        // A pre-copy gate may reject the plan while sync is safely quiesced.
+        // Keep only the explicit cancel/recovery path available.
+        if (cancelButton) { cancelButton.hidden = false; cancelButton.disabled = false; }
+        prepareButton.disabled = true;
+        button.disabled = true;
       } else {
-        preparedReady = false;
-        if (executeButton) executeButton.hidden = true;
         if (cancelButton) cancelButton.hidden = true;
         prepareButton.disabled = migrationCompleted;
         button.disabled = false;
