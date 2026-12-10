@@ -100,3 +100,18 @@ test("capture reports incomplete rollback and preserves a concurrent target repl
  assert.equal(s.owner.getItem("works"),"concurrent-value");
  assert.equal(s.legacy.getItem("works"),"legacy");
 });
+
+test("capture reports partial batch-write rollback failures",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1",works:"legacy"});
+ const owner={...s.owner,writeBatch(){
+  s.owner.setItem("works","partial-write");
+  const error=new Error("simulated batch failure");
+  error.rollbackErrors=["rollback denied"];
+  throw error;
+ }};
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:owner,ownerId:"user-1"});
+ assert.equal(result.code,"owner-write-failed");
+ assert.equal(result.rolledBack,false);
+ assert.equal(result.rollbackErrors[0],"rollback denied");
+ assert.equal(s.owner.getItem("works"),"partial-write");
+});
