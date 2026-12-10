@@ -855,6 +855,19 @@
     };
   }
 
+  function describeBinaryValue(value) {
+    if (!value || typeof value !== "object") return { type: typeof value, value };
+    return {
+      tag: Object.prototype.toString.call(value),
+      constructor: value.constructor && value.constructor.name || null,
+      isBlob: isBlobValue(value),
+      isArrayBuffer: isArrayBufferValue(value),
+      size: Number.isFinite(value.size) ? value.size : null,
+      byteLength: Number.isSafeInteger(value.byteLength) ? value.byteLength : null,
+      mimeType: typeof value.type === "string" ? value.type : null
+    };
+  }
+
   async function compareRecords(sourceRecords, targetRecords, options) {
     const settings = options || {};
     const maxComparisons = settings.maxComparisons === undefined ? 50000 : settings.maxComparisons;
@@ -918,7 +931,18 @@
       targetCount: targetRecords.length,
       missingIds,
       mismatchedIds,
-      extraIds
+      extraIds,
+      mismatchDetails: mismatchedIds.map(id => {
+        const source = sourceById.get(id);
+        const target = targetById.get(id);
+        return {
+          id,
+          sourceKeys: Object.keys(source).sort(),
+          targetKeys: Object.keys(target).sort(),
+          sourceBlob: describeBinaryValue(source.blob),
+          targetBlob: describeBinaryValue(target.blob)
+        };
+      })
     };
   }
 
