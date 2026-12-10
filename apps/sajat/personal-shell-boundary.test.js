@@ -803,3 +803,20 @@ test("SAJÁT owner readiness requires all thirteen paths and validates existing-
   assert.ok(entry.includes('sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],storeName:"snapshots"'));
   assert.ok(entry.includes('sourceName:"myshift_job_file_v1",targetName:targetNames[1],storeName:"files"'));
 });
+
+test("SAJÁT migration fails closed unless the prepared copy plan matches both owner-scoped targets",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const copy=html.slice(html.indexOf("async function myshiftCloudExecutePreparedMigration("),html.indexOf("function myshiftCloudHydrateLegacyForOwner("));
+ assert.match(copy,/const ownerTargetNames=\[/);
+ assert.match(copy,/myshift_sajat_auto_backups_v1:/);
+ assert.match(copy,/myshift_sajat_job_file_v1:/);
+ assert.match(copy,/prepared\.plan\.ownerUserId!==userId/);
+ assert.match(copy,/prepared\.plan\.databases\.length!==2/);
+ assert.match(copy,/row\.targetName!==ownerTargetNames\[index\]/);
+ const guard=copy.indexOf("A másolás biztonsági zárolása aktív");
+ const merge=copy.indexOf("mergeExistingTargets");
+ const copyEngine=copy.indexOf("copyIndexedDBTargets");
+ assert.ok(guard>=0,"mismatched owner targets must trigger the fail-closed guard");
+ assert.ok(merge<0||guard<merge,"the target guard must run before existing-target merge");
+ assert.ok(copyEngine<0||guard<copyEngine,"the target guard must run before database copying");
+});
