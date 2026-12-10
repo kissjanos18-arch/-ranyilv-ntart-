@@ -38,7 +38,7 @@ A `private` séma esetében az `anon` szerepkörnek nincs USAGE joga, ezért az 
 - `myshift_storage_account_active`: az aktuális `auth.uid()` fiókjának törölt/felfüggesztett állapotát ellenőrzi;
 - `myshift_api_pre_request`: a hitelesített kérés fiókállapotát ellenőrzi.
 
-A PostgREST `db_pre_request` beállítása a SQL-sessionből nem volt megállapítható (a `current_setting` NULL-t adott), ezért a hook tényleges projektkonfigurációját külön dashboard/API-konfigurációs ellenőrzésnek kell megerősítenie. Ezt nem tekintjük bizonyítottan aktívnak pusztán a függvény létezése alapján.
+A PostgREST `db_pre_request` beállítását most külön, read-only katalóguslekérdezéssel is ellenőriztem. A `pg_db_role_setting` szerint az `authenticator` szerepkör globális beállítása: `pgrst.db_pre_request=private.myshift_api_pre_request` (`setdatabase=0`). A függvény tényleges definíciója is ellenőrzött: `SECURITY DEFINER`, üres `search_path`, `auth.uid()` alapján keresi az Auth-fiókot, és a hiányzó, törölt vagy aktívan tiltott fiókot `PGRST` 403 hibával elutasítja; az anon és service-role kéréseket külön kezeli. Tehát a hook adatbázis-szerepkör szintű konfigurációja igazolt. A különböző valós JWT-kkel végzett végponttól végpontig tartó negatív teszt ettől még hátravan.
 
 ## 4. JOB FILE migration tracking drift
 
@@ -48,7 +48,7 @@ Ez migration tracking driftre utalhat: a live objektumok létrejöhettek SQL Edi
 
 ## 5. Következő ellenőrzések
 
-1. A PostgREST pre-request hook tényleges projektkonfigurációjának ellenőrzése.
+1. A PostgREST pre-request hook `authenticator` szerepkörön beállított konfigurációja read-only adatbázis-lekérdezéssel igazolt; a valós JWT-s negatív integrációs teszt még hátravan.
 2. A 47 authenticated által hívható publikus SECURITY DEFINER függvény célzott csoportos áttekintése, különösen a platformadmin, backup/restore és szervezeti adat-hozzáférési függvények.
 3. A JOB FILE live objektumok és a repository SQL-forrás közötti schema-diff elkészítése; csak ezután lehet biztonságos migration tracking-helyreállítást tervezni.
 4. A jelszókompromittáltság elleni védelem korábbi figyelmeztetésének külön Auth-beállítási ellenőrzése.
