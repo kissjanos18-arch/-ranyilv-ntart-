@@ -421,13 +421,15 @@
             try { tx.abort(); } catch (_) {}
             return;
           }
-          const snapshot = identity.context.sourceSnapshots.find(item =>
-            item.sourceName === (event.step === "backups" ? "myshift_auto_backups_v1" : "myshift_job_file_v1")
+          const expectedSourceName = event.step === "backups" ? "myshift_auto_backups_v1" :
+            event.step === "jobFiles" ? "myshift_job_file_v1" : null;
+          const snapshot = expectedSourceName && identity.context.sourceSnapshots.find(item =>
+            item.sourceName === expectedSourceName
           );
           if ((event.type === "inspection-finished" &&
-               (event.sourceSha256 !== snapshot.sha256 || typeof event.sourceRevision !== "string")) ||
+               (!snapshot || event.sourceSha256 !== snapshot.sha256 || typeof event.sourceRevision !== "string")) ||
               (event.type === "verification-finished" &&
-               (event.sourceSha256 !== snapshot.sha256 ||
+               (!snapshot || event.sourceSha256 !== snapshot.sha256 ||
                 typeof event.targetSha256 !== "string" || !/^[a-f0-9]{64}$/.test(event.targetSha256) ||
                 typeof event.sourceRevision !== "string" || typeof event.targetRevision !== "string"))) {
             outcome = { ok: false, code: "migration-journal-hash-binding-invalid" };
@@ -435,7 +437,17 @@
             return;
           }
           const next = { schemaVersion: 1, attemptId: identity.attemptId, events: journal.events.concat([event]) };
-          const validation = migrationApi.validateMigrationJournalTransitions(next);
+          let validation;
+          try {
+            validation = migrationApi.validateMigrationJournalTransitions(next);
+          } catch (validationError) {
+            outcome = {
+              ok: false, code: "migration-journal-transition-validation-failed",
+              reason: String(validationError && validationError.message || validationError)
+            };
+            try { tx.abort(); } catch (_) {}
+            return;
+          }
           if (!validation || validation.ok !== true) {
             outcome = { ok: false, code: "migration-journal-transition-rejected", validation };
             try { tx.abort(); } catch (_) {}
