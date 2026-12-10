@@ -45,3 +45,28 @@ test("delay resolves safely when lifecycle blocks its timer registration",async(
  assert.equal(gate.snapshot().quiesceComplete,true);
 });
 
+
+
+test("migration protection snapshot adapts the live lifecycle to the IndexedDB contract",()=>{
+ const gate=create();
+ const before=gate.migrationProtectionSnapshot();
+ assert.equal(before.state,"legacy-active");
+ assert.equal(before.status,"legacy-active");
+ assert.equal(before.sessionUserId,"user-1");
+ assert.equal(before.ownerUserId,"user-1");
+ assert.equal(typeof before.generation,"string");
+ gate.requestQuiesce();
+ const snapshot=gate.migrationProtectionSnapshot();
+ assert.equal(snapshot.state,"quiesced");
+ assert.equal(snapshot.status,"quiesced");
+ assert.equal(snapshot.pendingWrites,0);
+ assert.equal(snapshot.pendingRetries,0);
+ assert.equal(snapshot.pendingPulls,0);
+ assert.equal(snapshot.pendingApplies,0);
+ assert.equal(snapshot.pendingPolls,0);
+ assert.equal(snapshot.pendingTimers,0);
+ assert.equal(snapshot.quiesceComplete,true);
+ assert.equal(snapshot.migrationAllowed,true);
+ assert.equal(snapshot.syncAllowed,false);
+ assert.equal(snapshot.failClosed,true);
+});
