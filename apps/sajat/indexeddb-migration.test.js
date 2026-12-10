@@ -1462,6 +1462,20 @@ test("recovery attempt policy requires a new attempt, revalidated preflight, and
   assert.equal(api.classifyMigrationRecoveryAttempt({ ...input, previousJournal: completedPrevious }), "previous-attempt-already-complete");
 });
 
+test("JOB FILE comparison and inventory preserve Blob-to-ArrayBuffer compatibility", async () => {
+  const api = load();
+  const blob = new Blob(["webkit-safe-bytes"], { type: "application/pdf" });
+  const bytes = await blob.arrayBuffer();
+  const source = [{ id: "file-1", name: "job.pdf", type: "application/pdf", blob }];
+  const target = [{ id: "file-1", name: "job.pdf", type: "application/pdf", blob: bytes, blobStorageFormat: "arraybuffer-v1" }];
+  const comparison = await api.compareRecords(source, target);
+  assert.deepEqual(comparison.missingIds, []);
+  assert.deepEqual(comparison.mismatchedIds, []);
+  const inventory = api.inspectRecordSet(target);
+  assert.equal(inventory.blobCount, 1);
+  assert.equal(inventory.blobBytes, blob.size);
+});
+
 test("owner archive envelope preserves backup records and JOB FILE Blob payloads",()=>{const api=load();const backups=[{id:"b1",createdAt:"2026-12-09",payload:{value:1}}];const fileBlob=new Blob(["job-file-content"],{type:"application/pdf"});const jobFiles=[{id:"f1",name:"invoice.pdf",folder:"Invoices",blob:fileBlob}];const result=api.createOwnerArchiveEnvelope({ownerUserId:"user-1",archiveId:"archive-1",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});assert.equal(result.ok,true);assert.equal(result.readOnly,true);assert.equal(result.envelope.records.jobFiles[0].blob,fileBlob);assert.equal(result.envelope.sources.jobFiles.blobCount,1);assert.equal(result.envelope.sources.jobFiles.blobBytes,fileBlob.size);assert.notEqual(result.envelope.records.jobFiles,jobFiles);});
 test("owner archive envelope rejects missing identity, wrong stores and duplicate record IDs",()=>{const api=load();const base={ownerUserId:"user-1",archiveId:"archive-1",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:[]},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:[]}};assert.equal(api.createOwnerArchiveEnvelope({...base,ownerUserId:" "}).code,"invalid-archive-identity");assert.equal(api.createOwnerArchiveEnvelope({...base,jobFiles:{...base.jobFiles,storeName:"wrong"}}).code,"invalid-archive-sources");assert.equal(api.createOwnerArchiveEnvelope({...base,jobFiles:{...base.jobFiles,records:[{id:"x"},{id:"x"}]}}).code,"archive-record-identifiers-invalid");});
 test("owner archive verification checks exact records, metadata, Blob bytes and account binding",async()=>{const api=load();const backups=[{id:"b1",payload:{value:"backup"}}];const jobFiles=[{id:"f1",blob:new Blob(["abc"],{type:"application/pdf"}),name:"a.pdf"}];const built=api.createOwnerArchiveEnvelope({ownerUserId:"user-1",archiveId:"archive-1",createdAt:"2026-12-09T10:00:00.000Z",backups:{databaseName:"myshift_auto_backups_v1",storeName:"snapshots",records:backups},jobFiles:{databaseName:"myshift_job_file_v1",storeName:"files",records:jobFiles}});const expected={ownerUserId:"user-1",archiveId:"archive-1",sources:{backups,jobFiles}};assert.equal((await api.verifyOwnerArchiveEnvelope(built.envelope,expected)).ok,true);assert.equal((await api.verifyOwnerArchiveEnvelope(built.envelope,{...expected,ownerUserId:"user-2"})).code,"archive-identity-or-shape-mismatch");const tampered={...built.envelope,sources:{...built.envelope.sources,jobFiles:{...built.envelope.sources.jobFiles,blobBytes:999}}};assert.equal((await api.verifyOwnerArchiveEnvelope(tampered,expected)).ok,false);});
