@@ -1,5 +1,11 @@
     (() => {
       "use strict";
+      const root=document.documentElement;
+      const appKinds=["myshift-app-sajat","myshift-app-ceges","myshift-app-kozponti"].filter(kind=>root.classList.contains(kind));
+      if(appKinds.length!==1||appKinds[0]!=="myshift-app-kozponti"||!window.MYSHIFT_RUNTIME){
+        console.error("A KÖZPONTI alkalmazásazonosítás nem megfelelő; az alkalmazásindítás biztonsági okból leállt.");
+        return;
+      }
       window.MYSHIFT_APP_KIND = "central";
       const $ = id => window.MYSHIFT_DOM.getElementById(id);
       const queryAll = selector => window.MYSHIFT_DOM.querySelectorAll(selector);
