@@ -1253,7 +1253,7 @@ test("recovery inspector never authorizes restart when only one target database 
 
   assert.equal(result.ok, false);
   assert.equal(result.code, "recovery-target-content-review-required");
-  assert.equal(result.classification, undefined);
+  assert.equal(result.classification, "manual-recovery-review-required");
   assert.equal(result.resumeAllowed, undefined);
   assert.equal(result.restartFromEmptyAllowed, false);
   assert.equal(result.manualReviewRequired, true);
@@ -1372,7 +1372,8 @@ test("copy engine fails closed for malformed plans without opening IndexedDB", a
     inspectRecordSet: () => ({ ok: true }),
     isSupportedLegacyStoreSchema: () => true,
     isComparisonSafeForMigration: () => true,
-    validateMigrationJournalTransitions: () => ({ ok: true })
+    validateMigrationJournalTransitions: () => ({ ok: true }),
+    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal
   });
   assert.equal(result.ok, false);
   assert.equal(result.code, "indexeddb-copy-recovery-required");
@@ -2057,7 +2058,8 @@ test("persistent lifecycle journal rejects owner/archive rebinding", async () =>
   const rebound = await api.appendPersistentMigrationLifecycleEvent(factory, {
     ownerUserId: "owner-a", archiveId: "archive-b", migrationId: "migration-a"
   }, "target-created", migrationApi);
-  assert.equal(rebound.ok, true);
+  assert.equal(rebound.ok, false);
+  assert.equal(rebound.code, "migration-lifecycle-identity-conflict");
   const original = await api.readPersistentMigrationLifecycle(factory, identity, migrationApi);
   assert.equal(original.validation.state, "prepared");
 });
