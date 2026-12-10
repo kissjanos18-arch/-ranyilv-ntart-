@@ -5932,7 +5932,7 @@ function myshiftCloudReadOwnerValue(key,legacyKey,{allowUnclaimed=false}={}){
   return legacy;
  }catch(error){console.warn("MYSHIFT owner value read:",error);return null;}
 }
-function myshiftCloudWriteOwnerValue(key,value,legacyKey){
+function myshiftCloudWriteOwnerValueCore(key,value,legacyKey){
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
  try{
   if(localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)return false;
@@ -5941,6 +5941,11 @@ function myshiftCloudWriteOwnerValue(key,value,legacyKey){
   // Personal values remain in the authenticated owner namespace; no shared-key mirror.
   return route.isCurrent();
  }catch(error){console.warn("MYSHIFT owner value write:",error);return false;}
+}
+function myshiftCloudWriteOwnerValue(...args){
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
+ const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudWriteOwnerValueCore(...args));
+ return result.ok?result.value:false;
 }
 function myshiftCloudApplySnapshotInMemory(data){
  const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);
@@ -6051,7 +6056,7 @@ function myshiftCloudEnsureDriveIds(list){
 
 const myshiftCloudCanonical=window.MYSHIFT_SYNC_ENGINE.canonical;
 const myshiftCloudBaselineKey="myshift_cloud_baseline_v1";
-function myshiftCloudSetBaseline(data){
+function myshiftCloudSetBaselineCore(data){
  const route=myshiftCloudRequireOwnerRoute();
  if(!route.isCurrent()||localStorage.getItem(myshiftCloudOwnerKey)!==route.ownerId)throw new Error("A szinkron alapállapot csak igazolt tulajdonosi munkamenetben menthető.");
  const clean={...data,drives:JSON.parse(JSON.stringify(data.drives||[]))};delete clean.updatedAt;
@@ -6060,6 +6065,11 @@ function myshiftCloudSetBaseline(data){
  if(!route.isCurrent()||route.storage.getItem("cloud_baseline_v1")!==serialized)throw new Error("A tulajdonoshoz kötött szinkron alapállapot visszaellenőrzése sikertelen.");
  myshiftCloudBaseline=serialized;
  // The synchronization baseline is owner-scoped; never mirror it to a shared legacy key.
+}
+function myshiftCloudSetBaseline(...args){
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
+ const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudSetBaselineCore(...args));
+ return result.ok?result.value:false;
 }
 function myshiftCloudLoadBaseline(){
  if(myshiftCloudBaseline)return myshiftCloudBaseline;
