@@ -805,9 +805,18 @@ test("SAJÁT retained company call graph remains reachable from legacy inline ev
   }
  }
  const unreachable=names.filter(name=>!reachable.has(name));
- assert.equal(names.length,116,"retained legacy company declaration inventory changed; re-audit before removal");
- assert.equal(roots.length,26,"legacy inline event-handler roots changed; re-audit markup before removal");
+ assert.equal(names.length,115,"retained legacy company declaration inventory changed; re-audit before removal");
+ assert.equal(roots.length,25,"legacy inline event-handler roots changed; re-audit markup before removal");
  assert.deepEqual(unreachable,[],"every retained legacy company function must remain reachable from an inline event handler through the static call graph");
+});
+
+
+test("SAJÁT no longer contains the legacy company vehicle-inspection alert modal",()=>{
+ assert.doesNotMatch(entry,/id=["']myshiftCompanyInspectionModal["']/);
+ assert.doesNotMatch(entry,/id=["']myshiftCompanyInspectionTitle["']/);
+ assert.doesNotMatch(entry,/id=["']myshiftCompanyInspectionList["']/);
+ assert.doesNotMatch(entry,/function myshiftCompanyDismissInspectionAlerts\s*\(/);
+ assert.doesNotMatch(entry,/myshiftCompanyDismissInspectionAlerts\s*\(/);
 });
 
 test("CÉGES company.js DOM references resolve across its shell and mounted workspace",()=>{
