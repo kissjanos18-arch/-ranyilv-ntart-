@@ -324,6 +324,46 @@ test("automatic backup IndexedDB open aborts upgrades and closes connections aft
  assert.equal(currentOpen.state().closed,false);
 });
 
+test("JOB FILE IndexedDB upgrades abort when the captured owner session becomes stale",async()=>{
+ const start=source.indexOf("async function myshiftJobFileOpen(){");
+ const end=source.indexOf("\nfunction myshiftJobFileRequireCurrent",start);
+ const functionSource=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ const makeRuntime=()=>{
+  let current=true,aborted=false,created=false,closed=false;
+  const db={objectStoreNames:{contains:()=>false},createObjectStore(){created=true;},close(){closed=true;}};
+  const request={result:db,error:new Error("aborted")};
+  const context={
+   window:{indexedDB:{}},indexedDB:{open(){return request;}},
+   myshiftCloudResolveOwnerRoute:()=>({ownerId:"job-owner",isCurrent:()=>current}),
+   myshiftCloudUser:{id:"job-owner"},
+   localStorage:{getItem:key=>key==="myshift_job_file_legacy_owner_v1"?"job-owner":key==="owner-marker"?"job-owner":null},
+   myshiftCloudOwnerKey:"owner-marker",
+   MYSHIFT_JOBFILE_LEGACY_DB:"myshift_job_file_v1",
+   MYSHIFT_JOBFILE_DB_PREFIX:"myshift_sajat_job_file_v1:",
+   myshiftJobFileRouteByDatabase:new WeakMap(),
+   Promise,Error,encodeURIComponent
+  };
+  vm.runInNewContext(functionSource,context);
+  return {context,request,db,setCurrent(value){current=value;},state:()=>({aborted,created,closed}),markAbort(){aborted=true;}};
+ };
+ const staleUpgrade=makeRuntime();
+ const upgradePromise=staleUpgrade.context.myshiftJobFileOpen();
+ staleUpgrade.setCurrent(false);
+ staleUpgrade.request.onupgradeneeded({target:{transaction:{abort(){staleUpgrade.markAbort();}}}});
+ assert.equal(staleUpgrade.state().aborted,true);
+ assert.equal(staleUpgrade.state().created,false);
+ staleUpgrade.request.onerror();
+ await assert.rejects(upgradePromise,/aborted/);
+
+ const staleSuccess=makeRuntime();
+ const successPromise=staleSuccess.context.myshiftJobFileOpen();
+ staleSuccess.setCurrent(false);
+ staleSuccess.request.onsuccess();
+ await assert.rejects(successPromise,/munkamenet.*megváltozott/i);
+ assert.equal(staleSuccess.state().closed,true);
+});
+
 test("JOB FILE switches to owner-scoped storage only after target-verified copy and refuses missing targets",()=>{
  const executeStart=source.indexOf("async executePreparedCopy()");
  const executeEnd=source.indexOf("\nconst myshiftCloudPendingWaits",executeStart);
