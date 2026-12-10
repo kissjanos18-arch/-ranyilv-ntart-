@@ -288,7 +288,7 @@ test("SAJÁT company invitation state is extracted, loaded and independently tes
  assert.ok(html.includes('<script src="./personal-company-utils.js"></script>'));
  assert.ok(html.includes("MYSHIFT_PERSONAL_COMPANY_UTILS.getInvitationState(invite)"));
  assert.match(serviceWorker,/"\.\/personal-company-utils\.js"/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v71"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v72"/);
  assert.ok(serviceWorker.includes("\"./owner-storage.js\""));
 });
 
@@ -318,7 +318,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v71"/);
+ assert.match(worker,/const CACHE_VERSION = "v72"/);
 });
 
 
@@ -355,7 +355,7 @@ test("SAJÁT invitation state keeps its legacy shape while delegating to the sha
  assert.match(utils,/invitationPolicy\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION = "v71"/);
+ assert.match(worker,/CACHE_VERSION = "v72"/);
 });
 
 
@@ -372,7 +372,7 @@ test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA"
  assert.ok(html.includes('if(workspace==="company"){'));
  assert.ok(html.includes('window.location.assign("../ceges/")'));
  assert.ok(html.includes('if(workspace!=="personal")return;'));
- assert.match(worker,/CACHE_VERSION = "v71"/);
+ assert.match(worker,/CACHE_VERSION = "v72"/);
 });
 
 
@@ -666,4 +666,17 @@ test("SAJÁT JOB FILE async reads and writes revalidate the captured owner route
   const body=html.slice(start,end);
   assert.match(body,/myshiftJobFileRequireCurrent\(db\)|route\.isCurrent\(\)/,name+" must revalidate its owner route");
  }
+});
+
+test("SAJÁT delete-local removes only the deleted owner's namespaced data and tagged backups",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const cleanup=html.slice(html.indexOf("async function myshiftCloudDeleteOwnerLocalData("),html.indexOf("async function myshiftCloudDeleteAccount("));
+ assert.match(cleanup,/myshift_sajat_owner_v1:/);
+ assert.match(cleanup,/myshift_local_archive_v1:/);
+ assert.match(cleanup,/myshift_sajat_auto_backups_v1:/);
+ assert.match(cleanup,/myshift_sajat_job_file_v1:/);
+ assert.match(cleanup,/legacyPersonalOwner===userId/);
+ assert.match(cleanup,/item\.ownerId===userId/);
+ assert.match(cleanup,/legacyJobFileOwner===userId/);
+ assert.match(cleanup,/localCleanup=await myshiftCloudDeleteOwnerLocalData\(deletingUserId\)/);
 });
