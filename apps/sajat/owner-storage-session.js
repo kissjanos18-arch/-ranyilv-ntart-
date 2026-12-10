@@ -1,0 +1,32 @@
+/* MYSHIFT SAJÁT – bind owner storage to the shared authenticated session.
+ * This module never migrates data and never changes the legacy storage paths.
+ */
+(function(global){
+ "use strict";
+ const runtime=global.MYSHIFT_RUNTIME;
+ const ownerApi=global.MYSHIFT_SAJAT_OWNER_STORAGE;
+ if(!runtime||typeof runtime.subscribe!=="function"||!ownerApi||typeof ownerApi.createOwnerStorage!=="function"){
+  throw new Error("A SAJÁT owner-storage session dependency is missing.");
+ }
+ let active=null;
+ let revision=-1;
+ const listeners=new Set();
+ function publish(snapshot){
+  const nextRevision=Number(snapshot?.revision);
+  const userId=snapshot?.ready===true&&typeof snapshot?.user?.id==="string"&&snapshot.user.id.trim()?snapshot.user.id:null;
+  if(!Number.isSafeInteger(nextRevision)||nextRevision<revision)return;
+  revision=nextRevision;
+  active=userId?Object.freeze({ownerId:userId,revision:nextRevision,storage:ownerApi.createOwnerStorage({storage:global.localStorage,ownerId:userId})}):null;
+  const state=Object.freeze({ready:snapshot?.ready===true,ownerId:active?.ownerId||null,revision,storage:active?.storage||null});
+  for(const listener of listeners){try{listener(state);}catch(error){console.error("MYSHIFT owner storage listener:",error);}}
+ }
+ const unsubscribe=runtime.subscribe(publish);
+ function getState(){return Object.freeze({ready:runtime.ready===true,ownerId:active?.ownerId||null,revision,storage:active?.storage||null});}
+ function subscribe(listener){
+  if(typeof listener!=="function")throw new TypeError("A feliratkozó paraméternek függvénynek kell lennie.");
+  listeners.add(listener);
+  listener(getState());
+  return ()=>listeners.delete(listener);
+ }
+ global.MYSHIFT_SAJAT_OWNER_SESSION=Object.freeze({getState,subscribe,destroy(){unsubscribe();listeners.clear();active=null;}});
+})(window);
