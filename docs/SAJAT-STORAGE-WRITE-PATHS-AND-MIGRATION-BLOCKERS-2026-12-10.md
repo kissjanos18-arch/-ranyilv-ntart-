@@ -91,3 +91,24 @@ A két új modul tesztjei ellenőrzik a tulajdonosváltást, kijelentkezést, r�
 A fő adatbetöltés, persist, cloud remote apply/upload, backup import/restore, GPS és account-switch archiválás továbbra is legacy kulcsokat használ. A legacy adatok ownerhez rendelése csak a `myshift_local_owner_v1` és az aktuális hitelesített user ID egyezésének bizonyítása után történhet. A migráció csak teljes forrásleltár, konfliktusellenőrzés, idempotens copy, readback, rollback és az összes író/olvasó átvezetése után aktiválható.
 
 A fail-closed account-switch és a közös IndexedDB adatbázisokra vonatkozó guard változatlan.
+
+
+## Explicit owner-scoped legacy capture bridge – prepared, not activated
+
+A new `apps/sajat/owner-storage-bridge.js` provides a deliberately explicit, non-destructive capture operation. The authenticated facade is exposed as `MYSHIFT_SAJAT_OWNER_SESSION.captureLegacySnapshot()`, but the application does not call it automatically.
+
+The capture operation:
+- requires an initialized authenticated owner session;
+- requires exact equality between the authenticated user ID and the existing `myshift_local_owner_v1` value;
+- copies only an explicit allowlist of SAJÁT localStorage keys (work, driving, project, settings, vehicle, active-drive, reminder, baseline and legacy compatibility values);
+- copies only archive entries whose embedded owner ID exactly matches the authenticated owner; timestamp-only suffixes become safe owner-namespace keys;
+- checks source values before, during and after capture;
+- refuses conflicting or partially inconsistent target namespaces rather than overwriting them;
+- writes through the adapter's verified batch operation and reads every captured value back;
+- leaves every legacy key untouched and explicitly reports `activated:false`.
+
+It does not copy unknown localStorage keys, another owner's archives, or the shared JOB FILE / backup IndexedDB records. Those require separate data-integrity and owner-scoping procedures.
+
+The new bridge is loaded after the owner-storage adapter and before the authenticated session facade. The SAJÁT Service Worker cache is now `v45`. Dedicated tests cover owner mismatch, allowlisting, archive scoping, idempotency, target conflicts, and the session facade's pre-auth and cross-account refusal paths.
+
+**Activation remains intentionally off.** The app's business reads/writes, cloud apply/upload, backup restore, GPS and account-switch logic still use legacy keys. This capture creates a verified owner-scoped copy only; it is not a cutover, does not remove legacy data, and does not make same-origin JavaScript a security boundary.
