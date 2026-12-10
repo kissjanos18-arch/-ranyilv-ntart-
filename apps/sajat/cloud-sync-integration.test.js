@@ -365,3 +365,14 @@ test("cloud first-adoption checks contain no account-specific date exceptions",(
  assert.doesNotMatch(body,/2026-12-01|2026-12-02|expectedLocal|exactLocalTestEntries/);
  assert.match(body,/myshiftCloudArrayDiff/);
 });
+
+
+test("cloud first sync treats an existing owner-scoped snapshot as local data",()=>{
+ const start=source.indexOf("function myshiftCloudHasLocalData()");
+ const end=source.indexOf("\nfunction ",start+10);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/route\.storage\.getItem\("personal_snapshot_v1"\)!==null/);
+ assert.match(body,/storedKeys\.push\("personal_snapshot_v1"\)/);
+ assert.match(body,/hasLocalData\(\{works,drives,projects,garageVehicles,storedKeys\}\)/);
+});
