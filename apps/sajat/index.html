@@ -5477,6 +5477,7 @@ header #saveStatus{
 <p class="muted">A régi mentési és JOB FILE adatbázisok biztonságos előellenőrzése. Ez a vizsgálat kizárólag olvas: nem másol, nem hoz létre és nem töröl adatbázist.</p>
 <button class="secondary" id="personalMigrationInspect" type="button">IndexedDB-források ellenőrzése</button>
 <button class="primary" id="personalMigrationPrepare" type="button">Biztonsági archívum és másolási terv készítése</button>
+<button class="primary" id="personalMigrationExecute" type="button" hidden>Másolás indítása – külön jóváhagyással</button>
 <p class="muted">Ez a művelet a felhőszinkront ideiglenesen leállítja, ellenőrzött tulajdonosi archívumot készít és csak olvasási másolási tervet állít elő. A régi adatbázisokat nem módosítja, és új céladatbázist nem hoz létre.</p>
 <div id="personalMigrationReport" class="muted" aria-live="polite" style="margin-top:12px"></div>
 </div>
@@ -5624,11 +5625,13 @@ let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCl
 let myshiftCloudPollTimerRegistration=null,myshiftCloudSaveTimerRegistration=null;
 const myshiftCloudLifecycle=window.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE.createPersonalCloudSyncLifecycle({sessionUserId:"legacy-session"});
 window.MYSHIFT_PERSONAL_CLOUD_SYNC_DIAGNOSTICS=Object.freeze({getSnapshot:()=>myshiftCloudLifecycle.migrationProtectionSnapshot()});
+let myshiftPreparedMigration=null;
 window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
  async createArchiveAndReadOnlyPlan(){
   const userId=myshiftCloudUser?.id;
   if(!userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A bejelentkezett fiók és a helyi adatok tulajdonosa nem egyezik.");
   if(!window.indexedDB||typeof indexedDB.databases!=="function")throw new Error("A böngésző nem támogatja a biztonságos IndexedDB-leltárt.");
+  if(!await myshiftCloudPrepareLifecycleSession(userId)||myshiftCloudUser?.id!==userId)throw new Error("A felhőszinkron munkamenetét nem sikerült a bejelentkezett tulajdonoshoz kötni.");
   myshiftCloudReady=false;
   myshiftCloudCancelPending();
   myshiftCloudCancelLifecycleWaits();
@@ -5639,23 +5642,9 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }else if(current.state!=="quiesced"&&current.state!=="quiescing"){
    throw new Error("A szinkron jelenlegi állapotából nem indítható előkészítés: "+current.state);
   }
-  if(!await myshiftCloudLifecycle.waitForQuiescence(10000))throw new Error("Futó felhőművelet maradt; az előkészítés leállt.");
-  const getProtectionSnapshot=()=>{
-   const state=myshiftCloudLifecycle.snapshot();
-   const owner=localStorage.getItem(myshiftCloudOwnerKey);
-   return {
-    state:state.state,status:state.state,
-    activeOperations:state.activeOperations,
-    pendingWrites:state.pendingWrites,pendingRetries:state.pendingRetries,
-    pendingPulls:state.pendingPulls,pendingApplies:state.pendingApplies,
-    pendingPolls:state.pendingPolls,pendingTimers:myshiftCloudLifecycle.snapshot().pendingTimers,
-    quiesceComplete:state.state==="quiesced"&&state.activeOperations===0&&myshiftCloudLifecycle.snapshot().pendingTimers===0,
-    migrationAllowed:state.state==="quiesced"&&myshiftCloudLifecycle.snapshot().pendingTimers===0,
-    syncAllowed:state.syncAllowed,failClosed:state.failClosed,
-    sessionUserId:state.sessionUserId,ownerUserId:owner,generation:String(state.generation)
-   };
-  };
-  const archiveId="personal-migration-"+Date.now();
+  if(!await myshiftCloudLifecycle.waitForQuiescence(10000))throw new Error("Futó felhőművelet vagy időzített feladat maradt; az előkészítés leállt.");
+  const getProtectionSnapshot=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
+  const archiveId="personal-migration-"+crypto.randomUUID();
   try{
    const archive=await window.MYSHIFT_INDEXEDDB_MIGRATION.archiveOwnerSources(
     indexedDB,indexedDB,{ownerUserId:userId,archiveId,getProtectionSnapshot}
@@ -5665,15 +5654,36 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
     indexedDB,{ownerUserId:userId,archiveId,archiveIndexedDBApi:indexedDB,getProtectionSnapshot}
    );
    if(!plan.ok||plan.code!=="indexeddb-copy-plan-ready"||plan.readOnly!==true||plan.executesMigration!==false||plan.createsTargets!==false||plan.deletesLegacyData!==false)throw new Error("A másolási terv nem ment át az ellenőrzésen: "+(plan.code||"ismeretlen hiba"));
+   myshiftPreparedMigration=Object.freeze({ownerUserId:userId,archiveId,plan,protectionGeneration:plan.protectionGeneration});
    return Object.freeze({ok:true,ownerUserId:userId,archive,plan,protection:getProtectionSnapshot()});
   }catch(error){
+   myshiftPreparedMigration=null;
    const state=myshiftCloudLifecycle.snapshot();
-   if(state.state==="quiesced"&&localStorage.getItem(myshiftCloudOwnerKey)===userId){
+   if(state.state==="quiesced"&&myshiftCloudUser?.id===userId&&localStorage.getItem(myshiftCloudOwnerKey)===userId){
     const resumed=myshiftCloudLifecycle.abortQuiesce();
     if(resumed.ok){myshiftCloudReady=true;myshiftCloudStartPolling();}
    }
    throw error;
   }
+ },
+ async executePreparedCopy(){
+  const prepared=myshiftPreparedMigration;
+  const userId=myshiftCloudUser?.id;
+  if(!prepared||!userId||prepared.ownerUserId!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("Nincs ehhez a bejelentkezett tulajdonoshoz kötött, friss másolási terv.");
+  if(!myshiftCloudLifecycle.snapshot().quiesceComplete)throw new Error("A felhőszinkron már nem teljesen leállított állapotú.");
+  const protectionProvider=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
+  const verifyPersistedArchive=(ownerId,archiveId)=>window.MYSHIFT_INDEXEDDB_MIGRATION.verifyPersistedOwnerArchive(
+   indexedDB,indexedDB,ownerId,archiveId,protectionProvider
+  );
+  const id=()=>crypto.randomUUID();
+  const result=await window.MYSHIFT_INDEXEDDB_COPY_ENGINE.copyIndexedDBTargets(indexedDB,{
+   copyPlan:prepared.plan,getProtectionSnapshot:protectionProvider,verifyPersistedArchive,
+   migrationId:"personal-migration-"+id(),attemptId:"personal-attempt-"+id(),verificationId:"personal-verification-"+id()
+  },window.MYSHIFT_INDEXEDDB_MIGRATION);
+  if(!result.ok)throw new Error("A másolás nem fejeződött be igazoltan: "+(result.reason||result.code||"ismeretlen hiba"));
+  if(result.code!=="indexeddb-targets-copied-and-verified"||result.databases.length!==2||result.databases.some(row=>row.status!=="verified"))throw new Error("A céladatbázisok teljes visszaellenőrzése nem igazolt.");
+  myshiftPreparedMigration=null;
+  return result;
  }
 });
 const myshiftCloudPendingWaits=new Set();
