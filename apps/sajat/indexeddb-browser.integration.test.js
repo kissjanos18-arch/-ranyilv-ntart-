@@ -247,6 +247,7 @@ test(`${browserLabel} native IndexedDB blocks a binary payload changed after arc
   }
 });
 
+// Safari private/ephemeral stores reject Blob structured-clone writes; this guards the ArrayBuffer path.
 test(`${browserLabel} ephemeral IndexedDB stores JOB FILE as ArrayBuffer and restores a Blob for use`, async () => {
   const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
