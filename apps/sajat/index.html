@@ -5894,7 +5894,7 @@ function myshiftCloudRequireOwnerRoute(userId=myshiftCloudUser?.id){
  if(!route)throw new Error("A tulajdonosi munkamenet nem érvényes. A felhőművelet biztonsági okból leállt.");
  return route;
 }
-function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null,includeDriveActive=false,driveActiveValue=null}={}){
+function myshiftCloudPersistOwnerSnapshotCore({allowUnclaimed=false,data=null,includeDriveActive=false,driveActiveValue=null}={}){
  const route=myshiftCloudRequireOwnerRoute();
  if(!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id)return {ok:false,code:"owner-route-stale"};
  let ownerMarker;try{ownerMarker=localStorage.getItem(myshiftCloudOwnerKey);}catch(_){return {ok:false,code:"owner-marker-unavailable"};}
@@ -5911,6 +5911,13 @@ function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null,includ
   if(includeDriveActive&&activeDrive===null&&route.storage.getItem("drive_active_session_v1")!==null){route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return {ok:false,code:"owner-drive-session-clear-failed"};}
   return {ok:true,ownerId:route.ownerId,revision:route.revision};
  }catch(error){return {ok:false,code:"owner-snapshot-write-failed",error};}
+}
+function myshiftCloudPersistOwnerSnapshot(options={}){
+ const route=myshiftCloudResolveOwnerRoute();
+ if(!route||!route.isCurrent())return {ok:false,code:"owner-route-unavailable"};
+ const result=myshiftCloudLifecycle.runSync("write",route.ownerId,()=>myshiftCloudPersistOwnerSnapshotCore(options));
+ if(!result.ok)return {ok:false,code:result.code||"owner-write-lifecycle-blocked"};
+ return result.value||{ok:false,code:"owner-write-empty-result"};
 }
 function myshiftCloudReadOwnerValue(key,legacyKey,{allowUnclaimed=false}={}){
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return null;
