@@ -29,7 +29,7 @@ on:
       - "apps/sajat/indexeddb-copy-engine.test.js"
       - "apps/sajat/indexeddb-migration.js"
       - "apps/sajat/indexeddb-migration.test.js"
-      - "apps/sajat/indexeddb-existing-target-merge.integration.test.js"
+      - "apps/sajat/indexeddb-existing-target-merge.integration.test.js apps/sajat/indexeddb-app-cutover-routing.test.js"
       - "apps/sajat/personal-migration-panel.js"
       - "apps/sajat/personal-migration-panel.test.js"
       - "apps/shared/runtime-boundary.test.js"
