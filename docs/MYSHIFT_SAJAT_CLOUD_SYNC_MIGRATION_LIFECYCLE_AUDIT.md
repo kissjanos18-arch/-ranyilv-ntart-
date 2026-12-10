@@ -252,3 +252,18 @@ The two new negative-path integration tests initially exposed a defect in the te
 The corrected commit `952c66985881a382e19941ceb42bc7515b41d583` passed the storage-migration workflow: **355 passed, 0 failed** (run 940). The three-PWA syntax workflow also completed its JavaScript and inline-HTML checks successfully (run 799). The new negative-path cases now pass: same-ID/different-content target conflicts and post-archive legacy JOB FILE Blob drift both block before writes to either owner target.
 
 This is still automated test evidence only. No browser profile, personal live IndexedDB, or production cloud data was used.
+
+
+### 2026-12-10 – application cutover now selects the correct IndexedDB execution path
+
+The SAJÁT migration preparation/execution flow in `apps/sajat/index.html` now distinguishes the real owner-scoped target inventory before selecting an executor:
+
+- If neither owner-scoped target database exists, it keeps the original create-new-target copy engine path.
+- If both owner-scoped target databases exist, it reads both legacy sources and both owner targets, validates their schemas/record inventories, and builds a read-only add-only merge plan. Explicit execution then calls `executeExistingTargetMerge()`, which rechecks the persisted archive, live source equality, owner/session quiescence, journal state, and target transactions before returning verified.
+- If only one of the two owner-scoped targets exists, preparation stops before any target write and requests manual recovery. It does not attempt to create the missing peer database or overwrite the existing target.
+
+Added `apps/sajat/indexeddb-app-cutover-routing.test.js` to assert the three-way routing and fail-closed partial-target behavior; the storage-migration workflow now runs it.
+
+The first syntax workflow for the integration commit completed both standalone JavaScript and inline HTML JavaScript checks successfully. The latest storage-migration workflow has completed its Node test command successfully; its later Playwright/Chromium installation step is still running, so the complete workflow is not yet marked green. The native browser merge executor tests already passed on the preceding code revision, but must be rerun against this application-routing change.
+
+This is an application integration step, not authorization to migrate a user's live data automatically. The user must still initiate the explicit migration actions; legacy databases remain retained.
