@@ -1007,3 +1007,62 @@ test("KÖZPONTI authenticated non-admin cannot load admin data or invoke privile
   assert.deepEqual(pageErrors, [], "non-admin denial must not produce uncaught browser errors");
   await context.close();
 });
+
+
+test("CÉGES owner can open and close the project-location dialog from project creation", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-company-project-location-access-token",
+      refresh_token: "smoke-test-company-project-location-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-project-location-owner", email: "project-owner@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [{
+      organization_id: "org-project-location-smoke",
+      user_id: "smoke-company-project-location-owner",
+      role: "company_owner",
+      status: "active",
+      permissions: {},
+      work_group_id: null
+    }],
+    companyOrganizations: [{
+      id: "org-project-location-smoke",
+      name: "Projekt-helyszín teszt",
+      work_approval_required: true
+    }]
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Projekt-helyszín teszt");
+  await page.locator('nav button[data-page="projects"]').click();
+  await page.waitForFunction(() => document.querySelector("#companyProjectCreatePanel")?.classList.contains("hidden") === false);
+  await page.locator('#companyProjectCreateForm button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
+  const opened = await page.evaluate(() => ({
+    visible: document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "false",
+    dialogVisible: !!document.querySelector('#companyProjectLocationModal [role="dialog"][aria-modal="true"]'),
+    title: document.querySelector("#companyProjectLocationTitle")?.textContent
+  }));
+  assert.deepEqual(opened, {
+    visible: true,
+    dialogVisible: true,
+    title: "Új projekt · helyszín"
+  });
+  await page.locator('#companyProjectLocationModal button[onclick="myshiftCompanyProjectCloseLocation()"]').click();
+  const closed = await page.evaluate(() => ({
+    hidden: document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "true",
+    openClass: document.querySelector("#companyProjectLocationModal")?.classList.contains("open")
+  }));
+  assert.deepEqual(closed, { hidden: true, openClass: false });
+  assert.deepEqual(pageErrors, [], "project-location dialog lifecycle must not produce uncaught browser errors");
+  await context.close();
+});
