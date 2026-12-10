@@ -232,7 +232,7 @@ test("existing owner targets use add-only merge confirmation and truthful succes
   const rendered = output.children.map(node => node.textContent).join("\\n");
   assert.match(confirmations[1], /már létező SAJÁT IndexedDB-adatbázisokba csak a hiányzó rekordok/);
   assert.match(confirmations[1], /nem írjuk felül/);
-  assert.match(rendered, /már létező SAJÁT adatbázisok összevezetése befejeződött/);
+  assert.match(rendered, /két már létező SAJÁT adatbázis összevezetése befejeződött/);
   assert.match(rendered, /újonnan hozzáadva: 2/);
   assert.match(rendered, /újonnan hozzáadva: 3/);
   assert.doesNotMatch(rendered, /adatbázis létrejött/);
