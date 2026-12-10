@@ -248,3 +248,46 @@ test("existing-target merge resumes safely after the second database transaction
   assert.equal(resumed.journal.status, "verified");
   assert.deepEqual(state.factory.rows(jobTargetName, "files").map(row => row.id).sort(), ["file-existing", "file-missing"]);
 });
+
+
+test("existing-target merge rejects a same-ID different-content collision before any target write", async () => {
+  const state = await fixture();
+  const backupTargetName = "myshift_sajat_auto_backups_v1:" + encodeURIComponent(state.ownerUserId);
+  state.factory.seedRecord(backupTargetName, "snapshots", {
+    id: "backup-existing", ownerId: state.ownerUserId,
+    createdAt: "2026-01-01", data: { hours: 999 }
+  });
+
+  const result = await state.api.executeExistingTargetMerge(state.factory, state.input);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "existing-target-merge-conflict-or-incomplete-comparison");
+  assert.deepEqual(state.factory.rows(backupTargetName, "snapshots").map(row => row.data.hours), [999]);
+  assert.deepEqual(state.factory.rows(
+    "myshift_sajat_job_file_v1:" + encodeURIComponent(state.ownerUserId), "files"
+  ).map(row => row.id), ["file-existing"]);
+  assert.equal(state.factory.calls.writes.some(write =>
+    write.database === backupTargetName || write.database.startsWith("myshift_sajat_job_file_v1:")
+  ), false);
+});
+
+test("existing-target merge rejects legacy source drift after the persisted archive was verified", async () => {
+  const state = await fixture();
+  state.factory.seedRecord("myshift_job_file_v1", "files", {
+    id: "file-missing", name: "missing.pdf",
+    blob: new Blob(["changed-after-archive"], { type: "application/pdf" })
+  });
+
+  const result = await state.api.executeExistingTargetMerge(state.factory, state.input);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "existing-target-merge-live-source-differs-from-archive");
+  assert.deepEqual(state.factory.rows(
+    "myshift_sajat_auto_backups_v1:" + encodeURIComponent(state.ownerUserId), "snapshots"
+  ).map(row => row.id), ["backup-existing"]);
+  assert.deepEqual(state.factory.rows(
+    "myshift_sajat_job_file_v1:" + encodeURIComponent(state.ownerUserId), "files"
+  ).map(row => row.id), ["file-existing"]);
+  assert.equal(state.factory.calls.writes.some(write =>
+    write.database.startsWith("myshift_sajat_auto_backups_v1:") ||
+    write.database.startsWith("myshift_sajat_job_file_v1:")
+  ), false);
+});
