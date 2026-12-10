@@ -305,3 +305,8 @@ The SAJÁT JOB FILE database opener now associates each opened IndexedDB connect
 ### Delete-local cleanup now follows owner boundaries
 
 When the user explicitly selects local-data deletion during account deletion, cleanup now removes only that account's owner-prefixed localStorage namespace, owner archive entries, per-owner automatic-backup and JOB FILE databases, and tagged records belonging to that owner in the older shared backup database. The legacy shared JOB FILE database is deleted only when its separate legacy-owner marker exactly matches the deleted account. Shared or unowned legacy records belonging to another/unknown owner are left untouched. If an IndexedDB deletion is blocked, the UI reports that local cleanup was partial rather than claiming everything was removed. The Service Worker cache was advanced to v72.
+
+
+### Three-app client storage boundary assertions
+
+Additional boundary tests now assert that CÉGES does not reference SAJÁT owner-scoped local or IndexedDB namespaces and continues to use only its organization preference namespace, while KÖZPONTI does not access localStorage, sessionStorage or IndexedDB for personal data. These are source-boundary checks, not a claim that same-origin applications are isolated against arbitrary same-origin JavaScript; the shared-origin limitation remains documented above.
