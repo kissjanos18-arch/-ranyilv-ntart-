@@ -544,6 +544,58 @@ test("persistent journal inspection rejects missing IndexedDB support", async ()
   );
 });
 
+test("persistent journal read rejects unsupported journal schema versions", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-schema-version",
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-schema-version", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-a", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const saved = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: identity.attemptId + ":1", attemptId: identity.attemptId,
+    verificationId: identity.verificationId, step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+  }, { validateMigrationJournalTransitions: () => ({ ok: true }) });
+  assert.equal(saved.ok, true);
+  const db = await new Promise((resolve, reject) => {
+    const request = factory.open("myshift_sajat_indexeddb_migration_journal_v1", 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("attempts", "readwrite");
+    const store = tx.objectStore("attempts");
+    const key = identity.ownerUserId.length + ":" + identity.ownerUserId +
+      identity.archiveId.length + ":" + identity.archiveId + identity.attemptId;
+    const get = store.get(key);
+    get.onsuccess = () => {
+      const row = get.result;
+      row.journal.schemaVersion = 2;
+      store.put(row);
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  db.close();
+  const read = await api.inspectPersistentMigrationJournal(factory, "owner-a", "archive-a", identity.attemptId, {
+    validateMigrationJournalTransitions: () => ({ ok: true })
+  });
+  assert.equal(read.ok, false);
+  assert.equal(read.code, "migration-journal-record-malformed");
+  assert.equal(read.readOnly, true);
+});
+
 test("persistent journal read reports validator exceptions without rejecting", async () => {
   const api = load();
   const factory = new FakeIndexedDBFactory();
