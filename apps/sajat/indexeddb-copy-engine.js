@@ -1184,16 +1184,75 @@
         attemptId: input.nextAttemptId,
         events: []
       };
+      let verifiedRecoveryTargets = input.currentTargets;
+      if (actualTargets.backups || actualTargets.jobFiles) {
+        // Existing target databases must be inspected from IndexedDB itself.
+        // Caller-supplied counts/comparison reports are not proof of target contents.
+        if (typeof migrationApi.inspectExistingMigrationTargets !== "function" ||
+            typeof migrationApi.isComparisonSafeForMigration !== "function") {
+          return {
+            ok: false, code: "recovery-target-content-inspection-unavailable",
+            classification: "fresh-recovery-inspection-required",
+            restartFromEmptyAllowed: false, manualReviewRequired: true,
+            readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+          };
+        }
+        const targetReport = await migrationApi.inspectExistingMigrationTargets(factory);
+        if (!targetReport || targetReport.readOnly !== true ||
+            !Array.isArray(targetReport.databases)) {
+          return {
+            ok: false, code: "recovery-target-content-inspection-invalid",
+            restartFromEmptyAllowed: false, manualReviewRequired: true,
+            readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+          };
+        }
+        const expectedTargets = [
+          { step: "backups", sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots" },
+          { step: "jobFiles", sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files" }
+        ];
+        const inspected = {};
+        for (const expected of expectedTargets) {
+          const entry = targetReport.databases.find(item =>
+            item && item.sourceName === expected.sourceName &&
+            item.targetName === expected.targetName && item.storeName === expected.storeName
+          );
+          if (!entry || entry.status !== "target-exact-match" ||
+              !Number.isSafeInteger(entry.recordCount) || entry.recordCount < 0 ||
+              entry.uniqueIdCount !== entry.recordCount || entry.missingIdCount !== 0 ||
+              !Array.isArray(entry.duplicateIds) || entry.duplicateIds.length !== 0 ||
+              !Number.isSafeInteger(entry.blobCount) || entry.blobCount < 0 ||
+              !Number.isSafeInteger(entry.blobBytes) || entry.blobBytes < 0 ||
+              !entry.comparison || entry.comparison.ok !== true ||
+              !Array.isArray(entry.comparison.missingIds) || entry.comparison.missingIds.length !== 0 ||
+              !Array.isArray(entry.comparison.mismatchedIds) || entry.comparison.mismatchedIds.length !== 0 ||
+              !Array.isArray(entry.comparison.extraIds) || entry.comparison.extraIds.length !== 0) {
+            return {
+              ok: false, code: "recovery-target-content-review-required",
+              classification: "manual-recovery-review-required",
+              targetStatus: entry && entry.status || "target-inspection-missing",
+              restartFromEmptyAllowed: false, manualReviewRequired: true,
+              readOnly: true, createsTargets: false, writesJournal: false, deletesLegacyData: false
+            };
+          }
+          inspected[expected.step] = {
+            exists: true, inspected: true,
+            recordCount: entry.recordCount, uniqueIdCount: entry.uniqueIdCount,
+            missingIdCount: entry.missingIdCount, duplicateIds: entry.duplicateIds,
+            blobCount: entry.blobCount, blobBytes: entry.blobBytes
+          };
+        }
+        verifiedRecoveryTargets = inspected;
+      }
       const classification = migrationApi.classifyMigrationRecoveryAttempt({
         previousJournal: previous.record.journal,
         currentJournal,
         previousPreflight: input.previousPreflight,
         currentPreflight: input.currentPreflight,
-        currentTargets: input.currentTargets
+        currentTargets: verifiedRecoveryTargets
       });
       const canRestartFromEmpty = classification === "safe-to-restart-from-empty" &&
-        input.currentTargets.backups.exists === false &&
-        input.currentTargets.jobFiles.exists === false;
+        actualTargets.backups === false &&
+        actualTargets.jobFiles === false;
       return {
         ok: true,
         code: canRestartFromEmpty ? "recovery-safe-to-restart-from-empty" : "recovery-manual-review-required",
