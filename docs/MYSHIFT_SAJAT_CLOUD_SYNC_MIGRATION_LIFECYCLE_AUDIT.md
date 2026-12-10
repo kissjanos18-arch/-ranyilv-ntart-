@@ -179,3 +179,41 @@ A focused regression test was added to `apps/sajat/indexeddb-migration.test.js`:
 JOB FILE merge remains blocked until the implementation can prove the legacy owner marker and archive identity, validate every record and Blob payload, compare by `id`, treat identical duplicates as no-ops, reject same-ID/different-content conflicts, and add only missing records using `add()` in a single transaction. Because JOB FILE rows lack owner IDs, no merge may proceed from the database name alone. The target's metadata-journal strategy must also avoid an unreviewed version upgrade or keep the current reader/writer fully compatible.
 
 No JOB FILE target was opened for writing, upgraded, merged, or deleted in this audit. No source attachment or production cloud record was modified. The new owner-scoped target regression test has not yet been executed on the latest commit; CI must report its result before claiming it passed.
+
+
+## 2026-12-10 – conflict-safe existing-target merge protocol and executor
+
+A dedicated existing-target merge path has now been added to `apps/sajat/indexeddb-migration.js`. It is separate from the fresh-target copy engine and does not change either live v1 target schema.
+
+### Preflight contract
+
+`buildExistingTargetMergePlan(input)` is read-only. It requires:
+- a stable, fail-closed, quiesced owner session and unchanged generation;
+- a persisted, verified owner archive with matching owner and archive IDs;
+- the explicit JOB FILE legacy owner marker matching the active owner;
+- exact version-1 schemas for both source and owner-scoped target databases: one expected store, `keyPath: id`, no auto-increment and no secondary indexes;
+- valid unique record IDs; backup source and target rows must all carry the active `ownerId`;
+- complete source-to-target content comparison, including Blob MIME type and bytes.
+
+A same-ID/same-content row is a no-op. A same-ID/different-content row, incomplete comparison, unknown schema, owner mismatch, or unverified archive blocks the entire preflight before any target write. The plan exposes only missing source records as additions.
+
+### Execution contract
+
+`executeExistingTargetMerge(factory, input)` implements a resumable add-only protocol:
+1. Revalidates the persisted archive journal and archive contents against the current legacy source rows.
+2. Inspects both existing targets without upgrading them and runs the full two-database preflight before writing either target.
+3. Rechecks the quiesced owner-session generation and rereads the legacy sources immediately before the first write.
+4. Persists progress in a separate version-1 database, `myshift_sajat_existing_target_merge_journal_v1`, rather than adding a metadata store to either live target.
+5. Applies missing rows to each existing target in its own `readwrite` transaction using `add()` only. It never uses `put()` on target records. A duplicate-key race aborts that database transaction rather than overwriting.
+6. Verifies that every source record is present and content-identical in each target, while allowing pre-existing target-only rows to remain.
+7. Records `verified` only after both target checks and the final owner-session check succeed.
+
+IndexedDB cannot provide one atomic transaction spanning two separate databases. Therefore the two target commits are a recoverable saga, not a cross-database atomic commit. The separate journal records progress; if the process stops after the backup target commits but before JOB FILE commits, rerunning the same owner/archive operation is idempotent: the already-added rows compare as identical and only still-missing rows are added. Legacy sources and all pre-existing target records are retained. The executor does not delete or roll back already committed target additions; recovery is by safe revalidation and continuation.
+
+A previously verified merge journal is not blindly trusted: the live archive, sources and targets are rechecked. If source rows are missing from a previously verified target, the executor stops for review rather than silently changing a completed migration.
+
+### Current implementation boundary
+
+The planner and executor are implemented and exported from the migration module. They are not yet wired to an automatic startup action or user-facing migration button. No live browser IndexedDB merge has been invoked. The new unit tests cover planner decisions (add-only, identical duplicates, ID conflicts, owner mismatch, quiescence/archive gates) and executor fail-closed entry gates; the complete executor transaction/recovery path still requires a deterministic IndexedDB integration test before enabling it in the app.
+
+No live backup or JOB FILE database was opened for writing by this development work. No user browser data, production Supabase data, or `main` branch was modified.
