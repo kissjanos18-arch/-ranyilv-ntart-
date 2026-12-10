@@ -63,8 +63,14 @@ window.supabase = {
           __table: table,
           select() { return query; },
           update(values) { query.__update = values; return query; },
+          insert(values) { query.__insert = values; return query; },
+          delete() { query.__delete = true; return query; },
           eq(column, value) {
             (query.__filters ||= []).push([column, value]);
+            return query;
+          },
+          neq(column, value) {
+            (query.__filters ||= []).push([column, value, "neq"]);
             return query;
           },
           gte(column, value) {
@@ -79,6 +85,10 @@ window.supabase = {
             (query.__filters ||= []).push([column, value, "is"]);
             return query;
           },
+          not(column, operator, value) {
+            (query.__filters ||= []).push([column, value, "not", operator]);
+            return query;
+          },
           in() { return query; },
           order() { return query; },
           limit() { return query; },
@@ -90,7 +100,19 @@ window.supabase = {
             const rows = table === "organization_members" ? (smokeScenario.companyMemberships || []) : [];
             return Promise.resolve({ data: rows[0] || null, error: null });
           },
+          single() {
+            if (query.__insert) return Promise.resolve({ data: { ...query.__insert, id: "smoke-insert-" + table }, error: null });
+            return query.maybeSingle();
+          },
           then(resolve) {
+            if (query.__insert) {
+              (window.__MYSHIFT_TABLE_INSERTS__ ||= []).push({ table, values: query.__insert });
+              return Promise.resolve({ data: [{ ...query.__insert, id: "smoke-insert-" + table }], error: null }).then(resolve);
+            }
+            if (query.__delete) {
+              (window.__MYSHIFT_TABLE_DELETES__ ||= []).push({ table, filters: query.__filters || [] });
+              return Promise.resolve({ data: [], error: null }).then(resolve);
+            }
             if (query.__update) {
               const call = { table, values: query.__update, filters: query.__filters || [] };
               (window.__MYSHIFT_TABLE_UPDATES__ ||= []).push(call);
