@@ -734,6 +734,8 @@ test("SAJÁT shell no longer contains legacy company functions or generated comp
  const companyNames=new Set([...company.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]));
  assert.deepEqual(legacyNames,[],"SAJÁT must not retain CÉGES function declarations");
  assert.doesNotMatch(html,/\bmyshiftCompany[A-Za-z0-9_$]*\b/,"SAJÁT must not retain company-only identifiers or state");
+ assert.doesNotMatch(html,/\bMYSHIFT_COMPANY_[A-Za-z0-9_$]*\b/,"SAJÁT must not retain company-only configuration constants");
+ assert.ok(company.includes('const MYSHIFT_COMPANY_JOBFILE_BUCKET="myshift-job-files"'),"the standalone CÉGES module must retain its JOB FILE bucket configuration");
  assert.ok(companyNames.has("myshiftCompanyShowPage"),"the standalone CÉGES module must retain its page router");
  assert.ok(companyNames.has("myshiftCompanyLoadMembers"),"the standalone CÉGES module must retain its member workflow");
  const legacyHandlers=[...html.matchAll(/\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\s*=\s*["'][^"']*myshiftCompany[^"']*["']/gi)];
