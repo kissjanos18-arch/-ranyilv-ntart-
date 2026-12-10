@@ -271,6 +271,69 @@ test("CÉGES PWA mounts its standalone workspace and keeps its own Service Worke
   await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace");
 });
 
+test("CÉGES keeps the newest selected organization when an older membership response arrives late", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-company-organization-switch-access-token",
+      refresh_token: "smoke-test-company-organization-switch-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-organization-switch-user", email: "switch@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [
+      { organization_id: "org-switch-a", user_id: "smoke-company-organization-switch-user", role: "worker", status: "active", permissions: {}, work_group_id: null },
+      { organization_id: "org-switch-b", user_id: "smoke-company-organization-switch-user", role: "worker", status: "active", permissions: {}, work_group_id: null }
+    ],
+    companyOrganizations: [
+      { id: "org-switch-a", name: "Első tesztvállalat", work_approval_required: true },
+      { id: "org-switch-b", name: "Második tesztvállalat", work_approval_required: true }
+    ]
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Első tesztvállalat");
+  const result = await page.evaluate(async () => {
+    const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
+    scenario.deferMembershipChecksEnabled = true;
+    const olderOrganizationLoad = window.myshiftCompanySelectOrganization("org-switch-a");
+    const newerOrganizationLoad = window.myshiftCompanySelectOrganization("org-switch-b");
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const poll = () => {
+        if (window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length === 2) return resolve();
+        if (Date.now() - started > 3000) return reject(new Error("Both organization membership checks did not start"));
+        setTimeout(poll, 10);
+      };
+      poll();
+    });
+    const resolvers = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
+    resolvers[1]({ data: { status: "active" }, error: null });
+    await newerOrganizationLoad;
+    const newestWorkspaceName = document.querySelector("#companyWorkspaceName")?.textContent || "";
+    resolvers[0]({ data: { status: "active" }, error: null });
+    await olderOrganizationLoad;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return {
+      newestWorkspaceName,
+      finalWorkspaceName: document.querySelector("#companyWorkspaceName")?.textContent || "",
+      selectedOrganization: document.querySelector("#companyOrganizationSelect")?.value || ""
+    };
+  });
+  assert.equal(result.newestWorkspaceName, "Második tesztvállalat");
+  assert.equal(result.finalWorkspaceName, "Második tesztvállalat", "a későn visszaérkező régi szervezetválasz nem írhatja felül az új munkaterületet");
+  assert.equal(result.selectedOrganization, "org-switch-b");
+  assert.deepEqual(pageErrors, [], "stale organization responses must not produce uncaught browser errors");
+  await context.close();
+});
+
 test("KÖZPONTI PWA starts its admin shell and keeps its own Service Worker scope", async () => {
   await openIsolatedApp("/apps/kozponti/", "central", "MYSHIFT KÖZPONTI", "#central-login-button");
 });
