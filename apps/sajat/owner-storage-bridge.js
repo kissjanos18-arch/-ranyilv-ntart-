@@ -24,12 +24,12 @@
   if(first!==second)throw new Error("A forrásadat a leltár közben megváltozott: "+key);
   return first;
  }
- function captureLegacySnapshot(input){
+ function rollbackNewWrites(owner,writes){\n  const failures=[];\n  for(const entry of writes.slice().reverse()){\n   try{if(owner.getItem(entry.key)===entry.value)owner.removeItem(entry.key);}\n   catch(error){failures.push({key:entry.key,error:String(error&&error.message||error)});}\n  }\n  return failures;\n }\n function captureLegacySnapshot(input){
   if(!input||!input.legacyStorage||!input.ownerStorage||typeof input.ownerId!=="string"||!input.ownerId.trim()){
    return blocked("invalid-capture-input");
   }
   const legacy=input.legacyStorage,owner=input.ownerStorage;
-  if(typeof owner.listKeys!=="function"||typeof owner.getItem!=="function"||typeof owner.writeBatch!=="function"){
+  if(typeof owner.listKeys!=="function"||typeof owner.getItem!=="function"||typeof owner.writeBatch!=="function"||typeof owner.removeItem!=="function"){
    return blocked("owner-storage-api-incomplete");
   }
   let confirmedOwner;
