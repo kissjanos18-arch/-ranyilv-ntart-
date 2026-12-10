@@ -363,6 +363,58 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
   await checkRole("worker");
 });
 
+test("CÉGES closes workspace panels immediately after active membership is revoked", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-company-revocation-access-token",
+      refresh_token: "smoke-test-company-revocation-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-revocation-user", email: "revocation@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [{
+      organization_id: "org-revocation-smoke",
+      user_id: "smoke-company-revocation-user",
+      role: "company_owner",
+      status: "active",
+      permissions: {},
+      work_group_id: null
+    }],
+    companyOrganizations: [{
+      id: "org-revocation-smoke",
+      name: "Tagság-visszavonási próba",
+      work_approval_required: true
+    }]
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Tagság-visszavonási próba");
+  const result = await page.evaluate(async () => {
+    window.__MYSHIFT_SUPABASE_SMOKE__.companyMemberships[0].status = "suspended";
+    const accessGranted = await window.myshiftCompanyVerifyActiveAccess();
+    return {
+      accessGranted,
+      revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
+      hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
+        .every(panel => panel.classList.contains("hidden"))
+    };
+  });
+  assert.equal(result.accessGranted, false);
+  assert.match(result.revokedMessage, /tagságod nem aktív|már nem érvényes/i);
+  assert.equal(result.hiddenPanels, true);
+  assert.deepEqual(pageErrors, [], "membership revocation must not produce uncaught browser errors");
+  await context.close();
+});
+
 test("CÉGES browser capability policy grants active owner rights but keeps worker and inactive roles restricted", async () => {
   const capabilityChecks = [
     { role: "company_owner", status: "active" },
