@@ -1674,6 +1674,7 @@ test("restore target-open failure records recovery-required in the matching life
     }),
     isComparisonSafeForMigration: () => true,
     isSupportedLegacyStoreSchema: () => true,
+    validateMigrationLifecycleJournal: migrationApi.validateMigrationLifecycleJournal,
     readDatabaseRecords: async () => ({})
   });
   assert.equal(result.ok, false);
@@ -1848,7 +1849,7 @@ test("restore fails closed when restore-verified lifecycle append is rejected", 
   assert.equal(result.ok, false);
   assert.equal(result.reason, "migration-lifecycle-transition-rejected");
   assert.equal(result.lifecycleRecoveryError, null);
-  assert.deepEqual(result.createdTargets, [
+  assert.deepEqual(Array.from(result.createdTargets), [
     "myshift_sajat_restore_auto_backups_v1",
     "myshift_sajat_restore_job_file_v1"
   ]);
