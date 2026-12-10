@@ -120,6 +120,7 @@ window.supabase = {
           return new Promise(resolve => window.__MYSHIFT_RESOLVE_INVITATION_OVERVIEWS__.push(resolve));
         }
         if (smokeScenario.adminWorkflow && name === "myshift_platform_users_overview") {
+          if (smokeScenario.platformUsersOverview) return { data: smokeScenario.platformUsersOverview, error: null };
           return { data: { users: [{
             public_id: "MY-SMOKE-01", name: "Teszt Dolgozó", email: "worker@example.invalid",
             account_status_key: "active", account_status: "Aktív", registered_at: "2026-12-01T10:00:00Z",
@@ -1343,6 +1344,63 @@ test("KÖZPONTI discards an in-flight invitation overview after the admin sessio
   assert.doesNotMatch(state.invitationStatus, /1 meghívás betöltve\./,
     "stale invitation response must not show a successful load status");
   assert.deepEqual(pageErrors, [], "stale invitation response must not produce uncaught browser errors");
+  await context.close();
+});
+
+test("KÖZPONTI invitation cards render untrusted overview fields as text", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => {
+    window.__MYSHIFT_SUPABASE_SMOKE__ = value;
+  }, {
+    session: {
+      access_token: "smoke-test-central-invitation-escape-access",
+      refresh_token: "smoke-test-central-invitation-escape-refresh",
+      token_type: "bearer",
+      user: { id: "smoke-central-invitation-escape-admin", email: "escape-admin@example.invalid" }
+    },
+    platformAdmin: true,
+    adminWorkflow: true,
+    platformUsersOverview: {
+      users: [{
+        public_id: "MY-XSS-01",
+        name: "Teszt",
+        email: "worker@example.invalid",
+        invitations: [{
+          organization: '<img src=x onerror="window.__MYSHIFT_XSS__=true">',
+          email: '<svg onload="window.__MYSHIFT_XSS__=true">attacker@example.invalid</svg>',
+          invitedUser: '<script>window.__MYSHIFT_XSS__=true</script>',
+          status: "pending",
+          expires_at: "2027-01-01T00:00:00Z"
+        }]
+      }]
+    }
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/kozponti/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#central-admin-panel")?.hidden === false);
+  await page.locator('[data-central-tab="invitations"]').click();
+  await page.waitForFunction(() => document.querySelector("#central-invitation-list")?.textContent.includes("attacker@example.invalid"));
+  const rendered = await page.evaluate(() => ({
+    html: document.querySelector("#central-invitation-list")?.innerHTML || "",
+    text: document.querySelector("#central-invitation-list")?.textContent || "",
+    injected: window.__MYSHIFT_XSS__ === true,
+    imageCount: document.querySelectorAll("#central-invitation-list img").length,
+    svgCount: document.querySelectorAll("#central-invitation-list svg").length,
+    scriptCount: document.querySelectorAll("#central-invitation-list script").length
+  }));
+  assert.match(rendered.text, /<img src=x onerror=/, "organization payload must remain literal text");
+  assert.match(rendered.text, /<svg onload=/, "email payload must remain literal text");
+  assert.match(rendered.text, /<script>window\.__MYSHIFT_XSS__=true<\/script>/, "invited-user payload must remain literal text");
+  assert.equal(rendered.injected, false, "untrusted invitation fields must not execute");
+  assert.equal(rendered.imageCount, 0, "untrusted organization text must not create an image element");
+  assert.equal(rendered.svgCount, 0, "untrusted email text must not create an SVG element");
+  assert.equal(rendered.scriptCount, 0, "untrusted invited-user text must not create a script element");
+  assert.deepEqual(pageErrors, [], "untrusted invitation fields must not cause browser errors");
   await context.close();
 });
 
