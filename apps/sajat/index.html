@@ -5754,6 +5754,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }catch(error){
    myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron ellenőrzése még szükséges: "+(error.message||"ismeretlen hiba"),true);
   }
+  return Object.freeze({...result,cloudSyncStatus});
   }catch(error){
    myshiftPreparedMigration=null;
    const state=myshiftCloudLifecycle.snapshot();
