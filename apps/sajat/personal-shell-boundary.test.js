@@ -747,7 +747,9 @@ test("SAJÁT retained legacy company functions have standalone CÉGES counterpar
  const legacyNames=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
  const standaloneNames=new Set([...company.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]));
  const missing=legacyNames.filter(name=>!standaloneNames.has(name));
- assert.equal(legacyNames.length,165,"the audited legacy company function inventory must remain stable until extraction is completed");
+ assert.equal(legacyNames.length,127,"only referenced legacy company functions may remain in the SAJÁT shell");
+ const unreferenced=legacyNames.filter(name=>(html.match(new RegExp("\\b"+name+"\\b","g"))||[]).length===1);
+ assert.deepEqual(unreferenced,[],"unreferenced legacy company functions must be removed from SAJÁT");
  assert.deepEqual(missing,[],"every retained SAJÁT legacy company function must have a standalone CÉGES counterpart");
  const inlineHandlers=[...new Set([...html.matchAll(/\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\s*=\s*[\"']([^\"']+)[\"']/gi)].flatMap(match=>[...match[1].matchAll(/\b(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(call=>call[1])))];
  assert.equal(inlineHandlers.length,26,"the audited inline company-handler inventory must remain stable until markup extraction is completed");
@@ -794,7 +796,7 @@ test("SAJÁT retained company GPS and map entry points fail closed before side e
 
 test("SAJÁT retained company data and GPS-location actions fail closed before RPC or geolocation",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- const guarded=["myshiftCompanyLoadMembers","myshiftCompanyRevokeInvitation","myshiftCompanySendInvite","myshiftCompanyLoadCalendarMembers","myshiftCompanyLoadWorkEntries","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyLoadWorkGroups","myshiftCompanyCreateWorkGroup","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup","myshiftCompanyLoadProjects","myshiftCompanyLoadTimeline","myshiftCompanySavePayrollMember","myshiftCompanyGpsFinalizeDrive","myshiftCompanyCheckInspectionAlerts","myshiftCompanyDeleteNotification","myshiftCompanyDeleteReadNotifications","myshiftCompanyLoadVehicleHistory","myshiftCompanyLoadSchedule","myshiftCompanyProjectUseCurrentLocation"];
+ const guarded=["myshiftCompanyLoadMembers","myshiftCompanyRevokeInvitation","myshiftCompanyLoadCalendarMembers","myshiftCompanyLoadWorkEntries","myshiftCompanyReviewWorkEntry","myshiftCompanyEditWorkEntry","myshiftCompanyRequestEntryEdit","myshiftCompanyReviewEditRequest","myshiftCompanyLoadWorkGroups","myshiftCompanyAssignWorkGroup","myshiftCompanyRenameWorkGroup","myshiftCompanyDeleteWorkGroup","myshiftCompanyLoadProjects","myshiftCompanyLoadTimeline","myshiftCompanySavePayrollMember","myshiftCompanyGpsFinalizeDrive","myshiftCompanyCheckInspectionAlerts","myshiftCompanyDeleteNotification","myshiftCompanyLoadVehicleHistory","myshiftCompanyLoadSchedule","myshiftCompanyProjectUseCurrentLocation"];
  for(const name of guarded){
   const start=Math.max(html.indexOf("function "+name+"("),html.indexOf("async function "+name+"("));
   assert.ok(start>=0,name+" declaration must exist");
