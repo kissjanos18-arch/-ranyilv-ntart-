@@ -751,7 +751,11 @@
             targetSummary.recordCount !== row.recordCount ||
             targetSummary.blobCount !== row.blobCount ||
             targetSummary.blobBytes !== row.blobBytes) {
-          throw new Error("target-content-verification-failed:" + row.targetName);
+          throw new Error("target-content-verification-failed:" + row.targetName + ":" + JSON.stringify({
+            comparison: comparison && { ok: comparison.ok, incomplete: comparison.incomplete, missingIds: comparison.missingIds, mismatchedIds: comparison.mismatchedIds },
+            targetSummary, sourceHash, targetHash,
+            sourceBlobCount: row.blobCount, sourceBlobBytes: row.blobBytes
+          }));
         }
         await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
         await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "verification-finished", {
