@@ -61,10 +61,19 @@ test("company module does not reference the removed personal workspace switcher"
   assert.doesNotMatch(moduleSource, /workspaceSwitcherDialog|myshiftCloseWorkspaceSwitcher/);
 });
 
-test("company capability policy loads before the standalone bootstrap", () => {
+test("shared invitation and membership policies load before company capabilities and bootstrap", () => {
   const policy = fs.readFileSync(path.join(root, "company-permissions.js"), "utf8");
-  assert.ok(entry.includes("./company-permissions.js"));
-  assert.ok(entry.indexOf("./company-permissions.js") < entry.indexOf("./company-bootstrap.js"));
+  const invitationAt = entry.indexOf("../shared/company-invitation-utils.js");
+  const membershipAt = entry.indexOf("../shared/company-membership-policy.js");
+  const permissionsAt = entry.indexOf("./company-permissions.js");
+  const bootstrapAt = entry.indexOf("./company-bootstrap.js");
+  const worker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
+  assert.ok(invitationAt >= 0 && membershipAt > invitationAt);
+  assert.ok(permissionsAt > membershipAt && bootstrapAt > permissionsAt);
+  assert.ok(worker.includes("../shared/company-invitation-utils.js"));
+  assert.ok(worker.includes("../shared/company-membership-policy.js"));
+  assert.ok(policy.includes("MYSHIFT_COMPANY_MEMBERSHIP_POLICY"));
+  assert.ok(policy.includes("MYSHIFT_COMPANY_INVITATION_UTILS"));
   assert.ok(policy.includes("myshiftCompanyResolveCapabilities"));
   assert.ok(moduleSource.includes("myshiftCompanyGetCapabilities"));
 });
