@@ -207,3 +207,19 @@ test("owner copy advances through guarded lifecycle phases before activation and
  assert.ok(copy>=0&&begin>copy&&engine>begin&&verify>engine&&marker>verify&&activate>marker&&resume>activate);
  assert.ok(source.includes("cloudSyncQuiesced:protection.quiesceComplete===true&&protection.syncAllowed===false"));
 });
+
+test("IndexedDB copy requires a separate explicit confirmation after the read-only preflight",()=>{
+ const inspectStart=panelSource.indexOf('button.addEventListener("click"');
+ const prepareStart=panelSource.indexOf('prepareButton.addEventListener("click"');
+ const executeStart=panelSource.indexOf('executeButton.addEventListener("click"');
+ assert.ok(inspectStart>=0&&prepareStart>inspectStart&&executeStart>prepareStart);
+ const inspectBody=panelSource.slice(inspectStart,prepareStart);
+ const prepareBody=panelSource.slice(prepareStart,executeStart);
+ const executeBody=panelSource.slice(executeStart);
+ assert.doesNotMatch(inspectBody,/createArchiveAndReadOnlyPlan|executePreparedCopy|copyIndexedDBTargets/);
+ assert.ok(prepareBody.indexOf("window.confirm")>=0);
+ assert.ok(prepareBody.indexOf("window.confirm")<prepareBody.indexOf("await preparation.createArchiveAndReadOnlyPlan()"));
+ assert.ok(executeBody.indexOf("window.confirm")>=0);
+ assert.ok(executeBody.indexOf("window.confirm")<executeBody.indexOf("await preparation.executePreparedCopy()"));
+ assert.match(executeBody,/FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis/);
+});
