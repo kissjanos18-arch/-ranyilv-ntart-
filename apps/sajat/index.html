@@ -8097,6 +8097,35 @@ async function myshiftJobFileOpen(){
   request.onerror=()=>reject(request.error||new Error("A JOB FILE helyi tárhelye nem nyitható meg."));
  });
 }
+window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({
+ getReadiness(ownerId){
+  const route=myshiftCloudResolveOwnerRoute(ownerId);
+  const session=window.MYSHIFT_SAJAT_OWNER_SESSION;
+  let sessionState=null;
+  try{sessionState=session?.getState?.()||null;}catch(_){}
+  const ownerMatches=!!route&&route.isCurrent()&&route.ownerId===ownerId&&
+   !!sessionState&&sessionState.ready===true&&sessionState.ownerId===ownerId&&
+   sessionState.storage===route.storage&&myshiftCloudUser?.id===ownerId&&
+   localStorage.getItem(myshiftCloudOwnerKey)===ownerId;
+  const checks={
+   works:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
+   drives:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   projects:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
+   settings:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
+   garageVehicles:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
+   cloudBaseline:ownerMatches&&typeof myshiftCloudSetBaseline==="function"&&typeof myshiftCloudLoadBaseline==="function",
+   ownerMarker:ownerMatches&&typeof myshiftCloudResolveOwnerRoute==="function",
+   autoBackups:ownerMatches&&MYSHIFT_AUTO_BACKUP_DB_PREFIX==="myshift_sajat_auto_backups_v1:"&&typeof myshiftAutoBackupOpen==="function",
+   jobFiles:ownerMatches&&MYSHIFT_JOBFILE_DB_PREFIX==="myshift_sajat_job_file_v1:"&&typeof myshiftJobFileOpen==="function",
+   driveActiveSession:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   reminders:ownerMatches&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   milestones:ownerMatches&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   legacyArchiveCapture:ownerMatches&&typeof myshiftCloudCaptureLegacyOwnerStorage==="function"&&typeof session?.captureLegacySnapshot==="function"
+  };
+  const paths=Object.keys(checks).filter(key=>checks[key]);
+  return Object.freeze({ready:paths.length===Object.keys(checks).length,ownerId:ownerMatches?ownerId:null,paths:Object.freeze(paths),readOnly:true,legacyFallbackAllowed:false});
+ }
+});
 function myshiftJobFileRequireCurrent(db){const route=db&&myshiftJobFileRouteByDatabase.get(db);if(!route||!route.isCurrent())throw new Error("A JOB FILE tulajdonosi munkamenete időközben megváltozott.");return route;}
 function myshiftJobFileEscape(value){
  return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(value);
