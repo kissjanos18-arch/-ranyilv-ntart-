@@ -279,7 +279,9 @@
         typeof settings.verifyPersistedArchive !== "function" ||
         !migrationApi || typeof migrationApi.compareRecords !== "function" ||
         typeof migrationApi.inspectRecordSet !== "function" ||
-        typeof migrationApi.isComparisonSafeForMigration !== "function") {
+        typeof migrationApi.isComparisonSafeForMigration !== "function" ||
+        typeof migrationApi.isSupportedLegacyStoreSchema !== "function" ||
+        typeof migrationApi.readDatabaseRecords !== "function") {
       return { ok: false, code: "restore-engine-dependencies-missing", writesTargets: false };
     }
     const created = [];
@@ -297,7 +299,12 @@
         throw new Error("restore-archive-owner-or-shape-mismatch");
       }
       const archiveVerification = await settings.verifyPersistedArchive(ownerUserId, archiveId, envelope);
-      if (!archiveVerification || archiveVerification.ok !== true) throw new Error("persisted-owner-archive-not-verified");
+      if (!archiveVerification || archiveVerification.ok !== true ||
+          !archiveVerification.ownerArchive ||
+          archiveVerification.ownerArchive.ownerUserId !== ownerUserId ||
+          archiveVerification.ownerArchive.archiveId !== archiveId) {
+        throw new Error("persisted-owner-archive-not-verified");
+      }
       const recordsByTarget = RESTORE_TARGETS.map(target => ({
         target,
         records: envelope.records[target.recordKey]
@@ -335,7 +342,9 @@
         const copied = await migrationApi.readDatabaseRecords(factory, item.target.targetName, item.target.storeName);
         const comparison = await migrationApi.compareRecords(item.records, copied.records);
         const summary = migrationApi.inspectRecordSet(copied.records);
-        if (!migrationApi.isComparisonSafeForMigration(comparison) || !summary.ok ||
+        if (copied.databaseVersion !== 1 ||
+            !migrationApi.isSupportedLegacyStoreSchema(item.target.sourceName, item.target.storeName, copied.storeSchema) ||
+            !migrationApi.isComparisonSafeForMigration(comparison) || !summary.ok ||
             summary.recordCount !== item.records.length) {
           throw new Error("restore-target-content-verification-failed:" + item.target.targetName);
         }
