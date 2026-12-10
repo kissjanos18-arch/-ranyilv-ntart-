@@ -1201,7 +1201,7 @@
           ownerUserId: input.ownerUserId,
           archiveId: input.archiveId,
           migrationId: input.migrationId
-        });
+        }, hashRecordSet);
         if (!targetReport || targetReport.readOnly !== true ||
             targetReport.ready !== true || !Array.isArray(targetReport.databases) ||
             targetReport.databases.length !== 2) {
