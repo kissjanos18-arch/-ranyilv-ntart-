@@ -294,7 +294,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  myshiftCompanyProjectManagerAccess=false;
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
- if(!await myshiftCompanyVerifyActiveAccess(workspaceGeneration)||!isCurrent())return;
+ if(!await myshiftCompanyVerifyActiveAccess(workspaceGeneration)||!isCurrent())return false;
  try{localStorage.setItem("myshift_ceges_org_"+myshiftCloudUser.id,organizationId);}catch(error){console.warn("A céges munkaterület-választás mentése nem sikerült:",error);}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
