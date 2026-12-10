@@ -362,3 +362,12 @@ The account-switch archive verification was tightened further: after writing the
 On the completed code revision, the storage migration workflow passed **429/429 Node tests**, including the updated shared-runtime and SAJÁT shell boundary checks; the native Chromium IndexedDB suite passed **3/3**; and the three-PWA standalone/inline JavaScript syntax workflow passed on the code-containing revision. Total verified test cases: **432 passed, 0 failed**.
 
 The localStorage business-data write paths now write through the authenticated owner namespace. The remaining direct global localStorage writes in the SAJÁT shell are owner/session routing markers, explicit legacy-ownership metadata, and obsolete-key/account-cleanup operations; legacy business-data hydration remains read-only and owner-checked. This is not a same-origin security boundary and does not complete the shared legacy IndexedDB migration or real-device acceptance.
+
+
+### JOB FILE owner-target recreation is now fail-closed
+
+The owner-scoped JOB FILE opener previously checked that the per-owner target database existed, then opened it with a general upgrade handler. If the target disappeared in the interval between inventory and open, IndexedDB could run `onupgradeneeded` and recreate an empty database. That could hide a missing/corrupt migrated target behind a newly created empty store.
+
+The opener now identifies the owner-scoped target route and aborts any unexpected upgrade event for that target. The legacy database retains its existing first-use schema creation behavior; only an already-cut-over owner-scoped target is prohibited from being silently recreated. This preserves existing legacy records and makes a missing owner target fail visibly rather than opening an empty replacement. The SAJÁT Service Worker cache advanced to v96, and shell-boundary assertions cover the abort guard and cache version.
+
+This is a race-hardening change to the JOB FILE read/write route; it does not claim the IndexedDB migration has run on a user's browser profile. The migration remains explicit and the legacy source database remains retained.
