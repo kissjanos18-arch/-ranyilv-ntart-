@@ -70,3 +70,23 @@ test("migration protection snapshot adapts the live lifecycle to the IndexedDB c
  assert.equal(snapshot.syncAllowed,false);
  assert.equal(snapshot.failClosed,true);
 });
+
+
+test("migration protection remains quiesced across copy and verification phases",()=>{
+ const gate=create();
+ gate.requestQuiesce();
+ assert.equal(gate.migrationProtectionSnapshot().quiesceComplete,true);
+ assert.equal(gate.beginCopy().ok,true);
+ const copying=gate.migrationProtectionSnapshot();
+ assert.equal(copying.state,"copying");
+ assert.equal(copying.status,"copying");
+ assert.equal(copying.quiesceComplete,true);
+ assert.equal(copying.migrationAllowed,true);
+ assert.equal(copying.syncAllowed,false);
+ assert.equal(gate.requireVerification().ok,true);
+ const verifying=gate.migrationProtectionSnapshot();
+ assert.equal(verifying.state,"verification-required");
+ assert.equal(verifying.quiesceComplete,true);
+ assert.equal(verifying.migrationAllowed,true);
+ assert.equal(verifying.syncAllowed,false);
+});
