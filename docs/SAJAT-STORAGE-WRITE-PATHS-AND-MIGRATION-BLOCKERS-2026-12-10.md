@@ -473,3 +473,12 @@ CI:
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611928328
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611928439
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48611928336
+
+
+### Owner readiness: persisted-state és előkészített célterv igazolás – 2026-12-10
+
+A readiness-regiszter már nem pusztán függvények jelenlétét vizsgálja. A `personal_snapshot_v1` rekordot a SYNC ENGINE validátorával ellenőrzi, majd kanonikus formában összeveti az élő SAJÁT alkalmazás snapshotjával; a works, drives, projects, settings és garageVehicles csak ezzel együtt igazolt. A cloud baseline, az aktív GPS session, a reminder dátum és a milestone lista külön owner-storage readback/format ellenőrzést kapott. A readiness olvasási művelet marad, nem ír és nem töröl adatot.
+
+A két IndexedDB útvonal csak akkor jelölhető késznek, ha az aktuális bejelentkezett tulajdonoshoz tartozó, archivált, read-only előkészítési terv már létrejött; a tervnek mindkét pontos owner-target adatbázisnevet, a `readOnly=true`, `executesMigration=false` állapotot és a megfelelő create-new vagy existing-target-merge előellenőrzési kódot kell tartalmaznia. Így a puszta API-függvény jelenléte vagy egy másik tulajdonos előkészített terve nem nyithatja ki a másolási kaput.
+
+A regressziós teszt kifejezetten ellenőrzi a snapshot-validációt, a canonical összehasonlítást, a baseline/session/reminder/milestone olvasást, az előkészített célterv tulajdonos- és célazonosságát, valamint hogy a readiness blokk nem ír localStorage-ba vagy owner storage-ba. A kód a service worker cache-t v98-ra emelte. A teljes CI a legutóbbi kódmódosítás után fut; a korábbi readiness-változat 431/431 storage tesztet, 3/3 natív Chromium IndexedDB tesztet és a három PWA syntax ellenőrzéseit teljesítette, de ez nem tekinthető a mostani szigorított célterv-kapu végleges CI-igazolásának.
