@@ -700,3 +700,20 @@ test("SAJÁT sign-up rehydrates an existing owner snapshot before starting cloud
  assert.match(signUp,/localStorage\.getItem\(myshiftCloudOwnerKey\)===userId\|\|myshiftCloudHasOwnerSnapshot\(userId\)/);
  assert.ok(signUp.indexOf("myshiftCloudHydrateLegacyForOwner(userId)")<signUp.indexOf("myshiftCloudSyncNow()"));
 });
+
+
+test("SAJÁT entry does not load standalone CÉGES or KÖZPONTI application modules",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ for(const forbidden of [
+  "../ceges/company.js",
+  "../ceges/company-bootstrap.js",
+  "../ceges/company-workspace.html",
+  "../kozponti/central.js",
+  "../kozponti/central-access-policy.js"
+ ]){
+  assert.equal(html.includes(forbidden),false,"SAJÁT HTML must not load "+forbidden);
+  assert.equal(worker.includes(forbidden),false,"SAJÁT Service Worker must not precache "+forbidden);
+ }
+ assert.match(html,/window\.location\.assign\("\.\.\/ceges\/"\)/);
+});
