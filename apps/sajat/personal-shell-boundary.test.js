@@ -430,6 +430,19 @@ test("SAJÁT auth identity changes clear prior-owner data from memory without de
 });
 
 
+test("SAJÁT account-switch archive is owner-scoped and retains shared legacy keys",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const archive=html.slice(html.indexOf("function myshiftCloudArchiveAndSwitch(){"),html.indexOf("async function myshiftCloudUploadWithRetry("));
+ assert.match(archive,/const ownerRoute=myshiftCloudResolveOwnerRoute\(userId\)/);
+ assert.match(archive,/ownerRoute\.storage\.listKeys\(\)/);
+ assert.match(archive,/ownerRoute\.storage\.setItem\(localArchiveKey,localArchivePayload\)/);
+ assert.match(archive,/ownerRoute\.storage\.getItem\(localArchiveKey\)===localArchivePayload/);
+ assert.match(archive,/account_archive_v1_/);
+ assert.doesNotMatch(archive,/localStorage\.setItem\(localArchiveKey/);
+ assert.doesNotMatch(archive,/localStateKeys\.forEach\(key=>localStorage\.removeItem/);
+ assert.match(archive,/Legacy\/global keys are retained as read-only migration inputs/);
+});
+ 
 test("SAJÁT local business writes require a current authenticated owner and completed initial sync",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.match(html,/function myshiftCloudCanWriteLocalState\(\)/);
