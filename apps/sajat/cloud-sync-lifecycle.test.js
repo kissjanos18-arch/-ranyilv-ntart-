@@ -118,7 +118,7 @@ test("every standalone JOB FILE and backup IndexedDB action enters the owner lif
   ["openJobFilePreview","read"]
  ]){
   const wrapperStart=appSource.indexOf("async function "+name+"(");
-  const wrapperEnd=appSource.indexOf("\\n}",wrapperStart)+2;
+  const wrapperEnd=appSource.indexOf("\n}",wrapperStart)+2;
   assert.ok(wrapperStart>=0&&wrapperEnd>wrapperStart,name+" wrapper must exist");
   const wrapper=appSource.slice(wrapperStart,wrapperEnd);
   assert.ok(wrapper.includes('myshiftSajatRunOwnerStorageOperation("'+kind+'"'),name+" must use the "+kind+" lifecycle token");
