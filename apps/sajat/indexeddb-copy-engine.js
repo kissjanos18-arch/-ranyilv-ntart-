@@ -238,7 +238,12 @@
 
       const finalArchive = await settings.verifyPersistedArchive(plan.ownerUserId, plan.archiveId);
       await getStableProtection(provider, plan.ownerUserId, plan.protectionGeneration);
-      if (!finalArchive || finalArchive.ok !== true) throw new Error("owner-archive-final-verification-failed");
+      if (!finalArchive || finalArchive.ok !== true ||
+          !finalArchive.ownerArchive ||
+          finalArchive.ownerArchive.ownerUserId !== plan.ownerUserId ||
+          finalArchive.ownerArchive.archiveId !== plan.archiveId) {
+        throw new Error("owner-archive-final-verification-failed");
+      }
       return {
         ok: true, code: "indexeddb-targets-copied-and-verified",
         ownerUserId: plan.ownerUserId, archiveId: plan.archiveId,
@@ -355,6 +360,14 @@
           blobCount: summary.blobCount, blobBytes: summary.blobBytes
         });
       }
+      const finalArchive = await settings.verifyPersistedArchive(ownerUserId, archiveId, envelope);
+      if (!finalArchive || finalArchive.ok !== true ||
+          !finalArchive.ownerArchive ||
+          finalArchive.ownerArchive.ownerUserId !== ownerUserId ||
+          finalArchive.ownerArchive.archiveId !== archiveId) {
+        throw new Error("restore-source-archive-final-verification-failed");
+      }
+      await getStableProtection(provider, ownerUserId, protection.generation);
       return {
         ok: true, code: "owner-archive-restored-and-verified",
         ownerUserId, archiveId, targets: results,
