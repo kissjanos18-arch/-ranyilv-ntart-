@@ -27,7 +27,7 @@ A teljes leválasztás azonban még nem kész:
 | Három alkalmazás célstruktúrája és külön belépési pontjai | 100% | SAJÁT, CÉGES, KÖZPONTI könyvtár és HTML belépési pont megvan |
 | Manifest, Service Worker, cache és telepítési határok | 95% | Statikus boundary tesztek megvannak; valódi eszközös telepítési/offline teszt kell |
 | Közös Auth/DOM/runtime réteg | 85% | Közös infrastruktúra megvan; teljes, három alkalmazáson átívelő futásidejű ellenőrzés szükséges |
-| SAJÁT alkalmazás kódleválasztása | 90% | A céges kód, platform-admin CSS és a már nem használt workspace-állapotjelölők kikerültek; a régi útvonalakat blokkoló lock megmaradt |
+| SAJÁT alkalmazás kódleválasztása | 91% | A céges kód, platform-admin CSS és a már nem használt workspace-állapotjelölők kikerültek; a régi útvonalakat blokkoló lock megmaradt |
 | CÉGES alkalmazás leválasztása | 75% | Önálló shell, workspace, 174 függvényes modul, jogosultsági és riportmodulok megvannak; teljes DOM/futásidejű lefedés nyitott |
 | KÖZPONTI alkalmazás leválasztása | 70% | Önálló shell, admin policy és külön modul megvan; teljes admin munkafolyamat és dinamikus függőségek ellenőrzése nyitott |
 | Személyes tárhely- és cloud-sync migráció | 45% | Leltár, lifecycle, owner binding, journal, copy/restore motor és célzott tesztek elkészültek; alkalmazásintegráció és végrehajtás nincs |
@@ -69,6 +69,14 @@ A SAJÁT `myshift_sajat_last_workspace_v1` localStorage-kulcsot a bootstrap és 
 A kompatibilitási lock továbbra is blokkolja a `company-workspace`, `companyPayrollSection`, `platform-admin` és `platform*` oldalak megnyitását a SAJÁT routerén keresztül. A CÉGES választás továbbra is a külön `../ceges/` PWA-ra navigál; a személyes visszatérés a saját kezdőlapra irányít. A SAJÁT `index.html` body eleme eleve `myshift-app-sajat` osztályt használ, így a navigációs stílus új scope-ja illeszkedik a tényleges markuphoz.
 
 A célzott boundary teszt most tiltja a régi workspace-kulcs, body-osztályok és céges navigációs ág visszakerülését. A SAJÁT Service Worker cache-verziója v80-ról v81-re emelkedett az új bootstrap, lock és CSS állapot kliensoldali frissítéséhez. Ez statikus forrás- és tesztleltár; a teljes regressziós és böngészős teszt továbbra is a projekt végére marad.
+
+## SAJÁT és CÉGES jogosultsági segédmodulok határa
+
+A SAJÁT belépési HTML nem tartalmazott futó hivatkozást a `MYSHIFT_PERSONAL_COMPANY_UTILS` API-ra, a korábbi hivatkozásokat kizárólag régi boundary tesztek követelték meg. A SAJÁT csak betöltötte a közös meghívási és tagsági policy modulokat, valamint a személyes `personal-company-utils.js` adaptert; a Service Worker ezeket a SAJÁT cache-be is felvette. A SAJÁT-beli adapternek nem volt aktív fogyasztója, ezért töröltem. A két közös policy betöltését és precache-bejegyzését eltávolítottam a SAJÁT PWA-ból.
+
+A CÉGES `index.html` továbbra is betölti a `company-invitation-utils.js` és `company-membership-policy.js` modulokat, a CÉGES Service Worker pedig mindkettőt precache-eli. A közös fájlokat nem töröltem, mert a külön CÉGES alkalmazás jogosultsági és meghívási logikája ezeket használja. A SAJÁT célzott boundary teszt most azt ellenőrzi, hogy ezek a céges segédmodulok ne kerüljenek vissza a SAJÁT belépési és offline cache-rétegbe, miközben a CÉGES betöltési határ megmarad.
+
+A SAJÁT Service Worker cache-verziója v81-ről v82-re emelkedett. A statikus függőségi és tesztforrás-ellenőrzés megtörtént; a tesztfájlokat még nem futtattam le, a teljes regressziós kör továbbra is a három PWA leválasztásának végére marad.
 
 ## KÖZPONTI markup/CSS függőségi audit
 
