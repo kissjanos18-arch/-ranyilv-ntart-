@@ -285,3 +285,8 @@ The SAJÁT JOB FILE opener now requires a current authenticated owner route. A u
 ### Final shared-key mirror cleanup in this increment
 
 A follow-up removed the remaining legacy settings import write and cloud-baseline read fallback. The baseline loader now reads only `cloud_baseline_v1` from the current owner namespace; the migration compatibility branch that copied a global baseline is no longer reachable. Routine `persist()`, `saveSettings()`, cloud apply, owner-value writes and GPS active-session writes do not mirror personal records into shared legacy keys. The explicit owner-checked legacy hydration path remains read-only against old keys and writes a verified owner snapshot; the ownership prompt still detects unclaimed legacy data rather than silently discarding it. The SAJÁT Service Worker cache was advanced to v69. No legacy records were deleted and no IndexedDB migration cutover was enabled.
+
+
+### Local-data detection no longer counts another owner's legacy keys
+
+The cloud sync's local-data detection now considers legacy global keys only when the legacy owner marker exactly matches the current authenticated owner and the owner route remains current. If another account's marker is present, only the current in-memory owner snapshot is considered. This avoids treating a previous account's compatibility keys as local changes for the returning account. The Service Worker cache was advanced to v70.
