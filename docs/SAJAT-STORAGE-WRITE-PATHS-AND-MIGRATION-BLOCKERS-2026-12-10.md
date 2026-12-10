@@ -509,3 +509,6 @@ A következő CI-körben a kódteszt már átment, de a readiness runtime-teszt 
 
 
 A frissített fixture-rel futó 2026-12-10-i ellenőrzés köztes állapota: a storage migration + háromalkalmazás-határ tesztlépés sikeres; a külön natív Chromium IndexedDB workflow **3/3 pass, 0 fail**; a három PWA syntax workflow sikeres. A storage workflow saját, beágyazott Chromium telepítési/migrációs lépése még futott az utolsó ellenőrzéskor, ezért annak teljes job-eredménye még nem tekinthető lezártnak.
+
+
+**Lezárt CI-eredmény a readiness tervszigorítás és a teljes fixture-frissítés után:** storage migration + shared boundary + app routing **434/434 pass, 0 fail**; a workflow-ba ágyazott natív Chromium IndexedDB **3/3 pass, 0 fail**; külön natív Chromium IndexedDB workflow **3/3 pass, 0 fail**; a három PWA syntax workflow sikeres. A storage workflow run: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612918974 ; külön browser: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612919025 ; syntax: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48612919008 . Ezek automatizált kód- és böngészőtesztek; nem helyettesítik a valódi felhasználói böngészőprofil és két eszköz közötti elfogadási migrációt.
