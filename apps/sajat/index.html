@@ -6660,6 +6660,7 @@ function persist(){
   status.textContent="● Adatok mentve";
   status.style.color="#55d982";
  }
+ return ownerSave;
 }
 function monthEntries(m){return window.MYSHIFT_PERSONAL_WORK_UTILS.monthEntriesFor(works,m)}
 function currentMonth(){return selectedDate.slice(0,7)}
@@ -7102,7 +7103,7 @@ function importBackup(event){
    if(!ownerRoute.isCurrent()||myshiftCloudUser?.id!==ownerRoute.ownerId)throw new Error("A tulajdonosi munkamenet megváltozott a visszaállítás közben.");
    applied=true;
    const saved=persist();
-   if(saved===false||!ownerRoute.isCurrent()||ownerRoute.storage.getItem("personal_snapshot_v1")===previousOwnerSnapshot)throw new Error("A visszaállított tulajdonosi adatok mentése nem igazolható.");
+   if(!saved||saved.ok!==true||saved.ownerId!==ownerRoute.ownerId||!ownerRoute.isCurrent())throw new Error("A visszaállított tulajdonosi adatok mentése nem igazolható.");
    alert("A MYSHIFT biztonsági mentés visszaállítása sikerült.\nA visszaállítás előtti állapot külön fájlban is letöltődött: "+safetyFile.name);
    location.reload();
   }catch(error){
