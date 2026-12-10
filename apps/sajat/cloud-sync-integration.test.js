@@ -185,6 +185,24 @@ test("prepared copy fails closed until every SAJÁT owner-scoped data path is ve
  assert.match(body,/A régi adattár és a szinkron változatlanul aktív marad; másolás nem történt/);
 });
 
+test("SAJÁT owner readiness validates persisted business data and owner-only state, not just function presence",()=>{
+ const start=source.indexOf("window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({");
+ const end=source.indexOf("\\nfunction myshiftJobFileRequireCurrent",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/route\\.storage\\.getItem\\("personal_snapshot_v1"\\)/);
+ assert.match(body,/MYSHIFT_SYNC_ENGINE\\.validateSnapshot\\(snapshot\\)/);
+ assert.match(body,/myshiftCloudCanonical\\(snapshot\\)/);
+ assert.match(body,/myshiftCloudCanonical\\(liveSnapshot\\)/);
+ assert.match(body,/route\\.storage\\.getItem\\("cloud_baseline_v1"\\)/);
+ assert.match(body,/route\\.storage\\.getItem\\("drive_active_session_v1"\\)/);
+ assert.match(body,/route\\.storage\\.getItem\\("lastReminderDate"\\)/);
+ assert.match(body,/route\\.storage\\.getItem\\("unlockedWorkhourMilestones"\\)/);
+ assert.match(body,/checks:Object\\.freeze\\(checks\\)/);
+ assert.match(body,/legacyFallbackAllowed:false/);
+ assert.doesNotMatch(body,/route\\.storage\\.setItem|route\\.storage\\.writeBatch|localStorage\\.setItem|localStorage\\.removeItem/);
+});
+
 test("JOB FILE switches to owner-scoped storage only after target-verified copy and refuses missing targets",()=>{
  const executeStart=source.indexOf("async executePreparedCopy()");
  const executeEnd=source.indexOf("\nconst myshiftCloudPendingWaits",executeStart);
