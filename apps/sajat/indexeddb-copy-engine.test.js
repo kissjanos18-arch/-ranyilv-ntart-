@@ -211,7 +211,8 @@ test("copy engine refuses an unreviewed plan before touching IndexedDB", async (
     isSupportedLegacyStoreSchema: () => true,
     isComparisonSafeForMigration: () => true,
     validateMigrationJournalTransitions: () => ({ ok: true }),
-    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal
+    validateMigrationLifecycleJournal: loadMigrationApi().validateMigrationLifecycleJournal,
+    verifyPersistedArchive: async () => ({ ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" } })
   });
   assert.equal(result.ok, false);
   assert.equal(result.code, "indexeddb-copy-recovery-required");
@@ -783,7 +784,7 @@ test("persistent migration journal rejects completion events without a recognize
     sourceRevision: "revision-a", timestamp: "2026-12-10T00:00:00.000Z"
   }, { validateMigrationJournalTransitions: () => ({ ok: true }) });
   assert.equal(result.ok, false);
-  assert.equal(result.code, "migration-journal-hash-binding-invalid");
+  assert.equal(result.code, "migration-journal-must-start-with-inspection");
   assert.equal((await api.inspectPersistentMigrationJournal(factory, "owner-a", "archive-a", identity.attemptId, {
     validateMigrationJournalTransitions: () => ({ ok: true })
   })).code, "migration-journal-not-found");
