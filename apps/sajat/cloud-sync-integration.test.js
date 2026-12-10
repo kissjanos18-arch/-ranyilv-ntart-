@@ -258,11 +258,11 @@ test("SAJÁT owner readiness executes read-only snapshot and migration-plan chec
    driveGpsSession:null,
    lastReminderDate:"",
    myshiftPreparedMigration:{
-    ownerUserId:ownerId,archiveId:"archive-readiness",
+    ownerUserId:ownerId,archiveId:"archive-readiness",protectionGeneration:7,
     strategy:"create-new-targets",mergePlan:null,
-    plan:{readOnly:true,executesMigration:false,code:"indexeddb-copy-plan-ready",databases:[
-     {targetName:"myshift_sajat_auto_backups_v1:"+encodeURIComponent(ownerId)},
-     {targetName:"myshift_sajat_job_file_v1:"+encodeURIComponent(ownerId)}
+    plan:{ownerUserId:ownerId,archiveId:"archive-readiness",protectionGeneration:7,readOnly:true,executesMigration:false,code:"indexeddb-copy-plan-ready",databases:[
+     {sourceName:"myshift_auto_backups_v1",storeName:"snapshots",targetName:"myshift_sajat_auto_backups_v1:"+encodeURIComponent(ownerId)},
+     {sourceName:"myshift_job_file_v1",storeName:"files",targetName:"myshift_sajat_job_file_v1:"+encodeURIComponent(ownerId)}
     ]}
    },
    Object,encodeURIComponent
