@@ -259,7 +259,7 @@ test("SAJÁT owner readiness executes read-only snapshot and migration-plan chec
  const context=makeContext();
  vm.runInNewContext(readinessSource,context);
  const ready=context.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
- assert.equal(ready.ready,true);
+ assert.equal(ready.ready,true,JSON.stringify(ready.checks));
  assert.equal(ready.paths.length,13);
  assert.equal(ready.readOnly,true);
  assert.equal(ready.legacyFallbackAllowed,false);
