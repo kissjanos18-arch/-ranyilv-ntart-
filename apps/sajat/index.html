@@ -5688,6 +5688,8 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }
  },
  async executePreparedCopy(){
+  let copyPhaseEntered=false;
+  try{
   const prepared=myshiftPreparedMigration;
   const userId=myshiftCloudUser?.id;
   if(!prepared||!userId||prepared.ownerUserId!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("Nincs ehhez a bejelentkezett tulajdonoshoz kötött, friss másolási terv.");
@@ -5705,6 +5707,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }
   const copyPhase=myshiftCloudLifecycle.beginCopy();
   if(!copyPhase.ok)throw new Error("A migrációs lifecycle nem engedélyezte a másolási szakaszt: "+copyPhase.code);
+  copyPhaseEntered=true;
   const protectionProvider=()=>myshiftCloudLifecycle.migrationProtectionSnapshot();
   const verifyPersistedArchive=(ownerId,archiveId)=>window.MYSHIFT_INDEXEDDB_MIGRATION.verifyPersistedOwnerArchive(
    indexedDB,indexedDB,ownerId,archiveId,protectionProvider
@@ -5751,7 +5754,23 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   }catch(error){
    myshiftCloudStatus("Az adattér aktiválódott, de a felhőszinkron ellenőrzése még szükséges: "+(error.message||"ismeretlen hiba"),true);
   }
-  return Object.freeze({...result,cloudSyncStatus});
+  }catch(error){
+   myshiftPreparedMigration=null;
+   const state=myshiftCloudLifecycle.snapshot();
+   if(copyPhaseEntered&&["copying","verification-required"].includes(state.state)){
+    const recovery=myshiftCloudLifecycle.requireRecovery();
+    if(!recovery.ok)myshiftCloudStatus("A migráció hibával leállt; a helyreállítási zárolás állapotát kézzel ellenőrizni kell.",true);
+    else myshiftCloudStatus("A migráció megszakadt. A régi adatok megmaradtak; az új szinkron helyreállítási ellenőrzésig zárolva marad.",true);
+   }else if(!copyPhaseEntered&&state.state==="quiesced"){
+    const resumed=myshiftCloudLifecycle.abortQuiesce();
+    if(resumed.ok&&myshiftCloudUser?.id===userId&&localStorage.getItem(myshiftCloudOwnerKey)===userId){
+     myshiftCloudReady=true;
+     myshiftCloudStartPolling();
+     myshiftCloudStatus("Az előkészítés nem indította el a másolást. A régi adattér változatlanul aktív; a felhőszinkron újraindult.",true);
+    }
+   }
+   throw error;
+  }
  }
 });
 const myshiftCloudPendingWaits=new Set();
