@@ -1188,6 +1188,71 @@ test("persistent recovery inspection is read-only and refuses reused attempts", 
   assert.equal(result.previousMigrationId, "migration-old");
 });
 
+
+test("recovery inspector never authorizes restart when only one target database exists", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const partialTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const partialStore = partialTarget.createObjectStore("snapshots", { keyPath: "id" });
+  partialStore.rows.set("preserve-me", { id: "preserve-me", value: "manual review fixture" });
+  factory.dbs.set(partialTarget.name, partialTarget);
+
+  const identity = {
+    ownerUserId: "owner-partial", archiveId: "archive-partial",
+    attemptId: "attempt-partial-old", verificationId: "verify-partial-old",
+    context: {
+      schemaVersion: 1, migrationId: "migration-partial", ownerUserId: "owner-partial",
+      archiveId: "archive-partial",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ],
+      protectionGeneration: "generation-partial", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const migrationApi = {
+    validateMigrationJournalTransitions: () => ({ ok: true, stepStates: { backups: "inspecting", jobFiles: "new" } }),
+    isMigrationPreflightRevalidated: () => true,
+    classifyMigrationRecoveryAttempt: input => {
+      assert.equal(input.previousJournal.attemptId, "attempt-partial-old");
+      assert.deepEqual(input.currentTargets, {
+        backups: { exists: true }, jobFiles: { exists: false }
+      });
+      // Even an overly permissive classifier cannot override the two-target empty gate.
+      return "safe-to-restart-from-empty";
+    }
+  };
+  const saved = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-partial-old:1", attemptId: "attempt-partial-old",
+    verificationId: "verify-partial-old", step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:01.000Z"
+  }, migrationApi);
+  assert.equal(saved.ok, true);
+
+  const result = await api.inspectPersistentMigrationRecovery(factory, {
+    ownerUserId: "owner-partial", archiveId: "archive-partial", migrationId: "migration-partial",
+    previousAttemptId: "attempt-partial-old", nextAttemptId: "attempt-partial-new",
+    previousPreflight: {}, currentPreflight: {},
+    currentTargets: { backups: { exists: true }, jobFiles: { exists: false } }
+  }, migrationApi);
+
+  assert.equal(result.ok, true);
+  assert.equal(result.code, "recovery-manual-review-required");
+  assert.equal(result.classification, "safe-to-restart-from-empty");
+  assert.equal(result.resumeAllowed, false);
+  assert.equal(result.restartFromEmptyAllowed, false);
+  assert.equal(result.manualReviewRequired, true);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.createsTargets, false);
+  assert.equal(result.writesJournal, false);
+  assert.equal(result.deletesLegacyData, false);
+  assert.deepEqual(Array.from(partialStore.rows.values()), [
+    { id: "preserve-me", value: "manual review fixture" }
+  ]);
+  assert.equal((await factory.databases()).some(row => row.name === "myshift_sajat_job_file_v1"), false);
+});
+
 test("copy engine fails closed for malformed plans without opening IndexedDB", async () => {
   const api = load();
   let opens = 0;
