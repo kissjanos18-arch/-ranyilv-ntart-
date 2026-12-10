@@ -5,6 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
 const source = fs.readFileSync(path.join(__dirname, "indexeddb-copy-engine.js"), "utf8");
+const migrationSource = fs.readFileSync(path.join(__dirname, "indexeddb-migration.js"), "utf8");
 
 function load() {
   const window = {};
@@ -12,9 +13,125 @@ function load() {
   return window.MYSHIFT_INDEXEDDB_COPY_ENGINE;
 }
 
+function loadMigrationApi() {
+  const window = {};
+  vm.runInNewContext(migrationSource, { window, Blob, ArrayBuffer, Uint8Array, Map, Set, Promise, Date, Error, TypeError, Object, Array, String, Number });
+  return window.MYSHIFT_INDEXEDDB_MIGRATION;
+}
+
+class FakeTransaction {
+  constructor(db) { this.db = db; this.pending = 0; this.aborted = false; this.error = null; }
+  objectStore(name) {
+    if (!this.db.stores.has(name)) throw new Error("missing-store");
+    return this.db.stores.get(name);
+  }
+  enqueue(fn) {
+    this.pending += 1;
+    queueMicrotask(() => {
+      if (!this.aborted) {
+        try { fn(); } catch (error) { this.error = error; this.abort(); }
+      }
+      this.pending -= 1;
+      this.maybeComplete();
+    });
+  }
+  maybeComplete() {
+    if (this.aborted || this.pending !== 0 || this.completionQueued) return;
+    this.completionQueued = true;
+    queueMicrotask(() => {
+      this.completionQueued = false;
+      if (!this.aborted && this.pending === 0 && this.oncomplete) this.oncomplete();
+    });
+  }
+  abort() {
+    if (this.aborted) return;
+    this.aborted = true;
+    queueMicrotask(() => { if (this.onabort) this.onabort(); });
+  }
+}
+
+class FakeStore {
+  constructor(options) {
+    this.keyPath = options.keyPath;
+    this.autoIncrement = options.autoIncrement === true;
+    this.indexNames = [];
+    this.rows = new Map();
+  }
+  get(key) {
+    const request = {};
+    this.tx.enqueue(() => { request.result = this.rows.get(key); if (request.onsuccess) request.onsuccess(); });
+    return request;
+  }
+  put(value) {
+    const request = {};
+    this.tx.enqueue(() => {
+      this.rows.set(value[this.keyPath], value);
+      request.result = value[this.keyPath];
+      if (request.onsuccess) request.onsuccess();
+    });
+    return request;
+  }
+}
+
+class FakeDatabase {
+  constructor(name, version) {
+    this.name = name;
+    this.version = version;
+    this.stores = new Map();
+    this.objectStoreNames = [];
+    this.objectStoreNames.contains = value => this.objectStoreNames.includes(value);
+  }
+  createObjectStore(name, options) {
+    const store = new FakeStore(options);
+    this.stores.set(name, store);
+    this.objectStoreNames.push(name);
+    return store;
+  }
+  transaction(names) {
+    const tx = new FakeTransaction(this);
+    const requested = Array.isArray(names) ? names : [names];
+    tx.objectStore = name => {
+      if (!requested.includes(name)) throw new Error("store-not-in-transaction");
+      const store = this.stores.get(name);
+      if (!store) throw new Error("missing-store");
+      store.tx = tx;
+      return store;
+    };
+    return tx;
+  }
+  close() {}
+}
+
+class FakeIndexedDBFactory {
+  constructor() { this.dbs = new Map(); }
+  async databases() { return Array.from(this.dbs.values(), db => ({ name: db.name, version: db.version })); }
+  open(name, version) {
+    const request = {};
+    queueMicrotask(() => {
+      let db = this.dbs.get(name);
+      if (!db) {
+        db = new FakeDatabase(name, version || 1);
+        this.dbs.set(name, db);
+        let aborted = false;
+        request.result = db;
+        request.transaction = { abort() { aborted = true; } };
+        if (request.onupgradeneeded) request.onupgradeneeded({ target: request });
+        if (aborted) {
+          request.error = new Error("upgrade-aborted");
+          if (request.onerror) request.onerror();
+          return;
+        }
+      }
+      request.result = db;
+      if (request.onsuccess) request.onsuccess();
+    });
+    return request;
+  }
+}
+
 test("copy engine import is inert and exposes only the explicit copy operation", () => {
   const api = load();
-  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal"].sort());
+  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal", "appendPersistentMigrationJournalEvent"].sort());
 });
 
 test("copy engine refuses missing dependencies without opening or creating a database", async () => {
@@ -166,4 +283,83 @@ test("persistent journal inspection rejects missing IndexedDB support", async ()
       validateMigrationJournalTransitions: () => ({ ok: true })
     })
   );
+});
+
+test("persistent migration journal stores validated owner-bound phase transitions", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a",
+    archiveId: "archive-a",
+    attemptId: "attempt-a",
+    verificationId: "verification-a"
+  };
+  const phases = [
+    ["inspection-started", {}],
+    ["inspection-finished", {}],
+    ["copy-started", {}],
+    ["copy-finished", {}],
+    ["verification-finished", {
+      verified: true,
+      sourceRevision: "1:0:0",
+      targetRevision: "1:0:0"
+    }]
+  ];
+  for (let i = 0; i < phases.length; i += 1) {
+    const [type, extra] = phases[i];
+    const result = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+      sequence: i + 1,
+      eventId: "attempt-a:" + (i + 1),
+      attemptId: identity.attemptId,
+      verificationId: identity.verificationId,
+      step: "backups",
+      type,
+      timestamp: new Date(1700000000000 + i * 1000).toISOString(),
+      ...extra
+    }, migrationApi);
+    assert.equal(result.ok, true, type);
+  }
+  const inspected = await api.inspectPersistentMigrationJournal(
+    factory, identity.ownerUserId, identity.archiveId, identity.attemptId, migrationApi
+  );
+  assert.equal(inspected.ok, true);
+  assert.equal(inspected.validation.stepStates.backups, "verified");
+  assert.equal(inspected.validation.stepStates.jobFiles, "new");
+  assert.equal(inspected.record.ownerUserId, identity.ownerUserId);
+  assert.equal(inspected.record.archiveId, identity.archiveId);
+});
+
+test("persistent migration journal rejects owner identity changes and invalid event order", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const identity = {
+    ownerUserId: "owner-a",
+    archiveId: "archive-a",
+    attemptId: "attempt-a",
+    verificationId: "verification-a"
+  };
+  const first = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-a:1", attemptId: "attempt-a",
+    verificationId: "verification-a", step: "backups",
+    type: "inspection-started", timestamp: new Date(1700000000000).toISOString()
+  }, migrationApi);
+  assert.equal(first.ok, true);
+  const switched = await api.appendPersistentMigrationJournalEvent(factory, {
+    ...identity, ownerUserId: "owner-b"
+  }, {
+    sequence: 2, eventId: "attempt-a:2", attemptId: "attempt-a",
+    verificationId: "verification-a", step: "backups",
+    type: "inspection-finished", timestamp: new Date(1700000001000).toISOString()
+  }, migrationApi);
+  assert.equal(switched.ok, false);
+  assert.equal(switched.code, "migration-journal-identity-conflict");
+  const invalidOrder = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 2, eventId: "attempt-a:2", attemptId: "attempt-a",
+    verificationId: "verification-a", step: "backups",
+    type: "copy-started", timestamp: new Date(1700000001000).toISOString()
+  }, migrationApi);
+  assert.equal(invalidOrder.ok, false);
+  assert.equal(invalidOrder.code, "migration-journal-transition-rejected");
 });
