@@ -645,6 +645,41 @@ test("persistent migration journal fails closed when identity scanning is unsupp
   assert.equal(journalDb.stores.get("attempts").rows.size, 0);
 });
 
+test("persistent migration journal rejects malformed identity scan results", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const journalDb = new FakeDatabase("myshift_sajat_indexeddb_migration_journal_v1", 1);
+  journalDb.createObjectStore("attempts", { keyPath: "key" });
+  journalDb.stores.get("attempts").getAll = function () {
+    const request = {};
+    this.tx.enqueue(() => { request.result = { unexpected: true }; if (request.onsuccess) request.onsuccess(); });
+    return request;
+  };
+  factory.dbs.set(journalDb.name, journalDb);
+  const identity = {
+    ownerUserId: "owner-a", archiveId: "archive-a", attemptId: "attempt-malformed-scan",
+    verificationId: "verification-a",
+    context: {
+      schemaVersion: 1, migrationId: "migration-malformed-scan", ownerUserId: "owner-a",
+      archiveId: "archive-a",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "a".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "b".repeat(64) }
+      ]
+    }
+  };
+  const result = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-malformed-scan:1", attemptId: identity.attemptId,
+    verificationId: identity.verificationId, step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:00.000Z"
+  }, migrationApi);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "migration-journal-identity-scan-invalid");
+  assert.equal(journalDb.stores.get("attempts").rows.size, 0);
+});
+
 test("persistent migration journal fails closed when the identity scan errors", async () => {
   const api = load();
   const migrationApi = loadMigrationApi();
