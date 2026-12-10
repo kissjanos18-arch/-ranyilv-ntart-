@@ -6036,9 +6036,15 @@ function myshiftCloudPersistOwnerSnapshot({allowUnclaimed=false,data=null}={}){
  let ownerMarker;try{ownerMarker=localStorage.getItem(myshiftCloudOwnerKey);}catch(_){return {ok:false,code:"owner-marker-unavailable"};}
  if(ownerMarker!==route.ownerId&&!(allowUnclaimed&&ownerMarker===null))return {ok:false,code:"legacy-owner-mismatch"};
  const snapshot=JSON.stringify(data||myshiftCloudSnapshot());
+ const entries=[{key:"personal_snapshot_v1",value:snapshot}];
+ let activeDrive=null;
  try{
-  route.storage.writeBatch([{key:"personal_snapshot_v1",value:snapshot}]);
+  if(ownerMarker===route.ownerId||allowUnclaimed&&ownerMarker===null)activeDrive=localStorage.getItem("myshift_drive_active_v1");
+  if(activeDrive!==null)entries.push({key:"drive_active_session_v1",value:activeDrive});
+  route.storage.writeBatch(entries);
   if(!route.isCurrent()||route.storage.getItem("personal_snapshot_v1")!==snapshot)return {ok:false,code:"owner-snapshot-readback-failed"};
+  if(activeDrive!==null&&route.storage.getItem("drive_active_session_v1")!==activeDrive)return {ok:false,code:"owner-drive-session-readback-failed"};
+  if(activeDrive===null&&route.storage.getItem("drive_active_session_v1")!==null){route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return {ok:false,code:"owner-drive-session-clear-failed"};}
   return {ok:true,ownerId:route.ownerId,revision:route.revision};
  }catch(error){return {ok:false,code:"owner-snapshot-write-failed",error};}
 }
@@ -6097,9 +6103,9 @@ function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
   const old=parsedSettings;
   settings={commuteDistance:0,commuteRate:30,kmRate:7,...old,rate:old.rate??old.hourlyRate,overtime:old.overtime??old.overtimePercent,sick:old.sick??old.sickPercent,vacation:old.vacation??old.vacationAllowance};
   loadSettings();loadWork(works.find(entry=>entry&&entry.date===selectedDate)||null);renderAll();
-  if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
   const ownerSave=myshiftCloudPersistOwnerSnapshot({allowUnclaimed:claimUnowned&&ownerBefore===null});
   if(!ownerSave.ok)return {ok:false,code:"owner-snapshot-save-failed",details:ownerSave.code};
+  if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
   return {ok:true,code:"owner-matched-legacy-data-loaded"};
  }catch(error){return {ok:false,code:"legacy-data-read-failed",error};}
 }
@@ -10055,7 +10061,10 @@ function driveGpsDistance(a,b){
 }
 function driveGpsSaveSession(){
  if(!myshiftCloudCanWriteLocalState())return false;
- if(driveGpsSession)localStorage.setItem(driveGpsStoreKey,JSON.stringify(driveGpsSession));
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return false;
+ if(driveGpsSession){const value=JSON.stringify(driveGpsSession);route.storage.setItem("drive_active_session_v1",value);if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==value)return false;localStorage.setItem(driveGpsStoreKey,value);}
+ else{route.storage.removeItem("drive_active_session_v1");if(!route.isCurrent()||route.storage.getItem("drive_active_session_v1")!==null)return false;localStorage.removeItem(driveGpsStoreKey);}
+ return true;
 }
 function initDriveGpsMap(){
  const host=$("driveGpsMap");
@@ -10149,7 +10158,8 @@ function stopDriveTracking(cancelled=false){
  if($("driveGpsStatus")&&!cancelled)$("driveGpsStatus").textContent="Az útvonal mentése befejeződött.";
 }
 function restoreDriveGpsSession(){
- try{const saved=JSON.parse(localStorage.getItem(driveGpsStoreKey)||"null");if(saved&&saved.startedAt&&Array.isArray(saved.route)){driveGpsSession=saved;renderDriveGps();}}catch(e){localStorage.removeItem(driveGpsStoreKey);}
+ const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent()){driveGpsSession=null;renderDriveGps();return false;}
+ try{const raw=route.storage.getItem("drive_active_session_v1");const saved=JSON.parse(raw||"null");if(saved&&saved.startedAt&&Array.isArray(saved.route)){driveGpsSession=saved;renderDriveGps();return true;}driveGpsSession=null;renderDriveGps();return false;}catch(e){driveGpsSession=null;renderDriveGps();return false;}
 }
 
 function renderDrives(){
