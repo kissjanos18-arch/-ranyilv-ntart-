@@ -27,6 +27,19 @@ function createPersonalCloudSyncLifecycle(options){
     :Object.freeze({ok:false,code:"stale-operation-error-discarded",snapshot:snapshot()})
   ).finally(()=>{if(lifecycle.snapshot().state==="quiescing")lifecycle.finishQuiesceOperation(token);else lifecycle.finishOperation(token);});
  }
+ function runSync(kind,userId,operation){
+  if(typeof operation!=="function")return Object.freeze({ok:false,code:"operation-must-be-function"});
+  const started=lifecycle.startOperation(kind,userId);
+  if(!started.ok)return Object.freeze({ok:false,code:started.code,snapshot:snapshot()});
+  const token=started.token,isCurrent=()=>{const current=lifecycle.snapshot();return current.generation===token.generation&&current.sessionUserId===token.userId&&(current.state==="legacy-active"||current.state==="new-namespace-active");};
+  try{
+   if(!isCurrent())return Object.freeze({ok:false,code:"stale-operation-before-start",snapshot:snapshot()});
+   const value=operation(Object.freeze({token,isCurrent}));
+   if(value&&typeof value.then==="function")return Object.freeze({ok:false,code:"async-operation-passed-to-runSync",snapshot:snapshot()});
+   return isCurrent()?Object.freeze({ok:true,code:"operation-completed",value,snapshot:snapshot()}):Object.freeze({ok:false,code:"stale-operation-result-discarded",snapshot:snapshot()});
+  }catch(error){return isCurrent()?Object.freeze({ok:false,code:"operation-failed",error,snapshot:snapshot()}):Object.freeze({ok:false,code:"stale-operation-error-discarded",snapshot:snapshot()});}
+  finally{lifecycle.finishOperation(token);}
+ }
  function registerTimer(handle,cancel){
   if(handle===null||handle===undefined||typeof cancel!=="function")return Object.freeze({ok:false,code:"invalid-timer-registration"});
   if(!lifecycle.snapshot().syncAllowed)return Object.freeze({ok:false,code:"timer-registration-blocked-by-lifecycle"});
@@ -50,7 +63,7 @@ function createPersonalCloudSyncLifecycle(options){
  function wait(kind,userId,milliseconds){return run(kind,userId,async context=>{const elapsed=await delay(milliseconds);return elapsed===true&&context.isCurrent();});}
  function cancelAllTimers(){const entries=Array.from(timers.entries());timers.clear();for(const [,entry] of entries){try{entry.cancel(entry.handle);}catch(_){}}return entries.length;}
  function requestQuiesce(){cancelAllTimers();const result=lifecycle.requestQuiesce();return Object.freeze({...result,snapshot:snapshot()});}
- return Object.freeze({snapshot,migrationProtectionSnapshot,run,registerTimer,createDelay,delay,wait,waitForIdle,waitForQuiescence,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
+ return Object.freeze({snapshot,migrationProtectionSnapshot,run,runSync,registerTimer,createDelay,delay,wait,waitForIdle,waitForQuiescence,cancelAllTimers,requestQuiesce,bindSession:lifecycle.bindSession,abortQuiesce:lifecycle.abortQuiesce,enterReview:lifecycle.enterReview,beginCopy:lifecycle.beginCopy,requireVerification:lifecycle.requireVerification,activateNewNamespace:lifecycle.activateNewNamespace,requireRecovery:lifecycle.requireRecovery});
 }
 global.MYSHIFT_PERSONAL_CLOUD_SYNC_LIFECYCLE=Object.freeze({createPersonalCloudSyncLifecycle});
 })(typeof window!=="undefined"?window:globalThis);
