@@ -508,6 +508,7 @@ test("SAJÁT active GPS session is restored and cleared only through the authent
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const save=html.slice(html.indexOf("function driveGpsSaveSession("),html.indexOf("function initDriveGpsMap("));
  assert.match(save,/route\.storage\.setItem\("drive_active_session_v1"/);
+ assert.match(html,/if\(driveGpsSession\)activeDrive=JSON\.stringify\(driveGpsSession\)/);
  assert.match(save,/route\.storage\.removeItem\("drive_active_session_v1"\)/);
  const restore=html.slice(html.indexOf("function restoreDriveGpsSession("),html.indexOf("function renderDrives("));
  assert.match(restore,/myshiftCloudResolveOwnerRoute\(\)/);
