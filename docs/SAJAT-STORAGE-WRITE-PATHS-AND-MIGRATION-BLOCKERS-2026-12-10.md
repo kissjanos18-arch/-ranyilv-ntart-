@@ -310,3 +310,8 @@ When the user explicitly selects local-data deletion during account deletion, cl
 ### Three-app client storage boundary assertions
 
 Additional boundary tests now assert that CÉGES does not reference SAJÁT owner-scoped local or IndexedDB namespaces and continues to use only its organization preference namespace, while KÖZPONTI does not access localStorage, sessionStorage or IndexedDB for personal data. These are source-boundary checks, not a claim that same-origin applications are isolated against arbitrary same-origin JavaScript; the shared-origin limitation remains documented above.
+
+
+### JOB FILE UI is cleared on account identity changes
+
+When the Auth identity changes or signs out, the in-memory cleanup now closes any open JOB FILE preview, resets the selected project/folder and rerenders the empty file panel. The asynchronous file-list renderer already captures the database-bound owner route and discards results if that route becomes stale, preventing a delayed old-account query from repopulating the new account's screen. The Service Worker cache was advanced to v73.
