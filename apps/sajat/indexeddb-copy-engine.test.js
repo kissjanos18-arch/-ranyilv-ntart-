@@ -1970,7 +1970,7 @@ test("copy engine copies and verifies isolated backup and JOB FILE databases inc
     })
   }, migrationApi);
 
-  assert.equal(result.ok, true, result.reason || result.code);
+  assert.equal(result.ok, true, result.reason || result.code + ": " + JSON.stringify(result));
   assert.equal(result.code, "indexeddb-targets-copied-and-verified");
   assert.equal(result.createsTargets, true);
   assert.equal(result.deletesLegacyData, false);
