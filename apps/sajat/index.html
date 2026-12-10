@@ -6672,13 +6672,6 @@ function renderDailyTimeline(){
  $("timelineSummary").innerHTML=view.summaryHtml;
  $("dailyTimelineContent").innerHTML=view.contentHtml;
 }
-let myshiftCompanyOrganizations=[];
-let myshiftCompanyMemberships=[];
-let myshiftCompanyOrganizationId="";
-let myshiftCompanyMemberNames={};
-let myshiftCompanyAccessCheckRunning=false;
-let myshiftCompanyAccessRevoked=false;
-let myshiftCompanyAccessPollTimer=null;
 
 
 async function myshiftSelectWorkspace(workspace){
@@ -6698,18 +6691,10 @@ async function myshiftRestoreWorkspace(){
  showPage("home");
 }
 
-let myshiftCompanyAuditAccess=false;
-let myshiftCompanyProjectManagerAccess=false;
 
 
 
 
-let myshiftCompanyCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
-let myshiftCompanyCalendarEntries=[];
-let myshiftCompanyCalendarSelectedDate="";
-let myshiftCompanyCalendarMembers=[];
-let myshiftCompanyCalendarMembersOrganizationId="";
-let myshiftCompanyCalendarSelectedUserId="";
 
 
 
@@ -6733,24 +6718,6 @@ let myshiftCompanyCalendarSelectedUserId="";
  
 
 
-let myshiftCompanyProjects=[];
-let myshiftCompanyProjectAssignments=[];
-let myshiftCompanyProjectMembers=[];
-
-
-
-
-let myshiftCompanyProjectMap=null;
-let myshiftCompanyProjectMapMarkers=[];
-
-
-
-
-
-
-
-
-let myshiftCompanyTimelineMembers=[];
 
 
 
@@ -6761,9 +6728,18 @@ let myshiftCompanyTimelineMembers=[];
 
 
 
-let myshiftCompanyDrivesMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
-let myshiftCompanyDrivesSelectedDate="";
-let myshiftCompanyDrives=[];
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -6773,7 +6749,6 @@ let myshiftCompanyDrives=[];
 
 
 /* MYSHIFT Céges – elkülönített, adatbázisba mentett GPS-útvonal */
-let myshiftCompanyGpsMap=null,myshiftCompanyGpsLine=null,myshiftCompanyGpsMarker=null,myshiftCompanyGpsLocationMarker=null,myshiftCompanyGpsLocationWatch=null,myshiftCompanyGpsWatch=null,myshiftCompanyGpsTimer=null,myshiftCompanyGpsSession=null,myshiftCompanyGpsPoints=[],myshiftCompanyGpsSequence=0,myshiftCompanyGpsLastPoint=null,myshiftCompanyGpsKm=0,myshiftCompanyGpsStartedAt=0,myshiftCompanyGpsPointQueue=Promise.resolve(),myshiftCompanyGpsFinalizationPending=false;
 
 
 
@@ -6782,10 +6757,6 @@ let myshiftCompanyGpsMap=null,myshiftCompanyGpsLine=null,myshiftCompanyGpsMarker
 
 
 /* MYSHIFT Céges – szervezeti járműpark */
-let myshiftCompanyVehicles=[];
-
-
-let myshiftCompanyPendingInspectionAlerts=[];
 
 
 
@@ -6801,17 +6772,14 @@ let myshiftCompanyPendingInspectionAlerts=[];
 
 
 
-let myshiftCompanyEmployeeSelectedUserId="";
+
+
 
 
 
 
  
 
-let myshiftCompanyScheduleAbsences=[];
-let myshiftCompanyScheduleAssignments=[];
-let myshiftCompanyScheduleMemberNames=new Map();
-let myshiftCompanyScheduleCalendarMonth=null;
 
 
 
@@ -6822,11 +6790,6 @@ let myshiftCompanyScheduleCalendarMonth=null;
 
 /* Céges JOB FILE – Supabase Storage + projektazonos metaadatok. */
 const MYSHIFT_COMPANY_JOBFILE_BUCKET="myshift-job-files";
-let myshiftCompanyJobFileProjectId="";
-let myshiftCompanyJobFileFolderId="";
-let myshiftCompanyJobFileFolders=[];
-let myshiftCompanyJobFileFiles=[];
-let myshiftCompanyJobFileOrganizationId="";
 
 
 
@@ -6841,17 +6804,12 @@ let myshiftCompanyJobFileOrganizationId="";
 
 
 /* Céges projekt-térkép és részletes projektadatlap – személyes MYSHIFT funkciómintájára, szervezeti adatkörrel. */
-let myshiftCompanyProjectMapPeriod="all";
-let myshiftCompanyProjectMapWorkEntries=[];
-let myshiftCompanyProjectDetailId="";
-
-
-let myshiftCompanyLocationMap=null,myshiftCompanyLocationMarker=null,myshiftCompanyLocationTarget="new",myshiftCompanyLocationPoint=null;
 
 
 
 
-let myshiftCompanyVaultFiles=[];
+
+
 
 
 
