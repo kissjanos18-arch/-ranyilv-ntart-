@@ -1928,6 +1928,105 @@
     }
   }
 
+  function isExistingTargetMergeSchema(schema) {
+    return Boolean(schema && schema.keyPath === "id" &&
+      schema.autoIncrement === false && Array.isArray(schema.indexes) &&
+      schema.indexes.length === 0);
+  }
+
+  async function buildExistingTargetMergePlan(input) {
+    const blocked = (code, details) => ({
+      ok: false, code, details: details || null, readOnly: true,
+      executesMigration: false, overwritesTargetRecords: false,
+      deletesSourceRecords: false
+    });
+    if (!input || typeof input.ownerUserId !== "string" || !input.ownerUserId.trim() ||
+        typeof input.archiveId !== "string" || !input.archiveId.trim() ||
+        typeof input.jobFileOwnerMarker !== "string" ||
+        !input.backups || !input.jobFiles ||
+        !Array.isArray(input.backups.sourceRecords) || !Array.isArray(input.backups.targetRecords) ||
+        !Array.isArray(input.jobFiles.sourceRecords) || !Array.isArray(input.jobFiles.targetRecords)) {
+      return blocked("existing-target-merge-input-invalid");
+    }
+    const ownerUserId = input.ownerUserId;
+    if (!isStableMigrationProtectionSnapshot(input.protection, ownerUserId)) {
+      return blocked("existing-target-merge-session-not-quiesced");
+    }
+    const archive = input.archiveVerification && input.archiveVerification.ownerArchive;
+    if (!input.archiveVerification || input.archiveVerification.ok !== true ||
+        !archive || archive.verified !== true || archive.persisted !== true ||
+        archive.ownerUserId !== ownerUserId || archive.archiveId !== input.archiveId ||
+        archive.journalStatus !== "verified") {
+      return blocked("existing-target-merge-archive-not-verified");
+    }
+    if (input.jobFileOwnerMarker !== ownerUserId) {
+      return blocked("existing-target-merge-job-file-owner-mismatch");
+    }
+    const rows = [
+      { key: "backups", storeName: "snapshots", sourceName: "myshift_auto_backups_v1", targetPrefix: "myshift_sajat_auto_backups_v1:", value: input.backups },
+      { key: "jobFiles", storeName: "files", sourceName: "myshift_job_file_v1", targetPrefix: "myshift_sajat_job_file_v1:", value: input.jobFiles }
+    ];
+    const plans = {};
+    for (const row of rows) {
+      const value = row.value;
+      const expectedTarget = row.targetPrefix + encodeURIComponent(ownerUserId);
+      if (value.sourceName !== row.sourceName || value.targetName !== expectedTarget ||
+          value.storeName !== row.storeName ||
+          value.sourceVersion !== 1 || value.targetVersion !== 1 ||
+          !isExistingTargetMergeSchema(value.sourceSchema) ||
+          !isExistingTargetMergeSchema(value.targetSchema)) {
+        return blocked("existing-target-merge-schema-or-identity-review-required", { step: row.key });
+      }
+      const sourceInventory = inspectRecordSet(value.sourceRecords);
+      const targetInventory = inspectRecordSet(value.targetRecords);
+      if (!sourceInventory.ok || !targetInventory.ok) {
+        return blocked("existing-target-merge-record-integrity-review-required", {
+          step: row.key, source: sourceInventory, target: targetInventory
+        });
+      }
+      if (row.key === "backups" &&
+          value.sourceRecords.some(record => !record || record.ownerId !== ownerUserId)) {
+        return blocked("existing-target-merge-backup-owner-mismatch");
+      }
+      if (row.key === "backups" &&
+          value.targetRecords.some(record => !record || record.ownerId !== ownerUserId)) {
+        return blocked("existing-target-merge-target-backup-owner-mismatch");
+      }
+      let comparison;
+      try {
+        comparison = await compareRecords(value.sourceRecords, value.targetRecords, input.comparisonOptions);
+      } catch (error) {
+        return blocked("existing-target-merge-comparison-failed", {
+          step: row.key, message: String(error && error.message || error)
+        });
+      }
+      if (!comparison || comparison.incomplete !== false ||
+          !Array.isArray(comparison.missingIds) || !Array.isArray(comparison.mismatchedIds) ||
+          comparison.mismatchedIds.length) {
+        return blocked("existing-target-merge-conflict-or-incomplete-comparison", {
+          step: row.key, comparison
+        });
+      }
+      const missing = new Set(comparison.missingIds);
+      plans[row.key] = {
+        sourceName: row.sourceName, targetName: expectedTarget,
+        storeName: row.storeName, sourceCount: value.sourceRecords.length,
+        targetCount: value.targetRecords.length,
+        addCount: missing.size,
+        addRecords: value.sourceRecords.filter(record => missing.has(record.id)),
+        identicalDuplicateCount: value.sourceRecords.length - missing.size - comparison.mismatchedIds.length
+      };
+    }
+    return {
+      ok: true, code: "existing-target-merge-preflight-ready",
+      ownerUserId, archiveId: input.archiveId,
+      strategy: "preflight-all-then-add-only-per-database-transaction-with-external-recovery-journal",
+      plans, readOnly: true, executesMigration: false,
+      overwritesTargetRecords: false, deletesSourceRecords: false,
+      requiresQuiescedOwnerSession: true, requiresRecoveryJournal: true
+    };
+  }
+
   function validateMigrationLifecycleJournal(journal) {
     const invalid = (status, state) => ({
       ok: false, status, state: state || "invalid",
@@ -1986,5 +2085,5 @@
     };
   }
 
-  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ validateLegacySourceOwnership, isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
+  global.MYSHIFT_INDEXEDDB_MIGRATION = Object.freeze({ buildExistingTargetMergePlan, validateLegacySourceOwnership, isSupportedLegacyStoreSchema, inspectIndexedDB, readDatabaseRecords, inspectRecordSet, inspectMigrationReadiness, inspectExistingMigrationTargets, buildIndexedDBCopyPlan, compareRecords, createOwnerArchiveEnvelope, createOwnerArchiveEnvelopeFromSources, archiveOwnerSources, verifyOwnerArchiveEnvelope, verifyPersistedOwnerArchive, storeOwnerArchiveEnvelope, readOwnerArchiveEnvelope, transitionOwnerArchiveJournal, readOwnerArchiveJournal, isArchiveJournalTransitionAllowed, isComparisonSafeForMigration, isIndexedDBInventorySafeForMigration, isCompleteMigrationPreflight, isMigrationPreflightRevalidated, classifyMigrationAttempt, classifyMigrationTarget, classifyMigrationRecovery, classifyMigrationRecoveryAttempt, isMigrationCompletionVerified, validateMigrationJournal, validateMigrationJournalTransitions, isMigrationJournalConsistentWithVerification, isMigrationVerificationFresh, createMigrationVerificationSnapshot, isMigrationVerificationSnapshotUnchanged, validateMigrationLifecycleJournal });
 })(window);
