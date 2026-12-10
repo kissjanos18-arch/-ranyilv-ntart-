@@ -2120,3 +2120,47 @@ test("global lifecycle recovery-required is terminal and never committed", () =>
     "prepared", "target-created", "recovery-required", "records-copied"
   ])).ok, false);
 });
+
+
+test("recovery target inspection rejects unexpected object stores and schema drift", async () => {
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+
+  const backupSource = new FakeDatabase("myshift_auto_backups_v1", 1);
+  const backupSourceStore = backupSource.createObjectStore("snapshots", { keyPath: "id" });
+  backupSourceStore.rows.set("backup-1", { id: "backup-1", value: "source" });
+  factory.dbs.set(backupSource.name, backupSource);
+
+  const backupTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const backupTargetStore = backupTarget.createObjectStore("snapshots", { keyPath: "id" });
+  backupTargetStore.rows.set("backup-1", { id: "backup-1", value: "source" });
+  backupTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+  // This extra store must prevent an exact-match recovery classification.
+  backupTarget.createObjectStore("unexpected-store", { keyPath: "id" });
+  factory.dbs.set(backupTarget.name, backupTarget);
+
+  const filesSource = new FakeDatabase("myshift_job_file_v1", 1);
+  filesSource.createObjectStore("files", { keyPath: "id" });
+  factory.dbs.set(filesSource.name, filesSource);
+
+  const filesTarget = new FakeDatabase("myshift_sajat_job_file_v1", 1);
+  filesTarget.createObjectStore("files", { keyPath: "id" });
+  filesTarget.createObjectStore("__myshift_migration_meta", { keyPath: "id" });
+  factory.dbs.set(filesTarget.name, filesTarget);
+
+  const report = await migrationApi.inspectExistingMigrationTargets(factory);
+  assert.equal(report.readOnly, true);
+  assert.equal(report.ready, false);
+  assert.equal(report.createsDatabases, false);
+  assert.equal(report.overwritesTargets, false);
+  assert.equal(
+    report.databases.find(row => row.targetName === "myshift_sajat_auto_backups_v1").status,
+    "target-schema-review-required"
+  );
+  assert.equal(
+    report.databases.find(row => row.targetName === "myshift_sajat_job_file_v1").status,
+    "target-exact-match"
+  );
+  assert.equal((await factory.databases()).length, 4);
+  assert.equal(backupTarget.stores.get("snapshots").rows.get("backup-1").value, "source");
+});
