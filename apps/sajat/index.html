@@ -6019,10 +6019,21 @@ function myshiftCloudSetSignedIn(user){myshiftCloudUser=user||null;$("cloudAuthS
 
 
 
+function myshiftCloudResolveOwnerRoute(userId=myshiftCloudUser?.id){
+ const routing=window.MYSHIFT_SAJAT_CLOUD_ROUTING;
+ if(!userId||!routing||typeof routing.resolve!=="function")return null;
+ const route=routing.resolve();
+ return route?.ok===true&&route.ownerId===userId&&route.legacyFallbackAllowed===false&&typeof route.isCurrent==="function"&&route.isCurrent()?route:null;
+}
+function myshiftCloudRequireOwnerRoute(userId=myshiftCloudUser?.id){
+ const route=myshiftCloudResolveOwnerRoute(userId);
+ if(!route)throw new Error("A tulajdonosi munkamenet nem érvényes. A felhőművelet biztonsági okból leállt.");
+ return route;
+}
 function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
 function myshiftCloudHasLocalData(){return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys:["works","drives","projects","settings","myshift_garage_vehicles_v1"].filter(key=>localStorage.getItem(key)!==null)});}
 function myshiftCloudQueuePreApplyBackup(backup,sourceContext){const ownerId=myshiftCloudUser?.id;if(!backup||!ownerId||typeof sourceContext?.isCurrent!=="function"||!sourceContext.isCurrent())return;void myshiftCloudLifecycle.run("apply",ownerId,async backupContext=>{if(!backupContext.isCurrent()||!sourceContext.isCurrent())return false;await myshiftAutoBackupSave(backup);return backupContext.isCurrent()&&sourceContext.isCurrent();});}
-function myshiftCloudApply(data,lifecycleContext=null){const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
+function myshiftCloudApply(data,lifecycleContext=null){const ownerRoute=myshiftCloudRequireOwnerRoute();if(typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A felhőművelet munkamenete időközben megváltozott.");if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;localStorage.setItem("works",JSON.stringify(works));localStorage.setItem("drives",JSON.stringify(drives));localStorage.setItem("projects",JSON.stringify(projects));localStorage.setItem("settings",JSON.stringify(settings));if(Array.isArray(data.garageVehicles))localStorage.setItem("myshift_garage_vehicles_v1",JSON.stringify(garageVehicles));if(myshiftCloudUser)localStorage.setItem(myshiftCloudOwnerKey,myshiftCloudUser.id);loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
 function myshiftCloudEnsureDriveIds(list){
  // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
  // provide a durable identity across devices. The merge layer handles these conservatively.
@@ -6104,7 +6115,8 @@ function myshiftCloudContent(){const d=myshiftCloudSnapshot();delete d.updatedAt
 async function myshiftCloudUploadCore(force=false,retryContext=null,lifecycleContext=null){
  const uploadUserId=retryContext?.userId||myshiftCloudUser?.id;
  const uploadGeneration=retryContext?.generation??myshiftCloudRetryGeneration;
- const uploadIsCurrent=()=>!!uploadUserId&&!!lifecycleContext?.isCurrent()&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
+ const ownerRoute=myshiftCloudResolveOwnerRoute(uploadUserId);
+ const uploadIsCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!uploadUserId&&!!lifecycleContext?.isCurrent()&&uploadGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===uploadUserId;
  if(!uploadIsCurrent())return;
  while(myshiftCloudUploading){const elapsed=await myshiftCloudLifecycleDelay(100);if(elapsed!==true||!uploadIsCurrent())return;}
  myshiftCloudUploading=true;
@@ -6165,7 +6177,8 @@ async function myshiftCloudPrepareLifecycleSession(userId){
 async function myshiftCloudUpload(force=false,retryContext=null){const userId=retryContext?.userId||myshiftCloudUser?.id;if(!userId)return;if(!myshiftCloudEnsureLifecycleSession(userId)){myshiftCloudStatus("A felhőművelet biztonságos fiók-összehangolásra vár.");return;}const result=await myshiftCloudLifecycle.run("write",userId,context=>myshiftCloudUploadCore(force,retryContext,context));if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;if(result.code!=="stale-operation-result-discarded"&&result.code!=="stale-operation-error-discarded")myshiftCloudStatus("A felhőművelet most nem indítható: "+result.code,true);}
 async function myshiftCloudSyncNowCore(context){
  const syncUserId=myshiftCloudUser?.id,syncGeneration=myshiftCloudRetryGeneration;
- const syncIsCurrent=()=>!!syncUserId&&!!context?.isCurrent()&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===syncUserId;
+ const ownerRoute=myshiftCloudResolveOwnerRoute(syncUserId);
+ const syncIsCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!syncUserId&&!!context?.isCurrent()&&syncGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===syncUserId;
  if(!syncIsCurrent()||!myshiftSupabase)return;
  if(!myshiftSupabase||!myshiftCloudUser)return;
  if(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){myshiftCloudSyncAfterSave=true;myshiftCloudStatus("Mentés folyamatban. A felhőellenőrzés a mentés után folytatódik.");return;}
@@ -6207,7 +6220,8 @@ async function myshiftCloudSyncNowCore(context){
 async function myshiftCloudSyncNow(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftSupabase)return;if(!myshiftCloudEnsureLifecycleSession(userId)){const prepared=await myshiftCloudPrepareLifecycleSession(userId);if(!prepared||myshiftCloudUser?.id!==userId)return;}const result=await myshiftCloudLifecycle.run("pull",userId,context=>myshiftCloudSyncNowCore(context));if(result.ok)return result.value;if(result.code==="operation-failed")throw result.error;}
 async function myshiftCloudCheckRemoteCore(context){
  const checkUserId=myshiftCloudUser?.id,checkGeneration=myshiftCloudRetryGeneration;
- const isCurrent=()=>!!checkUserId&&!!context?.isCurrent()&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId;
+ const ownerRoute=myshiftCloudResolveOwnerRoute(checkUserId);
+ const isCurrent=()=>!!ownerRoute&&ownerRoute.isCurrent()&&!!checkUserId&&!!context?.isCurrent()&&checkGeneration===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===checkUserId;
  if(!isCurrent()||document.visibilityState==="hidden")return;
 
  
