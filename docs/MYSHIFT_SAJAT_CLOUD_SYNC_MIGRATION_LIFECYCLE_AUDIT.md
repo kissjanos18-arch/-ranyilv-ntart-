@@ -113,3 +113,25 @@ Ezután jöhet a friss localStorage- és IndexedDB-előellenőrzés, majd az exp
 ## Következő fejlesztési egység
 
 A lifecycle állapotgép tiszta moduljának és célzott tesztjeinek elkészítése, majd a szinkron belépési pontjainak fokozatos, kompatibilis bekötése. A migrációs írási művelet továbbra sem aktiválható addig, amíg az új guard minden sync útvonalon működik, és a quiescence valódi futásidejű bizonyítékokból áll elő.
+
+
+## 2026-12-10 – SAJÁT owner-data readiness gate and activation correction
+
+A latest code review found that the copy executor could reach the namespace activation step after verifying the two IndexedDB targets, even though the complete set of live SAJÁT data paths had not been independently proven ready. IndexedDB copy success alone is not proof that the app's local snapshot, cloud baseline, GPS session, reminders, milestones, automatic backups and JOB FILE readers/writers all use the same owner-bound namespace.
+
+The cutover now has an additional fail-closed gate, `MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId)`. It checks the current authenticated runtime owner, the revision-bound owner storage route, and the live storage adapters for:
+- works, drives, projects, settings and GARAGE snapshot persistence;
+- owner-scoped cloud baseline and owner marker;
+- owner-scoped automatic backup and JOB FILE database routes;
+- GPS active-session state, reminders and work-hour milestones;
+- authenticated capture of legacy personal archive entries.
+
+The migration executor requires all 13 path identifiers and an exact owner match before entering the copy phase. If any path is missing or cannot be verified, it aborts quiescence and resumes the legacy sync only when the old owner marker still matches. The UI distinguishes this pre-copy block from an interrupted copy that genuinely requires recovery.
+
+The gate is a runtime readiness assertion backed by integration tests; it does not itself migrate data or prove real-device behavior. The copy plan still independently rejects missing, stale, conflicting or already-existing target databases. In particular, an existing owner-scoped automatic-backup target must not be overwritten: merging legacy backup records into a populated owner target remains a separate conflict-safe migration requirement and is not silently treated as complete.
+
+Latest verification on commit `5994f220fcea3cd5d3c9be8396a2d35722b9a280`:
+- SAJÁT storage migration suite: 343 passed, 0 failed.
+- Three-PWA syntax checks: pending at the time this note was written.
+
+No legacy IndexedDB database was deleted, no real user browser data was migrated, and no production Supabase data was changed.
