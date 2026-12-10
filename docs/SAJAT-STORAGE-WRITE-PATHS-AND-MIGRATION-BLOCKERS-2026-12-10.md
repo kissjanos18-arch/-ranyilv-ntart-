@@ -371,3 +371,18 @@ The owner-scoped JOB FILE opener previously checked that the per-owner target da
 The opener now identifies the owner-scoped target route and aborts any unexpected upgrade event for that target. The legacy database retains its existing first-use schema creation behavior; only an already-cut-over owner-scoped target is prohibited from being silently recreated. This preserves existing legacy records and makes a missing owner target fail visibly rather than opening an empty replacement. The SAJÁT Service Worker cache advanced to v96, and shell-boundary assertions cover the abort guard and cache version.
 
 This is a race-hardening change to the JOB FILE read/write route; it does not claim the IndexedDB migration has run on a user's browser profile. The migration remains explicit and the legacy source database remains retained.
+
+
+### IndexedDB végrehajtási útvonal bekötve; owner-data-paths readiness még hiányzik – 2026-12-10
+
+A SAJÁT belépési pont most már betölti az IndexedDB másolómotort (indexeddb-copy-engine.js), és az explicit, második felhasználói jóváhagyáshoz kötött executePreparedCopy() a két lehetséges végrehajtási ágat is meghívja: az új owner-céladatbázisok létrehozását/ellenőrzését, illetve a már létező owner-célok add-only összevezetését. A forrásadatbázisok megmaradnak; a célrekordok felülírása tiltott; a másolás előtt archívum-, tulajdonos-, session- és szinkron-quiescence ellenőrzés fut.
+
+**Aktuális blokkoló:** az executePreparedCopy() a window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(userId) szolgáltatástól várja a teljes, 13 elemű adatútvonal-készültségi igazolást (works, drives, projects, settings, garageVehicles, cloudBaseline, ownerMarker, autoBackups, jobFiles, driveActiveSession, reminders, milestones, legacyArchiveCapture). A jelenlegi SAJÁT belépési pont és betöltött modulok között ilyen szolgáltatás nem található. Emiatt a végrehajtás jelenleg szándékosan owner-data-paths-not-ready hibával leáll, mielőtt a másolási lifecycle elindulna. Ezt a kaput nem helyettesítettük statikus vagy kitalált ready=true értékkel.
+
+A következő fejlesztési egység ezért nem újabb másolási motor, hanem az összes felsorolt adatútvonal tényleges kódhelyeinek auditja és egy valós, tesztelt readiness-regiszter létrehozása. Csak az egyenként igazolt owner-scoped olvasási/írási útvonalak kerülhetnek a kész listába. A közös origin miatti same-origin korlát, a legacy források megőrzése és az explicit felhasználói jóváhagyás változatlan.
+
+A PR aktuális kódrevízióján (a7ae60b9c5ec2717af3daac0e0966cd28a239d8a) a storage workflow 429/429 Node teszttel, valamint 3/3 natív Chromium IndexedDB teszttel sikeres; a külön Chromium workflow szintén 3/3 teszttel sikeres. Ezek a motor és a guardok regresszióit ellenőrzik, nem igazolják a valós böngészőprofil migrációját vagy a hiányzó readiness-regisztert.
+
+CI:
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48607778609
+- https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48607778843
