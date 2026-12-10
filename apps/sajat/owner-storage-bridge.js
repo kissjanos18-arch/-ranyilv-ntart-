@@ -19,7 +19,8 @@
  const LEGACY_OWNER_KEY="myshift_local_owner_v1";
  const ARCHIVE_PREFIX="myshift_local_archive_v1:";
  function blocked(code,details){return {ok:false,code,details:details||null,readOnly:true,executed:false,deletedLegacyData:false};}
- function blockedAfterWrite(code,details,rollbackErrors){return {ok:false,code,details:details||null,readOnly:false,executed:true,rolledBack:Array.isArray(rollbackErrors)&&rollbackErrors.length===0,rollbackErrors:rollbackErrors||[],deletedLegacyData:false,activated:false};}\n function stableRead(storage,key){
+ function blockedAfterWrite(code,details,rollbackErrors){return {ok:false,code,details:details||null,readOnly:false,executed:true,rolledBack:Array.isArray(rollbackErrors)&&rollbackErrors.length===0,rollbackErrors:rollbackErrors||[],deletedLegacyData:false,activated:false};}
+ function stableRead(storage,key){
   const first=storage.getItem(key),second=storage.getItem(key);
   if(first!==second)throw new Error("A forrásadat a leltár közben megváltozott: "+key);
   return first;
@@ -91,7 +92,10 @@
     if(stableRead(legacy,entry.legacyKey)!==entry.value){const rollbackErrors=rollbackNewWrites(owner,writes);writesApplied=false;return blockedAfterWrite("legacy-source-changed-after-capture",{key:entry.legacyKey},rollbackErrors);}
    }
    return {ok:true,code:"owner-snapshot-captured-and-verified",ownerId:input.ownerId,entries:sourceEntries.length,written:writes.length,alreadyPresent:sourceEntries.length-writes.length,readOnly:false,executed:true,deletedLegacyData:false,activated:false};
-  }catch(error){\n   if(writesApplied){const rollbackErrors=rollbackNewWrites(owner,writes);return blockedAfterWrite("capture-exception",String(error&&error.message||error),rollbackErrors);}\n   return blocked("capture-exception",String(error&&error.message||error));\n  }
+  }catch(error){
+   if(writesApplied){const rollbackErrors=rollbackNewWrites(owner,writes);return blockedAfterWrite("capture-exception",String(error&&error.message||error),rollbackErrors);}
+   return blocked("capture-exception",String(error&&error.message||error));
+  }
  }
  global.MYSHIFT_SAJAT_OWNER_STORAGE_BRIDGE=Object.freeze({captureLegacySnapshot,staticKeys:STATIC_KEYS,legacyOwnerKey:LEGACY_OWNER_KEY,archivePrefix:ARCHIVE_PREFIX});
 })(window);
