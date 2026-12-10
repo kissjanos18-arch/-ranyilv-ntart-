@@ -359,6 +359,19 @@ test("SAJÁT protected-member policy delegates to the shared company policy",()=
  assert.match(shared,/function isProtectedMember\(member\)/);
 });
 
+test("SAJÁT no longer persists legacy workspace mode or exposes company-mode navigation",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const bootstrap=fs.readFileSync(path.join(__dirname,"personal-bootstrap.js"),"utf8");
+ const lock=fs.readFileSync(path.join(__dirname,"personal-app-lock.js"),"utf8");
+ const navigation=fs.readFileSync(path.join(__dirname,"personal-navigation.css"),"utf8");
+ assert.doesNotMatch(bootstrap,/myshift_sajat_last_workspace_v1/);
+ assert.doesNotMatch(lock,/myshift_sajat_last_workspace_v1|myshift-company-active|myshift-platform-active/);
+ assert.doesNotMatch(html,/myshift_sajat_last_workspace_v1|myshift-company-active|myshift-platform-active|desktopCompany|selectedGroup/);
+ assert.match(html,/<body class="myshift-app-sajat">/);
+ assert.match(navigation,/body\.myshift-app-sajat nav\.glass-nav/);
+ assert.doesNotMatch(navigation,/myshift-company-active|myshift-platform-active/);
+});
+
 test("SAJÁT workspace switch routes company users to the standalone CÉGES PWA",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
