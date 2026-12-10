@@ -1225,7 +1225,7 @@ test("recovery inspector never authorizes restart when only one target database 
       return "safe-to-restart-from-empty";
     },
     inspectExistingMigrationTargets: async () => ({
-      readOnly: true, ready: false,
+      readOnly: true, ready: true,
       databases: [
         { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 0, uniqueIdCount: 0, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] } },
         { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-missing" }
