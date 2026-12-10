@@ -386,3 +386,12 @@ A PR aktuális kódrevízióján (a7ae60b9c5ec2717af3daac0e0966cd28a239d8a) a st
 CI:
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48607778609
 - https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48607778843
+
+
+### Pontosított IndexedDB-migrációs visszajelzés – create vs. merge
+
+A kódellenőrzés során kiderült, hogy a 13 útvonalas `MYSHIFT_SAJAT_OWNER_DATA_PATHS` readiness-regiszter már jelen van az `apps/sajat/index.html` végén; az előző dokumentációs bejegyzés azon mondata, hogy a regiszter hiányzik, téves volt. A kapu a 13 kulcsot ellenőrzi, és az owner route/session, valamint a fő személyes mentési és külön IndexedDB-nyitó függvények meglétét vizsgálja. Ez továbbra is kódoldali readiness-ellenőrzés, nem teljes valós adatos elfogadási teszt.
+
+A tényleges UI-hibát javítottuk: a migrációs panel eddig minden sikeres futás után azt állította, hogy két új adatbázis jött létre, miközben létező owner-célok esetén add-only merge fut. Most a panel a kiválasztott stratégiának megfelelő külön megerősítést kér, és a sikerüzenet is különbséget tesz az új célok létrehozása és a már létező célok összevezetése között. A merge jelentésben mindkét forrás/cél adatbázis neve, a célrekordok száma, az újonnan hozzáadott rekordok száma és a forrásleltár Blob-mutatói szerepelnek. A régi adatbázisok megőrzése és a célrekordok felülírásának tilalma változatlan.
+
+A SAJÁT Service Worker cache v97-re frissült; a shell-boundary cache assertionök is követik.
