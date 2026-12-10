@@ -269,6 +269,14 @@ test("personal app contains no platform-admin company-role override",()=>{
   assert.match(html,/return myshiftCompanyCanManageWorkGroups\(\);/);
 });
 
+test("SAJÁT authenticated owner storage session loads after shared Auth and is precached",()=>{
+ const runtime=entry.indexOf('<script src="../shared/runtime.js"></script>');
+ const ownerStorage=entry.indexOf('<script src="owner-storage.js"></script>');
+ const ownerSession=entry.indexOf('<script src="owner-storage-session.js"></script>');
+ assert.ok(runtime>=0&&ownerStorage>runtime&&ownerSession>ownerStorage);
+ assert.ok(serviceWorker.includes("\"./owner-storage-session.js\""));
+});
+
 test("SAJÁT company invitation state is extracted, loaded and independently tested",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const serviceWorker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
