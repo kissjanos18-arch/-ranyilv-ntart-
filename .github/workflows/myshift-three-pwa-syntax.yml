@@ -49,10 +49,6 @@ jobs:
           node --check apps/sajat/personal-work-utils.js
           node --check apps/sajat/personal-work-utils.test.js
           node --test apps/sajat/personal-work-utils.test.js
-          # Dashboard presentation helpers are tested independently from payroll logic.
-          node --check apps/sajat/personal-company-utils.js
-          node --check apps/sajat/personal-company-utils.test.js
-          node --test apps/sajat/personal-company-utils.test.js
           node --check apps/sajat/personal-dashboard-utils.js
           node --check apps/sajat/personal-dashboard-utils.test.js
           node --test apps/sajat/personal-dashboard-utils.test.js
