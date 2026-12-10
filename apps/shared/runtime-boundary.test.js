@@ -262,6 +262,17 @@ test("company lazy-loaded workspace and application script remain available offl
 });
 
 
+test("account switching fails closed while shared legacy IndexedDB databases remain active",()=>{
+ const archiveStart=personal.indexOf('const sourceNames=["myshift_auto_backups_v1","myshift_job_file_v1"]');
+ const archiveDone=personal.indexOf('archived.code!=="owner-archive-persisted-and-verified"');
+ const blocked=personal.indexOf("A régi mentési és JOB FILE adatbázisok még közös néven érhetők el.");
+ const localClear=personal.indexOf("localStateKeys.forEach(key=>localStorage.removeItem(key))");
+ assert.ok(archiveStart>=0,"legacy shared IndexedDB stores must be detected");
+ assert.ok(archiveDone>archiveStart,"the owner archive must be verified before refusing the switch");
+ assert.ok(blocked>archiveDone,"the account switch must fail closed after archive verification");
+ assert.ok(localClear>blocked,"local personal data must not be cleared while shared legacy stores remain active");
+});
+
 test("account switching archives all cleared personal local state, including an in-progress GPS route",()=>{
  const archiveAt=personal.indexOf("const localStateStorage=Object.fromEntries(localStateKeys.map");
  const payloadAt=personal.indexOf("driveActiveSession:localStateStorage.myshift_drive_active_v1");
