@@ -479,7 +479,10 @@
 
     let targets = [];
     let activeJournalStep = null;
-    const journalIdentity = plan && {
+    let journalIdentity = null;
+    try {
+      validatePlan(plan);
+    journalIdentity = {
       ownerUserId: plan.ownerUserId,
       archiveId: plan.archiveId,
       attemptId: settings.attemptId,
@@ -504,8 +507,7 @@
         createdAt: new Date().toISOString()
       }
     };
-    try {
-      validatePlan(plan);
+
       const priorJournal = await readPersistentJournal(factory, plan.ownerUserId, plan.archiveId, settings.attemptId, migrationApi);
       if (priorJournal.ok) throw new Error("existing-migration-attempt-requires-fresh-recovery-inspection");
       if (priorJournal.code !== "migration-journal-not-found") throw new Error(priorJournal.code);
