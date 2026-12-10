@@ -113,6 +113,21 @@ A korábban ellenőrzött PR-listán szereplő #546, #547 és #548 személyes ho
 7. Helyi adatok, mentések és felhőszinkron kompatibilitásának ellenőrzése.
 8. A fejlesztési sorozat végén teljes többfiókos, több szerepkörös, mobil Safari, asztali, offline/cache és adatbiztonsági teszt.
 
+## Aktuális kiadási határ – külön PWA-k és a régi gyökéralkalmazás
+
+A fejlesztési ágon a három önálló alkalmazás belépési pontja már külön található az `apps/sajat/`, `apps/ceges/` és `apps/kozponti/` könyvtárban. A három alkalmazás külön manifestet, Service Workert és cache-prefixet használ; a közös runtime kizárólag Auth-infrastruktúrát ad. A SAJÁT alkalmazás határtesztje ellenőrzi, hogy a saját belépési HTML nem tartalmaz céges függvényeket vagy céges inline eseménykezelőket. A CÉGES és KÖZPONTI saját moduljai külön határtesztekkel rendelkeznek.
+
+**A gyökérszintű `index.html`, `manifest.webmanifest` és `service-worker.js` jelenleg még a régi, monolit alkalmazás kompatibilitási belépési pontja.** Ezt nem szabad észrevétlenül eltávolítani vagy átirányítani: a régi telepített PWA-k és Service Worker-cache-ek átállását külön kiadási lépésben kell kezelni. A három új útvonal ugyanazon origin alatt fut, így a böngésző origin-szintű localStorage/IndexedDB adatai elérhetők maradhatnak, de a régi gyökérszintű Service Worker és a telepített PWA indítási útvonala külön átállási tesztet igényel.
+
+A teljes nyilvános leválasztás elfogadási feltétele ezért:
+- a régi gyökér-PWA biztonságos átirányítása vagy egyértelmű kompatibilitási kapuja;
+- a régi gyökér Service Worker és `myshift-pwa-*` cache-ek ellenőrzött kivezetése anélkül, hogy az új három cache-prefix sérülne;
+- régi Home Screen telepítések megnyitása iOS-en és macOS-en;
+- a SAJÁT meglévő helyi adatok, IndexedDB Blob-fájlok és felhőszinkron ellenőrzése az új útvonalról;
+- valós Supabase-fiókos owner/worker/platform-admin jogosultsági próba.
+
+Éles Supabase-sémát, RLS-t, Auth-konfigurációt vagy felhasználói adatot ez a fejlesztési ág nem módosít. A valós adatmigráció és az éles beállítások változtatása továbbra is külön jóváhagyást igényel.
+
 ## E dokumentum hatóköre
 
 Ez a dokumentum kizárólag a jóváhagyott célokat és a szétválasztás tervét rögzíti. Nem módosít éles alkalmazáskódot, adatbázist, RLS-szabályt vagy felhasználói adatot.
