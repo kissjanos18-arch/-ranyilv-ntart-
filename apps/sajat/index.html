@@ -9168,7 +9168,7 @@ function syncMobileActiveGroup(page){
  const pageGroups={
   "home":"", "calendar":"MUNKAVÉGZÉS","timeline":"MUNKAVÉGZÉS","employees":"MUNKAVÉGZÉS","driving":"MUNKAVÉGZÉS","garage":"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",
   "monthly":"PÉNZÜGYEK","vault":"PÉNZÜGYEK",
-  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER","platform-admin":"KÖZPONTI ADMIN"
+  "statistics":"ELEMZÉSEK","yearly":"ELEMZÉSEK","projects":"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK","settings":"RENDSZER"
  };
  const activeLabel=pageGroups[page]||"";
  nav.querySelectorAll(".nav-group").forEach(group=>{
@@ -9219,7 +9219,7 @@ function setupMobileGroupNavigation(){
  const configs={
   "MUNKAVÉGZÉS":["Munkavégzés","work"],"JÁRMŰVEK":["Járművek","driving"],
   "PÉNZÜGYEK":["Pénzügyek","money"],"ELEMZÉSEK":["Elemzések","insights"],
-  "PROJEKTEK":["Projektek","folder"],"RENDSZER":["Rendszer","system"],"KÖZPONTI ADMIN":["MYSHIFT főadmin","system"]
+  "PROJEKTEK":["Projektek","folder"],"RENDSZER":["Rendszer","system"]
  };
  const groups=[...nav.querySelectorAll(".nav-group")];
  groups.forEach(group=>{
@@ -11182,7 +11182,7 @@ function buildReportPage(title,m,body){
 .company-payroll-note{margin:13px 0 0!important;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-size:10px;line-height:1.5;color:#7f8796}
 @media(max-width:760px){#companyPayrollSection.company-payroll-section{padding:16px!important;margin-top:18px!important}.company-payroll-heading{align-items:flex-start;flex-direction:column;gap:12px}.company-payroll-load{width:100%;min-height:42px}.company-payroll-content{grid-template-columns:minmax(0,1fr)}.company-payroll-content .company-daily-report-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<link rel="stylesheet" href="./personal-platform-admin.css">
+
 </head><body>
  <h1>${reportEscape(title)}</h1>
  <p>Dolgozó neve: <strong>${reportEscape(settings.name||"Felhasználó")}</strong></p>
