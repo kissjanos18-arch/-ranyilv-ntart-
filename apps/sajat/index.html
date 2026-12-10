@@ -8201,29 +8201,74 @@ window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({
  getReadiness(ownerId){
   const route=myshiftCloudResolveOwnerRoute(ownerId);
   const session=window.MYSHIFT_SAJAT_OWNER_SESSION;
-  let sessionState=null;
-  try{sessionState=session?.getState?.()||null;}catch(_){}
-  const ownerMatches=!!route&&route.isCurrent()&&route.ownerId===ownerId&&
-   !!sessionState&&sessionState.ready===true&&sessionState.ownerId===ownerId&&
-   sessionState.storage===route.storage&&myshiftCloudUser?.id===ownerId&&
-   localStorage.getItem(myshiftCloudOwnerKey)===ownerId;
+  let sessionState=null,snapshot=null,snapshotVerified=false,baselineVerified=false;
+  let driveSessionVerified=false,reminderVerified=false,milestoneVerified=false;
+  let ownerMatches=false;
+  try{
+   sessionState=session?.getState?.()||null;
+   ownerMatches=!!route&&route.isCurrent()&&route.ownerId===ownerId&&
+    !!sessionState&&sessionState.ready===true&&sessionState.ownerId===ownerId&&
+    sessionState.storage===route.storage&&myshiftCloudUser?.id===ownerId&&
+    localStorage.getItem(myshiftCloudOwnerKey)===ownerId;
+   if(ownerMatches){
+    // Prove the five primary business-data paths by validating the persisted
+    // owner snapshot and comparing it with the live in-memory application state.
+    const rawSnapshot=route.storage.getItem("personal_snapshot_v1");
+    if(rawSnapshot!==null){
+     snapshot=JSON.parse(rawSnapshot);
+     const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(snapshot);
+     const liveSnapshot=myshiftCloudSnapshot();
+     snapshotVerified=validation.ok===true&&
+      JSON.stringify(myshiftCloudCanonical(snapshot))===JSON.stringify(myshiftCloudCanonical(liveSnapshot))&&
+      Array.isArray(snapshot.works)&&Array.isArray(snapshot.drives)&&
+      Array.isArray(snapshot.projects)&&snapshot.settings&&typeof snapshot.settings==="object"&&
+      Array.isArray(snapshot.garageVehicles);
+    }
+    const rawBaseline=route.storage.getItem("cloud_baseline_v1");
+    if(rawBaseline===null)baselineVerified=!myshiftCloudBaseline;
+    else{
+     const parsedBaseline=JSON.parse(rawBaseline);
+     const loadedBaseline=myshiftCloudLoadBaseline();
+     baselineVerified=!!parsedBaseline&&parsedBaseline.app==="MYSHIFT"&&
+      loadedBaseline===JSON.stringify(myshiftCloudCanonical(parsedBaseline));
+    }
+    const rawDriveSession=route.storage.getItem("drive_active_session_v1");
+    if(rawDriveSession===null)driveSessionVerified=!driveGpsSession;
+    else{
+     const parsedDriveSession=JSON.parse(rawDriveSession);
+     driveSessionVerified=!!parsedDriveSession&&typeof parsedDriveSession.startedAt==="string"&&
+      Array.isArray(parsedDriveSession.route)&&
+      (!driveGpsSession||rawDriveSession===JSON.stringify(driveGpsSession));
+    }
+    const rawReminder=route.storage.getItem("lastReminderDate");
+    reminderVerified=rawReminder===null?lastReminderDate==="":
+     /^\\d{4}-\\d{2}-\\d{2}$/.test(rawReminder)&&rawReminder===lastReminderDate;
+    const rawMilestones=route.storage.getItem("unlockedWorkhourMilestones");
+    if(rawMilestones===null)milestoneVerified=true;
+    else{
+     const parsedMilestones=JSON.parse(rawMilestones);
+     milestoneVerified=Array.isArray(parsedMilestones)&&
+      parsedMilestones.every(value=>Number.isFinite(Number(value))&&Number(value)>0);
+    }
+   }
+  }catch(_){ownerMatches=false;}
   const checks={
-   works:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
-   drives:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
-   projects:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
-   settings:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
-   garageVehicles:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof persist==="function",
-   cloudBaseline:ownerMatches&&typeof myshiftCloudSetBaseline==="function"&&typeof myshiftCloudLoadBaseline==="function",
-   ownerMarker:ownerMatches&&typeof myshiftCloudResolveOwnerRoute==="function",
+   works:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.works),
+   drives:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.drives),
+   projects:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.projects),
+   settings:ownerMatches&&snapshotVerified&&!!snapshot?.settings&&typeof snapshot.settings==="object",
+   garageVehicles:ownerMatches&&snapshotVerified&&Array.isArray(snapshot?.garageVehicles),
+   cloudBaseline:ownerMatches&&baselineVerified&&typeof myshiftCloudSetBaseline==="function"&&typeof myshiftCloudLoadBaseline==="function",
+   ownerMarker:ownerMatches&&localStorage.getItem(myshiftCloudOwnerKey)===ownerId,
    autoBackups:ownerMatches&&MYSHIFT_AUTO_BACKUP_DB_PREFIX==="myshift_sajat_auto_backups_v1:"&&typeof myshiftAutoBackupOpen==="function",
    jobFiles:ownerMatches&&MYSHIFT_JOBFILE_DB_PREFIX==="myshift_sajat_job_file_v1:"&&typeof myshiftJobFileOpen==="function",
-   driveActiveSession:ownerMatches&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
-   reminders:ownerMatches&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
-   milestones:ownerMatches&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
-   legacyArchiveCapture:ownerMatches&&typeof myshiftCloudCaptureLegacyOwnerStorage==="function"&&typeof session?.captureLegacySnapshot==="function"
+   driveActiveSession:ownerMatches&&driveSessionVerified&&typeof myshiftCloudPersistOwnerSnapshot==="function"&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   reminders:ownerMatches&&reminderVerified&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   milestones:ownerMatches&&milestoneVerified&&typeof myshiftCloudReadOwnerValue==="function"&&typeof myshiftCloudWriteOwnerValue==="function",
+   legacyArchiveCapture:ownerMatches&&typeof myshiftCloudCaptureLegacyOwnerStorage==="function"&&typeof session?.captureLegacySnapshot==="function"&&typeof route.storage.listKeys==="function"
   };
   const paths=Object.keys(checks).filter(key=>checks[key]);
-  return Object.freeze({ready:paths.length===Object.keys(checks).length,ownerId:ownerMatches?ownerId:null,paths:Object.freeze(paths),readOnly:true,legacyFallbackAllowed:false});
+  return Object.freeze({ready:paths.length===Object.keys(checks).length,ownerId:ownerMatches?ownerId:null,paths:Object.freeze(paths),checks:Object.freeze(checks),readOnly:true,legacyFallbackAllowed:false});
  }
 });
 function myshiftJobFileRequireCurrent(db){const route=db&&myshiftJobFileRouteByDatabase.get(db);if(!route||!route.isCurrent())throw new Error("A JOB FILE tulajdonosi munkamenete időközben megváltozott.");return route;}
