@@ -1,9 +1,6 @@
 name: MYSHIFT SAJÁT storage migration tests
 
 on:
-  push:
-    branches:
-      - "architecture/three-app-separation-plan"
   pull_request:
     paths:
       - "apps/sajat/storage-migration.js"
