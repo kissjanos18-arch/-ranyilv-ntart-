@@ -8271,9 +8271,13 @@ window.MYSHIFT_SAJAT_OWNER_DATA_PATHS=Object.freeze({
   const preparedPlan=prepared?.plan;
   const preparedPlanVerified=ownerMatches&&prepared?.ownerUserId===ownerId&&
    typeof prepared.archiveId==="string"&&prepared.archiveId.length>0&&
+   preparedPlan?.ownerUserId===ownerId&&preparedPlan.archiveId===prepared.archiveId&&
+   preparedPlan.protectionGeneration===prepared.protectionGeneration&&
    preparedPlan?.readOnly===true&&preparedPlan.executesMigration===false&&
    Array.isArray(preparedPlan.databases)&&preparedPlan.databases.length===2&&
+   preparedPlan.databases[0]?.sourceName==="myshift_auto_backups_v1"&&preparedPlan.databases[0]?.storeName==="snapshots"&&
    preparedPlan.databases[0]?.targetName===MYSHIFT_AUTO_BACKUP_DB_PREFIX+encodeURIComponent(ownerId)&&
+   preparedPlan.databases[1]?.sourceName==="myshift_job_file_v1"&&preparedPlan.databases[1]?.storeName==="files"&&
    preparedPlan.databases[1]?.targetName===MYSHIFT_JOBFILE_DB_PREFIX+encodeURIComponent(ownerId)&&
    (prepared.strategy==="merge-existing-targets"?
     prepared.mergePlan?.ok===true&&preparedPlan.code==="existing-target-merge-preflight-ready":
