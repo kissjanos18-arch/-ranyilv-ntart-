@@ -267,9 +267,9 @@ test("prepared owner-scoped copy awaits post-activation cloud sync and reports i
  const sync=body.indexOf("await myshiftCloudSyncNow()",activation);
  const result=body.indexOf("return Object.freeze({...result,cloudSyncStatus})",sync);
  assert.ok(activation>=0&&sync>activation&&result>sync);
- assert.match(body,/cloudSyncStatus=myshiftCloudReady\?"synchronized":myshiftCloudPending\?"conflict-review-required":"retry-required"/);
+ assert.match(body,/const syncResult=await myshiftCloudSyncNow\(\)/);
+ assert.match(body,/cloudSyncStatus=syncResult\?\.status==="synchronized"\?"synchronized":syncResult\?\.status==="conflict-review-required"\?"conflict-review-required":"retry-required"/);
  assert.match(body,/syncState\.state!=="new-namespace-active"/);
- assert.match(body,/myshiftCloudReady\?"synchronized":myshiftCloudPending\?"conflict-review-required":"retry-required"/);
 });
 
 
@@ -310,4 +310,29 @@ test("migration preparation can explicitly claim unverified legacy IndexedDB own
  const claimEnd=source.indexOf("async function myshiftCloudClaimLegacy()",claimStart);
  const claim=source.slice(claimStart,claimEnd);
  assert.match(claim,/if\(!keepQuiesced&&state\.state==="quiesced"/);
+});
+
+
+test("migration receives an explicit cloud-sync result instead of inferring success from stale globals",()=>{
+ assert.doesNotMatch(source,/async async function/);
+ assert.match(source,/async function myshiftCloudSyncNowCore\(context\)/);
+ assert.match(source,/return Object\.freeze\(\{status:"synchronized",code:"remote-matches-local"\}\)/);
+ assert.match(source,/return Object\.freeze\(\{status:"synchronized",code:"remote-applied"\}\)/);
+ assert.match(source,/status:"conflict-review-required"/);
+ assert.match(source,/status:"retry-required",code:"sync-error"/);
+ const migrationStart=source.indexOf("async executePreparedCopy()");
+ const migrationEnd=source.indexOf("\\n }\\n});",migrationStart);
+ const migration=source.slice(migrationStart,migrationEnd);
+ assert.match(migration,/const syncResult=await myshiftCloudSyncNow\(\)/);
+ assert.match(migration,/syncResult\?\.status==="synchronized"/);
+});
+
+test("cloud upload reports verified write, conflict, and stale-session outcomes to its caller",()=>{
+ const start=source.indexOf("async function myshiftCloudUploadCore(");
+ const end=source.indexOf("\\nfunction myshiftCloudEnsureLifecycleSession",start);
+ const upload=source.slice(start,end);
+ assert.match(upload,/status:"synchronized",code:"remote-write-verified"/);
+ assert.match(upload,/status:"conflict-review-required"/);
+ assert.match(upload,/status:"retry-required",code:"stale-after-write"/);
+ assert.match(source,/return result\.value\|\|Object\.freeze\(\{status:"retry-required",code:"upload-returned-no-result"\}\)/);
 });
