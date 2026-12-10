@@ -8,7 +8,7 @@ A jelenlegi egyetlen MYSHIFT rendszerből három különálló, önállóan tele
 2. **MYSHIFT CÉGES** – a jelenlegi céges modulok: szervezetek, dolgozók, munkacsoportok, szerepkörök, munkaidő/jelenlét, jóváhagyások, projektek, dokumentumok, jelentések és céges adminisztráció.
 3. **MYSHIFT KÖZPONTI** – a jelenlegi platform-főadminisztráció: felhasználók, cégek, tagságok, meghívások, platform-adminok, rendszeráttekintés és központi műveletek.
 
-Most még nem készül külön domain. A későbbi külön webcímek támogatását a célstruktúrában biztosítani kell.
+A jóváhagyott telepítési modell: mindhárom PWA ugyanazon GitHub Pages-domain külön útvonaláról nyitható meg és telepíthető. Külön domain vagy aldomain nem követelmény, és nem része ennek a kiadási célnak. Az elkülönítést külön belépési pontok, manifestek, Service Worker-scope-ok és cache-prefixek adják; az azonos origin miatt a localStorage és IndexedDB nem jelent egymástól független böngészőszintű biztonsági határt.
 
 ## A jelenlegi kód ellenőrzött állapota
 
