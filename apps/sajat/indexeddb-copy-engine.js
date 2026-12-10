@@ -100,10 +100,26 @@
     });
   }
 
+  function isBlobValue(value) {
+    return Boolean(value && (
+      (typeof Blob !== "undefined" && value instanceof Blob) ||
+      (Object.prototype.toString.call(value) === "[object Blob]" &&
+       typeof value.arrayBuffer === "function" && Number.isFinite(value.size))
+    ));
+  }
+
+  function isArrayBufferValue(value) {
+    return Boolean(value && (
+      value instanceof ArrayBuffer ||
+      (Object.prototype.toString.call(value) === "[object ArrayBuffer]" &&
+       Number.isSafeInteger(value.byteLength) && value.byteLength >= 0)
+    ));
+  }
+
   async function prepareIndexedDBRecords(records, storeName) {
     if (storeName !== "files") return records;
     return Promise.all(records.map(async record => {
-      if (!record || typeof Blob === "undefined" || !(record.blob instanceof Blob)) return record;
+      if (!record || !isBlobValue(record.blob)) return record;
       return Object.assign({}, record, { blob: await record.blob.arrayBuffer() });
     }));
   }
@@ -174,8 +190,8 @@
     if (typeof value === "undefined") return { $undefined: true };
     if (typeof value === "bigint") return { $bigint: value.toString() };
     if (value instanceof Date) return { $date: value.toISOString() };
-    const isBlob = typeof Blob !== "undefined" && value instanceof Blob;
-    const isBuffer = value instanceof ArrayBuffer;
+    const isBlob = isBlobValue(value);
+    const isBuffer = isArrayBufferValue(value);
     if (isBlob || isBuffer) {
       const bytes = isBlob ? await value.arrayBuffer() : value;
       const digest = await global.crypto.subtle.digest("SHA-256", bytes);
