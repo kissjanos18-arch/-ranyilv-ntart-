@@ -626,6 +626,44 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
+  // Keep the standalone CÉGES smoke test independent from the external Leaflet CDN.
+  // Map-specific tests install their own Leaflet double and verify map behavior separately.
+  await page.route("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", route =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: `window.L = window.L || (() => {
+        const layer = () => ({
+          addTo() { return this; },
+          setLatLng() { return this; },
+          setLatLngs() { return this; },
+          getBounds() { return {}; },
+          bindTooltip() { return this; },
+          on() { return this; },
+          off() { return this; }
+        });
+        const map = () => ({
+          setView() { return this; },
+          invalidateSize() { return this; },
+          fitBounds() { return this; },
+          getBounds() { return {}; },
+          on() { return this; },
+          off() { return this; },
+          remove() { return this; }
+        });
+        return {
+          map,
+          tileLayer: layer,
+          marker: layer,
+          circleMarker: layer,
+          polyline: layer,
+          divIcon: options => options,
+          latLngBounds: () => ({})
+        };
+      })();`
+    })
+  );
+
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false, undefined, { timeout: 8000 });
   await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt", undefined, { timeout: 8000 });
