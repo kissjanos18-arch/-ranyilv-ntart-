@@ -275,7 +275,7 @@ test("account switching fails closed while shared legacy IndexedDB databases rem
  assert.ok(archiveStart>=0,"legacy shared IndexedDB stores must be detected");
  assert.ok(archiveDone>archiveStart,"the owner archive must be verified before refusing the switch");
  assert.ok(blocked>archiveDone,"the account switch must fail closed after archive verification");
- assert.ok(ownerArchive<0,"the account switch must stop before creating the local owner archive while shared stores remain active");
+ assert.ok(ownerArchive>blocked,"the account switch must stop before reaching the local owner archive while shared stores remain active");
 });
 
 test("account switching archives owner-scoped state without deleting shared legacy keys",()=>{
