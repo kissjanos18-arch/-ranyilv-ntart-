@@ -5724,8 +5724,8 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
      protectionGeneration:protection.generation,readOnly:true,executesMigration:false,
      createsTargets:false,deletesLegacyData:false,mergePlan,
      databases:[
-      {sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],recordCount:backupSummary.recordCount,blobCount:backupSummary.blobCount,blobBytes:backupSummary.blobBytes},
-      {sourceName:"myshift_job_file_v1",targetName:targetNames[1],recordCount:jobFileSummary.recordCount,blobCount:jobFileSummary.blobCount,blobBytes:jobFileSummary.blobBytes}
+      {sourceName:"myshift_auto_backups_v1",targetName:targetNames[0],storeName:"snapshots",recordCount:backupSummary.recordCount,blobCount:backupSummary.blobCount,blobBytes:backupSummary.blobBytes},
+      {sourceName:"myshift_job_file_v1",targetName:targetNames[1],storeName:"files",recordCount:jobFileSummary.recordCount,blobCount:jobFileSummary.blobCount,blobBytes:jobFileSummary.blobBytes}
      ]
     };
    }else{
