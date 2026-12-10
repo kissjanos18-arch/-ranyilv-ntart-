@@ -258,6 +258,29 @@
           report.databases.push(entry);
           continue;
         }
+        // A matching record set is not sufficient if either database has drifted
+        // from the reviewed object-store layout. Inspect both schemas and the
+        // complete store inventory before classifying a recovery target.
+        const sourceStores = Array.from(source.storeNames || []).sort();
+        const targetStores = Array.from(target.storeNames || []).sort();
+        const expectedSourceStores = [item.storeName];
+        const expectedTargetStores = [item.storeName, "__myshift_migration_meta"].sort();
+        const sourceSchemaValid = isSupportedLegacyStoreSchema(
+          item.sourceName, item.storeName, source.storeSchema
+        );
+        const targetSchemaValid = isSupportedLegacyStoreSchema(
+          item.sourceName, item.storeName, target.storeSchema
+        );
+        if (!sourceSchemaValid || !targetSchemaValid ||
+            sourceStores.length !== expectedSourceStores.length ||
+            sourceStores.some((name, index) => name !== expectedSourceStores[index]) ||
+            targetStores.length !== expectedTargetStores.length ||
+            targetStores.some((name, index) => name !== expectedTargetStores[index])) {
+          entry.status = "target-schema-review-required";
+          report.ready = false;
+          report.databases.push(entry);
+          continue;
+        }
         const summary = inspectRecordSet(target.records);
         Object.assign(entry, {
           recordCount: summary.recordCount,
