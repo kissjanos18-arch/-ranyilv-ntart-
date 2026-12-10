@@ -6317,13 +6317,23 @@ function myshiftAutoBackupSchedule(){
  catch(error){console.warn("MYSHIFT automatic backup snapshot:",error);}
 }
 async function myshiftAutoBackupSave(backup){
- let db;
  const route=myshiftCloudResolveOwnerRoute();
  if(!route||!route.isCurrent())return false;
+ // IndexedDB backup writes are part of the migration quiescence boundary too.
+ // Register them as lifecycle writes so a copy cannot start while a backup is in flight.
+ const result=await myshiftCloudLifecycle.run("write",route.ownerId,context=>
+  myshiftAutoBackupSaveCore(backup,route,context)
+ );
+ return result.ok===true&&result.value===true;
+}
+async function myshiftAutoBackupSaveCore(backup,route,lifecycleContext){
+ let db;
+ const isCurrent=()=>route.isCurrent()&&lifecycleContext?.isCurrent()===true&&myshiftCloudUser?.id===route.ownerId;
+ if(!isCurrent())return false;
  try{
   if(!backup)backup=myshiftAutoBackupCapture();
   db=await myshiftAutoBackupOpen();
-  if(!route.isCurrent())return false;
+  if(!isCurrent())return false;
   const tx=db.transaction("snapshots","readwrite");
   const store=tx.objectStore("snapshots");
   const done=new Promise((resolve,reject)=>{
@@ -6334,12 +6344,13 @@ async function myshiftAutoBackupSave(backup){
   store.add({id:route.ownerId+"-"+backup.createdAt+"-"+Math.random().toString(36).slice(2),ownerId:route.ownerId,createdAt:backup.createdAt,data:backup});
   const allRequest=store.getAll();
   allRequest.onsuccess=()=>{
+   if(!isCurrent()){try{tx.abort();}catch(_){}return;}
    const all=(allRequest.result||[]).filter(item=>item.ownerId===route.ownerId);
    all.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
    all.slice(MYSHIFT_AUTO_BACKUP_LIMIT).forEach(item=>store.delete(item.id));
   };
   await done;
-  if(!route.isCurrent())return false;
+  if(!isCurrent())return false;
   return true;
  }catch(error){console.warn("MYSHIFT automatic backup:",error);return false;}
  finally{if(db)db.close();}
