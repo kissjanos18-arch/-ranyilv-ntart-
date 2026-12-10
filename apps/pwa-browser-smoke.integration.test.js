@@ -75,6 +75,10 @@ window.supabase = {
             (query.__filters ||= []).push([column, value, "lte"]);
             return query;
           },
+          is(column, value) {
+            (query.__filters ||= []).push([column, value, "is"]);
+            return query;
+          },
           in() { return query; },
           order() { return query; },
           limit() { return query; },
