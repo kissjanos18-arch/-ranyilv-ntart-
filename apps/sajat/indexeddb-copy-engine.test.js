@@ -135,7 +135,7 @@ class FakeIndexedDBFactory {
 
 test("copy engine import is inert and exposes only explicit operations", () => {
   const api = load();
-  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal", "inspectPersistentMigrationRecovery", "appendPersistentMigrationJournalEvent", "hashRecordSet"].sort());
+  assert.deepEqual(Object.keys(api).sort(), ["copyIndexedDBTargets", "restoreOwnerArchiveToIsolatedTargets", "inspectPersistentMigrationJournal", "inspectPersistentMigrationRecovery", "appendPersistentMigrationJournalEvent", "readPersistentMigrationLifecycle", "appendPersistentMigrationLifecycleEvent", "hashRecordSet"].sort());
 });
 
 test("copy engine refuses missing dependencies without opening or creating a database", async () => {
@@ -628,6 +628,30 @@ function lifecycleJournal(states) {
     }))
   };
 }
+
+test("persistent lifecycle journal appends validated states and refuses premature commit", async () => {
+  const api = load();
+  const migrationApi = loadMigrationApi();
+  const factory = new FakeIndexedDBFactory();
+  const identity = { ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a" };
+  for (const state of ["prepared", "target-created", "records-copied", "target-verified"]) {
+    const saved = await api.appendPersistentMigrationLifecycleEvent(factory, identity, state, migrationApi);
+    assert.equal(saved.ok, true);
+  }
+  const premature = await api.appendPersistentMigrationLifecycleEvent(factory, identity, "committed", migrationApi);
+  assert.equal(premature.ok, false);
+  assert.equal(premature.code, "migration-lifecycle-transition-rejected");
+  const read = await api.readPersistentMigrationLifecycle(factory, identity, migrationApi);
+  assert.equal(read.ok, true);
+  assert.equal(read.validation.state, "target-verified");
+  assert.equal(read.validation.committed, false);
+  const restore = await api.appendPersistentMigrationLifecycleEvent(factory, identity, "restore-verified", migrationApi);
+  assert.equal(restore.ok, true);
+  const committed = await api.appendPersistentMigrationLifecycleEvent(factory, identity, "committed", migrationApi);
+  assert.equal(committed.ok, true);
+  const finalRead = await api.readPersistentMigrationLifecycle(factory, identity, migrationApi);
+  assert.equal(finalRead.validation.committed, true);
+});
 
 test("global lifecycle commits only after restore verification", () => {
   const api = loadMigrationApi();
