@@ -149,7 +149,7 @@ async function createFixture(page, originUrl, options = {}) {
   }, { conflict: options.conflict === true, sourceDrift: options.sourceDrift === true });
 }
 
-test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes", async () => {
+test(`${browserLabel} native IndexedDB executes add-only merge and preserves Blob bytes`, async () => {
   const browser = await browserType.launch({ headless: true });
   const origin = await startOriginServer();
   try {
