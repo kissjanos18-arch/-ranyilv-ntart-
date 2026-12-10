@@ -1314,7 +1314,7 @@ test("CÉGES owner can update an existing project's saved map location", async (
   const projectListText = await page.locator("#companyProjectsList").textContent();
   assert.match(projectListText || "", /Meglévő tesztprojekt/, "project list did not render expected record: " + projectListText + "; browser diagnostics: " + browserDiagnostics.slice(-15).join(" | "));
   await page.locator("#companyProjectsList details.company-project-admin-editor > summary").click();
-  await page.locator('#companyProjectsList button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
+  await page.locator('#companyProjectsList .project-card-actions button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
   await page.waitForFunction(() =>
     document.querySelector("#companyProjectLocationModal")?.getAttribute("aria-hidden") === "false"
   );
