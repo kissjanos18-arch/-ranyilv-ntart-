@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: myshift-sajat-browser-${{ github.event.pull_request.head.ref || github.ref }}
+  group: myshift-sajat-browser-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
