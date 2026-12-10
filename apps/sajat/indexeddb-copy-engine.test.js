@@ -1253,6 +1253,75 @@ test("recovery inspector never authorizes restart when only one target database 
   assert.equal((await factory.databases()).some(row => row.name === "myshift_sajat_job_file_v1"), false);
 });
 
+
+test("recovery inspector requires manual review when both targets exist after an incomplete journal", async () => {
+  const api = load();
+  const factory = new FakeIndexedDBFactory();
+  const backupsTarget = new FakeDatabase("myshift_sajat_auto_backups_v1", 1);
+  const backupsStore = backupsTarget.createObjectStore("snapshots", { keyPath: "id" });
+  backupsStore.rows.set("backup-kept", { id: "backup-kept", value: "preserve backup target" });
+  factory.dbs.set(backupsTarget.name, backupsTarget);
+  const filesTarget = new FakeDatabase("myshift_sajat_job_file_v1", 1);
+  const filesStore = filesTarget.createObjectStore("files", { keyPath: "id" });
+  filesStore.rows.set("file-kept", { id: "file-kept", value: "preserve file target" });
+  factory.dbs.set(filesTarget.name, filesTarget);
+
+  const identity = {
+    ownerUserId: "owner-both-targets", archiveId: "archive-both-targets",
+    attemptId: "attempt-both-old", verificationId: "verify-both-old",
+    context: {
+      schemaVersion: 1, migrationId: "migration-both", ownerUserId: "owner-both-targets",
+      archiveId: "archive-both-targets",
+      targetDbNames: ["myshift_sajat_auto_backups_v1", "myshift_sajat_job_file_v1"],
+      sourceSnapshots: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", sourceVersion: 1, storeName: "snapshots", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "c".repeat(64) },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", sourceVersion: 1, storeName: "files", recordCount: 0, blobCount: 0, blobBytes: 0, sha256: "d".repeat(64) }
+      ],
+      protectionGeneration: "generation-both", createdAt: "2026-12-10T00:00:00.000Z"
+    }
+  };
+  const migrationApi = {
+    validateMigrationJournalTransitions: () => ({ ok: true, stepStates: { backups: "inspecting", jobFiles: "new" } }),
+    isMigrationPreflightRevalidated: (previous, current) => previous !== current,
+    classifyMigrationRecoveryAttempt: input => {
+      assert.deepEqual(input.currentTargets, {
+        backups: { exists: true }, jobFiles: { exists: true }
+      });
+      return "already-migrated-verified";
+    }
+  };
+  const saved = await api.appendPersistentMigrationJournalEvent(factory, identity, {
+    sequence: 1, eventId: "attempt-both-old:1", attemptId: "attempt-both-old",
+    verificationId: "verify-both-old", step: "backups",
+    type: "inspection-started", timestamp: "2026-12-10T00:00:01.000Z"
+  }, migrationApi);
+  assert.equal(saved.ok, true);
+
+  const result = await api.inspectPersistentMigrationRecovery(factory, {
+    ownerUserId: "owner-both-targets", archiveId: "archive-both-targets", migrationId: "migration-both",
+    previousAttemptId: "attempt-both-old", nextAttemptId: "attempt-both-new",
+    previousPreflight: {}, currentPreflight: {},
+    currentTargets: { backups: { exists: true }, jobFiles: { exists: true } }
+  }, migrationApi);
+
+  assert.equal(result.ok, true);
+  assert.equal(result.code, "recovery-manual-review-required");
+  assert.equal(result.classification, "already-migrated-verified");
+  assert.equal(result.resumeAllowed, false);
+  assert.equal(result.restartFromEmptyAllowed, false);
+  assert.equal(result.manualReviewRequired, true);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.createsTargets, false);
+  assert.equal(result.writesJournal, false);
+  assert.equal(result.deletesLegacyData, false);
+  assert.deepEqual(Array.from(backupsStore.rows.values()), [
+    { id: "backup-kept", value: "preserve backup target" }
+  ]);
+  assert.deepEqual(Array.from(filesStore.rows.values()), [
+    { id: "file-kept", value: "preserve file target" }
+  ]);
+});
+
 test("copy engine fails closed for malformed plans without opening IndexedDB", async () => {
   const api = load();
   let opens = 0;
