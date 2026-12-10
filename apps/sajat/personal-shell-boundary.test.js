@@ -659,7 +659,7 @@ test("SAJÁT JOB FILE async reads and writes revalidate the captured owner route
  assert.match(html,/const myshiftJobFileRouteByDatabase=new WeakMap\(\)/);
  assert.match(html,/function myshiftJobFileRequireCurrent\(db\)/);
  assert.match(html,/myshiftJobFileRouteByDatabase\.set\(request\.result,route\)/);
- for(const [name,next] of [["deleteJobFileFolder","async function renderJobFileAttachments"],["renderJobFileAttachments","async function jobFileAddAttachments"],["jobFileAddAttachments","async function downloadJobFileAttachment"],["downloadJobFileAttachment","let jobFilePreviewUrl"],["openJobFilePreview","function closeJobFilePreview"],["deleteJobFileAttachment","function addProject"]]){
+ for(const [name,next] of [["deleteJobFileFolderCore","async function renderJobFileAttachmentsCore"],["renderJobFileAttachmentsCore","async function jobFileAddAttachmentsCore"],["jobFileAddAttachmentsCore","async function downloadJobFileAttachmentCore"],["downloadJobFileAttachmentCore","let jobFilePreviewUrl"],["openJobFilePreviewCore","function closeJobFilePreview"],["deleteJobFileAttachmentCore","function addProject"]]){
   const start=html.indexOf("function "+name+"(");
   const end=html.indexOf(next,start);
   assert.ok(start>=0&&end>start,name+" source range must exist");
@@ -689,7 +689,7 @@ test("SAJÁT account changes close old JOB FILE previews and clear the old file 
  assert.match(clear,/jobFileSelectedProject=""/);
  assert.match(clear,/jobFileSelectedFolder="__all__"/);
  assert.match(clear,/renderJobFile\(\)/);
- const render=html.slice(html.indexOf("async function renderJobFileAttachments("),html.indexOf("async function jobFileAddAttachments("));
+ const render=html.slice(html.indexOf("async function renderJobFileAttachmentsCore("),html.indexOf("async function jobFileAddAttachmentsCore("));
  assert.match(render,/myshiftJobFileRequireCurrent\(db\)/);
  assert.match(render,/if\(!route\.isCurrent\(\)\)return/);
 });
