@@ -343,3 +343,12 @@ This does not delete legacy data or automatically import old browser data. It re
 On commit `bb226b74d97cc9ca33b85167a6363882c74dea8f`, the complete storage migration workflow passed **428/428 Node tests and 3/3 native Chromium IndexedDB tests**, with zero failures. The three-PWA standalone and inline JavaScript syntax workflow also passed. The 428-test run includes the expanded shell-boundary assertions for backup import and the existing-target application routing tests.
 
 The preceding first attempt exposed three stale test expectations for service-worker cache v92 after the deliberate v93 bump; the assertions were corrected to v93 and the rerun passed. No live browser profile or user records were migrated or deleted.
+
+
+### Account-switch archives are now stored inside the current owner's namespace
+
+The local account-switch archive previously used a shared-origin key prefix and then removed a list of global legacy keys. That could confuse a mutable active-owner marker with proof that every remaining legacy key belonged to the active account.
+
+The account-switch flow now requires the current revision-bound owner route and creates its archive as `account_archive_v1_<timestamp>` through that owner's adapter. It snapshots and rechecks the full owner-key inventory before and after the archive write. The archive payload includes the current business snapshot and owner-scoped key/value state. The old global legacy keys are retained as read-only migration inputs; this flow no longer deletes them or writes a new global archive.
+
+The existing separate IndexedDB archive and quiescence guards remain in place. The SAJÁT service-worker cache advanced to v94. A new shell-boundary regression test asserts owner-scoped archive writes and preservation of legacy/global keys. This change intentionally favors preservation over cleanup; no existing data is deleted.
