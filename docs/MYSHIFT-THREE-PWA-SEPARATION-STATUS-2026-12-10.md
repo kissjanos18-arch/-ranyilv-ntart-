@@ -146,3 +146,13 @@ A SAJÁT belépési pont betölti az owner-storage, owner-storage-bridge, owner-
 A forrásfüggőségi audit azonban nem talált aktív hívót a SAJÁT alkalmazás inline adat- és cloud-sync útvonalában: a személyes belépési HTML nem hívja a MYSHIFT_SAJAT_CLOUD_ROUTING.resolve() API-t, és a cloud-sync működése továbbra is a legacy localStorage kulcsokra épül. A owner-bound adapter betöltése tehát még nem jelenti azt, hogy az alkalmazás már ezen keresztül olvas vagy ír. A captureLegacySnapshot() explicit bridge műveletet sem kapcsoltam automatikus induláshoz.
 
 Ezért a legacy kulcsok megmaradnak, az owner névtérbe történő átállás nincs aktiválva, és a korábbi IndexedDB/JOB FILE adatbázisok sem kerülnek törlésre vagy átnevezésre. A következő migrációs feladat a cloud-sync és a személyes adat-hozzáférési útvonal ellenőrzött, tulajdonoshoz kötött integrációja, előtte/utána visszaolvasható archívummal és visszaállítási ággal.
+
+## CÉGES bootstrap árva kompatibilitási stub eltávolítása – 2026-12-10
+
+A CÉGES `company-bootstrap.js` fájlban talált üres `myshiftCloseWorkspaceSwitcher()` függvénynek nem volt hívója vagy markup-fogyasztója a CÉGES belépési ponton és workspace-en. A függvény a korábbi közös munkaterület-váltó eltávolítása után maradt vissza, ezért töröltem. A boundary teszt most külön ellenőrzi, hogy az üres stub ne kerüljön vissza.
+
+A `company.js` fejlécéből eltávolítottam a már elavult állítást, amely szerint az eredeti CÉGES forrás még a SAJÁT PWA-ban marad. A CÉGES Service Worker cache-verziója v27-ről v28-ra emelkedett a bootstrap és a CÉGES runtime fájl frissítésével együtt.
+
+A jogosultsági policy, a tagsági és meghívási szabályok, a közös munkaidő-segédek, valamint a domain-utils fail-fast ellenőrző shim változatlan maradt. A domain-utils fájl jelenleg kizárólag azt ellenőrzi, hogy a közös `MYSHIFT_WORK_ENTRY_UTILS` API betöltődött-e; nem tartalmaz önálló, duplikált domainlogikát. A CÉGES függőségi audit nem igazolt további biztonságosan eltávolítható aktív modult.
+
+Ez célzott statikus forrásmódosítás és boundary tesztfrissítés. A tesztet nem futtattam le, a teljes regressziós kör a projekt végére marad.
