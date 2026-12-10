@@ -733,17 +733,16 @@ test("SAJÁT shell no longer contains legacy company functions or generated comp
  const legacyNames=[...new Set([...html.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]))];
  const companyNames=new Set([...company.matchAll(/(?:async\s+)?function\s+(myshiftCompany[A-Za-z0-9_$]*)\s*\(/g)].map(match=>match[1]));
  assert.deepEqual(legacyNames,[],"SAJÁT must not retain CÉGES function declarations");
- assert.doesNotMatch(html,/\\bmyshiftCompany[A-Za-z0-9_$]*\\b/,"SAJÁT must not retain company-only identifiers or state");
+ assert.doesNotMatch(html,/\bmyshiftCompany[A-Za-z0-9_$]*\b/,"SAJÁT must not retain company-only identifiers or state");
  assert.ok(companyNames.has("myshiftCompanyShowPage"),"the standalone CÉGES module must retain its page router");
  assert.ok(companyNames.has("myshiftCompanyLoadMembers"),"the standalone CÉGES module must retain its member workflow");
  const legacyHandlers=[...html.matchAll(/\bon(?:click|change|input|submit|keydown|keyup|focus|blur)\s*=\s*["'][^"']*myshiftCompany[^"']*["']/gi)];
  assert.equal(legacyHandlers.length,0,"SAJÁT must not retain company-only generated inline handlers");
 });
 
-test("SAJÁT legacy company state is not exposed through executable company functions",()=>{
+test("SAJÁT legacy cleanup leaves no orphaned async tokens",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- assert.doesNotMatch(html,/(?:async\s+)?function\s+myshiftCompany[A-Za-z0-9_$]*\s*\(/);
- assert.doesNotMatch(html,/myshiftCompany(?:ShowPage|LoadMembers|GpsInitMap|JobFileRender)\s*\(/);
+ assert.doesNotMatch(html,/^[ \t]*async(?:[ \t]+async)*[ \t]*$/m);
 });
 
 test("CÉGES company.js DOM references resolve across its shell and mounted workspace",()=>{
