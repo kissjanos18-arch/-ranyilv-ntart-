@@ -595,9 +595,6 @@ test("CÉGES closes workspace panels immediately after active membership is revo
 });
 
 test("CÉGES ignores stale membership-check results when a newer access check finishes first", async () => {
-  // Allow the browser race scenario to report its own bounded wait failure instead of
-  // being silently cut off by the suite-wide 20-second timeout.
-  test.setTimeout(60000);
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
   const pageErrors = [];
