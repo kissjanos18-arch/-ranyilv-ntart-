@@ -318,8 +318,8 @@
   }
 
   function isSupportedLegacyStoreSchema(databaseName, storeName, schema) {
-    const expected = expected.find(item => item.name === databaseName && item.store === storeName);
-    if (!expected || !schema || schema.keyPath !== "id" ||
+    const expectedRow = expected.find(item => item.name === databaseName && item.store === storeName);
+    if (!expectedRow || !schema || schema.keyPath !== "id" ||
         schema.autoIncrement !== false || !Array.isArray(schema.indexes)) return false;
     // The current legacy writers create only the id keyPath and no secondary indexes.
     // Unknown indexes or schema changes require a manual compatibility review.
