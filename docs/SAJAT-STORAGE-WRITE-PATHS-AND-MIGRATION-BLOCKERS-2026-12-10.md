@@ -235,3 +235,8 @@ Read/hydration order is now owner snapshot first, then the existing legacy local
 Normal work-entry persistence, settings saves and cloud snapshot application write the owner-scoped snapshot before updating the legacy compatibility mirror. Cloud apply writes and verifies the owner snapshot before replacing the in-memory state, so an owner-storage failure does not partially apply the incoming cloud snapshot. The SAJÁT Service Worker cache was advanced to v58 for this change.
 
 **Still not a completed storage cutover:** the legacy localStorage mirror remains for compatibility; several settings/restore/drive/backup paths and the shared-name IndexedDB databases still require a complete owner-scoped audit and migration. Automatic legacy deletion is not enabled. The IndexedDB owner archive/copy/restore guard remains fail-closed. This change improves owner-isolated persistence but does not yet establish a hard security boundary between apps sharing one origin.
+
+
+### Owner-scoped GPS session state
+
+The active GPS drive session now has its own owner namespace key (`drive_active_session_v1`). GPS session save, restore and stop operations use the current authenticated owner route and verify writes/readbacks. The owner snapshot write-through also carries forward the legacy active GPS session only when the legacy owner marker matches the authenticated owner (or when the user explicitly confirms claiming unowned legacy data). Restoring an owner snapshot no longer reads another account's shared legacy GPS key. Stopping a GPS session clears the matching owner's namespaced session as well as the compatibility mirror.
