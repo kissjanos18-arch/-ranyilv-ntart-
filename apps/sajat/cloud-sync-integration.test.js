@@ -165,3 +165,16 @@ test("cloud-apply backup writes are tracked by the originating lifecycle operati
  }
 });
 
+
+test("prepared copy fails closed until destinations match the live owner-scoped SAJÁT readers",()=>{
+ const start=source.indexOf("async executePreparedCopy()");
+ const end=source.indexOf("\n }\n});",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ const guard=body.indexOf("ownerTargetNames");
+ const copy=body.indexOf("copyIndexedDBTargets(");
+ assert.ok(guard>=0&&copy>guard);
+ assert.match(body,/myshift_sajat_auto_backups_v1:\"\+encodeURIComponent\(userId\)/);
+ assert.match(body,/myshift_sajat_job_file_v1:\"\+encodeURIComponent\(userId\)/);
+ assert.match(body,/Nem történt adatbázis-létrehozás vagy másolás/);
+});
