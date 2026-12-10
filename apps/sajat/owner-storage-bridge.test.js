@@ -85,3 +85,18 @@ test("capture rolls back newly written owner values when readback verification f
  assert.equal(s.owner.getItem("works"),null);
  assert.equal(s.legacy.getItem("works"),"legacy");
 });
+
+test("capture reports incomplete rollback and preserves a concurrent target replacement",()=>{
+ const s=setup({myshift_local_owner_v1:"user-1",works:"legacy"});
+ const owner={...s.owner,writeBatch(entries){
+  const result=s.owner.writeBatch(entries);
+  s.owner.setItem("works","concurrent-value");
+  return result;
+ }};
+ const result=s.api.captureLegacySnapshot({legacyStorage:s.legacy,ownerStorage:owner,ownerId:"user-1"});
+ assert.equal(result.code,"owner-readback-failed");
+ assert.equal(result.rolledBack,false);
+ assert.equal(result.rollbackErrors.length,1);
+ assert.equal(s.owner.getItem("works"),"concurrent-value");
+ assert.equal(s.legacy.getItem("works"),"legacy");
+});
