@@ -1484,6 +1484,7 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
     route.fulfill({
       status: 200,
       contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*" },
       body: JSON.stringify([{ lat: "47.49790", lon: "19.04020", display_name: "Budapest, Hungary" }])
     })
   );
