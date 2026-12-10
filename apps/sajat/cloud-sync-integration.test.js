@@ -229,7 +229,7 @@ test("IndexedDB copy requires a separate explicit confirmation after the read-on
  assert.ok(prepareBody.indexOf("window.confirm")<prepareBody.indexOf("await preparation.createArchiveAndReadOnlyPlan()"));
  assert.ok(executeBody.indexOf("window.confirm")>=0);
  assert.ok(executeBody.indexOf("window.confirm")<executeBody.indexOf("await preparation.executePreparedCopy()"));
- assert.match(executeBody,/FIGYELEM: létrejön a két új, SAJÁT IndexedDB-adatbázis/);
+ assert.match(executeBody,/FIGYELEM: létrejön a két SAJÁT IndexedDB-céladatbázis/);
 });
 
 
