@@ -706,56 +706,54 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   await withTimeout(page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded", timeout: 12000 }), "race smoke timed out during page.goto");
   await withTimeout(page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false, undefined, { timeout: 8000 }), "race smoke timed out waiting for workspace visibility");
   await withTimeout(page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Párhuzamos tagságteszt", undefined, { timeout: 8000 }), "race smoke timed out waiting for organization name");
-  const result = await withTimeout(page.evaluate(async () => {
+  const firstStart = await page.evaluate(() => {
     const scenario = window.__MYSHIFT_SUPABASE_SMOKE__;
     scenario.deferMembershipChecksEnabled = true;
+    window.__MYSHIFT_RACE_RESULTS__ = {};
     const pending = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
-    const firstStart = pending.length;
-    const olderCheck = window.myshiftCompanyVerifyActiveAccess();
-    const newerCheck = window.myshiftCompanyVerifyActiveAccess();
-    await new Promise((resolve, reject) => {
-      const started = Date.now();
-      const poll = () => {
-        if (pending.length >= firstStart + 2) return resolve();
-        if (Date.now() - started > 3000) return reject(new Error("Both deferred membership checks did not start"));
-        setTimeout(poll, 10);
-      };
-      poll();
-    });
-    const firstPair = pending.slice(firstStart, firstStart + 2);
-    firstPair[1]({ data: { status: "active" }, error: null });
-    const newerGranted = await newerCheck;
-    firstPair[0]({ data: { status: "suspended" }, error: null });
-    const olderGranted = await olderCheck;
-    const secondStart = pending.length;
-    const newerDeniedCheck = window.myshiftCompanyVerifyActiveAccess();
-    const olderStaleActiveCheck = window.myshiftCompanyVerifyActiveAccess();
-    await new Promise((resolve, reject) => {
-      const started = Date.now();
-      const poll = () => {
-        if (pending.length >= secondStart + 2) return resolve();
-        if (Date.now() - started > 3000) return reject(new Error("Second pair of deferred membership checks did not start"));
-        setTimeout(poll, 10);
-      };
-      poll();
-    });
-    const secondPair = pending.slice(secondStart, secondStart + 2);
-    secondPair[1]({ data: { status: "suspended" }, error: null });
-    const newerDenied = await newerDeniedCheck;
-    secondPair[0]({ data: { status: "active" }, error: null });
-    const olderStaleActive = await olderStaleActiveCheck;
-    return {
-      newerGranted,
-      olderGranted,
-      workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
-      revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
-      hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
-        .every(panel => panel.classList.contains("hidden")),
-      newerDenied,
-      olderStaleActive,
-      revokedWorkspaceMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || ""
-    };
-  }), "race smoke timed out during deferred membership scenario", 15000);
+    const start = pending.length;
+    window.__MYSHIFT_RACE_OLDER_FIRST__ = window.myshiftCompanyVerifyActiveAccess();
+    window.__MYSHIFT_RACE_NEWER_FIRST__ = window.myshiftCompanyVerifyActiveAccess();
+    window.__MYSHIFT_RACE_NEWER_FIRST__.then(value => { window.__MYSHIFT_RACE_RESULTS__.newerGranted = value; });
+    window.__MYSHIFT_RACE_OLDER_FIRST__.then(value => { window.__MYSHIFT_RACE_RESULTS__.olderGranted = value; });
+    return start;
+  });
+  await page.waitForFunction(start =>
+    window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length >= start + 2,
+    firstStart,
+    { timeout: 5000 }
+  );
+  await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start + 1]({ data: { status: "active" }, error: null }), firstStart);
+  await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "newerGranted"), undefined, { timeout: 5000 });
+  await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start]({ data: { status: "suspended" }, error: null }), firstStart);
+  await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "olderGranted"), undefined, { timeout: 5000 });
+
+  const secondStart = await page.evaluate(() => {
+    const pending = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
+    const start = pending.length;
+    window.__MYSHIFT_RACE_NEWER_DENIED__ = window.myshiftCompanyVerifyActiveAccess();
+    window.__MYSHIFT_RACE_OLDER_STALE_ACTIVE__ = window.myshiftCompanyVerifyActiveAccess();
+    window.__MYSHIFT_RACE_NEWER_DENIED__.then(value => { window.__MYSHIFT_RACE_RESULTS__.newerDenied = value; });
+    window.__MYSHIFT_RACE_OLDER_STALE_ACTIVE__.then(value => { window.__MYSHIFT_RACE_RESULTS__.olderStaleActive = value; });
+    return start;
+  });
+  await page.waitForFunction(start =>
+    window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__.length >= start + 2,
+    secondStart,
+    { timeout: 5000 }
+  );
+  await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start + 1]({ data: { status: "suspended" }, error: null }), secondStart);
+  await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "newerDenied"), undefined, { timeout: 5000 });
+  await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start]({ data: { status: "active" }, error: null }), secondStart);
+  await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "olderStaleActive"), undefined, { timeout: 5000 });
+  const result = await page.evaluate(() => ({
+    ...window.__MYSHIFT_RACE_RESULTS__,
+    workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
+    revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
+    hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
+      .every(panel => panel.classList.contains("hidden")),
+    revokedWorkspaceMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || ""
+  }));
   assert.equal(result.newerGranted, true);
   assert.equal(result.olderGranted, false);
   assert.equal(result.workspaceVisible, true);
@@ -1294,13 +1292,12 @@ test("CÉGES owner can update an existing project's saved map location", async (
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.locator('nav button[data-page="projects"]').click();
-  await page.waitForFunction(() =>
-    document.querySelector("#companyProjectsList")?.textContent.includes("Meglévő tesztprojekt"),
-    undefined,
-    { timeout: 10000 }
-  ).catch(error => {
-    throw new Error(error.message + "; browser diagnostics: " + browserDiagnostics.slice(-15).join(" | "));
-  });
+  await page.waitForFunction(() => {
+    const text = document.querySelector("#companyProjectsList")?.textContent || "";
+    return text.includes("Meglévő tesztprojekt") || /betöltési hiba|nem sikerült|nincs céges projekt/i.test(text);
+  }, undefined, { timeout: 10000 });
+  const projectListText = await page.locator("#companyProjectsList").textContent();
+  assert.match(projectListText || "", /Meglévő tesztprojekt/, "project list did not render expected record: " + projectListText + "; browser diagnostics: " + browserDiagnostics.slice(-15).join(" | "));
   await page.locator("#companyProjectsList details.company-project-admin-editor > summary").click();
   await page.locator('#companyProjectsList button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
   await page.waitForFunction(() =>
