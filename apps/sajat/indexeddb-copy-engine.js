@@ -92,7 +92,6 @@
     const db = target.db;
     return new Promise((resolve, reject) => {
       let tx;
-      let failed = false;
       try {
         tx = db.transaction([target.storeName, META_STORE], "readwrite");
         const store = tx.objectStore(target.storeName);
@@ -114,11 +113,7 @@
       }
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error || new Error("target-copy-transaction-aborted"));
-      tx.onerror = () => {
-        failed = true;
-        reject(tx.error || new Error("target-copy-transaction-failed"));
-      };
-      void failed;
+      tx.onerror = () => reject(tx.error || new Error("target-copy-transaction-failed"));
     });
   }
 
@@ -139,8 +134,12 @@
       return await new Promise((resolve, reject) => {
         const tx = db.transaction(META_STORE, "readonly");
         const request = tx.objectStore(META_STORE).get(META_ID);
-        request.onsuccess = () => resolve(request.result || null);
+        let value = null;
+        request.onsuccess = () => { value = request.result || null; };
         request.onerror = () => reject(request.error || new Error("target-meta-read-failed"));
+        tx.oncomplete = () => resolve(value);
+        tx.onabort = () => reject(tx.error || new Error("target-meta-read-aborted"));
+        tx.onerror = () => reject(tx.error || new Error("target-meta-read-failed"));
       });
     } finally { db.close(); }
   }
@@ -154,6 +153,8 @@
         !migrationApi || typeof migrationApi.readDatabaseRecords !== "function" ||
         typeof migrationApi.compareRecords !== "function" ||
         typeof migrationApi.inspectRecordSet !== "function" ||
+        typeof migrationApi.isSupportedLegacyStoreSchema !== "function" ||
+        typeof migrationApi.isComparisonSafeForMigration !== "function" ||
         typeof provider !== "function" ||
         typeof settings.verifyPersistedArchive !== "function") {
       return { ok: false, code: "copy-engine-dependencies-missing", createsTargets: false, deletesLegacyData: false };
@@ -215,7 +216,12 @@
         const copied = await migrationApi.readDatabaseRecords(factory, row.targetName, row.storeName);
         const comparison = await migrationApi.compareRecords(source.records, copied.records);
         const targetSummary = migrationApi.inspectRecordSet(copied.records);
-        if (!comparison.ok || !targetSummary.ok ||
+        const targetNames = new Set(copied.storeNames || []);
+        if (copied.databaseVersion !== 1 ||
+            !targetNames.has(row.storeName) || !targetNames.has(META_STORE) ||
+            targetNames.size !== 2 ||
+            !migrationApi.isSupportedLegacyStoreSchema(row.sourceName, row.storeName, copied.storeSchema) ||
+            !migrationApi.isComparisonSafeForMigration(comparison) || !targetSummary.ok ||
             targetSummary.recordCount !== row.recordCount ||
             targetSummary.blobCount !== row.blobCount ||
             targetSummary.blobBytes !== row.blobBytes) {
@@ -249,7 +255,7 @@
       return {
         ok: false, code: "indexeddb-copy-recovery-required",
         reason: String(error && error.message || error),
-        createdTargets: targets.map(target => target.sourceName),
+        createdTargets: targets.map(target => target.db ? target.db.name : target.sourceName),
         manualReviewRequired: true,
         deletesLegacyData: false,
         rollbackDeletesTargets: false
