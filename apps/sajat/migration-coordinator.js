@@ -80,9 +80,7 @@
       reasons.push("job-file-blob-verification-missing");
     }
     const sync = input.cloudSync;
-    const generationValid = typeof (sync && sync.generation) === "string"
-      ? !!sync.generation.trim()
-      : Number.isSafeInteger(sync && sync.generation) && sync.generation >= 0;
+    const generationValid = typeof (sync && sync.generation) === "string" && !!sync.generation.trim();
     const quiesced = !!sync && (sync.state === "quiesced" || (sync.state === undefined && sync.status === "quiesced"));
     if (!sync || !quiesced ||
         sync.activeOperations !== 0 ||
