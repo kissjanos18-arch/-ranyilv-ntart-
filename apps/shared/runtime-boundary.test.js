@@ -304,7 +304,7 @@ test("company and central browser storage cannot access personal work data store
 test("company and central PWAs use separate Supabase Auth storage keys while personal keeps legacy continuity", () => {
   const personalHarness = createRuntimeHarness({}, "myshift-app-sajat");
   personalHarness.runtime.getClient();
-  assert.deepEqual(personalHarness.clientOptions, {});
+  assert.equal(Object.keys(personalHarness.clientOptions).length, 0);
   const companyHarness = createRuntimeHarness({}, "myshift-app-ceges");
   companyHarness.runtime.getClient();
   assert.equal(companyHarness.clientOptions.auth.storageKey, "myshift-company-auth-token");
