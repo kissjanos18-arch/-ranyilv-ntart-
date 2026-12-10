@@ -86,7 +86,7 @@ test("batch rollback preserves a concurrently replaced value", () => {
     if (writes === 1) original("myshift_sajat_owner_v1:a:works", "other-tab");
     if (writes === 2) throw new Error("later failure");
   };
-  assert.throws(() => owner.writeBatch([{ key: "works", value: "ours" }, { key: "settings", value: "{}" }]), /later failure/);
+  assert.throws(() => owner.writeBatch([{ key: "works", value: "ours" }, { key: "settings", value: "{}" }]), /visszaellenőrzése sikertelen/);
   assert.equal(owner.getItem("works"), "other-tab");
 });
 test("loading the adapter is inert", () => {
