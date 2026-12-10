@@ -349,6 +349,11 @@
         const store = tx.objectStore(JOURNAL_STORE);
         const key = journalKey(identity.ownerUserId, identity.archiveId, identity.attemptId);
         let outcome = null;
+        if (!store || typeof store.getAll !== "function") {
+          outcome = { ok: false, code: "migration-journal-identity-scan-unavailable" };
+          try { tx.abort(); } catch (_) {}
+          return;
+        }
         // A migration ID is single-use within one owner/archive pair. Scan in
         // the same readwrite transaction so concurrent attempts cannot race
         // past a read-only pre-check.
