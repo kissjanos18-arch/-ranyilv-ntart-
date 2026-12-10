@@ -96,6 +96,24 @@ test("personal storage readiness includes the complete explicit key mapping", ()
   assert.ok(report.rows.every(row => row.status === "legacy-missing"));
   assert.equal(report.archives.supported, true);
   assert.equal(report.archives.entries.length, 0);
+  assert.deepEqual(
+    Array.from(report.nativeKeys, row => [row.key, row.exists, row.status]),
+    [["myshift_sajat_last_workspace_v1", false, "not-yet-created"]]
+  );
+  assert.equal(report.readOnly, true);
+});
+
+test("personal readiness inventories existing native workspace state without exposing its value", () => {
+  const migration = loadMigration();
+  const storage = createStorage({
+    myshift_sajat_last_workspace_v1: "personal"
+  });
+  const report = migration.inspectPersonalStorageReadiness(storage);
+  assert.deepEqual(
+    Array.from(report.nativeKeys, row => [row.key, row.exists, row.valueLength, row.status]),
+    [["myshift_sajat_last_workspace_v1", true, 8, "native-personal-key"]]
+  );
+  assert.equal(JSON.stringify(report).includes("personal"), false);
   assert.equal(report.readOnly, true);
 });
 
