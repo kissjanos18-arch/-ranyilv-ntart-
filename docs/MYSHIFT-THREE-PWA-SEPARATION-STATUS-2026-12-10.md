@@ -119,9 +119,11 @@ Ez a zöld CI a statikus és Node-alapú ellenőrzéseket igazolja. **Nem helyet
 - A kiszivárgott jelszavak vizsgálati funkciója kikapcsolva marad.
 - A PR #549 nyitott draft marad; nem merge-öljük.
 
-## A százalék értelmezése
+## A százalékok értelmezése
 
-A **70%** azt jelenti, hogy a SAJÁT alkalmazásból a régi céges függvény-, állapot- és CSS-kód, valamint a régi platform-admin stílusok kikerültek, miközben a kompatibilitási tiltás megmaradt. A teljes program záró kockázatai – a CÉGES/KÖZPONTI futásidejű igazolása, az adat- és origin-izoláció, a migráció valós integrációja és a teljes regressziós teszt – még hátravannak. A projekt csak ezek lezárása után tekinthető késznek.
+A dokumentum nem használ egyetlen összesített százalékot, mert a kódszintű lezárás, az automatizált tesztbizonyíték és a valós eszközös elfogadás külön mérőszám. A táblázat 100%-os értékei kizárólag a megnevezett kódszintű részfeladatokra vonatkoznak. A teljes program kiadáskészültsége csak a nyitott CÉGES/KÖZPONTI futásidejű, valós szerepkörös, GitHub Pages telepítési, mobil/offline és végső regressziós kapuk lezárása után mondható ki.
+
+A három PWA jóváhagyott telepítési modellje azonos GitHub Pages origin alatti külön útvonal. Ez tudatos termékdöntés, nem külön origin-izoláció: a böngésző localStorage/IndexedDB területe közös originhez kötött. A külön origin technikailag erősebb izolációt adhatna, de jelenleg nem része a vállalt kiadási célnak.
 
 ## CÉGES belső függőségi audit – 2026-12-10
 
