@@ -5710,7 +5710,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   try{
    if(ownerDataPaths&&typeof ownerDataPaths.getReadiness==="function")pathReadiness=ownerDataPaths.getReadiness(userId);
   }catch(_){}
-  const requiredOwnerPaths=["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles"];
+  const requiredOwnerPaths=["works","drives","projects","settings","garageVehicles","cloudBaseline","ownerMarker","autoBackups","jobFiles","driveActiveSession","reminders","milestones","legacyArchiveCapture"];
   if(!pathReadiness||pathReadiness.ready!==true||pathReadiness.ownerId!==userId||
      !Array.isArray(pathReadiness.paths)||!requiredOwnerPaths.every(name=>pathReadiness.paths.includes(name))){
    const error=new Error("A migráció még nem aktiválható: a SAJÁT munkaidő-, vezetési-, projekt-, beállítás-, GARAGE-, baseline-, backup-, JOB FILE- és felhőszinkron-útvonalak tulajdonosi tárhelyre kötése nincs teljesen igazolva. A régi adattár és a szinkron változatlanul aktív marad; másolás nem történt.");
