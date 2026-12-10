@@ -21,6 +21,10 @@ on:
       - ".github/workflows/myshift-three-pwa-syntax.yml"
   workflow_dispatch:
 
+concurrency:
+  group: myshift-three-pwa-syntax-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
