@@ -434,9 +434,9 @@ test("KÖZPONTI reports failed privileged account action without showing success
   await page.waitForFunction(() => document.querySelector("#central-user-list")?.textContent.includes("Teszt Dolgozó"));
   const userCard = page.locator(".central-user-card").first();
   await userCard.locator(".central-account-action").click();
-  await page.waitForFunction(() => userCardStatus()?.includes("Smoke-test: server rejected account action"), null, { polling: 50 }).catch(async () => {
-    await page.waitForFunction(() => document.querySelector(".central-user-card [role=status]")?.textContent.includes("Smoke-test: server rejected account action"));
-  });
+  await page.waitForFunction(() =>
+    document.querySelector(".central-user-card [role=status]")?.textContent.includes("Smoke-test: server rejected account action")
+  );
   const state = await page.evaluate(() => ({
     status: document.querySelector(".central-user-card [role=status]")?.textContent || "",
     calls: window.__MYSHIFT_FUNCTION_CALLS__ || []
