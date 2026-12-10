@@ -235,3 +235,13 @@ The integration fixture provides two populated v1 legacy databases and two alrea
 GitHub Actions run 936 (commit `283c8027be3d12ee981e55f35c7b4eb52c928f57`) completed successfully: **353 passed, 0 failed** across the storage-migration and boundary suite, including both new integration tests.
 
 This closes the deterministic executor transaction/retry test gap; it does not replace a real-browser IndexedDB run. The merge executor remains unwired to startup and the user-facing migration panel, and has not been run against personal browser data. Safari/Chrome browser validation, real owner/session cutover, cross-device cloud-sync validation, and final acceptance remain outstanding. No production data was changed.
+
+
+### 2026-12-10 – existing-target merge conflict and source-drift regression coverage
+
+Extended `apps/sajat/indexeddb-existing-target-merge.integration.test.js` with two additional executor-level negative-path tests:
+
+- A pre-existing target row with the same ID but different backup content must block the merge before either target database receives a write; the conflicting target row and the other target remain unchanged.
+- A legacy JOB FILE Blob changed after the verified archive was persisted must fail the live-source-versus-archive check before either target receives a write.
+
+These cases specifically exercise the rule that same-ID conflicts are never resolved by overwrite and that the archive is not treated as a substitute for rechecking the live source. CI is triggered by commit `925faee44aa59ae99fbc3cb74b615171f6cc17f1`; its result must be checked before counting these tests as passed. Browser-native IndexedDB validation and application wiring remain outstanding.
