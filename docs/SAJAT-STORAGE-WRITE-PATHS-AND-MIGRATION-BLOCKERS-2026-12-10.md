@@ -133,3 +133,22 @@ The main legacy access paths have now been mapped to these groups:
 | Timer legacy cleanup | Removes obsolete `mp_timer` during cleanup | Timer UI/function is not to be reintroduced; keep this cleanup-only behavior isolated |
 
 This inventory is not a cutover. It confirms why changing the global `localStorage` identifier or replacing all direct calls would be unsafe: some paths are pre-auth bootstrap, some are cloud control state, and some perform multi-key rollback or active-session cleanup. The next safe step is to separate owner-independent cloud/session control metadata from owner-bound business data, then migrate each read/write pair with integration tests.
+
+
+## Owner batch-write rollback correction and startup/cloud path audit
+
+The owner storage adapter now tracks a key immediately after attempting its write, before the readback check. This closes a rollback gap where a successful setItem() followed by a failed readback could leave the just-written key outside the rollback list. Rollback now verifies restoration/deletion and reports a concurrent replacement instead of silently treating it as a successful rollback. Dedicated tests cover readback failure and a concurrent replacement during a failed write.
+
+The SAJÁT Service Worker cache was advanced to v50 so clients do not retain the previous adapter implementation. The shell-boundary test now checks the matching cache version.
+
+The startup and cloud paths were inspected at the current PR head:
+
+- The main business collections (works, drives, projects, settings) are read from legacy/global localStorage during top-level variable initialization, before initializeMyshiftCloud() is called.
+- The initial UI then calls loadSettings(), loadWork(), renderAll() and showPage("home"); only after that does it initialize the shared Auth runtime.
+- Cloud remote apply writes business collections directly back to the legacy keys.
+- Cloud ownership is read/written through myshift_local_owner_v1; cloud baseline is read/written through myshift_cloud_baseline_v1.
+- Cloud upload, pull, remote polling, conflict resolution and account ownership checks all continue to use those legacy/global paths.
+
+Therefore, the owner-scoped adapter cannot yet be activated by changing only the cloud functions or by installing a global localStorage proxy. The app has a real pre-auth local-first startup path, while the cloud lifecycle already has session-revision and operation-cancellation guards. A safe cutover must explicitly define the signed-out/offline behavior, bind the authenticated owner before cloud reads/writes, and ensure the first render cannot mix another account's legacy values into the active session. No business read/write path was changed in this audit step.
+
+The current state remains deliberately conservative: no legacy data is deleted, no cloud baseline is rewritten, no live database is changed, and the archive/account-switch fail-closed guard remains in place.
