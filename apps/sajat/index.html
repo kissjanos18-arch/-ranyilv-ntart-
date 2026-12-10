@@ -6780,6 +6780,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  await myshiftCompanyCheckInspectionAlerts();
 }
 async function myshiftCompanyLoadMembers(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const target=$("companyMembersList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
  const callerMembership=myshiftCompanyMemberships.find(x=>x.organization_id===orgId&&x.status==="active");
@@ -6827,6 +6828,7 @@ async function myshiftCompanyLoadMembers(){
  }).join("")||'<div class="company-audit-empty">Nincs meghívás.</div>')+'</section>';
 }
 async function myshiftCompanyRevokeInvitation(invitationId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!invitationId||!myshiftSupabase||!myshiftCompanyOrganizationId)return;
  if(!confirm("Biztosan visszavonod ezt a meghívást? A meghívott többé nem fogadhatja el."))return;
  const status=$("companyMembersStatus");
@@ -6843,6 +6845,7 @@ async function myshiftCompanyRevokeInvitation(invitationId){
  }
 }
 async function myshiftCompanySendInvite(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const email=$("companyInviteEmail")?.value.trim();
  const role=$("companyInviteRole")?.value||"worker";
  const button=$("companyInviteButton"),status=$("companyInviteStatus");
@@ -6891,6 +6894,7 @@ let myshiftCompanyCalendarMembers=[];
 let myshiftCompanyCalendarMembersOrganizationId="";
 let myshiftCompanyCalendarSelectedUserId="";
 async function myshiftCompanyLoadCalendarMembers(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const select=$("companyCalendarMemberSelect"),scope=$("companyCalendarScope");
  if(!select||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  if(myshiftCompanyCalendarMembersOrganizationId===myshiftCompanyOrganizationId&&myshiftCompanyCalendarMembers.length){
@@ -7115,6 +7119,7 @@ async function myshiftCompanySaveWorkEntry(event){
 }
 
 async function myshiftCompanyLoadWorkEntries(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const orgId=myshiftCompanyOrganizationId;
  const target=$("companyWorkEntriesList");
  const archiveTarget=$("companyReviewedArchivePanel");
@@ -7209,6 +7214,7 @@ async function myshiftCompanyLoadWorkEntries(){
  }).join("");
 }
 async function myshiftCompanyReviewWorkEntry(entryId,decision){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser)return;
  const action=decision==="approved"?"jóváhagyni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+action+" ezt a céges munkaidő-bejegyzést?"))return;
@@ -7221,6 +7227,7 @@ async function myshiftCompanyReviewWorkEntry(entryId,decision){
 }
 
 async function myshiftCompanyEditWorkEntry(entryId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const {data:entry,error:loadError}=await myshiftSupabase.from("organization_work_entries")
   .select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status,approved_by")
@@ -7270,6 +7277,7 @@ async function myshiftCompanyEditWorkEntry(entryId){
 }
 
 async function myshiftCompanyRequestEntryEdit(entryId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const reason=window.prompt("Miért szükséges a javítás? (legalább 3 karakter)");
  if(reason===null)return;
@@ -7280,6 +7288,7 @@ async function myshiftCompanyRequestEntryEdit(entryId){
  await myshiftCompanyLoadWorkEntries();
 }
 async function myshiftCompanyReviewEditRequest(requestId,decision){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!["approved","rejected"].includes(decision)||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  const label=decision==="approved"?"engedélyezni":"elutasítani";
  if(!confirm("Biztosan szeretnéd "+label+" a javítási kérelmet?"))return;
@@ -7307,6 +7316,7 @@ async function myshiftCompanyLoadAudit(organizationId){
 
 
 async function myshiftCompanyLoadWorkGroups(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const target=$("companyWorkGroupsList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase)return;
  if(!myshiftCompanyCanViewWorkGroups()){target.textContent="A munkacsoportok megtekintéséhez nincs jogosultságod.";return;}
@@ -7371,6 +7381,7 @@ function myshiftCompanyCanManageWorkGroups(){
  }
  function myshiftCompanyCanViewWorkGroups(){return myshiftCompanyCanManageWorkGroups();}
  async function myshiftCompanyCreateWorkGroup(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const input=$("companyWorkGroupName"),status=$("companyWorkGroupStatus"),button=$("companyWorkGroupCreateButton"),name=input?.value.trim();
  if(!name||name.length<2){if(status)status.textContent="A csoport neve legalább 2 karakter legyen.";return;}
  if(!myshiftCompanyCanManageWorkGroups()){if(status)status.textContent="Nincs jogosultságod munkacsoport létrehozásához.";return;}
@@ -7380,16 +7391,19 @@ function myshiftCompanyCanManageWorkGroups(){
  finally{if(button)button.disabled=false;}
 }
 async function myshiftCompanyAssignWorkGroup(userId,groupId){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const status=$("companyWorkGroupStatus");
  try{const {error}=await myshiftSupabase.rpc("myshift_assign_member_to_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_user_id:userId,p_work_group_id:groupId||null});if(error)throw error;if(status)status.textContent="A dolgozó munkacsoport-hozzárendelése mentve.";await myshiftCompanyLoadWorkGroups();}
  catch(error){if(status)status.textContent="A hozzárendelés nem sikerült: "+(error.message||"Ismeretlen hiba");await myshiftCompanyLoadWorkGroups();}
 }
 async function myshiftCompanyRenameWorkGroup(groupId,currentName){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const next=prompt("A munkacsoport új neve:",currentName);if(next===null)return;const status=$("companyWorkGroupStatus");
  try{const {error}=await myshiftSupabase.rpc("myshift_rename_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_work_group_id:groupId,p_name:next.trim()});if(error)throw error;if(status)status.textContent="A munkacsoport neve módosult.";await myshiftCompanyLoadWorkGroups();}
  catch(error){if(status)status.textContent="Az átnevezés nem sikerült: "+(error.message||"Ismeretlen hiba");}
 }
 async function myshiftCompanyDeleteWorkGroup(groupId,name){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!confirm('Biztosan törlöd a(z) "'+name+'" munkacsoportot? A dolgozók céges tagsága megmarad.'))return;const status=$("companyWorkGroupStatus");
  try{const {error}=await myshiftSupabase.rpc("myshift_delete_work_group",{p_organization_id:myshiftCompanyOrganizationId,p_work_group_id:groupId});if(error)throw error;if(status)status.textContent="A munkacsoport törölve.";await myshiftCompanyLoadWorkGroups();}
  catch(error){if(status)status.textContent="A törlés nem sikerült: "+(error.message||"Ismeretlen hiba");}
@@ -7403,6 +7417,7 @@ function myshiftCompanyProjectMembership(){
 function myshiftCompanyProjectIsAdmin(){return window.MYSHIFT_PERSONAL_COMPANY_UTILS.canManageCompanyProjects(myshiftCompanyProjectMembership());}
 function myshiftCompanyProjectIsOwner(){return window.MYSHIFT_PERSONAL_COMPANY_UTILS.isCompanyOwner(myshiftCompanyProjectMembership());}
 async function myshiftCompanyLoadProjects(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const target=$("companyProjectsList"),orgId=myshiftCompanyOrganizationId;
  if(!target||!orgId||!myshiftSupabase||!myshiftCloudUser)return;
  const isAdmin=myshiftCompanyProjectIsAdmin();
@@ -7603,6 +7618,7 @@ async function myshiftCompanyProjectRemoveMember(assignmentId){
 let myshiftCompanyTimelineMembers=[];
 function myshiftCompanyTimelineMove(delta){const input=$("companyTimelineDate"),d=new Date((input?.value||myshiftCompanyDateKey(new Date()))+"T12:00:00");d.setDate(d.getDate()+delta);if(input)input.value=myshiftCompanyDateKey(d);void myshiftCompanyRenderTimeline();}
 async function myshiftCompanyLoadTimeline(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const input=$("companyTimelineDate"),target=$("companyTimelineContent"),select=$("companyTimelineMemberSelect");
  if(!input||!target||!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  if(!input.value)input.value=myshiftCompanyDateKey(new Date());
@@ -7852,6 +7868,7 @@ async function myshiftCompanyLoadMyPayroll(){
  '<p class="company-payroll-note">A bérbeállításokat a cég kezeli. Ezen az oldalon csak megtekinteni tudod a saját adataidat.</p>';
 }
 async function myshiftCompanySavePayrollMember(id,monthStart){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const status=$("pr_status_"+id);
  if(!myshiftCompanyCanManagePayroll()){if(status)status.textContent="Nincs jogosultság.";return;}
  const v=k=>Number($("pr_"+k+"_"+id)?.value),rate=v("rate"),ot=v("ot"),sick=v("sick"),holiday=v("holiday"),oth=v("oth"),hh=v("hh"),other=v("other"),basis=$("pr_basis_"+id)?.value;
@@ -7943,7 +7960,8 @@ function myshiftCompanyGpsClock(ms){const n=Math.max(0,Math.floor(ms/1000));retu
 function myshiftCompanyGpsRender(){const tracking=myshiftCompanyGpsWatch!==null,hasSession=!!myshiftCompanyGpsSession,indicator=$("companyDriveGpsIndicator"),status=$("companyDriveGpsStatus"),start=$("companyDriveGpsStart"),stop=$("companyDriveGpsStop");if(indicator){indicator.textContent=tracking?"● RÖGZÍTÉS":hasSession?"● SZÜNETEL":"● TILTVA";indicator.classList.toggle("active",tracking);}if(start)start.disabled=tracking||myshiftCompanyGpsFinalizationPending;if(stop){stop.disabled=!hasSession;stop.textContent=myshiftCompanyGpsFinalizationPending?"↻ NAPLÓ MENTÉS ÚJRA":"■ ÚT BEFEJEZÉSE";}if($("companyDriveGpsKm"))$("companyDriveGpsKm").textContent=myshiftCompanyGpsKm.toLocaleString("hu-HU",{minimumFractionDigits:2,maximumFractionDigits:2})+" km";if($("companyDriveGpsPoints"))$("companyDriveGpsPoints").textContent=String(myshiftCompanyGpsPoints.length);if($("companyDriveGpsElapsed"))$("companyDriveGpsElapsed").textContent=hasSession?myshiftCompanyGpsClock(Date.now()-myshiftCompanyGpsStartedAt):"00:00:00";if(status&&tracking)status.textContent="A céges GPS-útvonal rögzítése folyamatban van.";else if(status&&hasSession)status.textContent="A mentett útvonal szünetel. A folytatáshoz indítsd újra a GPS-mérést.";}
 function myshiftCompanyGpsInitMap(){if(window.MYSHIFT_APP_KIND==="sajat")return;const el=$("companyDriveGpsMap");if(!el||!window.L)return;if(!myshiftCompanyGpsMap){myshiftCompanyGpsMap=L.map(el,{zoomControl:true}).setView([47.4979,19.0402],10);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(myshiftCompanyGpsMap);myshiftCompanyGpsLine=L.polyline([],{color:"#ff304f",weight:5,opacity:.95}).addTo(myshiftCompanyGpsMap);}setTimeout(()=>myshiftCompanyGpsMap?.invalidateSize(),80);if(myshiftCompanyGpsPoints.length){myshiftCompanyGpsLine.setLatLngs(myshiftCompanyGpsPoints.map(p=>[p.lat,p.lng]));myshiftCompanyGpsMap.fitBounds(myshiftCompanyGpsLine.getBounds(),{padding:[24,24]});}if(navigator.geolocation&&window.isSecureContext&&myshiftCompanyGpsLocationWatch===null){myshiftCompanyGpsLocationWatch=navigator.geolocation.watchPosition(pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude,ll=[lat,lng];if(!myshiftCompanyGpsLocationMarker)myshiftCompanyGpsLocationMarker=L.circleMarker(ll,{radius:9,color:"#fff",weight:3,fillColor:"#2878ff",fillOpacity:1}).addTo(myshiftCompanyGpsMap).bindTooltip("Jelenlegi helyzet");else myshiftCompanyGpsLocationMarker.setLatLng(ll);if(!myshiftCompanyGpsPoints.length)myshiftCompanyGpsMap.setView(ll,16);},err=>{const status=$("companyDriveGpsStatus");if(status&&!myshiftCompanyGpsSession){const msg={1:"A térképhez engedélyezd a böngésző helyhozzáférését.",2:"A jelenlegi GPS-helyzet most nem érhető el.",3:"A helyzet lekérése időtúllépés miatt megszakadt."};status.textContent=msg[err.code]||"A jelenlegi helyzet nem érhető el."; }},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});}}
 async function myshiftCompanyGpsLoadPoints(id){const {data,error}=await myshiftFetchAllRows(()=>myshiftSupabase.from("organization_drive_gps_points").select("point_no,latitude,longitude,accuracy_m,recorded_at").eq("session_id",id).order("point_no",{ascending:true}));if(error)throw error;myshiftCompanyGpsPoints=(data||[]).map(p=>({lat:Number(p.latitude),lng:Number(p.longitude),accuracy:Number(p.accuracy_m)||0,at:p.recorded_at}));myshiftCompanyGpsSequence=myshiftCompanyGpsPoints.length?Number(data[data.length-1].point_no):0;myshiftCompanyGpsLastPoint=myshiftCompanyGpsPoints.length?myshiftCompanyGpsPoints[myshiftCompanyGpsPoints.length-1]:null;if(myshiftCompanyGpsLine)myshiftCompanyGpsLine.setLatLngs(myshiftCompanyGpsPoints.map(p=>[p.lat,p.lng]));if(myshiftCompanyGpsPoints.length&&myshiftCompanyGpsMap){myshiftCompanyGpsMarker=L.circleMarker([myshiftCompanyGpsLastPoint.lat,myshiftCompanyGpsLastPoint.lng],{radius:7,color:"#fff",weight:3,fillColor:"#ed3448",fillOpacity:1}).addTo(myshiftCompanyGpsMap);myshiftCompanyGpsMap.fitBounds(myshiftCompanyGpsLine.getBounds(),{padding:[24,24]});}}
-async function myshiftCompanyGpsFinalizeDrive(session){if(!session?.id)throw new Error("Hiányzó GPS-munkamenet.");const start=new Date(session.started_at),end=new Date(session.ended_at||Date.now()),hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");const {data,error}=await myshiftSupabase.rpc("myshift_company_finalize_gps_drive",{p_session_id:session.id,p_departure_time:hh(start),p_arrival_time:hh(end)});if(error)throw error;return data;}
+async function myshiftCompanyGpsFinalizeDrive(session){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;if(!session?.id)throw new Error("Hiányzó GPS-munkamenet.");const start=new Date(session.started_at),end=new Date(session.ended_at||Date.now()),hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");const {data,error}=await myshiftSupabase.rpc("myshift_company_finalize_gps_drive",{p_session_id:session.id,p_departure_time:hh(start),p_arrival_time:hh(end)});if(error)throw error;return data;}
 async function myshiftCompanyGpsRestore(){
  if(!myshiftSupabase||!myshiftCloudUser||!myshiftCompanyOrganizationId)return;
  try{
@@ -8084,6 +8102,7 @@ async function myshiftCompanyLoadInspectionExpiryDashboard(){
 }
 async function myshiftCompanyCheckInspectionAlerts(){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const org=myshiftCompanyOrganizationId;if(!org||!myshiftCloudUser?.id||!myshiftSupabase)return;
  const m=myshiftCompanyMemberships.find(x=>x.organization_id===org&&x.status==="active");
  if(!(m?.role==="company_owner"||m?.permissions?.company_owner===true||["admin","company_admin"].includes(m?.role)))return;
@@ -8155,8 +8174,10 @@ async function myshiftCompanyLoadNotifications(){
 }
 async function myshiftCompanyMarkNotificationRead(id){const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(error){alert(error.message);return;}await myshiftCompanyLoadNotifications();}
 async function myshiftCompanyMarkAllNotificationsRead(){const {error}=await myshiftSupabase.from("organization_notifications").update({read_at:new Date().toISOString()}).eq("organization_id",myshiftCompanyOrganizationId).eq("recipient_user_id",myshiftCloudUser.id).is("read_at",null);if(error){alert(error.message);return;}await myshiftCompanyLoadNotifications();}
-async function myshiftCompanyDeleteNotification(id){if(!id||!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser?.id)return;if(!confirm("Biztosan törlöd ezt az értesítést? A művelet nem vonható vissza."))return;const {data,error}=await myshiftSupabase.rpc("myshift_company_delete_notification",{p_notification_id:id});if(error){alert("Az értesítés törlése nem sikerült: "+error.message);return;}if(data!==true){alert("Az értesítés nem törölhető vagy már nem található.");return;}await myshiftCompanyLoadNotifications();}
-async function myshiftCompanyDeleteReadNotifications(){if(!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser?.id)return;if(!confirm("Biztosan törlöd az összes olvasott értesítést? Az olvasatlan értesítések megmaradnak."))return;const {data,error}=await myshiftSupabase.rpc("myshift_company_delete_read_notifications");if(error){alert("Az olvasott értesítések törlése nem sikerült: "+error.message);return;}alert((Number(data)||0)+" olvasott értesítés törölve.");await myshiftCompanyLoadNotifications();}
+async function myshiftCompanyDeleteNotification(id){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;if(!id||!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser?.id)return;if(!confirm("Biztosan törlöd ezt az értesítést? A művelet nem vonható vissza."))return;const {data,error}=await myshiftSupabase.rpc("myshift_company_delete_notification",{p_notification_id:id});if(error){alert("Az értesítés törlése nem sikerült: "+error.message);return;}if(data!==true){alert("Az értesítés nem törölhető vagy már nem található.");return;}await myshiftCompanyLoadNotifications();}
+async function myshiftCompanyDeleteReadNotifications(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;if(!myshiftSupabase||!myshiftCompanyOrganizationId||!myshiftCloudUser?.id)return;if(!confirm("Biztosan törlöd az összes olvasott értesítést? Az olvasatlan értesítések megmaradnak."))return;const {data,error}=await myshiftSupabase.rpc("myshift_company_delete_read_notifications");if(error){alert("Az olvasott értesítések törlése nem sikerült: "+error.message);return;}alert((Number(data)||0)+" olvasott értesítés törölve.");await myshiftCompanyLoadNotifications();}
 function myshiftCompanyDismissInspectionAlerts(){myshiftCompanyPendingInspectionAlerts=[];$("myshiftCompanyInspectionModal")?.classList.remove("open");void myshiftCompanyLoadNotifications();}
 
 function myshiftCompanyInspectionDaysLeft(v){if(!v.inspection_expiry_date)return null;const parts=String(v.inspection_expiry_date).split("-").map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;const expiry=Date.UTC(parts[0],parts[1]-1,parts[2]);const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((expiry-today)/86400000);}
@@ -8212,6 +8233,7 @@ function myshiftCompanyEditVehicle(id){const v=myshiftCompanyVehicles.find(x=>x.
 async function myshiftCompanySaveVehicle(event){event.preventDefault();const status=$("companyVehicleStatus");if(!myshiftCompanyCanManageVehicles()){status.textContent="A járműpark kezeléséhez cégvezetői vagy céges rendszergazdai jogosultság szükséges.";return;}const id=$("companyVehicleId").value,plate=$("companyVehiclePlate").value.trim().toUpperCase(),make=$("companyVehicleMake").value.trim(),model=$("companyVehicleModel").value.trim(),display_name=$("companyVehicleName").value.trim(),note=$("companyVehicleNote").value.trim(),is_active=$("companyVehicleIsActive").checked,odometerRaw=$("companyVehicleOdometer").value,nextServiceKmRaw=$("companyVehicleNextServiceKm").value,inspectionExpiryDate=$("companyVehicleInspectionExpiryDate").value;if(!plate||!make){status.textContent="A rendszám és a márka megadása kötelező.";return;}const current_odometer_km=odometerRaw===""?null:Number(odometerRaw),next_service_odometer_km=nextServiceKmRaw===""?null:Number(nextServiceKmRaw);if((current_odometer_km!==null&&(!Number.isSafeInteger(current_odometer_km)||current_odometer_km<0))||(next_service_odometer_km!==null&&(!Number.isSafeInteger(next_service_odometer_km)||next_service_odometer_km<0))){status.textContent="A kilométeróra-állásokat nulla vagy pozitív egész kilométerben add meg.";return;}const payload={organization_id:myshiftCompanyOrganizationId,plate,make,model:model||null,display_name:display_name||null,note:note||null,is_active,current_odometer_km,next_service_odometer_km,inspection_expiry_date:inspectionExpiryDate||null};const q=id?myshiftSupabase.from("organization_vehicles").update(payload).eq("id",id).eq("organization_id",myshiftCompanyOrganizationId):myshiftSupabase.from("organization_vehicles").insert({...payload,created_by:myshiftCloudUser.id});const {error}=await q;if(error){status.textContent="Mentési hiba: "+error.message;return;}myshiftCompanyResetVehicleForm();status.textContent="A céges jármű mentése sikerült.";await myshiftCompanyLoadVehicles();}
 
 async function myshiftCompanyLoadVehicleHistory(vehicle,host){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  host.replaceChildren();host.dataset.loaded="loading";
  const loading=document.createElement("p");loading.className="drive-record-note";loading.textContent="A jármű előzményeinek betöltése…";host.appendChild(loading);
  try{
@@ -8386,6 +8408,7 @@ function myshiftCompanyUpdateScheduleAbsenceWarning(){
  }else warning.textContent="";
 }
 async function myshiftCompanyLoadSchedule(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  const host=$("companyScheduleList"),status=$("companyScheduleStatus"),orgId=myshiftCompanyOrganizationId;
  if(!host||!myshiftSupabase||!myshiftCloudUser||!orgId){if(host)host.textContent="A céges bejelentkezés vagy munkaterület hiányzik.";return;}
  myshiftCompanyScheduleDefaultRange();
@@ -8821,6 +8844,7 @@ async function myshiftCompanyProjectSearchLocation(){
  }catch(error){if(status)status.textContent=error.message||"A keresés nem sikerült.";}
 }
 function myshiftCompanyProjectUseCurrentLocation(){
+ if(window.MYSHIFT_APP_KIND==="sajat")return;
  if(!navigator.geolocation){$("companyProjectLocationStatus").textContent="A böngésző nem támogatja a helymeghatározást.";return;}
  navigator.geolocation.getCurrentPosition(pos=>{const point={lat:pos.coords.latitude,lng:pos.coords.longitude};myshiftCompanyLocationMap.setView([point.lat,point.lng],17);myshiftCompanyProjectSetLocationPoint(point);},()=>{$("companyProjectLocationStatus").textContent="A helymeghatározás nem sikerült. Ellenőrizd a böngésző engedélyeit.";},{enableHighAccuracy:true,timeout:12000});
 }
