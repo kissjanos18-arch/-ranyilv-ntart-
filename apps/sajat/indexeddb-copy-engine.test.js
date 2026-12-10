@@ -1221,7 +1221,14 @@ test("recovery inspector never authorizes restart when only one target database 
       });
       // Even an overly permissive classifier cannot override the two-target empty gate.
       return "safe-to-restart-from-empty";
-    }
+    },
+    inspectExistingMigrationTargets: async () => ({
+      readOnly: true, ready: false,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 0, uniqueIdCount: 0, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, missingIds: [], mismatchedIds: [], extraIds: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-missing" }
+      ]
+    })
   };
   const saved = await api.appendPersistentMigrationJournalEvent(factory, identity, {
     sequence: 1, eventId: "attempt-partial-old:1", attemptId: "attempt-partial-old",
@@ -1288,7 +1295,14 @@ test("recovery inspector requires manual review when both targets exist after an
         backups: { exists: true }, jobFiles: { exists: true }
       });
       return "already-migrated-verified";
-    }
+    },
+    inspectExistingMigrationTargets: async () => ({
+      readOnly: true, ready: true,
+      databases: [
+        { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, missingIds: [], mismatchedIds: [], extraIds: [] } },
+        { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", status: "target-exact-match", recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0, comparison: { ok: true, missingIds: [], mismatchedIds: [], extraIds: [] } }
+      ]
+    })
   };
   const saved = await api.appendPersistentMigrationJournalEvent(factory, identity, {
     sequence: 1, eventId: "attempt-both-old:1", attemptId: "attempt-both-old",
