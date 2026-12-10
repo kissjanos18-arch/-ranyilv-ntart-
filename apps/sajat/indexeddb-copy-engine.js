@@ -145,6 +145,45 @@
   }
 
 
+  async function canonicalRecordValue(value, seen) {
+    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+    if (typeof value === "number") return Number.isFinite(value) ? value : { $number: String(value) };
+    if (typeof value === "undefined") return { $undefined: true };
+    if (typeof value === "bigint") return { $bigint: value.toString() };
+    if (value instanceof Date) return { $date: value.toISOString() };
+    if (typeof Blob !== "undefined" && value instanceof Blob) {
+      const bytes = new Uint8Array(await value.arrayBuffer());
+      return { $blob: value.type, size: value.size, bytes: Array.from(bytes) };
+    }
+    if (value instanceof ArrayBuffer) return { $bytes: Array.from(new Uint8Array(value)) };
+    if (ArrayBuffer.isView(value)) return { $view: value.constructor.name, bytes: Array.from(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)) };
+    if (seen.has(value)) throw new Error("source-record-cycle-not-supported");
+    seen.add(value);
+    let result;
+    if (Array.isArray(value)) {
+      result = [];
+      for (const item of value) result.push(await canonicalRecordValue(item, seen));
+    } else {
+      result = {};
+      for (const key of Object.keys(value).sort()) result[key] = await canonicalRecordValue(value[key], seen);
+    }
+    seen.delete(value);
+    return result;
+  }
+
+  async function hashRecordSet(records) {
+    if (!global.crypto || !global.crypto.subtle || typeof TextEncoder !== "function") {
+      throw new Error("sha256-record-hash-unavailable");
+    }
+    const canonical = await canonicalRecordValue(records, new Set());
+    const bytes = new TextEncoder().encode(JSON.stringify(canonical));
+    const digest = await global.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function stableContextString(value) {
+    return JSON.stringify(value, Object.keys(value || {}).sort());
+  }
   const JOURNAL_DB = "myshift_sajat_indexeddb_migration_journal_v1";
   const JOURNAL_STORE = "attempts";
 
@@ -209,7 +248,13 @@
       });
       if (!record) return { ok: false, code: "migration-journal-not-found", readOnly: true };
       if (record.ownerUserId !== ownerUserId || record.archiveId !== archiveId ||
-          record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId)) {
+          record.attemptId !== attemptId || record.key !== journalKey(ownerUserId, archiveId, attemptId) ||
+          !record.context || record.context.schemaVersion !== 1 ||
+          typeof record.context.migrationId !== "string" || !record.context.migrationId.trim() ||
+          record.context.ownerUserId !== ownerUserId || record.context.archiveId !== archiveId ||
+          !Array.isArray(record.context.targetDbNames) || record.context.targetDbNames.length !== 2 ||
+          !Array.isArray(record.context.sourceSnapshots) || record.context.sourceSnapshots.length !== 2 ||
+          typeof record.context.protectionGeneration !== "string" || !record.context.protectionGeneration.trim()) {
         return { ok: false, code: "migration-journal-owner-binding-mismatch", readOnly: true };
       }
       const validation = migrationApi.validateMigrationJournalTransitions(record.journal);
@@ -222,7 +267,13 @@
 
   async function appendPersistentJournalEvent(factory, identity, event, migrationApi) {
     if (!identity || !event || !migrationApi ||
-        typeof migrationApi.validateMigrationJournalTransitions !== "function") {
+        typeof migrationApi.validateMigrationJournalTransitions !== "function" ||
+        typeof identity.ownerUserId !== "string" || !identity.ownerUserId.trim() ||
+        typeof identity.archiveId !== "string" || !identity.archiveId.trim() ||
+        typeof identity.attemptId !== "string" || !identity.attemptId.trim() ||
+        typeof identity.verificationId !== "string" || !identity.verificationId.trim() ||
+        !identity.context || typeof identity.context.migrationId !== "string" ||
+        !identity.context.migrationId.trim()) {
       throw new Error("migration-journal-append-dependencies-missing");
     }
     const db = await openJournalDatabase(factory);
@@ -242,6 +293,16 @@
               try { tx.abort(); } catch (_) {}
               return;
             }
+            if (!identity.context || identity.context.schemaVersion !== 1 ||
+                identity.context.ownerUserId !== identity.ownerUserId ||
+                identity.context.archiveId !== identity.archiveId ||
+                !Array.isArray(identity.context.targetDbNames) || identity.context.targetDbNames.length !== 2 ||
+                !Array.isArray(identity.context.sourceSnapshots) || identity.context.sourceSnapshots.length !== 2 ||
+                !identity.context.protectionGeneration) {
+              outcome = { ok: false, code: "migration-journal-context-invalid" };
+              try { tx.abort(); } catch (_) {}
+              return;
+            }
             journal = {
               schemaVersion: 1,
               attemptId: identity.attemptId,
@@ -251,7 +312,8 @@
             if (existing.ownerUserId !== identity.ownerUserId ||
                 existing.archiveId !== identity.archiveId ||
                 existing.attemptId !== identity.attemptId ||
-                existing.verificationId !== identity.verificationId) {
+                existing.verificationId !== identity.verificationId ||
+                stableContextString(existing.context) !== stableContextString(identity.context)) {
               outcome = { ok: false, code: "migration-journal-identity-conflict" };
               try { tx.abort(); } catch (_) {}
               return;
@@ -278,6 +340,7 @@
             archiveId: identity.archiveId,
             attemptId: identity.attemptId,
             verificationId: identity.verificationId,
+            context: identity.context,
             updatedAt: new Date().toISOString(),
             journal: next
           };
@@ -332,6 +395,7 @@
         typeof provider !== "function" ||
         typeof settings.verifyPersistedArchive !== "function" ||
         typeof settings.attemptId !== "string" || !settings.attemptId.trim() ||
+        typeof settings.migrationId !== "string" || !settings.migrationId.trim() ||
         typeof settings.verificationId !== "string" || !settings.verificationId.trim() ||
         typeof migrationApi.validateMigrationJournalTransitions !== "function") {
       return { ok: false, code: "copy-engine-dependencies-missing", createsTargets: false, deletesLegacyData: false };
@@ -343,7 +407,25 @@
       ownerUserId: plan.ownerUserId,
       archiveId: plan.archiveId,
       attemptId: settings.attemptId,
-      verificationId: settings.verificationId
+      verificationId: settings.verificationId,
+      context: {
+        schemaVersion: 1,
+        migrationId: settings.migrationId,
+        ownerUserId: plan.ownerUserId,
+        archiveId: plan.archiveId,
+        targetDbNames: plan.databases.map(row => row.targetName),
+        sourceSnapshots: plan.databases.map(row => ({
+          sourceName: row.sourceName,
+          sourceVersion: row.sourceVersion,
+          storeName: row.storeName,
+          recordCount: row.recordCount,
+          blobCount: row.blobCount,
+          blobBytes: row.blobBytes,
+          storeSchema: row.storeSchema
+        })),
+        protectionGeneration: plan.protectionGeneration,
+        createdAt: new Date().toISOString()
+      }
     };
     try {
       validatePlan(plan);
@@ -383,7 +465,13 @@
             sourceSummary.blobBytes !== row.blobBytes) {
           throw new Error("source-integrity-changed-after-copy-plan:" + row.sourceName);
         }
-        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "inspection-finished");
+        const sourceHash = await hashRecordSet(source.records);
+        const snapshot = journalIdentity.context.sourceSnapshots.find(item => item.sourceName === row.sourceName);
+        snapshot.sha256 = sourceHash;
+        await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "inspection-finished", {
+          sourceRevision: String(row.sourceVersion) + ":" + String(row.recordCount) + ":" + String(row.blobCount) + ":" + String(row.blobBytes),
+          sourceSha256: sourceHash
+        });
 
         const target = await openNewTarget(factory, row.targetName, row.storeName,
           plan.ownerUserId, plan.archiveId, row.sourceName);
@@ -409,6 +497,7 @@
         const copied = await migrationApi.readDatabaseRecords(factory, row.targetName, row.storeName);
         const comparison = await migrationApi.compareRecords(source.records, copied.records);
         const targetSummary = migrationApi.inspectRecordSet(copied.records);
+        const targetHash = await hashRecordSet(copied.records);
         const targetNames = new Set(copied.storeNames || []);
         if (copied.databaseVersion !== 1 ||
             !targetNames.has(row.storeName) || !targetNames.has(META_STORE) ||
@@ -424,7 +513,9 @@
         await appendMigrationEvent(factory, journalIdentity, migrationApi, step, "verification-finished", {
           verified: true,
           sourceRevision: String(row.sourceVersion) + ":" + String(row.recordCount) + ":" + String(row.blobBytes),
-          targetRevision: String(copied.databaseVersion) + ":" + String(targetSummary.recordCount) + ":" + String(targetSummary.blobBytes)
+          targetRevision: String(copied.databaseVersion) + ":" + String(targetSummary.recordCount) + ":" + String(targetSummary.blobCount) + ":" + String(targetSummary.blobBytes),
+          sourceSha256: sourceHash,
+          targetSha256: targetHash
         });
         activeJournalStep = null;
         results.push({
@@ -610,6 +701,7 @@
     copyIndexedDBTargets,
     restoreOwnerArchiveToIsolatedTargets,
     inspectPersistentMigrationJournal,
-    appendPersistentMigrationJournalEvent: appendPersistentJournalEvent
+    appendPersistentMigrationJournalEvent: appendPersistentJournalEvent,
+    hashRecordSet
   });
 })(typeof window !== "undefined" ? window : globalThis);
