@@ -1777,3 +1777,47 @@ test("owner archive read rejects a record whose stored key does not match its ow
   assert.equal(result.ok, false);
   assert.equal(result.code, "archive-not-found");
 });
+
+
+test("owner archive journal enforces the complete forward-only lifecycle and terminal verified state", async () => {
+  const api = load();
+  const indexedDB = createFakeArchiveIndexedDB();
+  const owner = "owner-flow";
+  const archive = "archive-flow";
+
+  const invalidInitial = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "writing", {});
+  assert.equal(invalidInitial.ok, false);
+  assert.equal(invalidInitial.code, "invalid-journal-transition");
+
+  const prepared = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "prepared", { phase: 0 });
+  assert.equal(prepared.ok, true);
+  assert.equal(prepared.record.status, "prepared");
+
+  const skipped = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "stored", {});
+  assert.equal(skipped.ok, false);
+  assert.equal(skipped.code, "invalid-journal-transition");
+
+  const writing = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "writing", { phase: 1 });
+  assert.equal(writing.ok, true);
+  const recovery = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "recovery-required", { reason: "interrupted" });
+  assert.equal(recovery.ok, true);
+  const backward = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "prepared", {});
+  assert.equal(backward.ok, false);
+  assert.equal(backward.code, "invalid-journal-transition");
+
+  const resumed = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "writing", { resumed: true });
+  assert.equal(resumed.ok, true);
+  const stored = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "stored", {});
+  assert.equal(stored.ok, true);
+  const verified = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, "verified", {});
+  assert.equal(verified.ok, true);
+
+  for (const terminalAttempt of ["prepared", "writing", "stored", "recovery-required"]) {
+    const rejected = await api.transitionOwnerArchiveJournal(indexedDB, owner, archive, terminalAttempt, {});
+    assert.equal(rejected.ok, false);
+    assert.equal(rejected.code, "invalid-journal-transition");
+  }
+  const readback = await api.readOwnerArchiveJournal(indexedDB, owner, archive);
+  assert.equal(readback.ok, true);
+  assert.equal(readback.record.status, "verified");
+});
