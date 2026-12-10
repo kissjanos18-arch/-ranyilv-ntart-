@@ -714,5 +714,5 @@ test("SAJÁT does not own the platform-admin panel or call privileged platform R
  assert.doesNotMatch(entry,/\bid=["']platform-admin["']/);
  assert.doesNotMatch(entry,/\.rpc\(\s*["']myshift_platform_[a-z0-9_]+["']/i);
  assert.doesNotMatch(entry,/functions\.invoke\(\s*["']manage-platform-user-account["']/);
- assert.match(entry,/["']platform-admin["']\s*:\s*["']KÖZPONTI ADMIN["']/);
+ assert.doesNotMatch(entry,/["']platform-admin["']\s*:/);
 });
