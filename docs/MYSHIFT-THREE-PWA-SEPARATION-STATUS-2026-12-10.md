@@ -12,11 +12,11 @@ Pull request: #549 – nyitott draft, nem merge-ölt
 Ez a blokk felülírja a dokumentum korábbi, elavult CI- és böngészős tesztállapot-hivatkozásait.
 
 - A PR #549 továbbra is nyitott Draft; a `main` és az éles PWA nem változott.
-- A legutóbbi teljesen zöld CI-fej: `4f693cc`.
+- A legutóbbi teljesen zöld, mobil workspace ellenőrzéseket is tartalmazó kódfej: `7408202`. A PR-fejen ezután csak a jelen állapotot rögzítő dokumentáció változott (`e4f2e48`).
 - Ezen a fejen a tárolási/migrációs tesztcsomag **458/458**, benne a két független SAJÁT kliens stale-write utáni újraolvasási és háromutas merge szimulációja.
 - A három-PWA böngészős smoke tesztcsomag **24/24**, a natív IndexedDB böngészős teszt **3/3**.
 - A SAJÁT, CÉGES és KÖZPONTI PWA belépési felülete 390 px-es mobil viewporton nem okozott dokumentumszintű vízszintes túlcsordulást a `0805869` commiton.
-- A jelenlegi PR-fej `7408202`: ehhez hozzáadtam a bejelentkezett CÉGES owner/worker munkaterület és a KÖZPONTI admin nézetek 390 px-es mobil ellenőrzését. Ennek CI-eredménye még folyamatban van; ezért ez a bővített mobil acceptance még nincs zöldnek nyilvánítva.
+- A `7408202` commiton a bejelentkezett CÉGES owner/worker munkaterület és a KÖZPONTI admin nézetek 390 px-es mobil ellenőrzése is sikeres; mind a négy CI-workflow zöld.
 - A kétklienses teszt szimulált Supabase-adattáron igazolja a stale conditional write visszautasítását és a két eszköz egymástól független módosításainak merge-ét. Ez **nem** helyettesíti a két valódi eszközös, élő Auth/Supabase elfogadási próbát.
 - Valós személyes adatmigráció nem történt, a migráció továbbra sincs automatikusan bekapcsolva. Éles adatot és Supabase-konfigurációt nem módosítottam.
 ## Vezetői összefoglaló
@@ -45,7 +45,7 @@ A teljes leválasztás azonban még nem kész:
 | CÉGES dinamikus DOM, modal, térkép és teljes munkafolyamat | Nincs lezárva | Részleges Chromium smoke és policy tesztek | Teljes mobil/asztali acceptance hátravan |
 | KÖZPONTI teljes admin munkafolyamat | Nincs lezárva | Mockolt admin workflow és negatív gate tesztek | Külön platform-admin fiókkal végzett acceptance hátravan |
 | Valós személyes adatmigráció | Nincs végrehajtva | Másolómotor és előellenőrzési tesztek megvannak | Felhasználói jóváhagyás, valódi migráció és visszaellenőrzés szükséges |
-| Végső kiadásra kész állapot | Nincs igazolva | Legutóbbi teljesen zöld fej: `4f693cc`; 458 tárolási/migrációs, 24 Chromium smoke és 3 natív IndexedDB teszt sikeres; a jelenlegi `7408202` mobil workspace-bővítés CI-je még fut | Valós fiókos, két eszközös, mobil Safari/iPhone, offline/cache és éles adatbiztonsági regresszió hátravan |
+| Végső kiadásra kész állapot | Nincs igazolva | A `7408202` kódfejen 458 tárolási/migrációs, 24 Chromium smoke és 3 natív IndexedDB teszt sikeres; mind a négy CI-workflow zöld | Valós fiókos, két eszközös, mobil Safari/iPhone, offline/cache és éles adatbiztonsági regresszió hátravan |
 
 A négy 100%-os IndexedDB/migrációs részterület kódszintű lezárása nem jelenti a személyes adatok tényleges átvitelének vagy a teljes három-PWA kiadásnak a lezárását. A valós tesztek hiányát nem számítjuk vissza a már lezárt kódszintű feladatok százalékába.
  
