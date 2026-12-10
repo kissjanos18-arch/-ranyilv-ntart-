@@ -37,7 +37,7 @@ Ez a viselkedés tudatosan fail-closed. A két külön adatbázis nem vonható e
 
 ## Teszt és CI
 
-Az `apps/sajat/indexeddb-copy-engine.test.js` jelenleg a tartós journal azonosítóinak kötelező megadását és a journal-olvasás hiányzó IndexedDB-függőség melletti elutasítását is ellenőrzi. Az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását, valamint az idegen tulajdonos archívumának restore előtti elutasítását teszteli.
+Az `apps/sajat/indexeddb-copy-engine.test.js` a tartós journal tranzakciós append/read útját egy célzott Fake IndexedDB adapterrel is vizsgálja: a teljes lépésátmenet, a tulajdonosváltás és a hibás eseménysorrend elutasítása is szerepel. Emellett ellenőrzi a kötelező kísérlet-/ellenőrzésazonosítókat, a hiányzó IndexedDB-függőséget, az import mellékhatás-mentességét, a hiányzó függőségeket, a nem ellenőrzött terv elutasítását, a nem quiesced / másik tulajdonosú session blokkolását és az idegen tulajdonos archívumának restore előtti elutasítását.
 
 A storage migration workflow kiegészült a motor és tesztfájl útvonalaival, és a tesztfájl bekerült a Node tesztfuttatásba. A GitHub Actions eredménye a commit ellenőrzésekor még nem volt elérhető; sikeres CI-t ezért nem állítunk.
 
