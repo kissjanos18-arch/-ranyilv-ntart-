@@ -486,3 +486,55 @@ test("copy engine fails closed for malformed plans without opening IndexedDB", a
   assert.equal(result.reason, "reviewed-copy-plan-required");
   assert.equal(opens, 0);
 });
+
+function makeCompletePreflight() {
+  const databases = [
+    { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 },
+    { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceExists: true, targetExists: false, status: "inspected-ready", sourceVersion: 1, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 0 }
+  ];
+  const comparison = () => ({ ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] });
+  return {
+    inventory: { supported: true, readOnly: true, ready: true, databases },
+    comparisons: { backups: comparison(), jobFiles: comparison() }
+  };
+}
+
+test("recovery target classification blocks partial and changed target inventories", () => {
+  const api = loadMigrationApi();
+  const preflight = makeCompletePreflight();
+  const partial = api.classifyMigrationTarget({
+    sourcePreflight: preflight,
+    sourceName: "myshift_auto_backups_v1",
+    targetInventory: { exists: true, inspected: true, recordCount: 1, uniqueIdCount: 1, missingIdCount: 0, duplicateIds: [], blobCount: 0, blobBytes: 1 },
+    comparison: { ok: true, incomplete: false, status: "complete", sourceCount: 1, targetCount: 1, missingIds: [], mismatchedIds: [], extraIds: [] }
+  });
+  const missing = api.classifyMigrationTarget({
+    sourcePreflight: preflight,
+    sourceName: "myshift_job_file_v1",
+    targetInventory: { exists: false },
+    comparison: null
+  });
+  assert.equal(partial, "target-conflict-review-required");
+  assert.equal(missing, "target-missing");
+});
+
+test("recovery inspector rejects incomplete target inventory before opening journal storage", async () => {
+  const api = load();
+  let opens = 0;
+  const result = await api.inspectPersistentMigrationRecovery({
+    open() { opens += 1; },
+    databases: async () => []
+  }, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-a",
+    previousAttemptId: "old", nextAttemptId: "new",
+    previousPreflight: {}, currentPreflight: {}, currentTargets: { backups: { exists: false } }
+  }, {
+    validateMigrationJournalTransitions: () => ({ ok: true }),
+    classifyMigrationRecoveryAttempt: () => "safe-to-restart-from-empty",
+    isMigrationPreflightRevalidated: () => true
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "migration-recovery-inspection-input-invalid");
+  assert.equal(result.readOnly, true);
+  assert.equal(opens, 0);
+});
