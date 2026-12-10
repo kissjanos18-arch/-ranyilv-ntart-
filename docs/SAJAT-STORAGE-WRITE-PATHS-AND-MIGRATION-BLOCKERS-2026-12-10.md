@@ -320,3 +320,19 @@ When the Auth identity changes or signs out, the in-memory cleanup now closes an
 ### Sign-up follows the same owner-snapshot rehydration path
 
 The sign-up flow now checks for an existing owner-scoped snapshot in the same way as sign-in and Auth-session restoration. If the authenticated user already has a local owner snapshot, it is restored and validated before the first cloud sync instead of starting from an empty in-memory state. The Service Worker cache was advanced to v74.
+
+
+### Backup restore now writes only to the authenticated owner namespace
+
+The file-based backup import path previously captured legacy shared localStorage keys for rollback and could restore those shared values if a later step failed. That rollback path was inconsistent with the owner-only routine write policy.
+
+The restore flow now:
+- requires the current owner route before applying the imported snapshot;
+- updates the in-memory data and persists through the same verified owner-scoped `personal_snapshot_v1` path used by normal saves;
+- receives and checks the explicit owner-save result (success, owner ID and current route) before reporting success;
+- restores the previous owner snapshot and owner-scoped active GPS session on failure;
+- no longer reads, writes or rolls back the shared legacy business keys.
+
+The `persist()` function now returns its verified owner-save result so callers can distinguish a successful write from a blocked/failed write. The SAJÁT service-worker cache advanced to v93. Regressions are covered by the shell-boundary test, which asserts that backup import contains no direct localStorage access and that owner-bound save verification is required. The storage workflow now runs this boundary test and the app cutover routing test.
+
+This does not delete legacy data or automatically import old browser data. It removes one remaining legacy write/rollback path from the explicit backup restore feature.
