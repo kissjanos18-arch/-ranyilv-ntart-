@@ -8195,6 +8195,10 @@ async function myshiftJobFileOpen(){
   if(!("indexedDB" in window)){reject(new Error("Ezen az eszközön nem érhető el a helyi fájltár."));return;}
   const request=indexedDB.open(databaseName,1);
   request.onupgradeneeded=event=>{
+   if(!route.isCurrent()||myshiftCloudUser?.id!==route.ownerId){
+    try{event.target.transaction.abort();}catch(_){}
+    return;
+   }
    if(ownerScopedTarget){
     // A cutover marker means this database must already exist. Abort an
     // unexpected upgrade rather than silently recreating an empty owner store.
