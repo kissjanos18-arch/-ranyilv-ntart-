@@ -362,7 +362,7 @@ test("copy records recovery-required when the second target cannot be created", 
   });
   assert.equal(result.ok, false);
   assert.match(result.reason, /simulated-second-target-create-failure/);
-  assert.deepEqual(result.createdTargets, ["myshift_sajat_auto_backups_v1"]);
+  assert.deepEqual(Array.from(result.createdTargets), ["myshift_sajat_auto_backups_v1"]);
   const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
     ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-partial"
   }, migrationApi);
