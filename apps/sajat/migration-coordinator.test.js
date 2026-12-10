@@ -26,7 +26,7 @@ function quiescedCloudSyncSnapshot() {
   });
   const quiesced = lifecycle.requestQuiesce();
   assert.equal(quiesced.ok, true);
-  return Object.freeze({ ...lifecycle.snapshot(), ownerUserId: "user-1" });
+  return lifecycle.migrationProtectionSnapshot();
 }
 const pairs = [
   ["works", "myshift_sajat_works"],
@@ -97,13 +97,13 @@ test("combined readiness rejects duplicate or unknown IndexedDB database identit
   }
 });
 
-test("combined readiness accepts the numeric generation emitted by the live lifecycle snapshot",()=>{
+test("combined readiness rejects a numeric generation that cannot bind the IndexedDB copy-plan token",()=>{
  const input=readyInput();
  input.cloudSync.generation=7;
  input.copyPlan.protectionGeneration=7;
  const result=load().buildPersonalMigrationReadiness(input);
- assert.equal(result.ready,true);
- assert.deepEqual(Array.from(result.reasons),[]);
+ assert.equal(result.ready,false);
+ assert.ok(Array.from(result.reasons).includes("cloud-sync-not-quiesced"));
 });
 
 test("combined readiness rejects an incomplete cloud-sync lifecycle snapshot",()=>{
