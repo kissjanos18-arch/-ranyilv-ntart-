@@ -727,6 +727,12 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "newerGranted"), undefined, { timeout: 5000 });
   await page.evaluate(start => window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__[start]({ data: { status: "suspended" }, error: null }), firstStart);
   await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "olderGranted"), undefined, { timeout: 5000 });
+  const firstState = await page.evaluate(() => ({
+    workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
+    revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
+    hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
+      .every(panel => panel.classList.contains("hidden"))
+  }));
 
   const secondStart = await page.evaluate(() => {
     const pending = window.__MYSHIFT_RESOLVE_MEMBERSHIP_CHECKS__;
@@ -756,12 +762,9 @@ test("CÉGES ignores stale membership-check results when a newer access check fi
   await page.waitForFunction(() => Object.prototype.hasOwnProperty.call(window.__MYSHIFT_RACE_RESULTS__, "olderStaleActive"), undefined, { timeout: 5000 });
   const result = await page.evaluate(() => ({
     ...window.__MYSHIFT_RACE_RESULTS__,
-    workspaceVisible: !document.querySelector("#company-workspace")?.classList.contains("hidden"),
-    revokedMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || "",
-    hiddenPanels: [...document.querySelectorAll("#company-workspace .company-route-panel,#company-workspace .panel")]
-      .every(panel => panel.classList.contains("hidden")),
     revokedWorkspaceMessage: document.querySelector("#companyWorkspaceEmpty")?.textContent || ""
   }));
+  Object.assign(result, firstState);
   assert.equal(result.newerGranted, true);
   assert.equal(result.olderGranted, false);
   assert.equal(result.workspaceVisible, true);
@@ -1238,6 +1241,7 @@ test("CÉGES owner can update an existing project's saved map location", async (
     const makeMap = () => ({
       setView() { return this; },
       invalidateSize() { return this; },
+      fitBounds() { return this; },
       on() { return this; }
     });
     window.L = {
