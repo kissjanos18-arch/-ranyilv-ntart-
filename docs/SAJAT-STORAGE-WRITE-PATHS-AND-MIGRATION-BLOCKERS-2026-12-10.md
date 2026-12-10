@@ -68,3 +68,26 @@ A `apps/sajat/owner-storage.js` és a hozzá tartozó teszt bevezetésre került
 A modult a SAJÁT PWA betölti, de jelenleg **nem ez szolgálja ki az alkalmazás üzleti adatútvonalait**. Ez szándékos: a régi adatbetöltés, cloud sync, backup, GPS és fiókváltás még közvetlen localStorage-hívásokat tartalmaz. Az adapter bekötése csak az owner-hitelesítés, legacy-adatátvételi szabályok és minden érintett olvasó/író közös átvezetése után történhet. Ez a commit tehát az elkülönítés alaprétege, nem a migráció befejezése.
 
 A tesztfájl: `apps/sajat/owner-storage.test.js`. A teljes regressziós teszt továbbra is a fejlesztési sorozat végére marad.
+
+
+## Hitelesített munkamenethez kötött adapter – elkészült alapréteg
+
+A `apps/sajat/owner-storage-session.js` a közös Auth runtime feliratkozójához kapcsolja az owner-scoped adaptert. A modul:
+- csak a runtime által publikált, inicializált munkamenet `user.id` értékéből képez tulajdonosi névteret;
+- bejelentkezés előtt nem ad tárhelyadaptert;
+- kijelentkezéskor és fiókváltáskor azonnal lecseréli vagy megszünteti az aktív kötést;
+- elutasítja a régebbi Auth-revízióból érkező állapotot;
+- ha a böngészőtárhely nem elérhető, a korábbi tulajdonosi kötést is törli, nem tartja meg véletlenül;
+- nem indít migrációt, nem olvas legacy kulcsot, és nem ír automatikusan üzleti adatot.
+
+A SAJÁT `index.html` a shared runtime és az alap adapter után tölti be. A Service Worker cache verziója `v44`, és az új modult előre gyorsítótárazza. A shell-boundary teszt ellenőrzi a betöltési sorrendet és a cache-listát.
+
+A két új modul tesztjei ellenőrzik a tulajdonosváltást, kijelentkezést, régi Auth-revízió elutasítását, storage-hozzáférési hibát, valamint a két tulajdonos adatterének elkülönítését. A tárolási migrációs workflow már futtatja ezeket a teszteket; a három PWA szintaxis workflow-ba is bekerült az explicit ellenőrzésük.
+
+**Biztonsági korlát:** ez kliensoldali névtér-elkülönítés, nem szerveroldali jogosultsági határ. Nem helyettesíti a Supabase RLS-t, és nem teszi biztonságossá az azonos origin alatti tetszőleges rosszindulatú JavaScriptet. Az üzleti adatútvonalak még nem használják az új adaptert.
+
+## Még nem aktiválható
+
+A fő adatbetöltés, persist, cloud remote apply/upload, backup import/restore, GPS és account-switch archiválás továbbra is legacy kulcsokat használ. A legacy adatok ownerhez rendelése csak a `myshift_local_owner_v1` és az aktuális hitelesített user ID egyezésének bizonyítása után történhet. A migráció csak teljes forrásleltár, konfliktusellenőrzés, idempotens copy, readback, rollback és az összes író/olvasó átvezetése után aktiválható.
+
+A fail-closed account-switch és a közös IndexedDB adatbázisokra vonatkozó guard változatlan.
