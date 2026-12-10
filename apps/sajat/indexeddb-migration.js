@@ -855,6 +855,7 @@
     };
   }
 
+  // Mismatch descriptors are read-only diagnostics; they never alter source or target records.
   function describeBinaryValue(value) {
     if (!value || typeof value !== "object") return { type: typeof value, value };
     return {
