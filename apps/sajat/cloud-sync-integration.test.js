@@ -178,3 +178,19 @@ test("prepared copy fails closed until destinations match the live owner-scoped 
  assert.match(body,/myshift_sajat_job_file_v1:\"\+encodeURIComponent\(userId\)/);
  assert.match(body,/Nem történt adatbázis-létrehozás vagy másolás/);
 });
+
+test("JOB FILE switches to owner-scoped storage only after target-verified copy and refuses missing targets",()=>{
+ const executeStart=source.indexOf("async executePreparedCopy()");
+ const executeEnd=source.indexOf("\n }\n});",executeStart);
+ const execute=source.slice(executeStart,executeEnd);
+ const routeStart=source.indexOf("async function myshiftJobFileOpen()");
+ const routeEnd=source.indexOf("\nfunction myshiftJobFileRequireCurrent",routeStart);
+ const route=source.slice(routeStart,routeEnd);
+ assert.ok(executeStart>=0&&executeEnd>executeStart);
+ assert.ok(routeStart>=0&&routeEnd>routeStart);
+ assert.ok(execute.indexOf("copyIndexedDBTargets(")<execute.indexOf("owner-scoped-v1:"+userId));
+ assert.ok(execute.indexOf("indexedDB.databases()")<execute.indexOf("owner-scoped-v1:"+userId));
+ assert.match(route,/owner-scoped-v1:\"\+route\.ownerId/);
+ assert.match(route,/await indexedDB\.databases\(\)/);
+ assert.match(route,/Az átállított JOB FILE céladatbázis hiányzik/);
+});
