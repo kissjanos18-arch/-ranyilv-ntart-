@@ -425,7 +425,7 @@ test("copy fails closed when target-created lifecycle journaling is rejected", a
     validateMigrationLifecycleJournal: migrationApi.validateMigrationLifecycleJournal
   });
   assert.equal(result.ok, false);
-  assert.match(result.reason, /simulated-target-created-journal-failure/);
+  assert.equal(result.reason, "migration-lifecycle-transition-rejected");
   assert.equal(result.createdTargets.includes("myshift_sajat_auto_backups_v1"), true);
   assert.equal(result.lifecycleRecoveryError, null);
   const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
