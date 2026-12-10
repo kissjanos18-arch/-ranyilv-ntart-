@@ -294,6 +294,20 @@ test("SAJÁT owner readiness executes read-only snapshot and migration-plan chec
  assert.equal(wrongPlan.checks.autoBackups,false);
  assert.equal(wrongPlan.checks.jobFiles,false);
  assert.equal(wrongPlan.checks.legacyArchiveCapture,false);
+
+ const staleArchive=makeContext();
+ staleArchive.myshiftPreparedMigration.plan.archiveId="another-archive";
+ vm.runInNewContext(readinessSource,staleArchive);
+ const staleArchiveReadiness=staleArchive.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(staleArchiveReadiness.ready,false);
+ assert.equal(staleArchiveReadiness.checks.autoBackups,false);
+
+ const staleProtection=makeContext();
+ staleProtection.myshiftPreparedMigration.plan.protectionGeneration=6;
+ vm.runInNewContext(readinessSource,staleProtection);
+ const staleProtectionReadiness=staleProtection.window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(ownerId);
+ assert.equal(staleProtectionReadiness.ready,false);
+ assert.equal(staleProtectionReadiness.checks.jobFiles,false);
 });
 
 test("automatic backup IndexedDB open aborts upgrades and closes connections after owner change",async()=>{
