@@ -366,6 +366,75 @@ test("copy records recovery-required when the second target cannot be created", 
   assert.equal(names.has("myshift_sajat_job_file_v1"), false);
 });
 
+test("copy fails closed when target-created lifecycle journaling is rejected", async () => {
+  const api = load();
+  const baseMigrationApi = loadMigrationApi();
+  const migrationApi = {
+    ...baseMigrationApi,
+    validateMigrationLifecycleJournal(journal) {
+      const states = (journal.events || []).map(event => event.state);
+      if (states[states.length - 1] === "target-created") {
+        return { ok: false, code: "simulated-target-created-journal-failure" };
+      }
+      return baseMigrationApi.validateMigrationLifecycleJournal(journal);
+    }
+  };
+  const factory = new FakeIndexedDBFactory();
+  for (const [name, storeName] of [
+    ["myshift_auto_backups_v1", "snapshots"],
+    ["myshift_job_file_v1", "files"]
+  ]) {
+    const sourceDb = new FakeDatabase(name, 1);
+    sourceDb.createObjectStore(storeName, { keyPath: "id" });
+    factory.dbs.set(name, sourceDb);
+  }
+  const plan = {
+    ok: true, code: "indexeddb-copy-plan-ready", readOnly: true,
+    executesMigration: false, createsTargets: false, deletesLegacyData: false,
+    ownerUserId: "owner-a", archiveId: "archive-a",
+    protectionGeneration: "generation-a",
+    databases: [
+      { sourceName: "myshift_auto_backups_v1", targetName: "myshift_sajat_auto_backups_v1", storeName: "snapshots", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 },
+      { sourceName: "myshift_job_file_v1", targetName: "myshift_sajat_job_file_v1", storeName: "files", sourceVersion: 1, storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }, recordCount: 0, blobCount: 0, blobBytes: 0 }
+    ]
+  };
+  const result = await api.copyIndexedDBTargets(factory, {
+    copyPlan: plan, attemptId: "attempt-event-fail", migrationId: "migration-event-fail",
+    verificationId: "verification-event-fail",
+    getProtectionSnapshot: async () => ({
+      status: "quiesced", pendingWrites: 0, pendingRetries: 0, pendingPulls: 0,
+      sessionUserId: "owner-a", ownerUserId: "owner-a", generation: "generation-a"
+    }),
+    verifyPersistedArchive: async () => ({
+      ok: true, ownerArchive: { ownerUserId: "owner-a", archiveId: "archive-a" }
+    })
+  }, {
+    readDatabaseRecords: async (_factory, name, storeName) => ({
+      databaseVersion: 1, records: [],
+      storeNames: name.startsWith("myshift_sajat_") ? [storeName, "__myshift_migration_meta"] : [storeName],
+      storeSchema: { keyPath: "id", autoIncrement: false, indexes: [] }
+    }),
+    compareRecords: async () => ({ ok: true }),
+    inspectRecordSet: records => ({
+      ok: true, recordCount: records.length, uniqueIdCount: records.length,
+      blobCount: 0, blobBytes: 0
+    }),
+    isSupportedLegacyStoreSchema: () => true,
+    isComparisonSafeForMigration: () => true,
+    validateMigrationJournalTransitions: baseMigrationApi.validateMigrationJournalTransitions,
+    validateMigrationLifecycleJournal: migrationApi.validateMigrationLifecycleJournal
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /simulated-target-created-journal-failure/);
+  assert.equal(result.createdTargets.includes("myshift_sajat_auto_backups_v1"), true);
+  assert.equal(result.lifecycleRecoveryError, null);
+  const lifecycle = await api.readPersistentMigrationLifecycle(factory, {
+    ownerUserId: "owner-a", archiveId: "archive-a", migrationId: "migration-event-fail"
+  }, baseMigrationApi);
+  assert.equal(lifecycle.ok, true);
+  assert.equal(lifecycle.validation.state, "recovery-required");
+});
+
 test("copy engine requires explicit attempt and verification identifiers for durable journaling", async () => {
   const api = load();
   let opens = 0;
