@@ -6332,6 +6332,17 @@ async function myshiftCloudEnsureFreshStart(userId){
  if(!userId||!initialRoute||!initialRoute.isCurrent())return {ok:false,code:"fresh-start-owner-route-unavailable"};
  try{if(initialRoute.storage.getItem("fresh_start_v1")==="complete")return {ok:true,code:"fresh-start-already-complete"};}
  catch(error){return {ok:false,code:"fresh-start-marker-unavailable",error};}
+ // A new device must pull an existing cloud workspace before any empty-workspace bootstrap.
+ // This read-only preflight prevents an empty Mac/iPhone install from overwriting remote data.
+ try{
+  const remoteCheck=await window.MYSHIFT_SYNC_ENGINE.readRemote(myshiftSupabase,userId);
+  if(remoteCheck.error)return {ok:false,code:"fresh-start-remote-check-failed",error:remoteCheck.error};
+  if(remoteCheck.data?.data){
+   const remoteValidation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(remoteCheck.data.data);
+   if(!remoteValidation.ok)return {ok:false,code:"fresh-start-remote-snapshot-invalid",message:remoteValidation.error};
+   return {ok:true,code:"remote-workspace-exists"};
+  }
+ }catch(error){return {ok:false,code:"fresh-start-remote-check-failed",error};}
  myshiftCloudReady=false;
  myshiftCloudStatus("Az új, üres személyes adattár biztonságos előkészítése…");
  myshiftCloudCancelPending();
