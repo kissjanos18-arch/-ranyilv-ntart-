@@ -54,7 +54,7 @@ test("central PWA loads its standalone module and shared runtime", () => {
 
 test("transient admin recheck failures during token refresh do not force a signed-out screen", () => {
   const start = app.indexOf("async function applySession(state)");
-  const end = app.indexOf('queryAll("[data-central-tab]")', start);
+  const end = app.indexOf('queryAll("[data-central-tab]").forEach', start);
   const handler = app.slice(start, end);
   assert.match(handler, /const preserveAdminPanel = activeUserId === user\.id/);
   assert.match(handler, /state\.event === "TOKEN_REFRESHED"/);
@@ -259,7 +259,7 @@ test("KÖZPONTI DOM element lookup delegates to the shared DOM namespace",()=>{
  assert.ok(runtimeAt>=0&&domAt>runtimeAt&&appAt>domAt);
  assert.match(app,/const \$ = id => window\.MYSHIFT_DOM\.getElementById\(id\)/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v18"/);
+ assert.match(worker,/const CACHE_VERSION = "v20"/);
 });
 
 
@@ -269,7 +269,7 @@ test("KÖZPONTI selector-list queries delegate to the shared DOM namespace",()=>
  assert.match(app,/const queryAll = selector => window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(app,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/CACHE_VERSION = "v18"/);
+ assert.match(worker,/CACHE_VERSION = "v20"/);
 });
 
 
