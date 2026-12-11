@@ -38,7 +38,7 @@ jobs:
         run: |
           deno check supabase/functions/delete-myshift-account/index.ts
           deno check supabase/functions/delete-myshift-account/rollback.test.ts
-          deno test supabase/functions/delete-myshift-account/rollback.test.ts
+          deno test --allow-read=supabase/functions/delete-myshift-account supabase/functions/delete-myshift-account/rollback.test.ts
           deno check supabase/functions/reset-company-workspace/index.ts
       - name: Check standalone JavaScript files
         run: |
