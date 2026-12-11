@@ -323,3 +323,19 @@ A `22446c7fce2e1b6344e991a3b8cd42db080f09aa` kódállapothoz tartozó ellenőrz�
 - A WebKit natív IndexedDB és WebKit PWA smoke futása az utolsó ellenőrzéskor még folyamatban volt.
 
 CI runok: [storage](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099419) · [inline syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099497) · [three-PWA syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099505) · [Chromium/WebKit IndexedDB and smoke](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099438).
+
+
+### Tiszta indulás – teljes CI
+
+A clean-start kódhoz a SAJÁT Service Worker cache-verziója `v102`-re emelkedett, így a telepített PWA az új app shellt tölti be. A `bba2a1916e650e83d9352571247713622914a572` kódállapoton mind a négy workflow zöld:
+- SAJÁT teljes regresszió: **494/494**.
+- CÉGES, KÖZPONTI, shared/root regressziós suite-ok: mind sikeresek.
+- Storage/migration workflow: sikeres.
+- Három PWA szintaxis és inline JavaScript szintaxis: sikeres.
+- Chromium IndexedDB: **4/4**; WebKit IndexedDB: **4/4**.
+- Chromium root Service Worker határteszt: **3/3**.
+- Chromium PWA smoke: **25/25**; WebKit PWA smoke: **25/25**.
+
+CI: [storage](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408207) · [PWA syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408199) · [inline syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408271) · [Chromium/WebKit browser tests](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408275).
+
+Ezek automatizált, izolált tesztek; nem hajtottak végre valódi felhasználói felhőadat-módosítást. A clean-start tényleges első futása csak a PR merge/deploy után, a felhasználó saját hitelesített böngészőjében történik.
