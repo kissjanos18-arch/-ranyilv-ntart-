@@ -118,7 +118,7 @@ test("server reset touches only operational records and keeps organization, memb
     "organization_drive_gps_points", "organization_shift_assignments",
     "organization_notifications"
   ]) assert.ok(core.COMPANY_CLEAN_START_PRESERVED_TABLES.includes(preserved));
-  assert.match(functionSource, /\\.from\\(table\\)\\.delete\\(\\)\\.eq\\("organization_id", organizationId\\)/);
+  assert.match(functionSource, /\.from\(table\)\.delete\(\)\.eq\("organization_id", organizationId\)/);
   assert.match(functionSource, /\.from\("organization_projects"\)\.delete\(\)/);
   assert.match(functionSource, /\.from\("organization_job_files"\)\.delete\(\)/);
   assert.match(functionSource, /\.from\("organization_job_folders"\)\.delete\(\)/);
@@ -145,7 +145,7 @@ test("company workspace blocks old-data views until the server confirms clean st
 
 test("clean-start server checks active company manager and does not use platform-admin as company authority", () => {
   assert.match(functionSource, /isCompanyCleanStartManager\(membership\)/);
-  assert.match(functionSource, /select\\("role,permissions,status"\\)/);
+  assert.match(functionSource, /select\("role,permissions,status"\)/);
   assert.match(functionSource, /organization_members/);
   assert.doesNotMatch(functionSource, /myshift_is_platform_admin/);
   assert.match(functionSource, /getUserById\(actor\.id\)/);
