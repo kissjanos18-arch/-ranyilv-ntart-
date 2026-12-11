@@ -644,8 +644,8 @@ test("fresh-start checks for an existing valid cloud workspace before any empty 
  const clearMemory=body.indexOf("myshiftCloudClearInMemoryPersonalData()");
  const emptyUpload=body.indexOf("myshiftCloudUploadCore(true,");
  assert.ok(remoteRead>=0&&remoteRead<readyReset&&remoteRead<clearMemory&&remoteRead<emptyUpload);
- assert.match(body,/remoteCheck\\.data\\?\\.data/);
- assert.match(body,/validateSnapshot\\(remoteCheck\\.data\\.data\\)/);
+ assert.match(body,/remoteCheck\.data\?\.data/);
+ assert.match(body,/validateSnapshot\(remoteCheck\.data\.data\)/);
  assert.match(body,/code:"remote-workspace-exists"/);
  assert.match(body,/code:"fresh-start-remote-check-failed"/);
  assert.match(body,/code:"fresh-start-remote-snapshot-invalid"/);
