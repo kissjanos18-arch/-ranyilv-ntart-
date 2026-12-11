@@ -251,3 +251,35 @@ Ez a kézi próba a jelenlegi éles alkalmazás felületi hozzáférését igazo
 A PR #549 `8fbcc35b61791cad614702af52bb05e28edf26c0` kódfejéhez tartozó négy GitHub Actions workflow mind sikeres; a WebKit smoke, a Chromium/IndexedDB, a storage-migration és a syntax/inline-JavaScript jobok is befejeződtek. Ez automatizált, PR-kódon futó bizonyíték, nem élő Supabase-integrációs próba.
 
 A PR Draft marad. A `main`, az éles PWA, az éles Supabase-séma, a felhasználói fiókok és a platformadmin-jogosultságok nem változtak. A külön originű és izolált tesztkörnyezet hiányában az éles adatbázist célzó PR-előnézetet nem szabad használni.
+
+
+## 2026-12-11 – friss CI és SAJÁT migrációs kiadási kapu
+
+A dokumentációs kiegészítést tartalmazó `1c76b4f5708210e8b0b58871662b261f1835339e` commitra külön, új GitHub Actions kör futott. Mind a négy workflow sikeresen befejeződött:
+
+- Syntax: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48720022771 – standalone és inline JavaScript ellenőrzés sikeres.
+- Inline JavaScript: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48720022803 – sikeres.
+- SAJÁT IndexedDB böngészőteszt: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48720022791 – Chromium IndexedDB, root Service Worker határ, mindhárom PWA Chromium smoke, WebKit smoke és WebKit natív IndexedDB job sikeres.
+- SAJÁT/CÉGES/KÖZPONTI + storage migration: https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48720022846 – mind az öt job sikeres, beleértve a 209/210 migrációs jogosultságteszteket és az alkalmazásonkénti regressziókat.
+
+Ez a négy zöld workflow a fenti pontos commitra vonatkozik. A WebKit automatizált tesztjei sikeresek; ez továbbra sem egyenértékű a valódi iPhone/Safari telepített PWA tesztjével.
+
+### SAJÁT adatmigráció – bizonyított fail-closed kiadási akadály
+
+A PR forráskódjának célzott ellenőrzése során az `apps/sajat/index.html` `executePreparedCopy()` útvonalában ezt találtam:
+
+- a másolás előtt ellenőrzi a két cél IndexedDB nevét és a quiesced cloud-sync állapotot;
+- ezután megköveteli a `window.MYSHIFT_SAJAT_OWNER_DATA_PATHS.getReadiness(userId)` visszaigazolt eredményét;
+- a kötelező útvonalak: works, drives, projects, settings, garageVehicles, cloudBaseline, ownerMarker, autoBackups, jobFiles, driveActiveSession, reminders, milestones és legacyArchiveCapture;
+- hiányzó vagy nem teljes readiness esetén `owner-data-paths-not-ready` hibával leáll, és nem indítja el az IndexedDB másolást.
+
+A PR összehasonlított 135 fájljának listájában nincs olyan modul, amely ezt a `MYSHIFT_SAJAT_OWNER_DATA_PATHS` szolgáltatást implementálná; a fő HTML-ben csak a fenti ellenőrzés hivatkozik rá. A meglévő regressziós teszt kifejezetten igazolja, hogy a readiness hiányában a másolás nem indul el, a felhasználó számára pedig a biztonságos megszakítás marad elérhető.
+
+**Következmény:** ez jelenleg szándékosan fail-closed és adatvesztés ellen véd, de azt is jelenti, hogy a SAJÁT IndexedDB-adatmigráció nem végrehajtható. A három PWA szétválasztása és a CI zöld állapota önmagában nem jelenti a teljes adatszétválasztás befejezését. A következő fejlesztési egység a fenti 13 útvonal teljes owner-bound bekötése, integrációs tesztelése, majd a readiness modul létrehozása és csak ezután a migráció engedélyezése lehet. A legacy adatok törlése vagy a cutover addig tiltott.
+
+### Biztonsági határok és nem végzett műveletek
+
+- A közös GitHub Pages origin miatt a három útvonal nem böngészőszintű biztonsági izoláció; ezt a kód és a felhasználói jogosultságok nem változtatják meg.
+- A valós normál/főadmin hozzáférési próba a jelenlegi éles `main` alkalmazásban történt; nem a PR kódján.
+- Nem történt élő Supabase migráció, séma-/policy-/grant módosítás, fiók- vagy szerepkörváltoztatás, személyes adatmásolás vagy éles deploy.
+- A PR Draft marad, amíg az owner-bound üzleti adattárolási útvonalak és a mobil/többeszközös acceptance tesztek nincsenek bizonyítva.
