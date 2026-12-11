@@ -717,7 +717,7 @@ test("daily work save reports success only after owner snapshot persistence is v
  const end=source.indexOf("\nfunction deleteWork",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
- assert.match(body,/const saveResult=persist\\(\\)/);
- assert.match(body,/if\\(!saveResult\\?\\.ok\\)\\{works=previousWorks;renderAll\\(\\);myshiftCloudBlockUnownedLocalWrite\\(\\);return;\\}/);
+ assert.match(body,/const saveResult=persist\(\)/);
+ assert.match(body,/if\(!saveResult\?\.ok\)\{works=previousWorks;renderAll\(\);myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
  assert.ok(body.indexOf("saveResult?.ok")<body.indexOf('showSaveFeedback("Napi bejegyzés elmentve")'));
 });
