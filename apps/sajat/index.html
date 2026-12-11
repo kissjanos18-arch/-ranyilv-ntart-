@@ -5998,8 +5998,11 @@ function myshiftCloudApplySnapshotInMemory(data){
  if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
 }
 function myshiftCloudCanWriteLocalState(){
+ // Owner-scoped local persistence must not depend on remote availability. Once
+ // the authenticated owner route and local owner marker match, save locally;
+ // the cloud scheduler remains gated by myshiftCloudReady and retries later.
  const route=myshiftCloudResolveOwnerRoute();
- if(!route||!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id||myshiftCloudReady!==true)return false;
+ if(!route||!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id)return false;
  try{return localStorage.getItem(myshiftCloudOwnerKey)===route.ownerId&&route.isCurrent();}catch(_){return false;}
 }
 function myshiftCloudBlockUnownedLocalWrite(){
@@ -7686,11 +7689,14 @@ async function saveWork(){
  if(myshiftCalendarSaveInProgress)return;
  myshiftCalendarSaveInProgress=true;
  try{
+  const previousWorks=works;
   works=works.filter(x=>x.date!==date);
   works.push(e);
   selectedDate=date;
   const currentTotal=getTotalWorkedHours(works);
-  persist();renderAll();renderDriveGps();
+  const saveResult=persist();
+  if(!saveResult?.ok){works=previousWorks;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
+  renderAll();renderDriveGps();
   showSaveFeedback("Napi bejegyzés elmentve");
   checkMilestoneCrossing(previousTotal,currentTotal);
  }finally{
