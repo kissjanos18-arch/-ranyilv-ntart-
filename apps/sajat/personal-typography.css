@@ -1,0 +1,37 @@
+/* MYSHIFT TYPOGRAPHY — egységes, offline-biztos rendszerbetűtípus */
+:root{
+ --ms-font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --ms-type-body:14px;
+ --ms-type-page-title:clamp(23px,2.1vw,30px);
+ --ms-type-section-title:16px;
+ --ms-type-label:13px;
+ --ms-type-meta:11px;
+}
+html,body{
+ font-family:var(--ms-font-family)!important;
+}
+body{
+ font-size:var(--ms-type-body);
+ line-height:1.45;
+ letter-spacing:normal;
+}
+button,input,select,textarea{
+ font-family:var(--ms-font-family)!important;
+}
+.page:not(#home)>h2{
+ font-size:var(--ms-type-page-title)!important;
+}
+.page .panel h3,.page .card h3,.page .drive-calendar-card h3{
+ font-size:var(--ms-type-section-title)!important;
+}
+.page label{
+ font-size:var(--ms-type-label)!important;
+}
+nav.glass-nav .nav-group-label{
+ font-size:9px!important;
+}
+@media(max-width:760px){
+ nav.glass-nav .mobile-group-toggle{
+  font-size:9px!important;
+ }
+}

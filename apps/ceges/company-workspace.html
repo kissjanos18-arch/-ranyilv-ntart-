@@ -1,0 +1,368 @@
+<!--
+  MYSHIFT CÉGES – standalone workspace markup.
+  Loaded by apps/ceges/index.html into #companyWorkspaceMount before company.js.
+  Inline event handlers are resolved by the standalone classic-script runtime.
+-->
+<section id="company-workspace" class="page hidden">
+ <div class="company-workspace-head">
+  <div class="company-workspace-heading-copy">
+   <h2 id="companyWorkspacePageTitle">Céges kezdőlap</h2>
+   <p><strong id="companyWorkspaceName">Céges munkaterület</strong><span aria-hidden="true"> · </span><span id="companyWorkspaceRole">Céges hozzáférés</span></p>
+  </div>
+  <div class="company-workspace-page-tag">MYSHIFT / WORKSPACE <span id="companyNotificationBadge" class="hidden" aria-live="polite"></span></div>
+ </div>
+ <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
+
+ <div id="companyHomePanel" class="company-route-panel panel">
+  <span class="company-workspace-kicker">CÉGES ÁTTEKINTÉS</span>
+  <h3 style="margin-top:8px">Üdvözlünk a céges MYSHIFT-ben</h3>
+  <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
+  <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
+   <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon icon-employees" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='19' cy='16' r='6'/><path d='M7 39v-4a12 12 0 0 1 24 0v4z'/><path d='M31 12a6 6 0 0 1 0 12m3 4a9 9 0 0 1 7 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon icon-groups" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='17' cy='17' r='5'/><circle cx='32' cy='17' r='5'/><path d='M5 38v-3a12 12 0 0 1 24 0v3M27 27a11 11 0 0 1 16 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('yearly')"><span class="company-employee-home-icon icon-yearly" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M8 40V24h8v16M20 40V12h8v28M32 40V19h8v21M5 40h38'/></svg></span><span class="company-employee-home-copy"><strong>Éves kimutatás</strong><small>Teljes éves munkaidő és távollét</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button><button type="button" class="company-employee-home-card" onclick="showPage('schedule')"><span class="company-employee-home-icon icon-schedule" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><rect x='7' y='10' width='34' height='31' rx='4'/><path d='M15 6v8m18-8v8M7 19h34M15 27h5m8 0h5m-18 7h5m8 0h5'/></svg></span><span class="company-employee-home-copy"><strong>Műszakbeosztás</strong><small>Heti beosztás és dolgozói műszakok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('projects')"><span class="company-employee-home-icon icon-projects" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M5 14a3 3 0 0 1 3-3h12l4 5h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z'/><path d='M5 20h38'/></svg></span><span class="company-employee-home-copy"><strong>Projektek</strong><small>Céges projektek és munkahelyek</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('project-map')"><span class="company-employee-home-icon icon-map" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='m6 12 12-6 12 6 12-6v30l-12 6-12-6-12 6z'/><path d='M18 6v30m12-24v30'/><circle cx='24' cy='20' r='4'/><path d='M24 24v5'/></svg></span><span class="company-employee-home-copy"><strong>Projektek térképe</strong><small>Helyszínek térképes áttekintése</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" onclick="showPage('job-file')"><span class="company-employee-home-icon icon-jobfile" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M13 5h15l8 8v30H13z'/><path d='M28 5v9h8M19 23h11m-11 7h11m-11 7h7'/></svg></span><span class="company-employee-home-copy"><strong>JOB FILE</strong><small>Projektmappák és munkalapok</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeGarageCard" onclick="showPage('garage')" hidden><span class="company-employee-home-icon icon-garage" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><path d='M5 20 24 7l19 13v22H5z'/><path d='M13 42V24h22v18M18 30h12m-12 6h12'/></svg></span><span class="company-employee-home-copy"><strong>Járműpark · GARAGE</strong><small>Céges járművek és futásteljesítmény</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+   <button type="button" class="company-employee-home-card" id="companyHomeInspectionCard" onclick="showPage('inspection-expiries')" hidden><span class="company-employee-home-icon icon-inspection" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='22' cy='23' r='15'/><path d='m14 23 5 5 11-12m4 14 8 8'/></svg></span><span class="company-employee-home-copy"><strong>Műszaki lejáratok</strong><small>Vizsgák és közelgő határidők</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
+  </div>  <div id="companyWorkGroupsPanel" class="panel hidden">
+  <div class="company-audit-toolbar"><div><h3>Munkacsoportok</h3><p class="muted">Hozz létre csoportokat, majd rendeld hozzájuk a céges munkatársakat. Egy dolgozó egyszerre csak egy csoporthoz tartozhat.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadWorkGroups()">Frissítés</button></div>
+  <div class="company-invite-form"><h4>Új munkacsoport</h4><div class="company-invite-fields"><input id="companyWorkGroupName" type="text" maxlength="80" placeholder="Pl. Villanyszerelő csoport" aria-label="Új munkacsoport neve"><button id="companyWorkGroupCreateButton" type="button" onclick="myshiftCompanyCreateWorkGroup()">Csoport létrehozása</button></div><p id="companyWorkGroupStatus" class="muted" role="status">A csoportvezetőnek a tagok között Csoportvezető szerepkörrel kell rendelkeznie.</p></div>
+  <div id="companyWorkGroupsList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkacsoportok betöltésre várnak.</div></div>
+ </div>
+ <div id="companyReviewedArchivePanel" class="panel company-reviewed-archive-panel hidden" aria-label="Elbírált kérelmek archívuma"></div>
+ </div>
+ <div id="companySchedulePanel" class="panel hidden">
+  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / SHIFT PLANNER</p><h2>Műszakbeosztás</h2><p class="timeline-lead">A céges munkatársak tervezett munkanapjai és munkaideje.</p></div></div>
+  <div class="company-schedule-toolbar">
+   <label>Időszak kezdete<input id="companyScheduleFrom" type="date" onchange="myshiftCompanyLoadSchedule()"></label>
+   <label>Időszak vége<input id="companyScheduleTo" type="date" onchange="myshiftCompanyLoadSchedule()"></label>
+   <button type="button" class="secondary" onclick="myshiftCompanyLoadSchedule()">Frissítés</button>
+  </div>
+  <section class="company-schedule-calendar" aria-labelledby="companyScheduleCalendarTitle">
+   <div class="company-schedule-calendar-head">
+    <div><span class="company-workspace-kicker">NAPTÁRI ÁTTEKINTÉS</span><h3 id="companyScheduleCalendarTitle">Műszakok és távollétek</h3></div>
+    <div class="company-schedule-calendar-nav"><button type="button" class="secondary" onclick="myshiftCompanyScheduleMoveMonth(-1)" aria-label="Előző hónap">‹</button><strong id="companyScheduleCalendarMonth"></strong><button type="button" class="secondary" onclick="myshiftCompanyScheduleMoveMonth(1)" aria-label="Következő hónap">›</button></div>
+   </div>
+   <div class="company-schedule-calendar-scroll"><div id="companyScheduleCalendarGrid" class="company-schedule-calendar-grid" role="grid" aria-label="Céges műszak- és távolléti naptár"><div class="company-audit-empty">A naptár betöltésre vár.</div></div></div>
+   <div class="company-schedule-calendar-legend"><span><i class="shift"></i>Tervezett műszak</span><span><i class="vacation"></i>Szabadság</span><span><i class="sick"></i>Betegszabadság</span></div>
+  </section>
+  <form id="companyScheduleForm" class="company-schedule-form" onsubmit="myshiftCompanySaveSchedule(event)">
+   <div class="company-schedule-form-heading"><div><span class="company-workspace-kicker">ÚJ BEOSZTÁS</span><h3 id="companyScheduleFormTitle">Műszak rögzítése</h3></div><button type="button" class="secondary" onclick="myshiftCompanyResetScheduleForm()">Űrlap ürítése</button></div>
+   <input type="hidden" id="companyScheduleId">
+   <div class="company-schedule-fields">
+    <label>Munkatárs<select id="companyScheduleMember" required onchange="myshiftCompanyUpdateScheduleAbsenceWarning()"></select></label>
+    <label>Dátum<input id="companyScheduleDate" type="date" required onchange="myshiftCompanyUpdateScheduleAbsenceWarning()"></label>
+    <label>Kezdés<input id="companyScheduleStart" type="time" value="08:00" required></label>
+    <label>Befejezés<input id="companyScheduleEnd" type="time" value="16:00" required></label>
+    <label>Szünet (perc)<input id="companyScheduleBreak" type="number" min="0" max="1440" step="1" value="0" required></label>
+    <label class="company-schedule-note">Megjegyzés<input id="companyScheduleNote" type="text" maxlength="500" placeholder="Opcionális megjegyzés"></label>
+   </div>
+   <div class="company-schedule-form-actions"><button type="submit" class="primary" id="companyScheduleSaveButton">Beosztás mentése</button><span id="companyScheduleStatus" class="muted" role="status" aria-live="polite"></span></div>
+  </form>
+  <section class="company-schedule-absence-section" aria-labelledby="companyScheduleAbsenceTitle">
+   <div class="company-schedule-list-heading"><div><span class="company-workspace-kicker">JÓVÁHAGYOTT TÁVOLLÉTEK</span><h3 id="companyScheduleAbsenceTitle">Távollétek a kiválasztott időszakban</h3></div><span id="companyScheduleAbsenceCount" class="muted">0 távollét</span></div>
+   <div id="companyScheduleAbsenceList" class="company-schedule-absence-list" aria-live="polite"><div class="company-audit-empty">A távollétek betöltésre várnak.</div></div>
+  </section>
+  <div class="company-schedule-list-heading"><div><span class="company-workspace-kicker">TERVEZETT MŰSZAKOK</span><h3>Beosztás a kiválasztott időszakban</h3></div><span id="companyScheduleCount" class="muted">0 műszak</span></div>
+  <div id="companyScheduleList" class="company-schedule-list" aria-live="polite"><div class="company-audit-empty">A beosztás betöltésre vár.</div></div>
+  <p id="companyScheduleAbsenceWarning" class="company-schedule-absence-warning" role="status" aria-live="polite"></p>
+  <p class="timeline-footnote">A beosztás külön céges adat. A jóváhagyott szabadságokat és betegszabadságokat figyelembe veszi, de nem hoz létre automatikusan munkaidő-bejegyzést, és nem módosítja a dolgozók tényleges jelenléti adatait.</p>
+ </div>
+ <div id="companyTimelinePanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY DAILY TIMELINE</p><h2>Céges napi idővonal</h2><p class="timeline-lead">A kiválasztott munkatárs céges munkanapjának áttekintése.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyTimelineMove(-1)" aria-label="Előző nap">‹</button><input type="date" id="companyTimelineDate" onchange="myshiftCompanyRenderTimeline()"><button type="button" onclick="myshiftCompanyTimelineMove(1)" aria-label="Következő nap">›</button></div></div>
+ <div class="company-audit-toolbar"><label for="companyTimelineMemberSelect">Munkatárs</label><select id="companyTimelineMemberSelect" class="hidden" aria-label="Idővonal munkatárs kiválasztása" onchange="myshiftCompanyRenderTimeline()"></select><span id="companyTimelineScope" class="muted">Saját céges nap</span></div>
+ <div id="companyTimelineSummary" class="timeline-summary"></div><div class="panel timeline-main-panel"><div class="timeline-section-head"><div><span class="timeline-eyebrow">A NAP MENETE</span><h3 id="companyTimelineDateTitle">Mai nap</h3></div></div><div id="companyTimelineContent" aria-live="polite"><div class="company-audit-empty">Az idővonal betöltésre vár.</div></div></div>
+ <p class="timeline-footnote">Az adatok kizárólag a kiválasztott céges munkaterületből származnak. A személyes MYSHIFT adatait nem érinti.</p>
+</div>
+<div id="companyDailyReportPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY DAILY REPORT</p><h2>Céges napi jelentés</h2><p class="timeline-lead">A kiválasztott nap munkaidő-bejegyzései dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyDailyReportMove(-1)" aria-label="Előző nap">‹</button><input type="date" id="companyDailyReportDate" onchange="myshiftCompanyLoadDailyReport()"><button type="button" onclick="myshiftCompanyDailyReportMove(1)" aria-label="Következő nap">›</button></div></div>
+ <div class="company-audit-toolbar"><label for="companyDailyReportMemberSelect">Munkatárs</label><select id="companyDailyReportMemberSelect" class="hidden" aria-label="Jelentés munkatárs szűrő" onchange="myshiftCompanyLoadDailyReport()"><option value="">Minden jogosult munkatárs</option></select><span class="muted">Céges napi összesítés</span></div>
+ <div id="companyDailyReportSummary" class="timeline-summary"></div>
+ <div id="companyDailyReportContent" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napi jelentés betöltésre vár.</div></div>
+ <p class="timeline-footnote">A jelentés kizárólag a kiválasztott céges munkaterület adataiból készül. A személyes MYSHIFT adatait nem érinti.</p>
+</div>
+<div id="companyProjectsPanel" class="panel hidden company-projects-parity">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY PROJECTS</p><h2>Céges projektkezelés</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei és a hozzájuk rendelt munkatársak.</p></div></div>
+ <div class="company-project-layout"> <div id="companyProjectCreatePanel" class="company-project-create hidden">
+  <h3>Új céges projekt</h3>
+  <form id="companyProjectCreateForm" onsubmit="myshiftCompanyProjectCreate(event)">
+   <label>Projekt neve<input id="companyProjectNewName" type="text" maxlength="120" required placeholder="Projekt vagy munkaterület neve"></label>
+   <label>Leírás<textarea id="companyProjectNewDescription" maxlength="2000" rows="3" placeholder="Opcionális projektleírás"></textarea></label>
+   <label>Projekt címe / helyszíne<input id="companyProjectNewAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Utca, házszám, település"></label><button type="button" class="secondary" onclick="myshiftCompanyProjectOpenLocation('new')">Helyszín kijelölése térképen</button><input id="companyProjectNewLatitude" type="hidden"><input id="companyProjectNewLongitude" type="hidden">
+   <div class="company-project-edit-grid"><label>Alapértelmezett napi munkaóra<input id="companyProjectNewHours" type="number" min="0.25" max="24" step="0.25" value="8"></label><label>Projektbónusz (%)<input id="companyProjectNewBonus" type="number" min="0" max="1000" step="0.5" value="0"></label></div>
+   <button type="submit" id="companyProjectCreateButton">Projekt létrehozása</button>
+   <p id="companyProjectCreateStatus" class="muted" role="status"></p>
+  </form>
+ </div>
+  <section class="company-project-portfolio"><div class="project-center-head"><h3>Projektportfólió</h3><span id="companyProjectCount" class="muted">0 projekt</span></div> <div class="company-project-toolbar project-center-tools"><span id="companyProjectsScope" class="muted">Céges projektek</span><div class="company-project-toolbar-actions"><input id="companyProjectsSearch" type="search" placeholder="Projekt vagy helyszín keresése…" oninput="myshiftCompanyRenderProjects()"><select id="companyProjectsStatus" aria-label="Projektállapot szűrése" onchange="myshiftCompanyRenderProjects()"><option value="all">Minden projekt</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Frissítés</button></div></div>
+ <div id="companyProjectsList" class="company-audit-list project-center-grid" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div>
+</section>
+ </div>
+ <p class="timeline-footnote">A projektadatok a kiválasztott céges munkaterülethez tartoznak. A személyes MYSHIFT projektjeit ez a felület nem használja.</p>
+</div>
+<div id="companyProjectMapPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / PROJECT MAP</p><h2>Céges projektek térképe</h2><p class="timeline-lead">A kiválasztott vállalkozás projektjei a megadott helyszínük alapján.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadProjects()">Térkép frissítése</button></div>
+ <div class="company-project-map-workspace project-map-workspace"><div class="company-project-map-tools">
+  <div class="company-project-map-search project-map-search"><input id="companyProjectMapSearch" type="search" placeholder="Projekt, település vagy cím keresése…" onkeydown="if(event.key==='Enter'){event.preventDefault();myshiftCompanyProjectMapSearch()}"><button type="button" class="secondary" onclick="myshiftCompanyProjectMapSearch()">Keresés</button></div>
+  <div class="company-project-map-filters"><div class="company-project-period"><button type="button" class="active" data-company-period="all" onclick="myshiftCompanyProjectMapSetPeriod('all')">Összes</button><button type="button" data-company-period="month" onclick="myshiftCompanyProjectMapSetPeriod('month')">Havi</button><button type="button" data-company-period="year" onclick="myshiftCompanyProjectMapSetPeriod('year')">Éves</button></div><select id="companyProjectMapYear" aria-label="Év" onchange="myshiftCompanyRenderProjectMap()"></select><select id="companyProjectMapMonth" aria-label="Hónap" onchange="myshiftCompanyRenderProjectMap()"></select><select id="companyProjectMapStatus" aria-label="Projektállapot" onchange="myshiftCompanyRenderProjectMap()"><option value="all">Minden állapot</option><option value="active">Aktív</option><option value="completed">Lezárt</option></select></div>
+  <p id="companyProjectMapSearchStatus" class="muted" role="status">A térkép a céges projektek helyszíneit és az időszak projektmunka-adatait mutatja.</p>
+ </div>
+ <div class="company-project-map-layout">
+  <div id="companyProjectMap" class="company-project-map project-overview-map" role="application" aria-label="Céges projektek térképe"></div>
+  <div class="company-project-map-side"><div class="company-project-map-side-head project-map-list-head"><strong>Projektek</strong><span id="companyProjectMapCount" class="muted">0 helyszín</span></div><div id="companyProjectMapList" class="company-project-map-list project-map-list" aria-live="polite"><div class="company-audit-empty">A projektek betöltésre várnak.</div></div></div>
+ </div>
+ <p class="timeline-footnote">A térkép csak azokat a céges projekteket jelöli, amelyekhez cím és sikeresen meghatározott koordináta tartozik. A térképadatok az OpenStreetMap szolgáltatásából származnak.</p>
+
+</div>
+</div>
+
+<div id="companyProjectLocationModal" class="company-project-location-modal" aria-hidden="true">
+ <div class="company-project-location-dialog" role="dialog" aria-modal="true" aria-labelledby="companyProjectLocationTitle">
+  <div class="company-project-detail-head"><div><span class="timeline-eyebrow">MYSHIFT / PROJECT LOCATION</span><h2 id="companyProjectLocationTitle">Projekt helyszíne</h2><p class="muted">Keress címre, vagy kattints a térképen a pontos hely kijelöléséhez.</p></div><button type="button" class="secondary" onclick="myshiftCompanyProjectCloseLocation()">Bezárás</button></div>
+  <div class="company-project-location-search"><input id="companyProjectLocationSearch" type="search" placeholder="Település, utca, házszám…" onkeydown="if(event.key==='Enter'){event.preventDefault();myshiftCompanyProjectSearchLocation()}"><button type="button" class="secondary" onclick="myshiftCompanyProjectSearchLocation()">Keresés</button></div>
+  <p id="companyProjectLocationStatus" class="muted" role="status">Nincs kijelölt új helyszín.</p>
+  <div id="companyProjectLocationMap" class="company-project-location-map"></div>
+  <div class="company-project-location-actions"><span id="companyProjectLocationCoordinates">Nincs kijelölt pont</span><div><button type="button" class="secondary" onclick="myshiftCompanyProjectUseCurrentLocation()">Jelenlegi helyzetem</button><button type="button" class="primary" onclick="myshiftCompanyProjectSaveLocation()">Helyszín mentése</button></div></div>
+ </div>
+</div>
+<div id="companyProjectDetailModal" class="company-project-detail-modal" aria-hidden="true">
+ <div class="company-project-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="companyProjectDetailTitle">
+  <div class="company-project-detail-head"><div><span class="timeline-eyebrow">MYSHIFT / PROJECT</span><h2 id="companyProjectDetailTitle">Projekt adatlap</h2><p id="companyProjectDetailSubtitle" class="muted"></p></div><button type="button" class="secondary" onclick="myshiftCompanyProjectCloseDetail()">Bezárás</button></div>
+  <div id="companyProjectDetailBody"></div>
+  <div class="company-project-detail-actions"><button type="button" class="primary" onclick="myshiftCompanyProjectOpenJobFile()">Projekt JOB FILE megnyitása</button></div>
+ </div>
+</div>
+<div id="companyJobFilePreviewModal" class="company-jobfile-preview-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Céges dokumentum előnézete">
+ <div class="company-jobfile-preview-dialog"><div class="company-jobfile-preview-head"><div><span class="timeline-eyebrow">MYSHIFT / JOB FILE</span><strong id="companyJobFilePreviewTitle">Dokumentum előnézete</strong></div><button type="button" class="secondary" onclick="myshiftCompanyJobFileClosePreview()">Bezárás</button></div><div id="companyJobFilePreviewContent" class="company-jobfile-preview-content"></div></div>
+</div>
+<div id="companyJobFilePanel" class="panel hidden company-jobfile-parity">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY JOB FILE</p><h2>Céges JOB FILE</h2><p class="timeline-lead">A kiválasztott céges projekt közös, felhőben tárolt dokumentumai és munkalapjai.</p></div><button type="button" class="secondary" onclick="myshiftCompanyJobFileLoad()">Frissítés</button></div>
+ <div class="company-jobfile-projectbar jobfile-toolbar">
+  <div><label for="companyJobFileProject">Projekt kiválasztása</label><select id="companyJobFileProject" onchange="myshiftCompanyJobFileSelectProject(this.value)"><option value="">Projektek betöltése…</option></select></div>
+  <div><label>Projektmappa</label><span id="companyJobFileScope" class="company-jobfile-scope muted">A dokumentumok csak az adott céges projekthez tartozó jogosultak számára érhetők el.</span></div>
+ </div>
+ <div class="company-jobfile-searchrow"><input id="companyJobFileSearch" type="search" placeholder="Fájl, jegyzet vagy mappanév keresése…" oninput="myshiftCompanyJobFileRender()"></div>
+ <div class="company-jobfile-workspace jobfile-columns">
+  <section class="company-jobfile-notes jobfile-panel">
+   <h3>Jegyzetek és munkafeljegyzések</h3>
+   <textarea id="companyJobFileNote" class="jobfile-note-input" rows="4" maxlength="20000" placeholder="Írd ide a projekt jegyzetét, feladatát vagy munkafeljegyzését…"></textarea>
+   <div class="jobfile-actions"><button type="button" class="primary" onclick="myshiftCompanyJobFileAddNote()">Jegyzet mentése</button></div>
+   <p id="companyJobFileStatus" class="muted" role="status" aria-live="polite"></p>
+   <div id="companyJobFileNotes" class="jobfile-note-list" aria-live="polite"><div class="company-audit-empty">Válassz projektet.</div></div>
+  </section>
+  <section class="company-jobfile-content jobfile-panel">
+   <div class="company-jobfile-section-head"><div><span class="timeline-eyebrow">DOKUMENTUMTÁR</span><h3>Fotók és dokumentumok</h3></div><span id="companyJobFileCount" class="muted">0 elem</span></div>
+   <div class="company-jobfile-folder-tools"><label for="companyJobFileFolderFilter">Mappa megjelenítése</label><select id="companyJobFileFolderFilter" onchange="myshiftCompanyJobFileSelectFolder(this.value)"><option value="">Összes mappa</option></select><button id="companyJobFileAddFolder" type="button" class="secondary" onclick="myshiftCompanyJobFileAddFolder()">+ Saját mappa</button></div>
+   <div id="companyJobFileFolderList" class="company-jobfile-folder-list jobfile-custom-folders"><div class="company-audit-empty">Válassz projektet.</div></div>
+   <div class="company-jobfile-upload"><label class="company-jobfile-upload-label">Fájlok feltöltése<input id="companyJobFileUpload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onchange="myshiftCompanyJobFileUpload(this.files)"></label><p class="muted">Képek, PDF-ek és Office-dokumentumok · fájlonként legfeljebb 25 MB</p></div>
+   <div id="companyJobFileList" class="company-jobfile-list jobfile-file-list" aria-live="polite"><div class="company-audit-empty">A fájlok betöltésre várnak.</div></div>
+  </section>
+ </div>
+ <p class="timeline-footnote">A JOB FILE fájljai a MYSHIFT privát felhőtárhelyén maradnak. A hozzáférést a céges projekt-tagság és az adatbázis jogosultságai szabályozzák.</p>
+</div>
+<div id="companyVaultPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY VAULT</p><h2>Céges Vault</h2><p class="timeline-lead">A jogosultságod szerint elérhető céges projektdokumentumok és jegyzetek egy helyen.</p></div><button type="button" class="secondary" onclick="myshiftCompanyVaultLoad()">Frissítés</button></div>
+ <div class="company-vault-toolbar"><div><label for="companyVaultSearch">Dokumentum keresése</label><input id="companyVaultSearch" type="search" placeholder="Fájlnév, projekt vagy jegyzet…" oninput="myshiftCompanyVaultRender()"></div><div id="companyVaultCount" class="muted" aria-live="polite">0 elem</div></div>
+ <div id="companyVaultStatus" class="muted" role="status">A céges dokumentumtár betöltésre vár.</div>
+ <div id="companyVaultList" class="company-vault-list" aria-live="polite"><div class="company-vault-empty">A dokumentumok betöltésre várnak.</div></div>
+ <p class="timeline-footnote">A Vault a céges JOB FILE privát tárhelyét használja. Csak azok a fájlok jelennek meg, amelyekhez a bejelentkezett fióknak a szerveroldali RLS- és projektjogosultságok alapján hozzáférése van. A személyes MYSHIFT fájljai nem kerülnek ide.</p>
+</div>
+<div id="companyStatisticsPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY ANALYTICS</p><h2>Céges statisztikák</h2><p class="timeline-lead">Éves munkaidő-, távollét- és projektáttekintés a számodra elérhető céges adatokból.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyStatisticsMove(-1)">‹</button><input type="number" id="companyStatisticsYear" min="2000" max="2100" step="1" aria-label="Statisztika éve" onchange="myshiftCompanyLoadStatistics()"><button type="button" onclick="myshiftCompanyStatisticsMove(1)">›</button></div></div>
+ <div id="companyStatisticsSummary" class="timeline-summary"></div>
+ <div class="company-statistics-grid"><section class="company-statistics-card"><div class="company-yearly-section-head"><div><span class="timeline-eyebrow">HAVI ALAKULÁS</span><h3>Ledolgozott munkaidő</h3></div></div><div id="companyStatisticsMonths" class="company-statistics-bars"></div></section><section class="company-statistics-card"><div class="company-yearly-section-head"><div><span class="timeline-eyebrow">PROJEKTMEGOSZLÁS</span><h3>Munkaórák projektenként</h3></div></div><div id="companyStatisticsProjects" class="company-statistics-bars"></div></section></div>
+ <div class="company-statistics-card"><div class="company-yearly-section-head"><div><span class="timeline-eyebrow">MUNKAIDŐ ÉS TÁVOLLÉT</span><h3>Kategóriák éves megoszlása</h3></div></div><div id="companyStatisticsCategories" class="company-statistics-category-grid"></div></div>
+ <p class="timeline-footnote">A statisztika kizárólag a kiválasztott céges munkaterület és a bejelentkezett felhasználó adat-hozzáférési körébe tartozó bejegyzéseket használja.</p>
+</div>
+<div id="companyYearlyReportPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY YEARLY REPORT</p><h2>Céges éves kimutatás</h2><p class="timeline-lead">Éves munkaidő- és távollét-összesítés dolgozónként, hónaponként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyYearlyReportMove(-1)">‹</button><input type="number" id="companyYearlyReportYear" min="2000" max="2100" step="1" aria-label="Kimutatás éve" onchange="myshiftCompanyLoadYearlyReport()"><button type="button" onclick="myshiftCompanyYearlyReportMove(1)">›</button></div></div>
+ <div class="company-audit-toolbar"><label for="companyYearlyReportMemberSelect">Munkatárs</label><select id="companyYearlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadYearlyReport()"><option value="">Minden jogosult munkatárs</option></select></div>
+ <div id="companyYearlyReportSummary" class="timeline-summary"></div><div id="companyYearlyReportMonths" class="company-yearly-months"></div><div id="companyYearlyReportContent" class="company-audit-list" aria-live="polite"></div>
+ <p class="timeline-footnote">A kimutatás a kiválasztott céges munkaterület elérhető munkaidő-adataiból készül. A személyes MYSHIFT adatait nem érinti.</p>
+</div>
+<div id="companyMonthlyReportPanel" class="panel hidden"><div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY MONTHLY REPORT</p><h2>Céges havi munkaidő-kimutatás</h2><p class="timeline-lead">Havi összesítés dolgozónként és projektenként.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMonthlyReportMove(-1)">‹</button><input type="month" id="companyMonthlyReportMonth" onchange="myshiftCompanyLoadMonthlyReport()"><button type="button" onclick="myshiftCompanyMonthlyReportMove(1)">›</button></div></div><div class="company-audit-toolbar"><label for="companyMonthlyReportMemberSelect">Munkatárs</label><select id="companyMonthlyReportMemberSelect" class="hidden" onchange="myshiftCompanyLoadMonthlyReport()"><option value="">Minden jogosult munkatárs</option></select></div><div id="companyMonthlyReportSummary" class="timeline-summary"></div><div id="companyMonthlyReportContent" class="company-audit-list" aria-live="polite"></div><section class="company-payroll-section" id="companyPayrollSection">
+  <div class="company-payroll-heading"><div class="company-payroll-title"><strong>Céges bérszámítás</strong><small>Céges béradatok és becsült havi bérköltség</small></div><div class="company-payroll-actions"><button type="button" class="secondary" onclick="myshiftCompanyExportPayrollCsv()">CSV export</button><button type="button" class="primary company-payroll-load" onclick="myshiftCompanyLoadPayrollReport()">Béradatok betöltése</button></div></div>
+  <div class="company-payroll-access-row"><span class="company-payroll-lock" aria-hidden="true">▣</span><span id="companyPayrollAccess" class="muted">A céges bérkimutatás a Cégvezető és az Irodai ügyintéző számára érhető el.</span></div>
+  <div id="companyPayrollContent" class="company-audit-list company-payroll-content"></div>
+  <p class="company-payroll-note">Elkülönített céges adatok · A túlóra- és ünnepnapi órákat a vezető adja meg. A kimutatás becslés, nem bérjegyzék.</p>
+ </section></div>
+<div id="companyMyPayrollPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / MY PAYROLL</p><h2>Saját béradataim</h2><p class="timeline-lead">Kizárólag a saját céges bérbeállításaid és havi elszámolásod.</p></div><div class="timeline-date-nav"><button type="button" onclick="myshiftCompanyMyPayrollMove(-1)" aria-label="Előző hónap">‹</button><input type="month" id="companyMyPayrollMonth" onchange="myshiftCompanyLoadMyPayroll()"><button type="button" onclick="myshiftCompanyMyPayrollMove(1)" aria-label="Következő hónap">›</button></div></div>
+ <div id="companyMyPayrollContent" class="company-my-payroll-content" aria-live="polite"><div class="company-audit-empty">Béradatok betöltése…</div></div>
+ <p class="company-payroll-note">Csak a jóváhagyott céges munkaidő-bejegyzésekből számol. Ez tájékoztató becslés, nem hivatalos bérjegyzék.</p>
+</div>
+
+<div id="companyDrivingPanel" class="panel hidden">
+ <div class="drive-motion-panel" aria-label="Havi céges vezetési összesítő">
+  <div class="drive-motion-top"><div><span class="drive-motion-kicker">MYSHIFT DRIVE / COMPANY</span><h3>Az utak, egy helyen.</h3><p>A kiválasztott céges munkaterület rögzített útjai.</p></div><div class="drive-odometer"><span>Megtett távolság</span><strong id="companyDriveKm">0 km</strong><small>ebben a hónapban</small></div></div>
+  <div class="drive-road" aria-hidden="true"><div class="drive-road-glow"></div><div class="drive-road-line"></div><div class="drive-road-car">🚘</div><span class="drive-road-start">START</span><span class="drive-road-end">CÉL</span></div>
+  <div class="drive-motion-stats"><div><span>Rögzített utak</span><strong id="companyDriveTrips">0</strong></div><div><span>Vezetési idő</span><strong id="companyDriveHours">0 óra</strong></div><div><span>Adatforrás</span><strong>Céges</strong></div></div>
+ </div>
+ <div class="drive-gps-card company-drive-gps-card">
+  <div class="drive-gps-heading"><div><span class="drive-motion-kicker">MYSHIFT DRIVE / GPS</span><h3>Élő útvonalkövetés</h3><p id="companyDriveGpsStatus">A GPS-rögzítés indításra kész.</p></div><span class="drive-gps-indicator" id="companyDriveGpsIndicator">● TILTVA</span></div>
+  <div id="companyDriveGpsMap" class="drive-gps-map" role="img" aria-label="Céges GPS útvonaltérkép"></div>
+  <div class="drive-gps-stats"><div><small>MEGTETT ÚT</small><strong id="companyDriveGpsKm">0,00 km</strong></div><div><small>ELTELT IDŐ</small><strong id="companyDriveGpsElapsed">00:00:00</strong></div><div><small>GPS PONTOK</small><strong id="companyDriveGpsPoints">0</strong></div></div>
+  <label class="garage-gps-select-label" for="companyDriveGpsProject">Projekt hozzárendelése</label><select id="companyDriveGpsProject" class="garage-gps-select"><option value="">Nincs projekthez rendelve</option></select>
+  <label class="garage-gps-select-label" for="companyDriveGpsVehicle">Jármű a GPS-úthoz</label><select id="companyDriveGpsVehicle" class="garage-gps-select"><option value="">Jármű kiválasztása</option><option value="__manual__">Egyéb jármű – kézi megadás</option></select><input id="companyDriveGpsVehicleManual" class="hidden" maxlength="120" placeholder="Jármű megnevezése / rendszáma">
+  <div class="drive-gps-actions"><button type="button" class="primary" id="companyDriveGpsStart" onclick="myshiftCompanyStartGpsDrive()">▶ ÚTVONAL INDÍTÁSA</button><button type="button" class="danger" id="companyDriveGpsStop" onclick="myshiftCompanyStopGpsDrive()" disabled>■ ÚT BEFEJEZÉSE</button></div>
+  <p class="drive-gps-note">A követéshez engedélyezd a helymeghatározást. A GPS-pontok folyamatosan a céges adatbázisba kerülnek. Háttérbe kerüléskor vagy lezárt képernyőn a böngésző szüneteltetheti a mérést; visszatéréskor a mentett útvonal visszatölthető.</p>
+  <p id="companyDriveGpsSaveStatus" class="muted" role="status" aria-live="polite"></p>
+ </div>
+ <div class="drive-workspace">
+  <div class="drive-calendar-card"><div class="drive-calendar-head"><strong id="companyDriveMonthTitle">Vezetési napok</strong><div class="drive-calendar-nav"><button type="button" onclick="myshiftCompanyDriveMoveMonth(-1)">‹</button><button type="button" onclick="myshiftCompanyDriveMoveMonth(1)">›</button></div></div><div class="drive-weekdays"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div><div id="companyDriveCalendarGrid" class="drive-calendar-grid"></div><p id="companyDriveSelectedDate" class="drive-selected-date"></p></div>
+  <form class="panel drive-entry-panel" onsubmit="myshiftCompanySaveDrive(event)"><h3>Új vezetési bejegyzés</h3><label>Dátum</label><input id="companyDriveDate" type="date" required><label>Használt jármű</label><select id="companyDriveVehicle"><option value="">Jármű kiválasztása</option><option value="__manual__">Egyéb jármű – kézi megadás</option></select><input id="companyDriveVehicleManual" class="hidden" maxlength="120" placeholder="Jármű megnevezése / rendszáma"><label>Kapcsolódó projekt (nem kötelező)</label><select id="companyDriveProject"><option value="">Nincs projekthez rendelve</option></select><label>Megtett kilométer</label><input id="companyDriveKmInput" type="number" min="0" max="1000000" step="0.1" placeholder="Pl. 125" required><label>Hová mentél? / Útvonal</label><input id="companyDriveNote" maxlength="500" placeholder="Pl. Budapest – Győr"><div class="drive-time-fields"><div><label>Indulás</label><input id="companyDriveDeparture" type="time" value="08:00" required></div><div><label>Érkezés</label><input id="companyDriveArrival" type="time" value="09:00" required></div></div><button id="companyDriveSaveButton" class="primary" type="submit">Vezetési bejegyzés mentése</button><p id="companyDriveStatus" class="muted" role="status"></p></form>
+ </div>
+ <div class="panel drive-history-panel"><h3>Korábbi vezetési napok</h3><div id="companyDrivingList"></div></div>
+ <p class="timeline-footnote">A bejegyzések kizárólag a céges adatbázisban tárolódnak. A személyes MYSHIFT vezetési naplóját nem használják és nem módosítják.</p>
+</div>
+<div id="companyGaragePanel" class="panel hidden">
+ <div class="garage-intro"><div><span class="garage-kicker">MYSHIFT / COMPANY FLEET</span><h3>Céges járműpark</h3><p>A vállalkozás járműveinek nyilvántartása. A járművek csak ebben a céges munkaterületben érhetők el.</p></div><div class="garage-intro-mark" aria-hidden="true">⌁</div></div>
+ <div class="garage-summary"><div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong id="companyVehicleTotal">0</strong></div><div><small>MŰSZAKI FIGYELMEZTETÉS</small><strong id="companyVehicleServiceDue">0</strong></div></div>
+ <div id="companyVehicleInspectionAlert" class="company-route-status hidden" role="status" aria-live="polite"></div>
+ <form id="companyVehicleForm" class="panel garage-form-panel" onsubmit="myshiftCompanySaveVehicle(event)"><h3 id="companyVehicleFormTitle">Új céges jármű</h3><input type="hidden" id="companyVehicleId"><div class="grid"><div><label for="companyVehiclePlate">Rendszám</label><input id="companyVehiclePlate" maxlength="20" placeholder="pl. ABC-123" required></div><div><label for="companyVehicleMake">Márka</label><input id="companyVehicleMake" maxlength="60" placeholder="pl. Ford" required></div><div><label for="companyVehicleModel">Típus</label><input id="companyVehicleModel" maxlength="80" placeholder="pl. Transit"></div><div><label for="companyVehicleName">Megnevezés</label><input id="companyVehicleName" maxlength="100" placeholder="pl. Szervizautó"></div><div><label for="companyVehicleOdometer">Jelenlegi kilométeróra-állás (km)</label><input id="companyVehicleOdometer" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 185000"></div><div><label for="companyVehicleNextServiceKm">Következő szerviz kilométeróra-állása (km)</label><input id="companyVehicleNextServiceKm" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 200000"></div><div><label for="companyVehicleInspectionExpiryDate">Műszaki vizsga lejárata</label><input id="companyVehicleInspectionExpiryDate" type="date"></div></div><div><label for="companyVehicleNote">Megjegyzés</label><input id="companyVehicleNote" maxlength="300" placeholder="Opcionális megjegyzés"></div><label class="checkbox-row"><input id="companyVehicleIsActive" type="checkbox" checked> Aktív jármű</label><div class="drive-gps-actions"><button class="primary" id="companyVehicleSaveButton" type="submit">Jármű mentése</button><button class="secondary" type="button" onclick="myshiftCompanyResetVehicleForm()">Mégse / űrlap ürítése</button></div><p id="companyVehicleStatus" class="muted" role="status" aria-live="polite"></p></form>
+ <div class="panel drive-history-panel"><h3>Nyilvántartott járművek</h3><div id="companyVehicleList" aria-live="polite"><div class="company-audit-empty">Járművek betöltése…</div></div></div>
+</div>
+<div id="companyInspectionExpiriesPanel" class="panel hidden">
+ <div class="garage-intro"><div><span class="garage-kicker">MYSHIFT / VEHICLE COMPLIANCE</span><h3>Műszaki lejáratok</h3><p>A céges járművek műszaki vizsgáinak központi áttekintése.</p></div><div class="garage-intro-mark" aria-hidden="true">◷</div></div>
+ <div class="garage-summary"><div><small>LEJÁRT MŰSZAKI</small><strong id="companyInspectionExpiredCount">0</strong></div><div><small>14 NAPON BELÜL LEJÁR</small><strong id="companyInspectionUpcomingCount">0</strong></div><div><small>ÖSSZES NYILVÁNTARTOTT</small><strong id="companyInspectionTrackedCount">0</strong></div></div>
+ <div id="companyInspectionExpiryList" class="drive-history-panel" aria-live="polite"><div class="company-audit-empty">Műszaki adatok betöltése…</div></div>
+</div>
+<div id="companyNotificationsPanel" class="panel hidden"><div class="company-notifications-head"><h3>Értesítési központ</h3><button type="button" class="secondary" onclick="myshiftCompanyLoadNotifications()">Frissítés</button></div><div class="company-notifications-toolbar"><span id="companyNotificationSummary" class="muted">Betöltés…</span><div class="company-notifications-actions"><button type="button" class="secondary" id="companyNotificationMarkAll" onclick="myshiftCompanyMarkAllNotificationsRead()">Összes olvasottnak jelölése</button><button type="button" class="danger" id="companyNotificationDeleteRead" onclick="myshiftCompanyDeleteReadNotifications()">Olvasottak törlése</button></div></div><div class="company-notification-filters" role="group" aria-label="Értesítések szűrése"><button type="button" class="secondary is-active" data-notification-filter="all" onclick="myshiftCompanySetNotificationFilter('all')">Összes</button><button type="button" class="secondary" data-notification-filter="vehicle" onclick="myshiftCompanySetNotificationFilter('vehicle')">Műszaki</button><button type="button" class="secondary" data-notification-filter="work" onclick="myshiftCompanySetNotificationFilter('work')">Munkaidő</button><button type="button" class="secondary" data-notification-filter="approval" onclick="myshiftCompanySetNotificationFilter('approval')">Jóváhagyás</button></div><div id="companyNotificationList" class="company-notification-list" aria-live="polite"></div></div>
+<div id="companyRoutePlaceholder" class="company-route-panel panel hidden" aria-live="polite">
+  <span class="company-workspace-kicker">CÉGES MYSHIFT</span>
+  <h3 id="companyRouteTitle">Céges funkció</h3>
+  <p id="companyRouteDescription" class="muted">Ez a céges menüpont külön céges funkciót fog kapni.</p>
+  <div class="company-route-status"><strong>Előkészítés alatt</strong><span>A menüpont és az útvonal már a céges felülethez tartozik. A hozzá tartozó céges adatkezelést a következő fejlesztési lépésben építjük ki.</span></div>
+ </div>
+ <div id="companySettingsOverviewPanel" class="panel hidden">
+ <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY SETTINGS</p><h3>Céges munkaterület</h3><p class="timeline-lead">A munkaterület alapadatai és a fiókodhoz rendelt céges szerepkör.</p></div></div>
+ <div class="company-settings-overview">
+  <div><small>VÁLLALKOZÁS</small><strong id="companySettingsOrganizationName">Betöltés…</strong></div>
+  <div><small>SAJÁT SZEREPKÖR</small><strong id="companySettingsRole">Betöltés…</strong></div>
+  <div><small>HOZZÁFÉRÉS</small><strong id="companySettingsAccess">Aktív tagság</strong></div>
+ </div>
+ <p class="muted">A további beállítási és adminisztrációs műveletek a szerepkörödnek megfelelően jelennek meg lentebb.</p>
+</div>
+<details id="companyAuditPanel" class="panel company-audit-collapsible">
+  <summary class="company-audit-summary"><span class="company-audit-summary-title"><span class="company-audit-heading-icon" aria-hidden="true"></span><strong>Módosítási napló</strong></span><span class="company-audit-summary-chevron" aria-hidden="true"></span></summary>
+  <div class="company-audit-collapsible-content">
+   <div class="company-audit-toolbar">
+    <select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="myshiftCompanySelectOrganization(this.value)"></select>
+   </div>
+   <div id="companyAuditList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A napló betöltése…</div></div>
+  </div>
+ </details>
+ <div id="companyCalendarPanel" class="company-calendar-page">
+  <div class="company-calendar-toolbar">
+   <label for="companyCalendarMemberSelect">Naptár megtekintése</label>
+   <select id="companyCalendarMemberSelect" aria-label="Dolgozó naptárának kiválasztása" onchange="myshiftCompanyCalendarMemberChanged()"></select>
+   <span id="companyCalendarScope" class="muted">Saját céges naptár</span>
+  </div>
+  <div id="companyCalendarMetrics" class="company-calendar-metrics" aria-live="polite"></div>
+  <div class="company-calendar-workspace">
+   <div class="company-calendar-left-column">
+    <div class="company-calendar-month-panel">
+     <div class="company-calendar-month-heading">
+      <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(-1)" aria-label="Előző hónap">‹</button>
+      <h2 id="companyCalendarMonth"></h2>
+      <button type="button" class="secondary" onclick="myshiftCompanyCalendarMove(1)" aria-label="Következő hónap">›</button>
+     </div>
+     <div id="companyCalendarGrid" class="company-calendar-grid"></div>
+     <div class="company-calendar-legend">
+      <span><i class="work"></i>Munka</span><span><i class="vacation"></i>Szabadság</span><span><i class="sick"></i>Betegszabadság</span>
+      <span><i class="off"></i>Nem dolgozott</span><span><i class="pending"></i>Függőben</span><span><i class="approved"></i>Jóváhagyva</span><span><i class="rejected"></i>Elutasítva</span>
+     </div>
+    </div>
+    <div id="companyCalendarDayEntries" class="company-calendar-day-entries" aria-live="polite"></div>
+   </div>
+   <div id="companyCalendarEditorPanel" class="panel company-calendar-editor-panel">
+    <div class="company-calendar-editor-heading">
+     <span class="company-workspace-kicker">MYSHIFT / DAILY ENTRY</span>
+     <h3 id="companyWorkFormTitle">Napi bejegyzés</h3>
+    </div>
+    <form id="companyWorkEntryForm" onsubmit="myshiftCompanySaveWorkEntry(event)">
+     <label>Dátum<input id="companyWorkDate" type="date" required></label>
+     <label>Nap típusa<select id="companyWorkCategory" onchange="myshiftCompanyWorkCategoryChanged()"><option>Munka</option><option>Szabadság</option><option>Betegszabadság</option><option>Nem dolgoztam</option></select></label>
+     <label id="companyWorkStartWrap">Kezdés<input id="companyWorkStart" type="time" value="07:30"></label>
+     <label id="companyWorkEndWrap">Befejezés<input id="companyWorkEnd" type="time" value="16:00"></label>
+     <label id="companyWorkBreakWrap">Szünet (perc)<input id="companyWorkBreak" type="number" min="0" max="1440" step="1" value="30"></label>
+     <label id="companyWorkLocationWrap">Munkavégzés helye<select id="companyWorkLocation" onchange="myshiftCompanyWorkLocationChanged()"><option value="workshop">Műhelyben</option><option value="site">Külső helyszínen</option></select></label>
+     <label id="companyWorkProjectWrap">Projekt (nem kötelező)<select id="companyWorkProject" disabled><option value="">Projektlista betöltése…</option></select><small class="muted">Ha a munkához tartozik projekt, válaszd ki. Műhelymunka esetén a „Műhely” projekt automatikusan kiválasztódik, ha hozzá vagy rendelve.</small></label>
+     <label id="companyWorkLeaveWrap" class="hidden">Távollét (óra)<input id="companyWorkLeave" type="number" min="0" max="24" step="0.5" value="8"></label>
+     <p id="companyWorkLeaveRequestHint" class="muted hidden" style="margin:0">A szabadság- és betegszabadság-igény mindig vezetői jóváhagyásra vár, a munkaidő-jóváhagyási beállítástól függetlenül. A vezető a jövőbeli igényeket a műszaknaptárban is látja; a távollét csak jóváhagyás után végleges.</p>
+     <label>Megjegyzés<input id="companyWorkNote" type="text" maxlength="1000" placeholder="Opcionális megjegyzés"></label>
+     <button id="companyWorkSaveButton" class="primary" type="submit">Céges bejegyzés mentése</button>
+     <span id="companyWorkSaveStatus" class="muted" role="status" aria-live="polite"></span>
+    </form>
+    <p class="muted company-calendar-editor-footnote">A mentés közvetlenül a kiválasztott céghez történik. Nem módosítja a személyes MYSHIFT naptáradat.</p>
+   </div>
+  </div>
+ </div>
+ <div id="companyWorkEntriesPanel" class="panel">
+  <div class="company-audit-toolbar">
+   <div><h3>Céges munkaidő-bejegyzések</h3><p class="muted">Saját bejegyzéseid és a rád vonatkozó javítási kérelmek.</p></div>
+   <button type="button" class="secondary" onclick="myshiftCompanyLoadWorkEntries()">Frissítés</button>
+  </div>
+  <div id="companyWorkEntriesList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A bejegyzések betöltése…</div></div>
+  <div id="companyEditRequestsPanel" class="hidden" style="margin-top:22px">
+   <h3>Javítási kérelmek elbírálása</h3>
+   <div id="companyEditRequestsList" class="company-audit-list" aria-live="polite"><div class="company-audit-empty">A kérelmek betöltése…</div></div>
+  </div>
+ </div>
+
+ <div id="companyApprovalPanel" class="panel hidden">
+  <div class="company-audit-toolbar">
+   <div><h3>Munkaidő-jóváhagyás</h3><p class="muted">A beállítás a jövőben rögzített munkaidő-bejegyzésekre vonatkozik. A már függőben lévő bejegyzéseket nem módosítja.</p></div>
+  </div>
+  <label style="display:flex;align-items:center;gap:12px;padding:12px 0;font-weight:600">
+   <input id="companyWorkApprovalRequired" type="checkbox" onchange="myshiftCompanySetWorkApprovalRequired(this.checked)">
+   Kötelező vezetői jóváhagyás az új munkaidő-bejegyzésekhez
+  </label>
+  <p id="companyWorkApprovalStatus" class="muted" aria-live="polite"></p>
+ </div>
+ <div id="companyEmployeeProfilePanel" class="panel hidden">
+  <div class="timeline-page-head"><div><p class="timeline-eyebrow">MYSHIFT / COMPANY PEOPLE</p><h2>Munkatársak</h2><p class="timeline-lead">A kiválasztott céges munkatárs adatlapja és összesített tevékenységei.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadEmployeeProfile()">Frissítés</button></div>
+  <div class="company-employee-toolbar">
+   <label for="companyEmployeeMemberSelect">Munkatárs</label><select id="companyEmployeeMemberSelect" aria-label="Munkatárs kiválasztása" onchange="myshiftCompanyLoadEmployeeProfile()"></select>
+   <label for="companyEmployeeMonth">Hónap</label><input id="companyEmployeeMonth" type="month" onchange="myshiftCompanyLoadEmployeeProfile()">
+  </div>
+  <div id="companyEmployeeProfileContent" aria-live="polite"><div class="company-audit-empty">Munkatársi adatlap betöltésre vár.</div></div>
+  <p class="timeline-footnote">Az adatlap kizárólag a kiválasztott céges munkaterület adatait használja. A megjeleníthető munkatársak köre a meglévő céges jogosultságokhoz igazodik.</p>
+ </div>
+ <div id="companyMembersPanel" class="panel company-members-panel hidden">
+  <div class="company-audit-toolbar"><div><h3>Munkatársak</h3><p class="muted">Céges tagságok és szerepkörök kezelése. A módosítások bekerülnek a naplóba.</p></div><button type="button" class="secondary" onclick="myshiftCompanyLoadMembers()">Lista frissítése</button></div>
+  <div class="company-invite-form">
+   <h4>Új munkatárs meghívása</h4>
+   <div class="company-invite-fields">
+    <input id="companyInviteEmail" type="email" autocomplete="email" placeholder="Munkatárs e-mail-címe" aria-label="Munkatárs e-mail-címe">
+    <select id="companyInviteRole" aria-label="Meghívott szerepköre">
+     <option value="worker">Dolgozó</option>
+     <option value="group_leader">Csoportvezető</option>
+     <option value="office_admin">Irodai ügyintéző</option>
+     <option value="company_admin" hidden>Céges rendszergazda</option>
+     <option value="company_owner" hidden>Cégvezető</option>
+    </select>
+    <button id="companyInviteButton" type="button" onclick="myshiftCompanySendInvite()">Meghívó küldése</button>
+   </div>
+   <p id="companyInviteStatus" class="muted" aria-live="polite">A meghívó 7 napig érvényes.</p>
+  </div>
+  <p id="companyMembersStatus" class="muted" role="status" aria-live="polite"></p>
+  <div id="companyMembersList" class="company-members-list" aria-live="polite"><div class="company-audit-empty">A munkatársak betöltése…</div></div>
+
+ </div>
+
+ </div>
+
+
+ <div id="myshiftCompanyInspectionModal" class="myshift-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="myshiftCompanyInspectionTitle">
+  <div class="myshift-inspection-dialog">
+   <span class="myshift-inspection-kicker">MYSHIFT / JÁRMŰFIGYELŐ</span>
+   <h2 id="myshiftCompanyInspectionTitle">Közeleg a műszaki vizsga lejárata</h2>
+   <p>A céges járművek közül az alábbiak műszaki vizsgája hamarosan lejár. Kérjük, intézkedjetek időben.</p>
+   <div id="myshiftCompanyInspectionList" class="myshift-inspection-list"></div>
+   <div class="myshift-inspection-actions"><button type="button" class="primary" onclick="myshiftCompanyDismissInspectionAlerts()">Rendben</button></div>
+  </div>
+ </div>
+</section>

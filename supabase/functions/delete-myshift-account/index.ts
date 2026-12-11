@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { restoreDeletionGateAfterFailure } from "./rollback.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://kissjanos18-arch.github.io",
@@ -129,6 +130,25 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Close the Auth gate before touching company memberships. Invitation acceptance
+    // locks auth.users in its transaction, so this ban serializes with acceptance:
+    // either acceptance commits first and is then suspended below, or the ban wins
+    // and the invitation RPC rejects the account before creating/reactivating membership.
+    const { error: deletionGateError } = await admin.auth.admin.updateUserById(userData.user.id, {
+      ban_duration: "876000h",
+    });
+    if (deletionGateError) throw deletionGateError;
+
+    const restoreAccountBanAfterFailure = async () => {
+      const { error } = await admin.auth.admin.updateUserById(userData.user.id, {
+        ban_duration: "none",
+      });
+      if (error) {
+        console.error("MYSHIFT account deletion Auth-gate rollback failed:", error);
+        throw error;
+      }
+    };
+
     // Keep company history intact. Soft deletion retains the Auth user row;
     // the historical user_id values remain available for joins and attribution.
     // Record exactly which active memberships this request suspends so a failed
@@ -140,7 +160,10 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", userData.user.id)
       .eq("status", "active")
       .select("id");
-    if (suspendMembershipsError) throw suspendMembershipsError;
+    if (suspendMembershipsError) {
+      await restoreAccountBanAfterFailure();
+      throw suspendMembershipsError;
+    }
 
     const suspendedMembershipIds = (suspendedMemberships ?? []).map((membership) => membership.id);
 
@@ -157,10 +180,13 @@ Deno.serve(async (req: Request) => {
       }
     };
 
+    const restoreAfterDeletionFailure = async () =>
+      restoreDeletionGateAfterFailure(restoreMembershipsAfterFailure, restoreAccountBanAfterFailure);
+
     // If token revocation fails, restore the memberships changed by this request.
     const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
     if (revokeError) {
-      await restoreMembershipsAfterFailure();
+      await restoreAfterDeletionFailure();
       throw revokeError;
     }
 
@@ -168,7 +194,7 @@ Deno.serve(async (req: Request) => {
     // suspended above; the revoked session can be recreated by signing in again.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id, true);
     if (accountDeleteError) {
-      await restoreMembershipsAfterFailure();
+      await restoreAfterDeletionFailure();
       throw accountDeleteError;
     }
 

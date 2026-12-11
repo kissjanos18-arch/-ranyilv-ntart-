@@ -1,0 +1,1319 @@
+/* MYSHIFT CÉGES – elkülönített megjelenési réteg.
+   Eredet: apps/sajat/index.html céges stílusblokkjai.
+   Ezt a fájlt kizárólag az apps/ceges felület töltheti be.
+*/
+
+/* ===== company-my-payroll-styles ===== */
+.company-my-payroll-hero{display:flex;flex-direction:column;gap:7px;padding:24px;border:1px solid rgba(255,48,79,.32);border-radius:18px;background:linear-gradient(135deg,rgba(255,48,79,.13),rgba(255,255,255,.025));margin:18px 0}
+.company-my-payroll-hero small,.company-my-payroll-hero span,.company-my-payroll-grid small,.company-my-payroll-grid span{color:var(--muted,#a1a1aa)}
+.company-my-payroll-hero strong{font-size:clamp(28px,5vw,42px);color:var(--text,#fff);letter-spacing:-.04em}
+.company-my-payroll-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.company-my-payroll-grid article{min-width:0;padding:16px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:14px;background:rgba(255,255,255,.035);display:flex;flex-direction:column;gap:6px}
+.company-my-payroll-grid article strong{font-size:20px;overflow-wrap:anywhere}
+.company-my-payroll-breakdown{padding:18px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:16px;background:rgba(255,255,255,.025)}
+.company-my-payroll-breakdown h3{margin:0 0 12px}
+.company-my-payroll-breakdown>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.company-my-payroll-breakdown>div strong{text-align:right}
+.company-my-payroll-breakdown .company-my-payroll-total{border:0;border-top:1px solid rgba(255,48,79,.35);margin-top:5px;padding-top:15px;font-size:17px}
+.company-my-payroll-status{margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);color:var(--muted,#a1a1aa)}
+@media(max-width:600px){.company-my-payroll-grid{grid-template-columns:1fr 1fr}.company-my-payroll-grid article{padding:12px}.company-my-payroll-grid article strong{font-size:17px}.company-my-payroll-breakdown{padding:14px}}
+
+/* ===== myshift-company-schedule-calendar ===== */
+.company-schedule-calendar{margin:18px 0 22px;padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}
+.company-schedule-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.company-schedule-calendar-head h3{margin:4px 0 0;font-size:17px}
+.company-schedule-calendar-nav{display:flex;align-items:center;gap:9px}
+.company-schedule-calendar-nav strong{min-width:132px;text-align:center;color:#ff8295;text-transform:capitalize}
+.company-schedule-calendar-nav button{min-width:34px;padding:7px 10px}
+.company-schedule-calendar-scroll{overflow-x:auto;overscroll-behavior-x:contain}
+.company-schedule-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(82px,1fr));gap:6px;min-width:620px}
+.company-schedule-calendar-weekday{padding:7px 4px;text-align:center;color:#9da6b6;font-size:11px;font-weight:800;text-transform:uppercase}
+.company-schedule-calendar-day{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:91px;padding:7px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.025);color:#e8ebf2;text-align:left;cursor:pointer}
+.company-schedule-calendar-day.is-outside{opacity:.34}
+.company-schedule-calendar-day.is-selected{border-color:rgba(255,48,79,.78);background:rgba(255,48,79,.11);box-shadow:inset 0 0 0 1px rgba(255,48,79,.14)}
+.company-schedule-calendar-day-number{font-size:12px;font-weight:800}
+.company-schedule-calendar-entry.is-pending{opacity:.78;border:1px dashed currentColor;background:transparent}
+.company-schedule-calendar-entry{display:block;overflow:hidden;padding:3px 5px;border-radius:5px;font-size:9px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+.company-schedule-calendar-entry.shift{background:rgba(255,48,79,.15);color:#ff9aaa}
+.company-schedule-calendar-entry.vacation{background:rgba(69,190,130,.15);color:#83dfb0}
+.company-schedule-calendar-entry.sick{background:rgba(245,181,83,.14);color:#ffd18b}
+.company-schedule-calendar-more{color:#aab2c0;font-size:9px}
+.company-schedule-calendar-legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:12px;color:#aab2c0;font-size:11px}
+.company-schedule-calendar-legend span{display:inline-flex;align-items:center;gap:6px}
+.company-schedule-calendar-legend i{width:8px;height:8px;border-radius:3px;background:#ff526d}
+.company-schedule-calendar-legend i.vacation{background:#55c991}.company-schedule-calendar-legend i.sick{background:#f5b553}
+@media(max-width:600px){.company-schedule-calendar{padding:12px;margin:14px 0 18px}.company-schedule-calendar-head{align-items:flex-start;flex-direction:column}.company-schedule-calendar-nav{width:100%;justify-content:space-between}.company-schedule-calendar-grid{min-width:590px}}
+
+/* ===== myshift-company-jobfile-v1 ===== */
+#companyJobFilePanel .company-jobfile-toolbar{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:14px;align-items:end;margin:18px 0}
+#companyJobFilePanel .company-jobfile-toolbar label{display:grid;gap:7px;color:#aeb2c0;font-size:11px;font-weight:750}
+#companyJobFilePanel .company-jobfile-toolbar .muted{padding:12px 14px;border:1px solid #ffffff10;border-radius:11px;background:#ffffff04}
+#companyJobFilePanel .company-jobfile-workspace{display:grid;grid-template-columns:minmax(210px,.72fr) minmax(0,1.8fr);gap:16px;align-items:start}
+#companyJobFilePanel .company-jobfile-folders,#companyJobFilePanel .company-jobfile-content{min-width:0;padding:17px;border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(145deg,#1b2432,#111721)}
+#companyJobFilePanel .company-jobfile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#companyJobFilePanel .company-jobfile-section-head h3{margin:5px 0 0;font-size:17px}
+#companyJobFilePanel .company-jobfile-section-head button{width:auto;min-height:36px;padding:8px 11px;font-size:11px}
+#companyJobFilePanel .company-jobfile-folder-list,#companyJobFilePanel .company-jobfile-list{display:grid;gap:8px}
+#companyJobFilePanel .company-jobfile-folder{display:flex;align-items:center;gap:5px;padding:5px;border:1px solid #ffffff0d;border-radius:11px;background:#ffffff04}
+#companyJobFilePanel .company-jobfile-folder.active{border-color:#ff304f66;background:#ff304f10}
+#companyJobFilePanel .company-jobfile-folder-select{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;flex:1;min-width:0;padding:8px;border:0;background:transparent;color:#e7eaf1;text-align:left;box-shadow:none}
+#companyJobFilePanel .company-jobfile-folder-select span:nth-child(2){overflow-wrap:anywhere;font-size:12px}
+#companyJobFilePanel .company-jobfile-folder-select small{color:#929bad;font-size:10px;white-space:nowrap}
+#companyJobFilePanel .company-jobfile-folder-icon{color:#ff7188;font-size:17px}
+#companyJobFilePanel .company-jobfile-folder-delete{width:29px;min-width:29px;height:29px;padding:0;border:0;background:transparent;color:#ff8297;box-shadow:none}
+#companyJobFilePanel .company-jobfile-upload{padding:15px;border:1px dashed #ff526f55;border-radius:12px;background:#ff304f08}
+#companyJobFilePanel .company-jobfile-upload-label{display:grid;gap:8px;color:#f5f6fa;font-size:13px;font-weight:800}
+#companyJobFilePanel .company-jobfile-upload-label input{padding:9px;font-size:12px}
+#companyJobFilePanel .company-jobfile-upload p{margin:7px 0 0;font-size:11px}
+#companyJobFilePanel .company-jobfile-note-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:13px 0}
+#companyJobFilePanel .company-jobfile-note-form label{grid-column:1/-1;color:#aeb2c0;font-size:11px;font-weight:750}
+#companyJobFilePanel .company-jobfile-note-form button{width:auto;min-height:44px;white-space:nowrap}
+#companyJobFilePanel .company-jobfile-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px;border:1px solid #ffffff10;border-radius:12px;background:#ffffff04}
+#companyJobFilePanel .company-jobfile-file-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#ff304f16;color:#ff8297;font-size:13px;font-weight:900}
+#companyJobFilePanel .company-jobfile-file-main{display:grid;gap:4px;min-width:0}
+#companyJobFilePanel .company-jobfile-file-main strong{overflow-wrap:anywhere;font-size:12px}
+#companyJobFilePanel .company-jobfile-file-main span{color:#929bad;font-size:10px}
+#companyJobFilePanel .company-jobfile-file-main p{margin:4px 0 0;color:#d4d8e1;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#companyJobFilePanel .company-jobfile-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#companyJobFilePanel .company-jobfile-actions button{width:auto;min-height:34px;padding:7px 10px;font-size:10px}
+#companyJobFilePanel .company-jobfile-upload:has(input:disabled){opacity:.5}
+@media(max-width:720px){
+ #companyJobFilePanel .company-jobfile-toolbar,#companyJobFilePanel .company-jobfile-workspace{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-folders,#companyJobFilePanel .company-jobfile-content{padding:13px}
+ #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-file-icon{width:34px;height:34px}
+ #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
+ #companyJobFilePanel .company-jobfile-note-form{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-note-form label{grid-column:1}
+ #companyJobFilePanel .company-jobfile-note-form button{width:100%}
+}
+
+/* ===== myshift-company-project-suite-v1 ===== */
+#companyProjectMapPanel .company-project-map-tools{display:grid;gap:12px;margin:16px 0}
+#companyProjectMapPanel .company-project-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#companyProjectMapPanel .company-project-map-search input,#companyJobFilePanel #companyJobFileSearch{min-width:0;width:100%;padding:12px;border:1px solid #ffffff20;border-radius:10px;background:#0b111c;color:#fff}
+#companyProjectMapPanel .company-project-map-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#companyProjectMapPanel .company-project-period{display:flex;gap:5px;padding:4px;border:1px solid #ffffff12;border-radius:10px;background:#0c121d}
+#companyProjectMapPanel .company-project-period button{width:auto;min-height:32px;padding:6px 12px;border:0;border-radius:7px;background:transparent;color:#9da7b7;font-size:11px}
+#companyProjectMapPanel .company-project-period button.active{background:#ff304f;color:white}
+#companyProjectMapPanel .company-project-map-filters select{min-width:100px;max-width:160px}
+#companyProjectMapPanel .company-project-map-tools p{margin:0;font-size:11px}
+#companyProjectDetailModal{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,5,10,.82);backdrop-filter:blur(10px)}
+#companyProjectDetailModal.open{display:flex}
+#companyProjectDetailModal .company-project-detail-dialog{width:min(900px,100%);max-height:90vh;overflow:auto;padding:22px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#192333,#0b111b);box-shadow:0 24px 80px #000b}
+#companyProjectDetailModal .company-project-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+#companyProjectDetailModal .company-project-detail-head h2{margin:5px 0;font-size:23px}
+#companyProjectDetailModal .company-project-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+#companyProjectDetailModal .company-project-detail-stats article{display:grid;gap:8px;padding:14px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff05}
+#companyProjectDetailModal .company-project-detail-stats small,#companyProjectDetailModal dl dt{color:#9ba6b7;font-size:10px}
+#companyProjectDetailModal .company-project-detail-stats strong{font-size:19px}
+#companyProjectDetailModal .company-project-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#companyProjectDetailModal .company-project-detail-grid section,#companyProjectDetailModal .company-project-detail-recent{padding:16px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff04}
+#companyProjectDetailModal h3{margin:0 0 12px;font-size:14px}
+#companyProjectDetailModal dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;margin:0}
+#companyProjectDetailModal dl dd{margin:0;overflow-wrap:anywhere;font-size:12px}
+#companyProjectDetailModal .company-project-detail-members{display:grid;gap:10px}
+#companyProjectDetailModal .company-project-detail-members div{font-size:12px}
+#companyProjectDetailModal .company-project-detail-members small{color:#9ba6b7}
+#companyProjectDetailModal .company-project-detail-recent{margin-top:12px}
+#companyProjectDetailModal .company-project-detail-recent>div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff0d;font-size:11px}
+#companyProjectDetailModal .company-project-detail-recent small{color:#9ba6b7}
+#companyProjectDetailModal .company-project-detail-actions{display:flex;justify-content:flex-end;margin-top:16px}
+#companyJobFilePanel #companyJobFileSearch{margin:0 0 12px}
+@media(max-width:650px){#companyProjectDetailModal{padding:8px}#companyProjectDetailModal .company-project-detail-dialog{padding:15px;max-height:94vh}#companyProjectDetailModal .company-project-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectDetailModal .company-project-detail-grid{grid-template-columns:1fr}#companyProjectMapPanel .company-project-map-filters{align-items:stretch}#companyProjectMapPanel .company-project-map-filters select{flex:1;max-width:none}}
+
+/* ===== myshift-company-project-toolbar-v1 ===== */
+#companyProjectsList .company-project-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#companyProjectsList .company-project-toolbar-actions input{min-width:190px;max-width:260px;padding:10px 12px;border:1px solid #ffffff20;border-radius:9px;background:#0b111c;color:#fff}
+#companyProjectsList .company-project-toolbar-actions select{min-width:110px}
+#companyProjectsList .company-project-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#companyProjectsList .company-project-detail-stats article{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid #ffffff10;border-radius:10px;background:#ffffff04}
+#companyProjectsList .company-project-detail-stats small{color:#9ba6b7;font-size:9px}
+#companyProjectsList .company-project-detail-stats strong{font-size:14px}
+#companyProjectsList .company-project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#companyProjectsList .company-project-card-actions button{width:auto;min-height:34px;padding:7px 11px;font-size:10px}
+@media(max-width:650px){#companyProjectsList .company-project-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.6fr);width:100%}#companyProjectsList .company-project-toolbar-actions input{max-width:none;min-width:0}#companyProjectsList .company-project-toolbar-actions button{grid-column:1/-1;width:100%}#companyProjectsList .company-project-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== myshift-company-jobfile-preview-v1 ===== */
+#companyJobFilePreviewModal{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,5,10,.86);backdrop-filter:blur(10px)}
+#companyJobFilePreviewModal.open{display:flex}
+#companyJobFilePreviewModal .company-jobfile-preview-dialog{display:flex;flex-direction:column;width:min(1000px,100%);height:min(88vh,850px);padding:16px;border:1px solid #ffffff20;border-radius:16px;background:#111a27;box-shadow:0 24px 80px #000b}
+#companyJobFilePreviewModal .company-jobfile-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
+#companyJobFilePreviewModal .company-jobfile-preview-head>div{display:grid;gap:4px;min-width:0}
+#companyJobFilePreviewModal .company-jobfile-preview-head strong{overflow-wrap:anywhere}
+#companyJobFilePreviewModal .company-jobfile-preview-content{display:grid;place-items:center;flex:1;min-height:0;overflow:auto;padding:12px}
+#companyJobFilePreviewModal .company-jobfile-preview-content img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+#companyJobFilePreviewModal .company-jobfile-preview-content iframe{width:100%;height:100%;border:0;border-radius:8px;background:#fff}
+#companyJobFilePreviewModal .company-jobfile-preview-content a{color:#ff8297}
+@media(max-width:600px){#companyJobFilePreviewModal{padding:7px}#companyJobFilePreviewModal .company-jobfile-preview-dialog{height:94vh;padding:10px}}
+
+/* ===== myshift-company-project-location-picker-v1 ===== */
+#companyProjectLocationModal{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,5,10,.86);backdrop-filter:blur(10px)}
+#companyProjectLocationModal.open{display:flex}
+#companyProjectLocationModal .company-project-location-dialog{width:min(920px,100%);max-height:94vh;overflow:auto;padding:20px;border:1px solid #ffffff20;border-radius:17px;background:linear-gradient(145deg,#192333,#0b111b);box-shadow:0 24px 80px #000b}
+#companyProjectLocationModal .company-project-location-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:12px 0}
+#companyProjectLocationModal .company-project-location-search input{min-width:0;padding:12px;border:1px solid #ffffff20;border-radius:9px;background:#0b111c;color:#fff}
+#companyProjectLocationModal .company-project-location-map{height:min(52vh,470px);min-height:280px;border:1px solid #ffffff20;border-radius:12px;overflow:hidden;background:#171c25}
+#companyProjectLocationModal .company-project-location-map .leaflet-tile{filter:grayscale(1) invert(1) brightness(.68) contrast(1.16)}
+#companyProjectLocationModal .company-project-location-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#companyProjectLocationModal .company-project-location-actions>div{display:flex;gap:8px;flex-wrap:wrap}
+#companyProjectLocationModal .company-project-location-actions span{font-size:11px;color:#aab3c1}
+@media(max-width:600px){#companyProjectLocationModal{padding:7px}#companyProjectLocationModal .company-project-location-dialog{padding:12px}#companyProjectLocationModal .company-project-location-actions{align-items:stretch;flex-direction:column}#companyProjectLocationModal .company-project-location-actions>div{display:grid;grid-template-columns:1fr 1fr}#companyProjectLocationModal .company-project-location-map{min-height:250px;height:48vh}}
+
+/* ===== myshift-company-desktop-navigation-final ===== */
+/* Kizárólag a Céges MYSHIFT asztali navigációja. Mobilnézetet nem módosít. */
+@media(min-width:761px){
+ body.myshift-company-active nav.glass-nav{
+  width:174px!important;min-width:174px!important;max-width:174px!important;
+  padding:12px 11px!important;gap:7px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ body.myshift-company-active header{
+  left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important;
+ }
+ body.myshift-company-active main{
+  left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
+  display:flex!important;position:relative!important;box-sizing:border-box!important;
+  width:100%!important;min-height:56px!important;flex:0 0 56px!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:11px!important;padding:0 34px 0 12px!important;margin:0!important;
+  border:1px solid rgba(255,255,255,.09)!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#171c27,#10141d)!important;color:#d4d8e1!important;
+  text-align:left!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;
+  box-shadow:none!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after{
+  content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;
+  border-right:2px solid #ff526d;border-bottom:2px solid #ff526d;
+  transform:translateY(-70%) rotate(45deg);transition:transform .16s ease;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle[aria-expanded="true"]:after{
+  transform:translateY(-25%) rotate(225deg);
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle .nav-icon{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;color:#ff647d!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle .nav-icon svg{width:22px!important;height:22px!important}
+ /* Egységes, túlcsordulásmentes főmenü-gombok; az örökölt fehér nyíl eltüntetése. */
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:before{display:none!important;content:none!important}
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle>span:last-child{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  line-height:1.2!important;padding-right:2px!important;
+ }
+ /* Csak egyetlen piros CSS-nyíl maradjon; az örökölt szöveges/fehér jelölést teljesen letiltjuk. */
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:before{
+  content:none!important;display:none!important;border:0!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after{
+  content:""!important;display:block!important;font-size:0!important;line-height:0!important;
+  width:8px!important;height:8px!important;right:12px!important;top:50%!important;
+  color:transparent!important;border:0!important;border-right:2px solid #ff526d!important;
+  border-bottom:2px solid #ff526d!important;z-index:3!important;
+  transform:translateY(-70%) rotate(45deg)!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle[aria-expanded="true"]:after{
+  transform:translateY(-25%) rotate(225deg)!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
+  min-width:0!important;max-width:100%!important;overflow:hidden!important;
+  gap:9px!important;padding-left:10px!important;padding-right:29px!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle>span:last-child{
+  font-size:10.5px!important;letter-spacing:-.25px!important;
+  flex:1 1 auto!important;min-width:0!important;max-width:100%!important;
+  padding:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group.mobile-open{max-height:70vh!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>button{
+  min-width:0!important;overflow:hidden!important;overflow-wrap:anywhere!important;
+ }
+
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active,
+ body.myshift-company-active nav.glass-nav>button[data-page="home"].active{
+  color:#fff!important;border-color:rgba(255,70,99,.9)!important;
+  background:linear-gradient(105deg,rgba(241,43,75,.43),rgba(168,14,45,.2))!important;
+  box-shadow:inset 4px 0 #ff304f,0 0 0 1px rgba(238,35,69,.15),0 5px 16px rgba(0,0,0,.2)!important;
+ }
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active .nav-icon{color:#fff!important}
+ body.myshift-company-active nav.glass-nav>.nav-group{
+  display:none!important;flex-direction:column!important;gap:5px!important;
+  width:calc(100% - 10px)!important;box-sizing:border-box!important;
+  margin:0 0 5px 10px!important;padding:8px 0 8px 9px!important;
+  border:0!important;border-left:2px solid rgba(255,48,79,.58)!important;
+  max-height:0!important;overflow:hidden!important;opacity:0!important;
+  transition:max-height .18s ease,opacity .16s ease!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group.mobile-open{
+  display:flex!important;max-height:70vh!important;overflow-y:auto!important;opacity:1!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>.nav-group-label{display:none!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>button{
+  display:flex!important;align-items:center!important;min-height:43px!important;width:100%!important;
+  box-sizing:border-box!important;padding:0 9px!important;border-radius:9px!important;
+  font-size:11px!important;white-space:normal!important;text-align:left!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>button.active,
+ body.myshift-company-active nav.glass-nav>.nav-group>button[aria-current="page"]{
+  color:#fff!important;border:1px solid rgba(255,91,117,.72)!important;
+  background:linear-gradient(100deg,rgba(241,43,75,.38),rgba(241,43,75,.11))!important;
+  box-shadow:inset 4px 0 #ff304f,0 4px 13px rgba(0,0,0,.16)!important;font-weight:900!important;
+ }
+ body.myshift-company-active nav.glass-nav>.nav-group>button.active .nav-icon,
+ body.myshift-company-active nav.glass-nav>.nav-group>button[aria-current="page"] .nav-icon{color:#ff8295!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle:after,
+ body.myshift-company-active nav.glass-nav>.nav-group{transition:none!important}
+}
+
+/* ===== myshift-company-vault-v1 ===== */
+.company-vault-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:0 0 14px}
+.company-vault-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.company-vault-item{min-width:0;padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:linear-gradient(145deg,#1b202b,#11151e)}
+.company-vault-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.company-vault-item strong{display:block;color:#f4f6fb;overflow-wrap:anywhere}
+.company-vault-item small{display:block;margin-top:5px;color:#9da6b6;font-size:11px}
+.company-vault-item p{margin:10px 0 0;color:#c1c7d2;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.company-vault-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.company-vault-actions button{min-height:34px;padding:7px 11px;font-size:11px}
+.company-vault-empty{grid-column:1/-1;padding:20px;border:1px dashed rgba(255,255,255,.14);border-radius:14px;color:#aab2c1;text-align:center}
+.company-settings-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.company-settings-overview>div{padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035);min-width:0}
+.company-settings-overview small{display:block;color:#929bad;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.company-settings-overview strong{display:block;margin-top:7px;color:#f4f6fb;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:680px){.company-vault-toolbar{grid-template-columns:1fr}.company-vault-list{grid-template-columns:1fr}.company-settings-overview{grid-template-columns:1fr}}
+
+/* ===== myshift-company-calendar-personal-style-v2 ===== */
+/* A céges naptár a személyes MYSHIFT naptár vizuális rendszerét követi. */
+#companyCalendarPanel{display:block!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:13px 16px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(150deg,#1c1e28,#11131a)}
+#companyCalendarPanel .company-calendar-toolbar label{color:#aab4c4;font-size:11px;font-weight:800}
+#companyCalendarMemberSelect{min-width:190px;max-width:100%;padding:10px 12px;border:1px solid #ffffff18;border-radius:11px;background:#0d1017;color:#f5f5f7;font-size:13px}
+#companyCalendarPanel>.company-calendar-month-panel{position:relative;isolation:auto;overflow:visible;padding:clamp(15px,2vw,22px)!important;border:1px solid #ffffff12!important;border-radius:20px!important;background:linear-gradient(150deg,#1c1e28,#11131a)!important;box-shadow:none!important}
+#companyCalendarPanel>.company-calendar-month-panel:before{display:none!important}
+.company-calendar-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.company-calendar-metric{padding:14px 16px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#1c1e28,#11131a);box-shadow:none}
+.company-calendar-metric small{color:#9296a5;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:none}
+.company-calendar-metric strong{margin-top:7px;color:#ff536e;font-size:23px;font-weight:850}
+.company-calendar-month-heading{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;gap:10px!important;margin:0 0 18px!important}
+.company-calendar-month-heading h2{margin:0!important;color:#f5f5f7!important;font-size:clamp(22px,2.4vw,30px)!important;font-weight:900!important;letter-spacing:-1px!important;text-align:center!important;text-transform:capitalize}
+.company-calendar-month-heading button{display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:1px solid #ffffff18!important;border-radius:13px!important;background:#202431!important;color:#f5f5f7!important;font-size:24px!important;box-shadow:none!important}
+.company-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(5px,.8vw,10px)!important;width:100%;max-width:100%;box-sizing:border-box}
+.company-calendar-grid .dayname{display:block;min-width:0;padding:8px 0!important;color:#8792a4!important;font-size:11px!important;font-weight:800!important;letter-spacing:1px!important;text-align:center!important;text-transform:uppercase}
+.company-calendar-grid>.calendar-day-empty{display:block!important;min-width:0;width:100%;height:clamp(46px,5.2vw,66px)!important;min-height:0;padding:0;margin:0;background:transparent!important;border:0!important;box-shadow:none!important}
+.company-calendar-grid>.day{display:flex!important;position:relative!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;height:clamp(58px,6.2vw,78px)!important;min-height:0!important;padding:5px 2px!important;margin:0!important;box-sizing:border-box!important;border-radius:9px 16px 9px 9px!important;border:1px solid #ffffff0d!important;background:#1b2230!important;color:#dce3ee!important;font-size:14px!important;font-weight:800!important;line-height:1.1!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease!important}
+.company-calendar-grid>.day.work{background:linear-gradient(145deg,#702234,#391522)!important;color:#ff9aaa!important;border-color:#c92c4b88!important}
+.company-calendar-grid>.day.vacation{background:linear-gradient(145deg,#164b37,#123326)!important;color:#8ce5b2!important;border-color:#39b97888!important}
+.company-calendar-grid>.day.sick{background:linear-gradient(145deg,#67451c,#382812)!important;color:#ffd18a!important;border-color:#c58a3888!important}
+.company-calendar-grid>.day.off{background:linear-gradient(145deg,#303846,#202733)!important;color:#c0c8d4!important;border-color:#8792a433!important}
+.company-calendar-grid>.day.today:not(.selected){box-shadow:inset 0 0 0 2px #e5e9f2!important}
+.company-calendar-grid>.day.selected{outline:3px solid #fff!important;outline-offset:2px;background:linear-gradient(135deg,#d51d42,#ff4966)!important;color:#fff!important;z-index:1}
+.company-calendar-grid .calendar-day-number{font-size:14px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+.company-calendar-grid .calendar-day-hours{font-size:10px;line-height:1.1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.company-calendar-status-dot{width:5px;height:5px;margin-top:1px}
+@media(max-width:680px){
+ .company-calendar-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .company-calendar-metric{padding:10px 7px}
+ .company-calendar-metric small{font-size:9px}
+ .company-calendar-metric strong{font-size:16px}
+ .company-calendar-month-heading{gap:7px!important}
+ .company-calendar-month-heading h2{font-size:20px!important}
+ .company-calendar-grid{gap:4px!important}
+ .company-calendar-grid .dayname{font-size:9px!important;padding:5px 0!important}
+ .company-calendar-grid>.day{height:clamp(55px,13vw,68px)!important;border-radius:8px!important}
+ .company-calendar-grid .calendar-day-number{font-size:12px}
+ .company-calendar-grid .calendar-day-hours{font-size:8px}
+}
+@media(max-width:390px){
+ .company-calendar-metric small{font-size:8px}
+ .company-calendar-metric strong{font-size:14px}
+ .company-calendar-grid>.day{height:54px!important}
+ .company-calendar-grid .calendar-day-hours{font-size:7px}
+}
+
+/* ===== myshift-company-full-visual-v1 ===== */
+/* MYSHIFT COMPANY — a személyes felület grafit/fekete/piros dizájnrendszere. Csak #company-workspace megjelenését módosítja. */
+#company-workspace{max-width:1100px;margin:0 auto;color:var(--text,#f4f5fa)}
+#company-workspace .company-workspace-head{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+ min-height:235px;overflow:hidden;margin:0 0 26px;padding:34px clamp(20px,4vw,48px)!important;
+ border:1px solid rgba(241,43,75,.19)!important;border-radius:22px!important;
+ background:linear-gradient(112deg,#171923 0%,#20131d 58%,#3a1020 100%)!important;
+ box-shadow:0 24px 65px rgba(0,0,0,.24)!important;
+}
+#company-workspace .company-workspace-head:before{
+ content:"";position:absolute;right:13%;top:-190px;width:430px;height:430px;pointer-events:none;
+ border:1px solid rgba(255,255,255,.075);border-radius:50%;
+ box-shadow:0 0 0 35px rgba(255,255,255,.018),0 0 0 75px rgba(255,255,255,.014);
+}
+#company-workspace .company-workspace-head:after{
+ content:"";position:absolute;right:0;bottom:0;width:38%;height:3px;
+ background:linear-gradient(90deg,transparent,#f12b4b,transparent);
+}
+#company-workspace .company-workspace-head>div{position:relative;z-index:1;min-width:0}
+#company-workspace .company-workspace-kicker{display:block;color:#ff647b!important;font-size:9px!important;font-weight:850!important;letter-spacing:2px!important}
+#company-workspace .company-workspace-head h2{
+ margin:17px 0 9px!important;color:#fff!important;font-size:clamp(30px,4vw,46px)!important;
+ font-weight:900!important;letter-spacing:-1.6px!important;line-height:1.04!important;
+}
+#company-workspace .company-workspace-head p{margin:0;color:#aeb1bc!important;font-size:13px!important;letter-spacing:.15px}
+#company-workspace .company-workspace-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#company-workspace .company-workspace-actions button{width:auto!important;min-width:0}
+
+/* Ugyanaz a sötét, üveges panelrendszer, mint a személyes MYSHIFT oldalain. */
+#company-workspace .panel:not(#companyCalendarPanel){
+ position:relative;min-width:0;max-width:100%;overflow:hidden;
+ padding:26px!important;margin-bottom:18px;
+ border:1px solid #ffffff12!important;border-radius:8px 22px 8px 22px!important;
+ background:linear-gradient(145deg,#171f2c,#10151e 72%)!important;
+ box-shadow:0 18px 48px #0005,inset 0 1px #ffffff08!important;color:#f4f5fa;
+}
+#company-workspace .panel:not(#companyCalendarPanel) h3{color:#f6f6fb!important;font-weight:800!important;letter-spacing:-.3px!important}
+#company-workspace .panel:not(#companyCalendarPanel) p,
+#company-workspace .panel:not(#companyCalendarPanel) .muted{color:#9da3b5}
+#company-workspace #companyHomePanel{border-color:rgba(241,43,75,.18)!important;background:linear-gradient(145deg,#171923 0%,#20131d 62%,#21141d 100%)!important}
+#company-workspace .company-route-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#company-workspace .company-route-shortcuts button{width:auto;min-width:190px;flex:0 1 auto}
+#company-workspace .company-route-status{display:grid;gap:7px;margin-top:16px;padding:14px 16px;border:1px solid rgba(255,82,111,.18);border-radius:13px;background:rgba(196,33,62,.07);color:#9da3b5}
+#company-workspace .company-route-status strong{color:#ff8297!important}
+
+/* Projektek, munkatársak, jóváhagyási tételek és napló a személyes projektkártyákhoz igazítva. */
+#company-workspace .company-project-create,
+#company-workspace .company-invite-form{
+ min-width:0;padding:18px!important;margin:0 0 18px;
+ border:1px solid rgba(255,255,255,.10)!important;border-radius:8px 20px 8px 8px!important;
+ background:linear-gradient(145deg,#1b2432,#111721)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+#company-workspace .company-project-create h3,#company-workspace .company-invite-form h4{margin:0 0 12px;color:#fff!important;font-size:16px;font-weight:800}
+#company-workspace .company-project-create form{display:grid;gap:10px}
+#company-workspace .company-project-card,
+#company-workspace .company-audit-item,
+#company-workspace .company-member-item,
+#company-workspace .company-project-member{
+ min-width:0;max-width:100%;padding:16px!important;
+ border:1px solid #ffffff12!important;border-radius:8px 18px 8px 8px!important;
+ background:linear-gradient(145deg,#1b2432,#111721)!important;
+ box-shadow:0 0 10px rgba(255,48,79,.06)!important;color:#f4f5fa!important;
+}
+#company-workspace .company-project-card{display:grid;gap:13px}
+#company-workspace .company-project-card-head h3,
+#company-workspace .company-audit-item-head strong,
+#company-workspace .company-member-identity strong{color:#f4f5fa!important}
+#company-workspace .company-project-card-head h3{font-size:16px;font-weight:800}
+#company-workspace .company-project-status,
+#company-workspace .company-audit-item summary{color:#ff7188!important}
+#company-workspace .company-audit-item-head time,
+#company-workspace .company-audit-meta,
+#company-workspace .company-member-identity small,
+#company-workspace .company-project-member small{color:#9da3b5!important}
+#company-workspace .company-audit-item details{border-color:#ffffff12!important}
+#company-workspace .company-audit-json pre{border:1px solid #ffffff10;background:#090d14;color:#d8deea}
+#company-workspace .company-audit-empty{padding:22px;border:1px dashed #ffffff25!important;border-radius:15px!important;background:rgba(255,255,255,.018);color:#aab1c0!important;text-align:center;line-height:1.6}
+#company-workspace .company-members-list,#company-workspace .company-audit-list{display:grid;gap:10px;min-width:0}
+#company-workspace .company-project-member{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#company-workspace .company-project-actions,#company-workspace .company-project-member-actions,#company-workspace .company-member-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#company-workspace .company-owner-capability{color:#ff7188}
+
+/* Űrlapok és gombok: azonos sötét mezők, piros fókuszkeret és MYSHIFT-piros akciógombok. */
+#company-workspace label{display:block;color:#aeb2c0!important;font-size:11px;font-weight:700}
+#company-workspace input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+#company-workspace select,#company-workspace textarea{
+ min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #ffffff18!important;
+ border-radius:11px!important;background:#0d1017!important;color:#f5f5f7!important;font-family:inherit;box-shadow:none;
+}
+#company-workspace input::placeholder,#company-workspace textarea::placeholder{color:#737b90!important}
+#company-workspace input:focus,#company-workspace select:focus,#company-workspace textarea:focus{
+ border-color:#ff304f!important;background:#111522!important;box-shadow:0 0 0 3px rgba(255,48,79,.25)!important;outline:none!important;
+}
+#company-workspace button.primary,#company-workspace button.secondary,#company-workspace button.danger,
+#company-workspace .company-project-create button,#company-workspace .company-project-card button,#company-workspace .company-invite-form button{
+ min-height:44px;border-radius:13px!important;font-family:inherit;font-weight:750!important;
+}
+#company-workspace button.primary,#company-workspace .company-project-create button,#company-workspace .company-invite-form button{
+ border:0!important;background:linear-gradient(135deg,#c20e37,#ff3658)!important;color:#fff!important;box-shadow:0 5px 22px rgba(255,48,79,.25)!important;
+}
+#company-workspace button.secondary{border:1px solid rgba(255,255,255,.09)!important;background:#252a39!important;color:#f3f4fa!important;box-shadow:none!important}
+#company-workspace button.danger{border:1px solid rgba(255,48,79,.25)!important;background:rgba(255,48,79,.12)!important;color:#ff7188!important;box-shadow:none!important}
+#company-workspace input[type=checkbox],#company-workspace input[type=radio]{accent-color:#ff304f}
+#company-workspace table{border:1px solid #ffffff12;border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden}
+#company-workspace th{background:#242a38;color:#f3f4fa;border-color:#ffffff12}
+#company-workspace td{background:#141a24;color:#d9deea;border-color:#ffffff12}
+#company-workspace hr{border-color:#ffffff12!important}
+
+/* Céges naptár: a személyes naptár rácsa, kártyái és színkódjai. */
+#companyCalendarPanel{color:#f4f5fa}
+#companyCalendarPanel .company-calendar-toolbar{border-color:#ffffff12;background:linear-gradient(150deg,#1c1e28,#11131a)}
+#companyCalendarPanel .company-calendar-toolbar label{color:#aeb2c0}
+#companyCalendarPanel .company-calendar-metric{
+ border:1px solid rgba(255,65,95,.18);background:linear-gradient(145deg,rgba(43,30,48,.95),rgba(22,25,38,.95));box-shadow:0 12px 35px rgba(0,0,0,.28);
+}
+#companyCalendarPanel .company-calendar-metric small{color:#9da3b5}
+#companyCalendarPanel .company-calendar-metric strong{color:#ff526f;text-shadow:0 0 16px rgba(255,48,79,.25)}
+#companyCalendarPanel .company-calendar-month-panel{background:linear-gradient(150deg,#1c1e28,#11131a)!important;border-color:#ffffff12!important}
+#companyCalendarPanel .company-calendar-grid>.day.work{background:#183c30!important;color:#7ce0ae!important;border-color:#286b50!important}
+#companyCalendarPanel .company-calendar-grid>.day.overtime{background:#54202c!important;color:#ff8297!important;border-color:#8f3548!important}
+#companyCalendarPanel .company-calendar-grid>.day.vacation{background:#173e32!important;color:#6fe0a4!important;border-color:#286b50!important}
+#companyCalendarPanel .company-calendar-grid>.day.sick{background:#50351d!important;color:#ffc078!important;border-color:#805a2c!important}
+#companyCalendarPanel .company-calendar-grid>.day.off{background:#292c35!important;color:#aeb3c0!important;border-color:#454a56!important}
+#companyCalendarPanel .company-calendar-grid>.day.selected{background:linear-gradient(135deg,#a90e32,#ff3658)!important;color:#fff!important;outline:2px solid #ff536e!important;outline-offset:2px}
+#companyCalendarPanel .company-calendar-legend{color:#aeb2c0}
+#companyCalendarPanel .company-calendar-legend i{box-shadow:0 0 7px currentColor}
+
+/* A céges idővonal ugyanazokat a személyes idővonal-komponenseket használja. */
+#company-workspace .timeline-page-head h2{color:#f6f6fb}
+#company-workspace .timeline-lead,#company-workspace .timeline-footnote{color:#9298a8}
+#company-workspace .timeline-stat,#company-workspace .timeline-event-card{border-color:#30333c;background:linear-gradient(145deg,#20232b,#15171d)}
+#company-workspace .timeline-event-card strong,#company-workspace .timeline-event-time{color:#f5f5f7}
+#company-workspace .timeline-event-card small{color:#9ba1b0}
+
+/* Mobilnézet: ugyanaz a rendezett MYSHIFT ritmus, kilógás és villogó hover nélkül. */
+@media(max-width:760px){
+ #company-workspace{padding-left:0;padding-right:0}
+ #company-workspace .company-workspace-head{min-height:0;padding:22px 18px!important;margin-bottom:20px;border-radius:18px 6px 18px 6px!important}
+ #company-workspace .company-workspace-head h2{font-size:clamp(25px,7vw,34px)!important;letter-spacing:-1px!important}
+ #company-workspace .company-workspace-actions{width:100%}
+ #company-workspace .company-workspace-actions button{width:100%!important}
+ #company-workspace .panel:not(#companyCalendarPanel){padding:18px!important}
+ #company-workspace .company-project-edit-grid,#company-workspace .company-audit-json{grid-template-columns:minmax(0,1fr)!important}
+ #company-workspace .company-project-edit-grid .wide{grid-column:auto!important}
+ #company-workspace .company-member-item{grid-template-columns:minmax(0,1fr)!important}
+ #company-workspace .company-member-controls{display:flex!important;flex-wrap:wrap!important}
+ #company-workspace .company-member-controls select{flex:1 1 140px;min-width:0;max-width:100%}
+ #company-workspace .company-invite-fields{display:grid;grid-template-columns:minmax(0,1fr)!important}
+ #company-workspace .company-invite-fields>*{width:100%;min-width:0}
+ #company-workspace .company-route-shortcuts{display:grid;grid-template-columns:minmax(0,1fr)}
+ #company-workspace .company-route-shortcuts button{width:100%;min-width:0}
+ #company-workspace .company-audit-item-head{align-items:flex-start}
+ #company-workspace .company-project-member{align-items:flex-start;flex-wrap:wrap}
+ #companyCalendarPanel .company-calendar-metric{padding:10px 7px}
+}
+@media(hover:none){
+ #company-workspace button:hover,#company-workspace .company-project-card:hover,
+ #company-workspace .company-audit-item:hover,#company-workspace .company-member-item:hover{transform:none!important;filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){#company-workspace *{scroll-behavior:auto!important;transition:none!important}}
+
+/* ===== myshift-company-layout-parity-v1 ===== */
+/* A céges felület ugyanazt az oldalcímet, fejlécet, kártyasort és naptár-elrendezést használja, mint a személyes MYSHIFT. */
+#company-workspace>.company-workspace-head{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;min-height:94px!important;margin:8px 0 24px!important;padding:17px 24px!important;overflow:hidden!important;border:1px solid rgba(241,43,75,.18)!important;border-radius:8px 18px 8px 18px!important;background:linear-gradient(112deg,#171923 0%,#20131d 58%,#351522 100%)!important;box-shadow:0 12px 30px rgba(0,0,0,.2)!important}
+#company-workspace>.company-workspace-head:before{content:none!important;display:none!important}
+#company-workspace>.company-workspace-head:after{content:""!important;position:absolute!important;left:24px!important;right:auto!important;top:50%!important;bottom:auto!important;width:5px!important;height:44px!important;transform:translateY(-50%)!important;border-radius:8px!important;background:linear-gradient(180deg,#ff6a75,#b91f32)!important;box-shadow:0 0 18px rgba(237,70,84,.28)!important}
+#company-workspace .company-workspace-heading-copy{position:relative;z-index:1;min-width:0;margin-left:19px}
+#company-workspace .company-workspace-head h2{margin:0 0 5px!important;color:#fff!important;font-size:clamp(25px,3vw,34px)!important;font-weight:850!important;letter-spacing:-1.1px!important;line-height:1.15!important}
+#company-workspace .company-workspace-head p{margin:0!important;color:#aeb1bc!important;font-size:11px!important;line-height:1.45}
+#company-workspace .company-workspace-head p strong{color:#e8eaf0!important;font-weight:750}
+#company-workspace .company-workspace-page-tag{position:relative;z-index:1;flex:none;padding:6px 11px;border:1px solid rgba(241,43,75,.25);border-radius:7px;background:rgba(241,43,75,.07);color:#ff647b;font-size:9px;font-weight:900;letter-spacing:1.6px}
+#companyCalendarPanel.hidden{display:none!important}
+#companyCalendarPanel:not(.hidden){display:block!important}
+#companyCalendarPanel{width:100%;max-width:100%;min-width:0;margin:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-toolbar{display:flex!important;align-items:center!important;gap:10px 14px!important;flex-wrap:wrap!important;min-width:0;margin:0 0 14px!important;padding:13px 16px!important;border:1px solid #ffffff12!important;border-radius:14px!important;background:linear-gradient(150deg,#1c1e28,#11131a)!important}
+#companyCalendarPanel .company-calendar-toolbar label{margin:0!important;color:#aeb4c0!important;font-size:11px!important;font-weight:800!important}
+#companyCalendarMemberSelect{flex:1 1 240px;min-width:190px;max-width:100%;padding:10px 12px;border:1px solid #ffffff18;border-radius:11px;background:#0d1017;color:#f5f5f7;font-size:13px}
+#companyCalendarPanel .company-calendar-toolbar .muted{flex:1 1 100%;margin:0!important;color:#9298a8!important;font-size:11px!important}
+#companyCalendarPanel .company-calendar-metrics{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;margin:0 0 18px!important;padding:0!important}
+#companyCalendarPanel .company-calendar-metric{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;min-height:112px;padding:17px 18px!important;overflow:hidden;border:1px solid rgba(255,255,255,.09)!important;border-top:2px solid var(--metric-accent,#ff526f)!important;border-radius:16px!important;background:linear-gradient(145deg,#252934,#191c23)!important;box-shadow:0 8px 20px rgba(0,0,0,.17)!important}
+#companyCalendarPanel .company-calendar-metric:after{content:"";position:absolute;right:-20px;top:-35px;width:95px;height:95px;border:1px solid rgba(255,255,255,.055);border-radius:50%;box-shadow:0 0 0 17px rgba(255,255,255,.012);pointer-events:none}
+#companyCalendarPanel .company-calendar-metric small{position:relative;z-index:1;display:block;color:#aeb4c0!important;font-size:10px!important;font-weight:800!important;letter-spacing:1px!important;text-transform:uppercase!important;line-height:1.35}
+#companyCalendarPanel .company-calendar-metric strong{position:relative;z-index:1;display:block;margin:0!important;color:#f5f5f8!important;font-size:clamp(19px,2vw,27px)!important;font-weight:900!important;letter-spacing:-.7px!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#companyCalendarPanel .company-calendar-metric.work{--metric-accent:#ff526f}
+#companyCalendarPanel .company-calendar-metric.work small,#companyCalendarPanel .company-calendar-metric.work strong{color:#ff8294!important}
+#companyCalendarPanel .company-calendar-metric.days{--metric-accent:#77869b}
+#companyCalendarPanel .company-calendar-metric.vacation{--metric-accent:#45bd83}
+#companyCalendarPanel .company-calendar-metric.vacation strong{color:#85dfad!important}
+#companyCalendarPanel .company-calendar-metric.sick{--metric-accent:#d6a354}
+#companyCalendarPanel .company-calendar-metric.sick strong{color:#f0c47e!important}
+#companyCalendarPanel .company-calendar-metric.pending{--metric-accent:#ff526f}
+#companyCalendarPanel .company-calendar-workspace{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;gap:20px!important;align-items:start!important;min-width:0}
+#companyCalendarPanel .company-calendar-left-column{display:grid;gap:16px;min-width:0}
+#companyCalendarPanel .company-calendar-month-panel,#companyCalendarPanel #companyCalendarEditorPanel{position:relative;min-width:0;margin:0!important;padding:clamp(17px,2.4vw,25px)!important;border:1px solid #ffffff12!important;border-radius:20px!important;background:linear-gradient(150deg,#1c1e28,#11131a)!important;box-shadow:0 12px 35px rgba(0,0,0,.24)!important}
+#companyCalendarPanel .company-calendar-month-panel:before{content:"MYSHIFT / MONTHLY PLANNER"!important;display:block;margin:0 0 17px;padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.085);color:#788598;font-size:9px;font-weight:900;letter-spacing:2px}
+#companyCalendarPanel .company-calendar-month-heading{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;gap:10px!important;margin:0 0 18px!important}
+#companyCalendarPanel .company-calendar-month-heading h2{margin:0!important;color:#f5f5f7!important;font-size:clamp(20px,2.2vw,28px)!important;font-weight:900!important;letter-spacing:-.8px!important;text-align:center!important;text-transform:capitalize}
+#companyCalendarPanel .company-calendar-month-heading button{display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:1px solid #ffffff18!important;border-radius:13px!important;background:#202431!important;color:#f5f5f7!important;font-size:24px!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(5px,.8vw,9px)!important;width:100%;max-width:100%}
+#companyCalendarPanel .company-calendar-grid .dayname{padding:8px 0!important;color:#8792a4!important;font-size:10px!important;font-weight:800!important;letter-spacing:1px!important;text-align:center!important;text-transform:uppercase!important}
+#companyCalendarPanel .company-calendar-grid>.calendar-day-empty{display:block!important;width:100%;height:clamp(48px,5.4vw,68px)!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel .company-calendar-grid>.day{display:flex!important;position:relative!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;height:clamp(58px,6.2vw,76px)!important;min-height:0!important;padding:5px 2px!important;margin:0!important;border-radius:9px 16px 9px 9px!important;border:1px solid #ffffff0d!important;background:#1b2230!important;color:#dce3ee!important;font-size:14px!important;font-weight:800!important;line-height:1.1!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease!important}
+#companyCalendarPanel .company-calendar-grid>.day.work{background:linear-gradient(145deg,#702234,#391522)!important;color:#ff9aaa!important;border-color:#c92c4b88!important}
+#companyCalendarPanel .company-calendar-grid>.day.vacation{background:linear-gradient(145deg,#164b37,#123326)!important;color:#8ce5b2!important;border-color:#39b97888!important}
+#companyCalendarPanel .company-calendar-grid>.day.sick{background:linear-gradient(145deg,#67451c,#382812)!important;color:#ffd18a!important;border-color:#c58a3888!important}
+#companyCalendarPanel .company-calendar-grid>.day.off{background:linear-gradient(145deg,#303846,#202733)!important;color:#c0c8d4!important;border-color:#8792a433!important}
+#companyCalendarPanel .company-calendar-grid>.day.today:not(.selected){box-shadow:inset 0 0 0 2px #e5e9f2!important}
+#companyCalendarPanel .company-calendar-grid>.day.selected{outline:2px solid #fff!important;outline-offset:2px;background:linear-gradient(135deg,#d51d42,#ff4966)!important;color:#fff!important;z-index:1}
+#companyCalendarPanel .company-calendar-grid .calendar-day-number{font-size:14px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+#companyCalendarPanel .company-calendar-grid .calendar-day-hours{font-size:10px;line-height:1.1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+#companyCalendarPanel .company-calendar-grid .company-calendar-status-dot{width:6px;height:6px;margin-top:1px}
+#companyCalendarPanel .company-calendar-legend{display:flex;flex-wrap:wrap;gap:9px 13px;margin:17px 0 0;padding-top:13px;border-top:1px solid #ffffff12;color:#aeb2c0;font-size:10px}
+#companyCalendarPanel .company-calendar-legend span{display:inline-flex;align-items:center;gap:6px}
+#companyCalendarPanel .company-calendar-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+#companyCalendarPanel .company-calendar-day-entries{min-width:0}
+#companyCalendarPanel .company-calendar-day-entries:empty{display:none}
+#companyCalendarPanel .company-calendar-day-entries .company-audit-item{margin:0!important;padding:16px!important;border:1px solid #ffffff12!important;border-radius:15px!important;background:linear-gradient(145deg,#171f2c,#10151e 72%)!important}
+#companyCalendarPanel #companyCalendarEditorPanel h3{margin:6px 0 18px!important;padding:0!important;border:0!important;color:#f4f5f8!important;font-size:18px!important}
+#companyCalendarPanel #companyCalendarEditorPanel h3:before{display:none!important;content:none!important}
+#companyCalendarPanel .company-calendar-editor-heading .company-workspace-kicker{margin:0 0 6px}
+#companyCalendarPanel #companyWorkEntryForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important}
+#companyCalendarPanel #companyWorkEntryForm label{display:block;margin:10px 0 5px!important;color:#aeb2c0!important;font-size:11px!important;font-weight:700!important}
+#companyCalendarPanel #companyWorkEntryForm input:not([type=checkbox]),#companyCalendarPanel #companyWorkEntryForm select,#companyCalendarPanel #companyWorkEntryForm textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:45px;padding:11px 12px!important;border:1px solid #ffffff18!important;border-radius:11px!important;background:#0d1017!important;color:#f5f5f7!important;font-family:inherit;font-size:14px!important;box-sizing:border-box}
+#companyCalendarPanel #companyWorkEntryForm button.primary{width:100%;margin:15px 0 0!important}
+#companyCalendarPanel .company-calendar-editor-footnote{margin:14px 0 0!important;font-size:11px!important}
+#companyCalendarPanel #companyWorkSaveStatus{display:block;min-height:18px;margin-top:5px}
+@media(max-width:1100px){#companyCalendarPanel .company-calendar-workspace{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:760px){
+ #company-workspace>.company-workspace-head{min-height:0!important;margin:8px 0 18px!important;padding:16px!important;border-radius:8px 16px!important}
+ #company-workspace>.company-workspace-head:after{left:16px!important;height:36px!important}
+ #company-workspace .company-workspace-heading-copy{margin-left:15px}
+ #company-workspace .company-workspace-head h2{font-size:clamp(23px,6vw,29px)!important}
+ #company-workspace .company-workspace-page-tag{font-size:8px;padding:5px 7px;letter-spacing:1px}
+ #companyCalendarPanel .company-calendar-toolbar{align-items:flex-start!important;gap:7px!important;padding:11px 12px!important}
+ #companyCalendarPanel .company-calendar-toolbar label{width:100%}
+ #companyCalendarMemberSelect{flex:1 1 100%;min-width:0}
+ #companyCalendarPanel .company-calendar-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-bottom:12px!important}
+ #companyCalendarPanel .company-calendar-metric{min-height:88px;padding:12px!important}
+ #companyCalendarPanel .company-calendar-metric small{font-size:9px!important}
+ #companyCalendarPanel .company-calendar-metric strong{font-size:19px!important}
+ #companyCalendarPanel .company-calendar-month-panel,#companyCalendarPanel #companyCalendarEditorPanel{padding:16px!important;border-radius:16px!important}
+ #companyCalendarPanel .company-calendar-grid{gap:4px!important}
+ #companyCalendarPanel .company-calendar-grid .dayname{font-size:9px!important;padding:6px 0!important}
+ #companyCalendarPanel .company-calendar-grid>.calendar-day-empty,#companyCalendarPanel .company-calendar-grid>.day{height:clamp(49px,12vw,62px)!important}
+ #companyCalendarPanel .company-calendar-month-heading{grid-template-columns:38px minmax(0,1fr) 38px!important;gap:7px!important;margin-bottom:13px!important}
+ #companyCalendarPanel .company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
+ #companyCalendarPanel .company-calendar-month-heading h2{font-size:19px!important}
+ #companyCalendarPanel .company-calendar-legend{gap:8px 11px!important}
+}
+@media(max-width:390px){
+ #companyCalendarPanel .company-calendar-metrics{gap:6px!important}
+ #companyCalendarPanel .company-calendar-metric{padding:10px!important}
+ #companyCalendarPanel .company-calendar-metric strong{font-size:17px!important}
+ #companyCalendarPanel .company-calendar-grid>.calendar-day-empty,#companyCalendarPanel .company-calendar-grid>.day{height:48px!important}
+}
+@media(hover:none){#companyCalendarPanel .company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
+
+/* MYSHIFT COMPANY DRIVE — reuse the personal DRIVE visual language with company-scoped data */
+#companyDrivingPanel .drive-motion-panel{margin-bottom:18px}#companyDrivingPanel .drive-entry-panel{min-width:0}#companyDrivingPanel .drive-workspace{align-items:start}@media(max-width:760px){#companyDrivingPanel .drive-workspace{grid-template-columns:1fr!important}#companyDrivingPanel .drive-calendar-card,#companyDrivingPanel .drive-entry-panel{width:100%;min-width:0}}
+
+/* MYSHIFT company vehicle inspection expiry popup */
+.myshift-inspection-modal{display:none;position:fixed;inset:0;z-index:12000;background:rgba(5,7,12,.82);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);padding:18px;align-items:center;justify-content:center}
+.myshift-inspection-modal.open{display:flex}
+.myshift-inspection-dialog{width:min(520px,100%);max-height:min(82vh,720px);overflow:auto;padding:22px;border:1px solid rgba(255,82,111,.45);border-radius:20px;background:linear-gradient(145deg,#1b202b,#10141d);box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 34px rgba(239,48,79,.14);color:#f5f6f8}
+.myshift-inspection-kicker{display:block;color:#ff526f;font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
+.myshift-inspection-dialog h2{margin:8px 0 6px;font-size:22px;color:#fff}
+.myshift-inspection-dialog>p{margin:0 0 16px;color:#aab1bd;font-size:13px;line-height:1.5}
+.myshift-inspection-list{display:grid;gap:9px;margin:0 0 18px}
+.myshift-inspection-item{padding:12px 13px;border:1px solid rgba(255,255,255,.09);border-left:3px solid #ff405f;border-radius:12px;background:rgba(255,255,255,.035)}
+.myshift-inspection-item strong{display:block;color:#fff;font-size:14px}
+.myshift-inspection-item span{display:block;margin-top:4px;color:#ff7187;font-size:12px;font-weight:800}
+.myshift-inspection-actions{display:flex;justify-content:flex-end;gap:9px}
+.myshift-inspection-actions button{min-width:120px}
+@media(max-width:600px){.myshift-inspection-modal{padding:10px}.myshift-inspection-dialog{padding:17px;border-radius:17px}.myshift-inspection-dialog h2{font-size:19px}}
+
+.inspection-expiry-status{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:9px 0 4px;padding:7px 12px;border:1px solid rgba(255,70,95,.32);border-radius:999px;background:rgba(255,48,79,.12);color:#ff7187;font-size:12px;font-weight:800;line-height:1.25;letter-spacing:.1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.025)}
+.inspection-expiry-status:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#ff526f;box-shadow:0 0 8px rgba(255,82,111,.35)}
+.inspection-expiry-status.is-expired{background:rgba(255,48,79,.19);border-color:rgba(255,70,95,.52);color:#ff526f}
+.inspection-expiry-status.is-expired:before{background:#ff304f}
+.inspection-expiry-status.is-upcoming{background:rgba(255,48,79,.10)}
+.inspection-expiry-status.is-normal{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.10);color:var(--text-secondary,#aab1bd);font-weight:650}
+.inspection-expiry-status.is-normal:before{background:#8c96a6;box-shadow:none}
+@media(max-width:600px){.inspection-expiry-status{font-size:11px;padding:7px 10px}}
+
+/* MYSHIFT header notification bell — shared by every company role */
+.myshift-header-notification-wrap{display:none;align-items:center;justify-content:flex-start;margin:14px 0 0}
+body.myshift-company-active .myshift-header-notification-wrap{display:flex}
+.myshift-header-notification-button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(145deg,#252a39,#151a25);color:#f5f6fa;box-shadow:0 5px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06)}
+.myshift-header-notification-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.myshift-header-notification-button.has-unread{border-color:rgba(255,48,79,.42);box-shadow:0 0 18px rgba(255,48,79,.12),inset 0 1px 0 rgba(255,255,255,.06)}
+.myshift-header-notification-button .company-notification-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border:2px solid #17121b;border-radius:20px;background:#ff304f;color:#fff;font-size:10px;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 12px rgba(255,48,79,.32)}
+.myshift-header-notification-button.is-arriving{animation:myshift-bell-arrive .72s ease both}
+@keyframes myshift-bell-arrive{0%,100%{transform:rotate(0)}12%,36%,60%,84%{transform:rotate(-11deg)}24%,48%,72%{transform:rotate(11deg)}}
+@media(prefers-reduced-motion:reduce){.myshift-header-notification-button.is-arriving{animation:none}}
+@media(max-width:600px){.myshift-header-notification-wrap{margin-top:11px}.myshift-header-notification-button{width:43px;height:43px;min-width:43px}}
+.company-notifications-head,.company-notifications-toolbar,.company-notification-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.company-notification-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.company-notification-filters button{min-height:36px;padding:7px 13px}.company-notification-filters button.is-active{border-color:#ff405c;color:#fff;background:rgba(255,48,79,.14)}.company-notification-list{display:grid;gap:10px}.company-notification-item{padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.035)}.company-notification-item.is-unread{border-left:3px solid #ff405c}.company-notification-item p{color:var(--text-secondary,#aab1bd);margin:8px 0}.company-notification-foot{font-size:12px;color:var(--text-secondary,#aab1bd);justify-content:flex-start}.company-notification-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff304f;color:white;font-size:11px;font-weight:800}.company-notification-badge.hidden{display:none}.company-notifications-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.company-notification-foot .danger{min-height:36px;padding:7px 11px}.company-notification-foot .secondary{min-height:36px;padding:7px 11px}
+
+/* MYSHIFT desktop sidebar: keep the original always-visible navigation, sized to fit. */
+@media(min-width:761px){
+ nav.glass-nav{gap:2px!important;padding:12px 12px!important}
+ nav.glass-nav:before{padding:2px 9px 9px!important;margin-bottom:5px!important;font-size:14px!important}
+ nav.glass-nav:after{padding-top:7px!important;margin:auto 7px 3px!important;font-size:8px!important}
+ nav.glass-nav>button[data-page="home"]{min-height:40px!important;margin-bottom:1px!important;padding:5px 8px!important;flex-direction:row!important;justify-content:flex-start!important;gap:9px!important;font-size:11px!important}
+ nav.glass-nav .nav-group{gap:1px!important;margin-top:2px!important;padding-top:4px!important}
+ nav.glass-nav .nav-group-label{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-height:20px!important;padding:2px 8px!important;border-radius:6px!important;cursor:default!important;user-select:none!important;font-size:8px!important;letter-spacing:1.2px!important;line-height:1.1!important}
+ nav.glass-nav .nav-group-label:after{content:none!important}
+ nav.glass-nav .nav-group>button{min-height:39px!important;padding:4px 8px!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:9px!important;font-size:11px!important;line-height:1.15!important}
+ nav.glass-nav .nav-group>button .nav-icon{width:19px!important;height:19px!important;flex:0 0 19px!important}
+ nav.glass-nav .nav-group>button .nav-icon svg{width:19px!important;height:19px!important}
+ nav.glass-nav .nav-group.is-collapsed>button{display:flex!important}
+}
+
+/* ===== myshift-company-employee-profile-v1 ===== */
+#companyEmployeeProfilePanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.company-employee-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 14px;padding:13px 15px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(150deg,#1c1e28,#11131a)}
+.company-employee-toolbar label{color:#aab4c4;font-size:11px;font-weight:800}
+.company-employee-toolbar select,.company-employee-toolbar input{min-width:170px;max-width:100%;padding:10px 12px;border:1px solid #ffffff18;border-radius:11px;background:#0d1017;color:#f5f5f7;font-size:13px}
+.company-employee-identity{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;padding:19px;border:1px solid #ffffff12;border-radius:16px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-employee-identity h3{margin:6px 0;color:#f5f5f7;font-size:20px;font-weight:900}
+.company-employee-identity p{margin:0;color:#9da8b8;font-size:12px;overflow-wrap:anywhere}
+.company-employee-month{padding:7px 10px;border:1px solid #ff536e44;border-radius:999px;color:#ff7188;font-size:11px;font-weight:800;white-space:nowrap}
+.company-employee-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.company-employee-metric{min-width:0;padding:14px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-employee-metric>span{display:block;color:#ff536e;font-size:16px;font-weight:900}
+.company-employee-metric small{display:block;margin-top:7px;color:#929bad;font-size:10px;font-weight:750}
+.company-employee-metric strong{display:block;margin-top:5px;color:#f4f5f8;font-size:20px;font-weight:900;overflow-wrap:anywhere}
+.company-employee-history{padding:17px;border:1px solid #ffffff12;border-radius:16px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-employee-history .timeline-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.company-employee-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1px solid #ffffff0d}
+.company-employee-entry>div,.company-employee-entry-meta{display:grid;gap:4px;min-width:0}
+.company-employee-entry strong{color:#f3f5f8;font-size:12px}
+.company-employee-entry small{color:#9da8b8;font-size:10px;overflow-wrap:anywhere}
+.company-employee-entry-meta{text-align:right}
+@media(max-width:620px){.company-employee-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.company-employee-metric{padding:11px}.company-employee-metric strong{font-size:17px}.company-employee-identity{align-items:flex-start;padding:15px}.company-employee-identity h3{font-size:17px}.company-employee-history{padding:13px}.company-employee-history .timeline-section-head{align-items:flex-start;flex-direction:column}}
+
+/* ===== myshift-company-employee-home-entry-v1 ===== */
+.company-employee-home-card{display:flex;align-items:center;gap:12px;width:100%;max-width:460px;margin:16px 0;padding:12px 14px;text-align:left;border:1px solid #ffffff14;border-radius:14px;background:linear-gradient(145deg,#20222d,#11131a);color:#f5f5f7;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.company-employee-home-card:hover{border-color:#ff536e66;background:linear-gradient(145deg,#25232e,#14151d)}
+.company-employee-home-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#ff304f1a;color:#ff536e;font-size:20px}
+.company-employee-home-copy{display:grid;gap:3px;min-width:0;flex:1}
+.company-employee-home-copy strong{font-size:13px;font-weight:850}
+.company-employee-home-copy small{color:#9da8b8;font-size:10px;line-height:1.4}
+.company-employee-home-arrow{color:#ff536e;font-size:23px;line-height:1}
+@media(max-width:620px){.company-employee-home-card{max-width:none;margin:13px 0;padding:11px 12px}}
+
+/* ===== myshift-company-yearly-report-v1 ===== */
+.company-yearly-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:18px 0 10px}
+.company-yearly-section-head h3{margin:5px 0 0;color:#f4f5f8;font-size:17px}
+.company-yearly-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.company-yearly-month{min-width:0;padding:12px;border:1px solid #ffffff12;border-radius:12px;background:linear-gradient(145deg,#1c1e28,#11131a)}
+.company-yearly-month>div:first-child{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap}
+.company-yearly-month span{color:#aab4c4;font-size:11px;font-weight:700}
+.company-yearly-month strong{color:#f4f5f8;font-size:12px}
+.company-yearly-bar{height:5px;margin-top:10px;border-radius:99px;background:#ffffff12;overflow:hidden}
+.company-yearly-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b70e2d,#ff536e)}
+.company-yearly-employee{margin-top:10px}
+.company-yearly-employee-metrics{display:flex;flex-wrap:wrap;gap:8px 16px;margin:9px 0;color:#9da8b8;font-size:11px}
+.company-yearly-employee-metrics strong{color:#f3f5f8}
+.company-yearly-detail-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #ffffff0d;color:#aab4c4;font-size:11px}
+.company-yearly-detail-row strong{color:#f3f5f8}
+@media(max-width:680px){.company-yearly-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.company-yearly-section-head{align-items:flex-start;flex-direction:column}}
+
+/* ===== myshift-company-home-quick-grid-v1 ===== */
+.company-home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0 22px}
+.company-home-quick-grid .company-employee-home-card{max-width:none;min-width:0;margin:0;padding:11px 12px;gap:9px;min-height:66px}
+.company-home-quick-grid .company-employee-home-icon{flex-basis:32px;width:32px;height:32px;font-size:18px}
+.company-home-quick-grid .company-employee-home-copy strong{font-size:12px}
+.company-home-quick-grid .company-employee-home-copy small{font-size:9px}
+.company-home-quick-grid .company-employee-home-arrow{font-size:20px}
+@media(max-width:760px){.company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.company-home-quick-grid .company-employee-home-card{padding:10px 9px;min-height:68px;gap:7px}.company-home-quick-grid .company-employee-home-copy small{font-size:9px}}
+@media(max-width:360px){.company-home-quick-grid .company-employee-home-card{gap:6px;padding:9px 7px}.company-home-quick-grid .company-employee-home-icon{flex-basis:28px;width:28px;height:28px}}
+
+/* ===== myshift-company-home-quick-grid-compact-v1 ===== */
+.company-home-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 20px;align-items:stretch}
+.company-home-quick-grid .company-employee-home-card{box-sizing:border-box;display:flex;align-items:center;width:100%;max-width:none;min-width:0;min-height:54px;height:54px;margin:0;padding:7px 9px;gap:7px;border-radius:11px}
+.company-home-quick-grid .company-employee-home-icon{flex:0 0 27px;width:27px;height:27px;border-radius:8px;font-size:15px}
+.company-home-quick-grid .company-employee-home-copy{gap:2px}
+.company-home-quick-grid .company-employee-home-copy strong{font-size:11px;line-height:1.15}
+.company-home-quick-grid .company-employee-home-copy small{font-size:8px;line-height:1.2}
+.company-home-quick-grid .company-employee-home-arrow{font-size:16px;flex:0 0 auto}
+@media(max-width:760px){.company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.company-home-quick-grid .company-employee-home-card{height:52px;min-height:52px;padding:6px 8px;gap:6px}.company-home-quick-grid .company-employee-home-icon{flex-basis:25px;width:25px;height:25px;font-size:14px}.company-home-quick-grid .company-employee-home-copy strong{font-size:10px}.company-home-quick-grid .company-employee-home-copy small{font-size:8px}}
+@media(max-width:360px){.company-home-quick-grid .company-employee-home-card{padding:5px 6px;gap:5px}.company-home-quick-grid .company-employee-home-copy small{font-size:7px}}
+
+/* ===== myshift-company-shift-scheduler-v1 ===== */
+#companySchedulePanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companySchedulePanel .company-schedule-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:15px;border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(150deg,#1c1e28,#11131a)}
+#companySchedulePanel .company-schedule-toolbar label,#companySchedulePanel .company-schedule-fields label{display:grid;gap:7px;min-width:0;color:#aeb4c0;font-size:11px;font-weight:750}
+#companySchedulePanel input,#companySchedulePanel select{width:100%;min-width:0;min-height:43px;box-sizing:border-box;padding:10px 12px;border:1px solid #ffffff18;border-radius:10px;background:#0d1017;color:#f5f5f7;font:inherit}
+#companySchedulePanel .company-schedule-toolbar label{flex:1 1 170px}
+#companySchedulePanel .company-schedule-form{margin:0 0 20px;padding:20px;border:1px solid #ffffff14;border-radius:17px;background:linear-gradient(145deg,#171f2c,#10151e)}
+#companySchedulePanel .company-schedule-form[hidden]{display:none!important}
+#companySchedulePanel .company-schedule-form-heading,#companySchedulePanel .company-schedule-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#companySchedulePanel .company-schedule-form-heading h3,#companySchedulePanel .company-schedule-list-heading h3{margin:6px 0 0;color:#f4f5fa;font-size:18px}
+#companySchedulePanel .company-schedule-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#companySchedulePanel .company-schedule-fields .company-schedule-note{grid-column:span 2}
+#companySchedulePanel .company-schedule-form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+#companySchedulePanel .company-schedule-list{display:grid;gap:10px}
+#companySchedulePanel .company-schedule-item{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;padding:15px 17px;border:1px solid #ffffff12;border-radius:14px;background:linear-gradient(145deg,#1c222e,#121720)}
+#companySchedulePanel .company-schedule-item-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:5px 15px;min-width:0;flex:1}
+#companySchedulePanel .company-schedule-item-main strong{color:#f3f4f8;text-transform:capitalize}
+#companySchedulePanel .company-schedule-item-main span{color:#aeb7c6;font-size:12px}
+#companySchedulePanel .company-schedule-item-main b{color:#ff7187;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#companySchedulePanel .company-schedule-item-main small{grid-column:1/-1;color:#8f98a8;font-size:11px;overflow-wrap:anywhere}
+#companySchedulePanel .company-schedule-item-actions{display:flex;gap:7px;flex-wrap:wrap}
+#companySchedulePanel .company-schedule-item-actions button{width:auto;min-width:0;padding:8px 11px;font-size:11px}
+@media(max-width:680px){
+ #companySchedulePanel .company-schedule-form{padding:15px}
+ #companySchedulePanel .company-schedule-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #companySchedulePanel .company-schedule-fields .company-schedule-note{grid-column:1/-1}
+ #companySchedulePanel .company-schedule-item{align-items:flex-start;flex-direction:column}
+ #companySchedulePanel .company-schedule-item-main{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;width:100%}
+ #companySchedulePanel .company-schedule-item-main span{grid-column:1/-1}
+ #companySchedulePanel .company-schedule-item-main b{grid-column:2;grid-row:1}
+ #companySchedulePanel .company-schedule-item-actions{width:100%}
+ #companySchedulePanel .company-schedule-item-actions button{flex:1}
+}
+
+/* ===== myshift-company-schedule-absence-v1 ===== */
+#companySchedulePanel .company-schedule-absence-section{margin:0 0 22px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(26,32,44,.82),rgba(15,19,28,.82))}
+#companySchedulePanel .company-schedule-absence-list{display:grid;gap:8px}
+#companySchedulePanel .company-schedule-absence-item{padding:12px 14px;border:1px solid rgba(255,190,90,.18);border-radius:12px;background:rgba(255,174,66,.055)}
+#companySchedulePanel .company-schedule-absence-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:5px 12px;align-items:center}
+#companySchedulePanel .company-schedule-absence-main strong{color:#f4f5fa;text-transform:capitalize}
+#companySchedulePanel .company-schedule-absence-main span{color:#c1c8d4;font-size:12px}
+#companySchedulePanel .company-schedule-absence-main b{color:#ffc477;font-size:12px}
+#companySchedulePanel .company-schedule-absence-main small{grid-column:1/-1;color:#929bad;font-size:11px;overflow-wrap:anywhere}
+#companySchedulePanel .company-schedule-absence-warning{display:none;margin:12px 0;padding:12px 14px;border:1px solid rgba(255,190,90,.3);border-radius:11px;background:rgba(255,174,66,.09);color:#ffd08a;font-size:12px;font-weight:700}
+#companySchedulePanel .company-schedule-absence-warning.is-warning{display:block}
+@media(max-width:680px){#companySchedulePanel .company-schedule-absence-main{grid-template-columns:minmax(0,1fr) auto;gap:5px 9px}#companySchedulePanel .company-schedule-absence-main span{grid-column:1/-1}#companySchedulePanel .company-schedule-absence-main b{grid-column:2;grid-row:1}}
+
+
+/* MYSHIFT PERSONAL NAV RESTORE — keep the full personal navigation separate from company compact mode. */
+@media (min-width:761px){
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav{
+  width:175px!important;min-width:175px!important;max-width:175px!important;
+  padding:28px 17px!important;gap:7px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:before{
+  padding:5px 12px 25px!important;margin-bottom:12px!important;font-size:15px!important;letter-spacing:2px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav:after{
+  margin:auto 9px 5px!important;padding-top:18px!important;font-size:9px!important;letter-spacing:1.3px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group{
+  display:flex!important;flex-direction:column!important;gap:7px!important;margin-top:8px!important;padding-top:12px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav .nav-group-label{
+  display:block!important;padding:0 12px 3px!important;font-size:9px!important;letter-spacing:1.6px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav button{
+  min-height:48px!important;padding:0 13px!important;gap:13px!important;font-size:12px!important;white-space:normal!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) nav.glass-nav button .nav-icon{
+  width:25px!important;height:25px!important;min-width:25px!important;flex:0 0 25px!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) header{
+  left:175px!important;margin-left:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;
+ }
+ body:not(.myshift-company-active):not(.myshift-platform-active) main{
+  left:175px!important;margin:0!important;width:calc(100vw - 175px)!important;max-width:calc(100vw - 175px)!important;
+ }
+}
+/* Mobile navigation intentionally uses the original grouped-menu rules above. */
+
+/* ===== myshift-company-parity-v1 ===== */
+#companyProjectsPanel.company-projects-parity{overflow:hidden}
+#companyProjectsPanel .company-project-toolbar.project-center-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px) auto;gap:10px;align-items:center;margin:0 0 15px}
+#companyProjectsPanel .company-project-toolbar input,#companyProjectsPanel .company-project-toolbar select{width:100%;min-width:0;box-sizing:border-box;background:#151720;color:#fff;border:1px solid #ffffff1a;border-radius:11px;padding:12px 14px}
+#companyProjectsPanel #companyProjectsList.project-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;width:100%;min-width:0}
+#companyProjectsPanel .company-project-card.project-card{position:relative;display:grid;gap:13px;overflow:hidden;min-width:0;width:100%;box-sizing:border-box;padding:19px;background:linear-gradient(145deg,#1b1d27,#111219);border:1px solid #ffffff12;border-radius:18px;color:#fff}
+#companyProjectsPanel .company-project-card.project-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(#ff7188,#bd1e42)}
+#companyProjectsPanel .company-project-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#companyProjectsPanel .company-project-card-head h3{margin:0;color:#fff;font-size:16px;font-weight:800;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-status{margin-top:5px;color:#ff8798;font-size:10px;font-weight:800;letter-spacing:.08em}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 0;padding-top:13px;border-top:1px solid #ffffff12}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics article{min-width:0;padding:0;border:0;background:transparent}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics small{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics strong{display:block;margin-top:5px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel .company-project-card-actions.project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#companyProjectsPanel .company-project-card-actions button,#companyProjectsPanel .company-project-actions button{flex:1;min-width:95px;min-height:40px}
+#companyProjectsPanel .company-project-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#companyProjectsPanel .company-project-edit-grid .wide{grid-column:1/-1}
+#companyProjectsPanel .company-project-member-list{display:grid;gap:7px}
+#companyProjectsPanel .company-project-member{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #ffffff10;border-radius:10px;background:#ffffff05;color:#dce1ea;font-size:12px}
+#companyProjectsPanel .company-project-member-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#companyProjectsPanel .company-project-member-actions select{min-width:0;flex:1}
+#companyProjectsPanel .company-project-card .muted{color:#969eae}
+#companyProjectsPanel .company-project-card input,#companyProjectsPanel .company-project-card textarea,#companyProjectsPanel .company-project-card select{box-sizing:border-box}
+#companyProjectMapPanel .company-project-map-layout{grid-template-columns:minmax(0,1fr);gap:13px}
+#companyProjectMapPanel .company-project-map{height:clamp(320px,48vw,560px);min-height:320px;width:100%;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:#10141b}
+#companyProjectMapPanel .company-project-map .leaflet-container{background:#10141b}
+#companyProjectMapPanel .company-project-map .leaflet-tile{filter:grayscale(1) invert(1) brightness(.68) contrast(1.18)}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution{background:rgba(8,10,15,.8)!important;color:#89909c!important}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution a{color:#c3c8d1!important}
+#companyProjectMapPanel .company-project-map .leaflet-control-zoom a{background:#202329!important;color:#fff!important;border-color:#444!important}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content-wrapper,#companyProjectMapPanel .company-project-map .leaflet-popup-tip{background:#1b202b;color:#f5f6fa;border:1px solid rgba(255,255,255,.12)}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content{margin:11px 14px;line-height:1.5}
+#companyProjectMapPanel .company-project-map .ms-project-pin-wrap{background:transparent!important;border:0!important}
+#companyProjectMapPanel .company-project-map .ms-project-pin{display:block;width:19px;height:19px;background:#ed294b;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 0 0 5px rgba(237,41,75,.18),0 4px 14px #000b}
+#companyProjectMapPanel .company-project-map-side{padding:0;border:0;background:transparent}
+#companyProjectMapPanel .company-project-map-side-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 2px 10px;color:#f4f5f8}
+#companyProjectMapPanel .company-project-map-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:none;overflow:visible}
+#companyProjectMapPanel .company-project-map-item{display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:linear-gradient(145deg,#1b202a,#121720);color:#f4f5f8;text-align:left;box-shadow:none}
+#companyProjectMapPanel .company-project-map-item:hover{border-color:rgba(237,41,75,.5);background:#20232d}
+#companyProjectMapPanel .company-project-map-item strong{display:block;flex:1;overflow-wrap:anywhere;font-size:13px}
+#companyProjectMapPanel .company-project-map-item small{display:block;color:#969eae;font-size:10px;line-height:1.35}
+#companyProjectMapPanel .company-project-map-item b{font-size:11px;white-space:nowrap;color:#f2f3f6}
+#companyProjectMapPanel .company-project-map-item:before{content:"⌖";display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:11px;background:rgba(237,41,75,.14);color:#ff526f;font-size:19px}
+#companyProjectMapPanel .company-project-map-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#companyProjectMapPanel .company-project-period{display:flex;gap:5px;padding:4px;border:1px solid #ffffff12;border-radius:12px;background:#10141b}
+#companyProjectMapPanel .company-project-period button{width:auto;padding:8px 12px;border-radius:9px;background:transparent;color:#aab1bf}
+#companyProjectMapPanel .company-project-period button.active{background:#a91d38;color:#fff}
+#companyProjectMapPanel .company-project-map-filters select{min-width:110px;padding:10px 12px;background:#151720;color:#fff;border:1px solid #ffffff1a;border-radius:10px}
+#companyJobFilePanel .company-jobfile-toolbar.jobfile-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(180px,1fr);gap:12px;align-items:end;margin:18px 0}
+#companyJobFilePanel .company-jobfile-workspace.jobfile-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin-top:16px;align-items:start}
+#companyJobFilePanel .company-jobfile-folders.jobfile-panel,#companyJobFilePanel .company-jobfile-content.jobfile-panel{min-width:0;padding:17px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:linear-gradient(150deg,rgba(26,32,44,.96),rgba(14,18,26,.98))}
+#companyJobFilePanel .company-jobfile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#companyJobFilePanel .company-jobfile-section-head h3{margin:5px 0 0;color:#f3f5fa;font-size:17px}
+#companyJobFilePanel .company-jobfile-folder{border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
+#companyJobFilePanel .company-jobfile-folder.active{border-color:rgba(237,41,75,.5);background:rgba(237,41,75,.08)}
+#companyJobFilePanel .company-jobfile-folder-select{min-height:44px}
+#companyJobFilePanel .company-jobfile-item{padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
+#companyJobFilePanel .company-jobfile-upload{padding:15px;border:1px dashed rgba(255,73,101,.35);border-radius:12px;background:rgba(239,48,78,.06)}
+#companyJobFilePanel .company-jobfile-note-form textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#111722;color:#f5f6fa;padding:12px;font:inherit;line-height:1.55}
+#companyJobFilePanel .company-jobfile-file-main p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:720px){
+ #companyProjectsPanel .company-project-toolbar.project-center-tools{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel #companyProjectsList.project-center-grid{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel .company-project-card.project-card{padding:17px}
+ #companyProjectsPanel .company-project-detail-stats.project-card-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #companyProjectsPanel .company-project-edit-grid{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel .company-project-edit-grid .wide{grid-column:auto}
+ #companyProjectMapPanel .company-project-map{height:340px}
+ #companyProjectMapPanel .company-project-map-list{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-toolbar.jobfile-toolbar,#companyJobFilePanel .company-jobfile-workspace.jobfile-columns{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-folders.jobfile-panel,#companyJobFilePanel .company-jobfile-content.jobfile-panel{padding:13px}
+ #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
+}
+
+/* ===== myshift-company-exact-parity-v2 ===== */
+/* Reuse the personal MYSHIFT visual language without sharing company data or permissions. */
+#companyProjectsPanel #companyProjectsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#companyProjectsPanel .company-project-card{position:relative;display:grid;gap:13px;overflow:hidden;min-width:0;padding:19px;background:linear-gradient(145deg,#1b1d27,#111219);border:1px solid #ffffff12;border-radius:18px;color:#fff}
+#companyProjectsPanel .company-project-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(#ff7188,#bd1e42)}
+#companyProjectsPanel .company-project-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#companyProjectsPanel .company-project-card-head h3{margin:0;color:#fff;font-size:16px;font-weight:800;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-status{margin-top:5px;color:#ff8798;font-size:10px;font-weight:800;letter-spacing:.08em}
+#companyProjectsPanel .company-project-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 0;padding-top:13px;border-top:1px solid #ffffff12}
+#companyProjectsPanel .company-project-detail-stats article{min-width:0;padding:0;border:0;background:transparent}
+#companyProjectsPanel .company-project-detail-stats small{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel .company-project-detail-stats strong{display:block;margin-top:5px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel .company-project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#companyProjectsPanel .company-project-card-actions button,#companyProjectsPanel .company-project-actions button{flex:1;min-width:95px;min-height:40px}
+#companyProjectsPanel .company-project-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#companyProjectsPanel .company-project-edit-grid label{display:grid;gap:6px;color:#aab1bf;font-size:11px;font-weight:750}
+#companyProjectsPanel .company-project-edit-grid input,#companyProjectsPanel .company-project-edit-grid textarea{width:100%;min-width:0;box-sizing:border-box;background:#111722;color:#f5f6fa;border:1px solid #ffffff1a;border-radius:11px;padding:11px}
+#companyProjectsPanel .company-project-member{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #ffffff10;border-radius:10px;background:#ffffff05;color:#dce1ea;font-size:12px}
+#companyProjectMapPanel .company-project-map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#companyProjectMapPanel .project-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 12px}
+#companyProjectMapPanel .project-map-search input{min-width:0;margin:0!important;background:#151720;color:#fff;border:1px solid #ffffff1a;border-radius:11px;padding:12px 14px}
+#companyProjectMapPanel .project-map-search button{min-width:104px}
+#companyProjectMapPanel .company-project-period{display:grid;grid-template-columns:auto minmax(180px,260px) auto;gap:8px 14px;align-items:center;margin:0 0 14px;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:#141820}
+#companyProjectMapPanel .company-project-period button{padding:8px 13px;border:1px solid #343b48;background:#1a202a;color:#c5cad3;border-radius:9px;font-size:11px}
+#companyProjectMapPanel .company-project-period button.active{background:linear-gradient(135deg,#a91f39,#e13b55);color:#fff;border-color:transparent}
+#companyProjectMapPanel .company-project-period select{min-width:0;background:#111722;color:#f5f6fa;border:1px solid #ffffff1a;border-radius:10px;padding:10px}
+#companyProjectMapPanel .company-project-map{height:300px;min-height:320px;width:100%;border-radius:13px;overflow:hidden;background:#171b23}
+#companyProjectMapPanel .company-project-map .leaflet-tile{filter:grayscale(1) invert(1) hue-rotate(180deg) brightness(.72) contrast(.9)}
+#companyProjectMapPanel .company-project-map .leaflet-container{background:#171a20}
+#companyProjectMapPanel .company-project-map .leaflet-control-zoom a{background:#202631;color:#f4f5f7;border-color:#39414e}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution{background:rgba(12,15,20,.78);color:#aab1bd}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution a{color:#d5d9e0}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content-wrapper,#companyProjectMapPanel .company-project-map .leaflet-popup-tip{background:#1b202b;color:#f5f6fa;border:1px solid rgba(255,255,255,.12)}
+#companyProjectMapPanel .ms-project-pin-wrap{background:transparent!important;border:0!important}
+#companyProjectMapPanel .ms-project-pin{display:block;width:19px;height:19px;background:#ed294b;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 0 0 5px rgba(237,41,75,.18),0 4px 14px #000b}
+#companyProjectMapPanel .project-map-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 10px}
+#companyProjectMapPanel .project-map-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#companyProjectMapPanel .company-project-map-item{display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:13px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:linear-gradient(145deg,#1b202a,#121720);color:#f4f5f8;text-align:left;box-shadow:none}
+#companyProjectMapPanel .company-project-map-item strong{display:block;flex:1;overflow-wrap:anywhere;font-size:13px}
+#companyProjectMapPanel .company-project-map-item small{display:block;color:#969eae;font-size:10px;line-height:1.35}
+#companyJobFilePanel .company-jobfile-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end;margin:18px 0}
+#companyJobFilePanel .company-jobfile-toolbar label{display:grid;gap:7px;color:#aab1bf;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#companyJobFilePanel .company-jobfile-toolbar input,#companyJobFilePanel .company-jobfile-toolbar select{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#111722;color:#f5f6fa;padding:12px;font:inherit}
+#companyJobFilePanel .jobfile-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin-top:16px}
+#companyJobFilePanel .jobfile-panel{min-width:0;padding:17px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:linear-gradient(150deg,rgba(26,32,44,.96),rgba(14,18,26,.98))}
+#companyJobFilePanel .company-jobfile-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025);min-width:0}
+#companyJobFilePanel .company-jobfile-file-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(255,48,79,.2);border-radius:12px;background:rgba(255,48,79,.09);color:#ff7187;font-size:11px;font-weight:900}
+#companyJobFilePanel .company-jobfile-file-main{display:grid;gap:5px;min-width:0;color:#edf0f6;font-size:12px}
+#companyJobFilePanel .company-jobfile-file-main span{color:#858d9d;font-size:10px}
+#companyJobFilePanel .company-jobfile-file-main p{white-space:pre-wrap;overflow-wrap:anywhere;color:#e5e8ef;font-size:13px;line-height:1.55}
+#companyJobFilePanel .company-jobfile-actions{display:flex;flex-wrap:wrap;gap:7px}
+#companyJobFilePanel .company-jobfile-actions button{min-height:34px;padding:7px 10px;font-size:11px}
+@media(max-width:720px){
+ #companyProjectsPanel #companyProjectsList{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel .company-project-card{padding:17px}
+ #companyProjectsPanel .company-project-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #companyProjectsPanel .company-project-edit-grid{grid-template-columns:minmax(0,1fr)}
+ #companyProjectMapPanel .company-project-period{grid-template-columns:1fr}
+ #companyProjectMapPanel .company-project-map{height:340px}
+ #companyProjectMapPanel .project-map-list{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-toolbar,#companyJobFilePanel .jobfile-columns{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .jobfile-panel{padding:14px}
+ #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
+}
+
+/* ===== myshift-company-shared-components-v3 ===== */
+/* Company surfaces deliberately reuse the personal MYSHIFT component geometry.
+   Data sources and authorization remain company-scoped. */
+
+/* PROJECT MANAGEMENT — same card grid, card surface, metrics and spacing. */
+#companyProjectsPanel{min-width:0;overflow-x:clip}
+#companyProjectsPanel .timeline-page-head{margin-bottom:18px}
+#companyProjectsPanel .company-project-toolbar.project-center-tools{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 15px
+}
+#companyProjectsPanel .company-project-toolbar-actions{display:flex;flex:1;min-width:0;gap:10px}
+#companyProjectsPanel .company-project-toolbar-actions input{flex:1;min-width:0}
+#companyProjectsPanel #companyProjectsList.project-center-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;width:100%;min-width:0
+}
+#companyProjectsPanel .company-project-card.project-card{
+ position:relative;display:grid;gap:13px;overflow:hidden;min-width:0;width:100%;box-sizing:border-box;
+ padding:19px;background:linear-gradient(145deg,#1b1d27,#111219);
+ border:1px solid #ffffff12;border-radius:18px;color:#fff
+}
+#companyProjectsPanel .company-project-card.project-card:before{
+ content:"";position:absolute;top:0;left:0;width:4px;height:100%;
+ background:linear-gradient(#ff7188,#bd1e42)
+}
+#companyProjectsPanel .company-project-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#companyProjectsPanel .company-project-card-head h3{margin:0;color:#fff;font-size:16px;font-weight:800;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-status{margin-top:5px;color:#ff8798;font-size:10px;font-weight:800;letter-spacing:.08em}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 0;padding-top:13px;border-top:1px solid #ffffff12
+}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics article{min-width:0;padding:0;border:0;background:transparent}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics small{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel .company-project-detail-stats.project-card-metrics strong{display:block;margin-top:5px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel .company-project-card-actions.project-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#companyProjectsPanel .company-project-card-actions button{flex:1;min-width:95px;min-height:40px}
+
+/* PROJECT MAP — same workspace frame, search, map canvas, pins and list cards. */
+#companyProjectMapPanel{min-width:0;overflow-x:clip}
+#companyProjectMapPanel .timeline-page-head{margin-bottom:14px}
+#companyProjectMapPanel .company-project-map-tools{
+ margin:18px 0 22px;padding:16px;border:1px solid rgba(255,255,255,.09);
+ border-radius:18px;background:linear-gradient(145deg,#191c24,#101218)
+}
+#companyProjectMapPanel .company-project-map-search.project-map-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 12px}
+#companyProjectMapPanel .company-project-map-search input{
+ min-width:0;width:100%;margin:0!important;box-sizing:border-box;background:#151720;color:#fff;
+ border:1px solid #ffffff1a;border-radius:11px;padding:12px 14px
+}
+#companyProjectMapPanel .company-project-map-search button{min-width:104px}
+#companyProjectMapPanel .company-project-map-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+#companyProjectMapPanel .company-project-period{display:flex;gap:6px;flex-wrap:wrap;padding:0;border:0;background:transparent}
+#companyProjectMapPanel .company-project-period button{
+ padding:8px 13px;border:1px solid #343b48;background:#1a202a;color:#c5cad3;border-radius:9px;font-size:11px
+}
+#companyProjectMapPanel .company-project-period button.active{background:linear-gradient(135deg,#a91f39,#e13b55);color:#fff;border-color:transparent}
+#companyProjectMapPanel .company-project-map-filters select{
+ min-width:110px;margin:0;padding:10px 12px;background:#151720;color:#fff;
+ border:1px solid #ffffff1a;border-radius:10px
+}
+#companyProjectMapPanel #companyProjectMapSearchStatus{margin:0;color:#9299a6;font-size:11px;line-height:1.45}
+#companyProjectMapPanel .company-project-map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#companyProjectMapPanel .company-project-map{
+ display:block;width:100%;height:clamp(320px,48vw,560px);min-height:320px;
+ border:1px solid rgba(255,255,255,.08);border-radius:13px;overflow:hidden;background:#171b23
+}
+#companyProjectMapPanel .company-project-map .leaflet-container{background:#171a20}
+#companyProjectMapPanel .company-project-map .leaflet-tile{filter:grayscale(1) invert(1) hue-rotate(180deg) brightness(.72) contrast(.9)}
+#companyProjectMapPanel .company-project-map .leaflet-control-zoom a{background:#202631!important;color:#f4f5f7!important;border-color:#39414e!important}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution{background:rgba(8,10,15,.8)!important;color:#89909c!important}
+#companyProjectMapPanel .company-project-map .leaflet-control-attribution a{color:#c3c8d1!important}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content-wrapper,
+#companyProjectMapPanel .company-project-map .leaflet-popup-tip{background:#1b202b;color:#f5f6fa;border:1px solid rgba(255,255,255,.12)}
+#companyProjectMapPanel .company-project-map .leaflet-popup-content{margin:11px 14px;line-height:1.5}
+#companyProjectMapPanel .company-project-map .ms-project-pin-wrap{background:transparent!important;border:0!important}
+#companyProjectMapPanel .company-project-map .ms-project-pin{
+ display:block;width:19px;height:19px;background:#ed294b;border:3px solid #fff;
+ border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+ box-shadow:0 0 0 5px rgba(237,41,75,.18),0 4px 14px #000b
+}
+#companyProjectMapPanel .company-project-map-side{padding:0;border:0;background:transparent}
+#companyProjectMapPanel .company-project-map-side-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 10px;color:#f4f5f8}
+#companyProjectMapPanel .company-project-map-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:none;overflow:visible}
+#companyProjectMapPanel .company-project-map-item{
+ display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:13px;
+ border:1px solid rgba(255,255,255,.09);border-radius:13px;
+ background:linear-gradient(145deg,#1b202a,#121720);color:#f4f5f8;text-align:left;box-shadow:none
+}
+#companyProjectMapPanel .company-project-map-item:before{
+ content:"⌖";display:grid;place-items:center;flex:0 0 34px;height:34px;
+ border-radius:11px;background:rgba(237,41,75,.14);color:#ff526f;font-size:19px
+}
+#companyProjectMapPanel .company-project-map-item:hover{border-color:rgba(237,41,75,.5);background:#20232d}
+#companyProjectMapPanel .company-project-map-item strong{display:block;flex:1;overflow-wrap:anywhere;font-size:13px}
+#companyProjectMapPanel .company-project-map-item small{display:block;margin:0;color:#969eae;font-size:10px;line-height:1.35}
+#companyProjectMapPanel .company-project-map-item b{font-size:11px;white-space:nowrap;color:#f2f3f6}
+
+/* JOB FILE — use the same two-column panels and folder-card grid as personal JOB FILE. */
+#companyJobFilePanel{min-width:0;overflow-x:clip}
+#companyJobFilePanel .company-jobfile-toolbar.jobfile-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:18px 0
+}
+#companyJobFilePanel .company-jobfile-toolbar label{display:block;margin:0 0 7px;color:#aab1bf;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#companyJobFilePanel .company-jobfile-toolbar select,
+#companyJobFilePanel .company-jobfile-toolbar input{
+ width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);
+ border-radius:12px;background:#111722;color:#f5f6fa;padding:12px;font:inherit
+}
+#companyJobFilePanel .company-jobfile-toolbar #companyJobFileScope{font-size:11px;line-height:1.5}
+#companyJobFilePanel .company-jobfile-workspace.jobfile-columns{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin-top:16px;align-items:start
+}
+#companyJobFilePanel .company-jobfile-folders.jobfile-panel,
+#companyJobFilePanel .company-jobfile-content.jobfile-panel{
+ min-width:0;padding:17px;border:1px solid rgba(255,255,255,.08);border-radius:17px;
+ background:linear-gradient(150deg,rgba(26,32,44,.96),rgba(14,18,26,.98))
+}
+#companyJobFilePanel .company-jobfile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#companyJobFilePanel .company-jobfile-section-head h3{margin:5px 0 0;color:#f3f5fa;font-size:17px}
+#companyJobFilePanel .company-jobfile-folder-list{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px;margin:16px 0 18px
+}
+#companyJobFilePanel .company-jobfile-folder{
+ position:relative;display:flex;min-width:0;min-height:126px;flex-direction:column;align-items:center;justify-content:center;
+ gap:10px;padding:18px 12px 15px;border:1px solid rgba(255,255,255,.09);border-radius:17px;
+ background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018));color:#e8ebf2;text-align:center
+}
+#companyJobFilePanel .company-jobfile-folder.active{
+ border-color:rgba(255,48,79,.72);background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,255,255,.025));
+ box-shadow:0 0 22px rgba(255,48,79,.1),inset 0 0 18px rgba(255,48,79,.045)
+}
+#companyJobFilePanel .company-jobfile-folder-select{
+ display:flex;flex:1;width:100%;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:center;
+ gap:10px;padding:0;border:0;background:transparent;color:#e8ebf2;text-align:center;box-shadow:none
+}
+#companyJobFilePanel .company-jobfile-folder-select span:nth-child(2){
+ max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:800;letter-spacing:.015em;line-height:1.35
+}
+#companyJobFilePanel .company-jobfile-folder-select small{
+ display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid rgba(255,48,79,.2);
+ border-radius:999px;background:rgba(255,48,79,.07);color:#aeb5c8;font-size:10px;font-weight:750;line-height:1
+}
+#companyJobFilePanel .company-jobfile-folder-select small:before{
+ content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#ff526f;box-shadow:0 0 7px rgba(255,48,79,.55)
+}
+#companyJobFilePanel .company-jobfile-folder-icon{
+ display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,48,79,.24);
+ border-radius:15px;background:linear-gradient(145deg,rgba(255,48,79,.18),rgba(255,48,79,.045));
+ color:#ff526b;font-size:22px;filter:drop-shadow(0 4px 10px rgba(255,48,79,.12))
+}
+#companyJobFilePanel .company-jobfile-folder-delete{
+ position:absolute;top:7px;right:7px;display:grid;place-items:center;width:26px;min-width:26px;height:26px;min-height:26px;
+ padding:0;border:1px solid rgba(255,73,101,.25);border-radius:8px;background:rgba(255,48,79,.1);color:#ff8195;font-size:16px
+}
+#companyJobFilePanel .company-jobfile-list{display:grid;gap:9px}
+#companyJobFilePanel .company-jobfile-item{
+ display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;min-width:0;
+ padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)
+}
+#companyJobFilePanel .company-jobfile-file-icon{
+ display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(255,48,79,.2);
+ border-radius:12px;background:rgba(255,48,79,.09);color:#ff7187;font-size:11px;font-weight:900
+}
+#companyJobFilePanel .company-jobfile-file-main{display:grid;gap:5px;min-width:0;color:#edf0f6;font-size:12px}
+#companyJobFilePanel .company-jobfile-file-main span{color:#858d9d;font-size:10px}
+#companyJobFilePanel .company-jobfile-file-main p{white-space:pre-wrap;overflow-wrap:anywhere;color:#e5e8ef;font-size:13px;line-height:1.55}
+#companyJobFilePanel .company-jobfile-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+#companyJobFilePanel .company-jobfile-actions button{min-height:34px;padding:7px 10px;font-size:11px}
+@media(max-width:720px){
+ #companyProjectsPanel .company-project-toolbar.project-center-tools{align-items:stretch;flex-direction:column}
+ #companyProjectsPanel .company-project-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel #companyProjectsList.project-center-grid{grid-template-columns:minmax(0,1fr)}
+ #companyProjectsPanel .company-project-card.project-card{padding:17px}
+ #companyProjectsPanel .company-project-detail-stats.project-card-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #companyProjectMapPanel .company-project-map-tools{padding:12px}
+ #companyProjectMapPanel .company-project-map{height:340px;min-height:340px}
+ #companyProjectMapPanel .company-project-map-list{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-toolbar.jobfile-toolbar,
+ #companyJobFilePanel .company-jobfile-workspace.jobfile-columns{grid-template-columns:minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-folders.jobfile-panel,
+ #companyJobFilePanel .company-jobfile-content.jobfile-panel{padding:14px}
+ #companyJobFilePanel .company-jobfile-folder-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #companyJobFilePanel .company-jobfile-folder{min-height:112px;padding:15px 9px 12px}
+ #companyJobFilePanel .company-jobfile-item{grid-template-columns:36px minmax(0,1fr)}
+ #companyJobFilePanel .company-jobfile-actions{grid-column:2;justify-content:flex-start}
+}
+
+/* ===== myshift-company-personal-layout-parity-v2 ===== */
+#companyProjectsPanel{display:block}
+#companyProjectsPanel .company-project-layout{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.7fr);gap:22px;align-items:start}
+#companyProjectsPanel .company-project-create:not(.hidden){display:block;min-width:0;padding:24px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#202a3a,#141b27);box-shadow:0 12px 35px #0002}
+#companyProjectsPanel .company-project-create h3{margin:0 0 18px}
+#companyProjectsPanel .company-project-create form{display:grid;gap:14px}
+#companyProjectsPanel .company-project-create form>label{display:grid;gap:7px}
+#companyProjectsPanel .company-project-create form>button[type=submit]{width:100%}
+#companyProjectsPanel .company-project-portfolio{min-width:0;padding:24px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#202a3a,#141b27)}
+#companyProjectsPanel .company-project-toolbar{display:grid;gap:12px;margin:0 0 16px}
+#companyProjectsPanel .company-project-toolbar-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr) auto;gap:9px}
+#companyProjectsPanel .project-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#companyProjectsPanel .project-card{min-width:0}
+#companyProjectsPanel .company-project-status{margin:14px 0;color:#ff647b;font-size:11px;font-weight:850;letter-spacing:1px}
+#companyProjectsPanel .project-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#companyProjectsPanel .project-card-actions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#companyProjectsPanel .company-project-team,#companyProjectsPanel .company-project-admin-editor{margin-top:13px;padding-top:12px;border-top:1px solid #ffffff12}
+#companyProjectsPanel .company-project-team summary,#companyProjectsPanel .company-project-admin-editor summary{cursor:pointer;color:#cbd2df;font-size:12px;font-weight:750}
+#companyProjectsPanel .company-project-member-list{display:grid;gap:7px;margin:10px 0}
+#companyProjectsPanel .company-project-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#companyProjectsPanel .company-project-edit-grid .wide{grid-column:1/-1}
+#companyProjectsPanel .company-project-edit-grid label{display:grid;gap:6px;min-width:0}
+#companyProjectsPanel .company-project-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#companyJobFilePanel .company-jobfile-projectbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.42fr);gap:14px;align-items:end;margin:18px 0}
+#companyJobFilePanel .company-jobfile-projectbar>div{display:grid;gap:7px}
+#companyJobFilePanel .company-jobfile-scope{min-height:42px;display:flex;align-items:center;padding:10px 14px;border:1px solid #ffffff12;border-radius:12px}
+#companyJobFilePanel .company-jobfile-searchrow{margin:0 0 20px}
+#companyJobFilePanel .company-jobfile-searchrow input{width:100%;min-width:0;padding:14px;border:1px solid #ffffff16;border-radius:14px;background:#0d1119;color:#fff}
+#companyJobFilePanel .company-jobfile-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+#companyJobFilePanel .company-jobfile-notes,#companyJobFilePanel .company-jobfile-content{min-width:0;padding:22px;border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(145deg,#1b2432,#101721)}
+#companyJobFilePanel .company-jobfile-notes h3{margin:0 0 18px}
+#companyJobFilePanel .company-jobfile-folder-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0}
+#companyJobFilePanel .company-jobfile-folder-tools label{grid-column:1/-1;color:#aeb5c3;font-size:11px;font-weight:800}
+#companyJobFilePanel .company-jobfile-folder-tools select{min-width:0}
+#companyJobFilePanel .company-jobfile-folder-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+#companyJobFilePanel .company-jobfile-folder{position:relative;min-width:0}
+#companyJobFilePanel .company-jobfile-folder-select{width:100%;min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px 8px;border:1px solid #ffffff16;border-radius:20px;background:linear-gradient(145deg,#252c39,#171c25);color:#f3f5fa;text-align:center}
+#companyJobFilePanel .company-jobfile-folder-select.active{border-color:#ff304f;background:linear-gradient(145deg,#3b202c,#211b25);box-shadow:0 0 0 1px #ff304f22}
+#companyJobFilePanel .company-jobfile-folder-icon{width:58px;height:58px;display:grid;place-items:center;border:1px solid #ff304f55;border-radius:17px;background:#ff304f18;color:#ff536d;font-size:25px}
+#companyJobFilePanel .company-jobfile-folder-select span:nth-child(2){font-weight:800;font-size:13px;overflow-wrap:anywhere}
+#companyJobFilePanel .company-jobfile-folder-select small{padding:4px 10px;border:1px solid #ff304f44;border-radius:99px;color:#c4cbd7;font-size:10px}
+#companyJobFilePanel .company-jobfile-folder-delete{position:absolute;top:7px;right:7px;width:28px;height:28px;padding:0;border:1px solid #ff304f55;border-radius:9px;background:#ff304f16;color:#ff647b}
+#companyJobFilePanel .company-jobfile-upload{margin-top:14px;padding:16px;border:1px dashed #ff304f66;border-radius:15px;background:#ff304f08}
+#companyJobFilePanel .company-jobfile-upload-label{display:grid;gap:9px;font-weight:750}
+#companyJobFilePanel .company-jobfile-upload-label input{width:100%;min-width:0;padding:12px;border:1px solid #ffffff18;border-radius:12px;background:#0d1119;color:#fff}
+#companyJobFilePanel .company-jobfile-upload p{margin:10px 0 0}
+#companyJobFilePanel .company-jobfile-list{margin-top:14px}
+#companyJobFilePanel .company-jobfile-note-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+#companyJobFilePanel .company-jobfile-note-form label{grid-column:1/-1}
+#companyJobFilePanel .company-jobfile-note-form textarea{min-width:0}
+#companyJobFilePanel .company-jobfile-notes .jobfile-actions{margin:12px 0}
+#companyJobFilePanel .company-jobfile-notes .jobfile-actions button{width:100%}
+#companyJobFilePanel .company-jobfile-notes .jobfile-note-list{margin-top:14px}
+#companyJobFilePanel .company-jobfile-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#companyProjectMapPanel .company-project-map-workspace{padding:22px;border:1px solid #ffffff18;border-radius:22px;background:linear-gradient(145deg,#202a3a,#121923)}
+#companyProjectMapPanel .company-project-map-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);gap:16px}
+#companyProjectMapPanel .company-project-map{min-height:480px}
+@media(max-width:900px){#companyProjectsPanel .company-project-layout{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-workspace{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-projectbar{grid-template-columns:1fr}#companyProjectMapPanel .company-project-map-layout{grid-template-columns:1fr}}\n@media(max-width:720px){#companyProjectsPanel .project-center-grid{grid-template-columns:1fr}}
+@media(max-width:560px){#companyProjectsPanel .company-project-portfolio,#companyProjectsPanel .company-project-create{padding:15px}#companyProjectsPanel .company-project-toolbar-actions{grid-template-columns:1fr 1fr}#companyProjectsPanel .company-project-toolbar-actions input{grid-column:1/-1}#companyProjectsPanel .project-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectsPanel .company-project-edit-grid{grid-template-columns:1fr}#companyJobFilePanel .company-jobfile-notes,#companyJobFilePanel .company-jobfile-content{padding:15px}#companyJobFilePanel .company-jobfile-folder-list{grid-template-columns:repeat(2,minmax(0,1fr))}#companyProjectMapPanel .company-project-map-workspace{padding:12px}}
+
+/* ===== myshift-company-projects-visual-parity-v3 ===== */
+#companyProjectsPanel{min-width:0;overflow:hidden}
+#companyProjectsPanel .company-project-layout{display:grid!important;grid-template-columns:minmax(260px,.68fr) minmax(0,1.32fr)!important;gap:22px!important;align-items:start!important}
+#companyProjectsPanel .company-project-create:not(.hidden){display:block;min-width:0;box-sizing:border-box;padding:22px!important;border:1px solid #ffffff14!important;border-radius:20px!important;background:linear-gradient(145deg,#191b24,#101117)!important;box-shadow:none!important}
+#companyProjectsPanel .company-project-create h3{margin:0 0 16px;color:#fff;font-size:18px}
+#companyProjectsPanel .company-project-create form{display:grid;gap:12px}
+#companyProjectsPanel .company-project-create form>label{display:grid;gap:7px;color:#b9bbc6;font-size:12px}
+#companyProjectsPanel .company-project-create input,#companyProjectsPanel .company-project-create textarea{width:100%;min-width:0;box-sizing:border-box;padding:13px 15px;min-height:46px;border:1px solid #ffffff20;border-radius:12px;background:#0d0f15;color:#fff}
+#companyProjectsPanel .company-project-create form>button{min-height:46px}
+#companyProjectsPanel .company-project-portfolio{min-width:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#companyProjectsPanel .project-center-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:18px 0}
+#companyProjectsPanel .project-center-head h3{margin:0;color:#fff;font-size:18px}
+#companyProjectsPanel .project-center-head span{font-size:11px;color:#9699a8}
+#companyProjectsPanel .company-project-toolbar.project-center-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;align-items:stretch;margin:0 0 15px!important}
+#companyProjectsPanel .company-project-toolbar-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr) auto!important;gap:9px!important;min-width:0}
+#companyProjectsPanel .company-project-toolbar input,#companyProjectsPanel .company-project-toolbar select{width:100%;min-width:0;max-width:none;box-sizing:border-box;padding:12px 14px;border:1px solid #ffffff1a;border-radius:11px;background:#151720;color:#fff}
+#companyProjectsPanel #companyProjectsList.company-audit-list{display:block!important;width:100%;min-width:0;margin:0;padding:0}
+#companyProjectsPanel #companyProjectsList>.project-center-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important;width:100%;min-width:0}
+#companyProjectsPanel #companyProjectsList .project-card{display:block!important;position:relative;overflow:hidden;min-width:0;width:100%;box-sizing:border-box;padding:19px!important;border:1px solid #ffffff12!important;border-radius:18px!important;color:#fff;background:linear-gradient(145deg,#1b1d27,#111219)!important}
+#companyProjectsPanel #companyProjectsList .project-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(#ff7188,#bd1e42)}
+#companyProjectsPanel #companyProjectsList .project-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#companyProjectsPanel #companyProjectsList .project-card-name{font-size:16px;font-weight:800;overflow-wrap:anywhere;color:#fff}
+#companyProjectsPanel #companyProjectsList .project-card-sub{font-size:10px;color:#999cab;margin-top:5px}
+#companyProjectsPanel #companyProjectsList .project-card-hours{font-size:25px;font-weight:850;letter-spacing:-1px;margin-top:19px;color:#fff;font-variant-numeric:tabular-nums}
+#companyProjectsPanel #companyProjectsList .project-card-hours small{font-size:11px;color:#a7a9b5;font-weight:500;letter-spacing:0}
+#companyProjectsPanel #companyProjectsList .project-card-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px;padding-top:13px;border-top:1px solid #ffffff12}
+#companyProjectsPanel #companyProjectsList .project-card-metrics span{display:block;color:#9295a3;font-size:10px}
+#companyProjectsPanel #companyProjectsList .project-card-metrics strong{display:block;color:#fff;font-size:13px;margin-top:5px;font-variant-numeric:tabular-nums}
+#companyProjectsPanel #companyProjectsList .project-card-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:16px!important}
+#companyProjectsPanel #companyProjectsList .project-card-actions button{width:100%;min-width:0;min-height:46px;white-space:normal;overflow-wrap:break-word;word-break:normal;padding:9px 8px;font-size:12px;line-height:1.25}
+#companyProjectsPanel #companyProjectsList .company-project-team,#companyProjectsPanel #companyProjectsList .company-project-admin-editor{margin-top:13px;padding-top:12px;border-top:1px solid #ffffff12}
+#companyProjectsPanel #companyProjectsList .company-project-team summary,#companyProjectsPanel #companyProjectsList .company-project-admin-editor summary{cursor:pointer;color:#cbd2df;font-size:12px;font-weight:750}
+@media(max-width:1100px){#companyProjectsPanel .company-project-layout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:720px){#companyProjectsPanel .company-project-layout{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}#companyProjectsPanel .company-project-toolbar-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}#companyProjectsPanel .company-project-toolbar-actions button{grid-column:1/-1}#companyProjectsPanel #companyProjectsList>.project-center-grid{grid-template-columns:1fr!important}#companyProjectsPanel #companyProjectsList .project-card{padding:17px!important}#companyProjectsPanel #companyProjectsList .project-card-hours{font-size:23px}}
+
+/* ===== myshift-company-expandable-navigation-v3 ===== */
+/* Céges MYSHIFT: lenyíló főmenü + aktív állapot + szélesebb asztali oldalsáv. */
+body.myshift-company-active nav.glass-nav .mobile-group-toggle{
+ display:flex!important;min-height:56px!important;height:auto!important;box-sizing:border-box!important;
+ border:1px solid rgba(255,255,255,.075)!important;border-radius:13px!important;
+ background:linear-gradient(145deg,#171c27,#10141d)!important;color:#c2c7d2!important;
+ font-size:12px!important;font-weight:800!important;
+ transition:background .16s ease,border-color .16s ease,color .16s ease!important;
+}
+body.myshift-company-active nav.glass-nav .mobile-group-toggle .nav-icon{
+ width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;color:#ff647d!important;
+}
+body.myshift-company-active nav.glass-nav .mobile-group-toggle .nav-icon svg{width:22px!important;height:22px!important}
+body.myshift-company-active nav.glass-nav .mobile-group-toggle.active{
+ color:#fff!important;border-color:rgba(255,91,117,.82)!important;
+ background:linear-gradient(110deg,rgba(241,43,75,.38),rgba(168,14,45,.18))!important;
+ box-shadow:inset 4px 0 #ff304f,0 0 0 1px rgba(238,35,69,.12),0 5px 17px rgba(0,0,0,.2)!important;font-weight:900!important;
+}
+body.myshift-company-active nav.glass-nav .mobile-group-toggle.active .nav-icon{color:#fff!important;filter:drop-shadow(0 0 5px rgba(255,91,117,.55))!important}
+body.myshift-company-active nav.glass-nav .nav-group{
+ display:none!important;margin:3px 0 7px 12px!important;padding:8px 0 8px 11px!important;gap:5px!important;
+ border-top:0!important;border-left:2px solid rgba(241,43,75,.48)!important;
+}
+body.myshift-company-active nav.glass-nav .nav-group.mobile-open{display:flex!important}
+body.myshift-company-active nav.glass-nav .nav-group .nav-group-label{
+ display:block!important;padding:0 8px 5px!important;color:#ff8295!important;font-size:9px!important;font-weight:850!important;letter-spacing:1.35px!important;
+}
+body.myshift-company-active nav.glass-nav .nav-group>button{min-height:44px!important;padding:0 10px!important;border-radius:10px!important;font-size:11px!important}
+body.myshift-company-active nav.glass-nav .nav-group>button .nav-icon{width:22px!important;height:22px!important;min-width:22px!important;flex:0 0 22px!important}
+body.myshift-company-active nav.glass-nav .nav-group>button .nav-icon svg{width:19px!important;height:19px!important}
+body.myshift-company-active nav.glass-nav .nav-group>button.active,
+body.myshift-company-active nav.glass-nav .nav-group>button[aria-current="page"]{
+ position:relative!important;color:#fff!important;border:1px solid rgba(255,91,117,.62)!important;
+ background:linear-gradient(100deg,rgba(241,43,75,.34),rgba(241,43,75,.10))!important;
+ box-shadow:inset 4px 0 #ff304f,0 4px 13px rgba(0,0,0,.16)!important;font-weight:900!important;
+}
+body.myshift-company-active nav.glass-nav .nav-group>button.active .nav-icon,
+body.myshift-company-active nav.glass-nav .nav-group>button[aria-current="page"] .nav-icon{color:#ff8295!important}
+@media(min-width:761px){
+ body.myshift-company-active nav.glass-nav{
+  width:174px!important;min-width:174px!important;max-width:174px!important;padding-left:11px!important;padding-right:11px!important;
+  gap:6px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ body.myshift-company-active header{left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important}
+ body.myshift-company-active main{left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important}
+ body.myshift-company-active nav.glass-nav .mobile-group-toggle{
+  flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;
+  padding:0 12px!important;text-align:left!important;white-space:normal!important;font-size:12px!important;
+ }
+ body.myshift-company-active nav.glass-nav .mobile-group-toggle:after{content:"⌄";margin-left:auto;color:#8e96a6;font-size:17px;line-height:1}
+ body.myshift-company-active nav.glass-nav .mobile-group-toggle[aria-expanded="true"]:after{content:"⌃";color:#ff8295}
+ body.myshift-company-active nav.glass-nav .nav-group{max-height:0!important;overflow:hidden!important;opacity:0!important;transition:max-height .18s ease,opacity .16s ease!important}
+ body.myshift-company-active nav.glass-nav .nav-group.mobile-open{max-height:70vh!important;overflow-y:auto!important;opacity:1!important}
+}
+@media(max-width:760px){
+ body.myshift-company-active nav.glass-nav .mobile-group-toggle{min-height:56px!important;flex:1 1 0!important;gap:4px!important;padding:4px 2px!important;border-radius:10px!important;font-size:9px!important}
+ body.myshift-company-active nav.glass-nav .mobile-group-toggle .nav-icon{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important}
+ body.myshift-company-active nav.glass-nav .nav-group{margin:0!important;padding:10px!important;border:1px solid rgba(255,255,255,.12)!important;border-left:2px solid rgba(241,43,75,.65)!important;border-radius:14px!important;background:rgba(13,16,23,.98)!important}
+ body.myshift-company-active nav.glass-nav button.mobile-group-toggle.active{border:1px solid rgba(255,91,117,.82)!important;background:linear-gradient(135deg,rgba(241,43,75,.42),rgba(168,14,45,.22))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 15px rgba(241,43,75,.16)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.myshift-company-active nav.glass-nav .mobile-group-toggle,body.myshift-company-active nav.glass-nav .nav-group{transition:none!important}
+}
+
+
+/* ===== myshift-company-calendar-identity-v1 ===== */
+#companyCalendarPanel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#companyCalendarPanel>.company-calendar-month-panel{position:relative!important;isolation:isolate!important;overflow:hidden!important;padding:22px!important;border:1px solid rgba(255,255,255,.105)!important;border-radius:15px!important;background:radial-gradient(ellipse at 92% 3%,rgba(242,61,91,.13),transparent 34%),linear-gradient(145deg,#171d28 0%,#111722 58%,#171923 100%)!important;box-shadow:0 22px 54px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035)!important}
+#companyCalendarPanel>.company-calendar-month-panel:before{content:"MYSHIFT / COMPANY MONTHLY PLANNER";display:block;margin:0 0 17px;padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.085);color:#788598;font-size:9px;font-weight:900;letter-spacing:2px}
+.company-calendar-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 14px}.company-calendar-metric{padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(145deg,rgba(35,42,57,.8),rgba(17,22,32,.8))}.company-calendar-metric small{display:block;color:#9da8b8;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.company-calendar-metric strong{display:block;margin-top:6px;color:#f4f5f8;font-size:19px;font-weight:900}.company-calendar-month-heading{display:grid!important;grid-template-columns:46px minmax(0,1fr) 46px!important;align-items:center!important;gap:12px!important;margin:0 0 18px!important}
+.company-calendar-month-heading h2{margin:0!important;color:#f4f5f8!important;font-size:clamp(21px,2vw,27px)!important;font-weight:900!important;letter-spacing:-.8px!important;text-align:center!important}
+.company-calendar-month-heading button{display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.11)!important;background:linear-gradient(145deg,#252d3b,#171e29)!important;color:#f5f6fa!important;font-size:26px!important;box-shadow:0 5px 13px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)!important}
+.company-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:7px!important}
+.company-calendar-grid .dayname{padding:9px 0 11px!important;color:#8793a7!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.35px!important;text-align:center!important;text-transform:uppercase!important}
+.company-calendar-grid>.calendar-day-empty{height:clamp(62px,6.2vw,78px)!important;border:0!important;background:transparent!important}
+.company-calendar-grid>.day{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;height:clamp(62px,6.2vw,78px)!important;min-height:0!important;padding:6px 2px!important;overflow:hidden!important;border-radius:12px!important;border:1px solid rgba(163,180,205,.12)!important;background:linear-gradient(155deg,#202938,#171e29)!important;color:#e8ebf1!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 12px rgba(0,0,0,.13)!important;font-weight:800!important;transition:transform .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease!important}
+.company-calendar-grid>.day:before{content:"";position:absolute;top:0;left:11px;right:11px;height:2px;border-radius:0 0 4px 4px;background:rgba(151,166,190,.18)}
+.company-calendar-grid>.day.work{background:linear-gradient(150deg,rgba(242,61,91,.19),rgba(35,34,47,.98) 66%)!important;border-color:rgba(242,61,91,.31)!important}.company-calendar-grid>.day.work:before{background:linear-gradient(90deg,#ff7188,#e83252)!important;box-shadow:0 0 11px rgba(242,61,91,.48)}
+.company-calendar-grid>.day.vacation{background:linear-gradient(150deg,rgba(69,189,131,.17),#1a2828 72%)!important;border-color:rgba(69,189,131,.3)!important;color:#9be6bb!important}.company-calendar-grid>.day.vacation:before{background:#45bd83!important;box-shadow:0 0 10px rgba(69,189,131,.35)}
+.company-calendar-grid>.day.sick{background:linear-gradient(150deg,rgba(214,163,84,.17),#29251f 72%)!important;border-color:rgba(214,163,84,.3)!important;color:#f0cb8b!important}.company-calendar-grid>.day.sick:before{background:#d6a354!important;box-shadow:0 0 10px rgba(214,163,84,.3)}
+.company-calendar-grid>.day.off{background:linear-gradient(145deg,#222c3a,#1a222e)!important;color:#c0cad8!important}
+.company-calendar-grid>.day.today:not(.selected){border-color:rgba(255,113,136,.75)!important;box-shadow:0 0 0 1px rgba(242,61,91,.13),0 0 22px rgba(242,61,91,.12),inset 0 0 16px rgba(242,61,91,.055)!important}
+.company-calendar-grid>.day.selected{background:radial-gradient(circle at 50% 0%,#ff8195,#ed3d5c 42%,#b91f3b)!important;border-color:#ff9aaa!important;color:#fff!important;box-shadow:0 0 0 2px rgba(255,91,119,.18),0 10px 24px rgba(196,31,61,.35),inset 0 1px 0 rgba(255,255,255,.22)!important}
+.company-calendar-grid>.day.selected:before{background:rgba(255,255,255,.85)!important}
+.company-calendar-grid>.day:not(.selected):hover{transform:translateY(-3px) scale(1.015)!important;border-color:rgba(255,113,136,.58)!important;box-shadow:0 10px 20px rgba(0,0,0,.25),0 0 15px rgba(242,61,91,.1)!important}
+.company-calendar-grid .calendar-day-number{font-size:clamp(14px,1.15vw,17px)!important;font-weight:900!important;line-height:1!important;font-variant-numeric:tabular-nums!important}
+.company-calendar-grid .calendar-day-hours{color:#dce1e9!important;font-size:clamp(9px,.75vw,11px)!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important}
+.company-calendar-grid .company-calendar-status-dot{position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;box-shadow:0 0 9px currentColor}.company-calendar-status-dot.pending{background:#ff405f;color:#ff405f}.company-calendar-status-dot.approved{background:#45bd83;color:#45bd83}.company-calendar-status-dot.rejected{background:#d6a354;color:#d6a354}
+.company-calendar-legend{display:flex!important;flex-wrap:wrap!important;gap:9px 15px!important;margin:18px 0 0!important;padding:13px 0 0!important;border-top:1px solid rgba(255,255,255,.075)!important}
+.company-calendar-legend span{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#9da8b8!important;font-size:10px!important;font-weight:750!important}.company-calendar-legend i{width:8px!important;height:8px!important;border-radius:3px!important;box-shadow:0 0 9px currentColor!important}
+.company-calendar-legend i.work,.company-calendar-legend i.pending{background:#f23d5b;color:#f23d5b}.company-calendar-legend i.vacation,.company-calendar-legend i.approved{background:#45bd83;color:#45bd83}.company-calendar-legend i.sick,.company-calendar-legend i.rejected{background:#d6a354;color:#d6a354}.company-calendar-legend i.off{background:#8e9eb5;color:#8e9eb5}
+@media(max-width:760px){.company-calendar-metrics{gap:6px;margin-bottom:10px}.company-calendar-metric{padding:9px}.company-calendar-metric strong{font-size:16px}#companyCalendarPanel>.company-calendar-month-panel{padding:15px!important;border-radius:13px!important}.company-calendar-month-heading{grid-template-columns:42px minmax(0,1fr) 42px!important;gap:8px!important;margin-bottom:14px!important}.company-calendar-month-heading h2{font-size:19px!important}.company-calendar-month-heading button{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}.company-calendar-grid{gap:4px!important}.company-calendar-grid .dayname{font-size:9px!important;letter-spacing:.5px!important;padding:7px 0 9px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:clamp(52px,12.5vw,65px)!important}.company-calendar-grid>.day{border-radius:9px!important;gap:4px!important;padding:5px 1px!important}.company-calendar-grid>.day:before{left:5px;right:5px;height:2px}.company-calendar-grid .calendar-day-number{font-size:13px!important}.company-calendar-grid .calendar-day-hours{font-size:8px!important;letter-spacing:-.2px!important}.company-calendar-grid>.day:not(.selected):hover{transform:none!important}}
+@media(max-width:380px){.company-calendar-grid{gap:3px!important}.company-calendar-grid>.calendar-day-empty,.company-calendar-grid>.day{height:49px!important}.company-calendar-grid .calendar-day-hours{font-size:7px!important}}
+@media(prefers-reduced-motion:reduce){.company-calendar-grid>.day,.company-calendar-month-heading button{transition:none!important}}
+.company-statistics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}.company-statistics-card{min-width:0;margin:14px 0;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,#1b2432,#111721)}.company-statistics-bars{display:grid;gap:12px}.company-statistics-bar-row{display:grid;grid-template-columns:minmax(58px,90px) minmax(40px,1fr) auto;align-items:center;gap:10px;min-width:0;color:#aab3c2;font-size:11px}.company-statistics-bar-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.company-statistics-bar-row>strong{color:#f3f5f8;font-size:11px;white-space:nowrap}.company-statistics-bar-track{height:9px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.07)}.company-statistics-bar-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a51f3b,#ff526f);box-shadow:0 0 12px rgba(255,48,79,.24)}.company-statistics-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.company-statistics-category-grid article{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025)}.company-statistics-category-grid span{color:#9da8b8;font-size:11px}.company-statistics-category-grid strong{color:#f5f6fa;font-size:16px}@media(max-width:760px){.company-statistics-grid{grid-template-columns:1fr}.company-statistics-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.company-statistics-bar-row{grid-template-columns:54px minmax(35px,1fr) auto;gap:7px}}

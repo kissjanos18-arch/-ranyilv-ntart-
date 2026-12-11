@@ -1,0 +1,10 @@
+/* A SAJÁT PWA csak a személyes felületet jeleníti meg; az eredeti személyes stílus változatlan. */
+body.myshift-app-sajat .workspace-switch-row,
+body.myshift-app-sajat #workspaceSwitcherDialog,
+body.myshift-app-sajat #myshiftHeaderNotificationButton,
+body.myshift-app-sajat [id^="company"],
+body.myshift-app-sajat [id^="platform"],
+body.myshift-app-sajat .company-create-box,
+body.myshift-app-sajat .company-workspace,
+body.myshift-app-sajat .platform-admin,
+body.myshift-app-sajat .company-notification-badge { display:none !important; }

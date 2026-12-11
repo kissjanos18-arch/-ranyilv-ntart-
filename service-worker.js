@@ -35,6 +35,16 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
 
+  // A régi, gyökér-scope PWA nem kezelheti az új, önálló alkalmazások útvonalait.
+  // Ezek saját, szűkebb scope-ú Service Workerrel és külön cache-névtérrel működnek.
+  if (url.origin === self.location.origin) {
+    const standaloneAppPaths = ["apps/sajat/", "apps/ceges/", "apps/kozponti/"]
+      .map(path => new URL(path, self.registration.scope).pathname);
+    if (standaloneAppPaths.some(path =>
+      url.pathname === path.slice(0, -1) || url.pathname.startsWith(path)
+    )) return;
+  }
+
   // Supabase adatforgalmat soha nem tárolunk a Service Worker cache-ben.
   if (url.hostname.endsWith(".supabase.co")) return;
 

@@ -1,0 +1,190 @@
+name: MYSHIFT three PWA syntax checks
+
+on:
+  pull_request:
+    paths:
+      - "apps/sajat/**"
+      - "apps/ceges/**"
+      - "apps/kozponti/**"
+      - "apps/shared/**"
+      - "apps/pwa-browser-smoke.integration.test.js"
+      - "supabase/migrations/**"
+      - "supabase/functions/reset-company-workspace/**"
+      - "supabase/functions/delete-myshift-account/**"
+      - ".github/workflows/myshift-three-pwa-syntax.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: myshift-three-pwa-syntax-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check account deletion and company clean-start Edge Functions
+        run: |
+          deno check supabase/functions/delete-myshift-account/index.ts
+          deno check supabase/functions/delete-myshift-account/rollback.test.ts
+          deno test --allow-read=supabase/functions/delete-myshift-account supabase/functions/delete-myshift-account/rollback.test.ts
+          deno check supabase/functions/reset-company-workspace/index.ts
+      - name: Check standalone JavaScript files
+        run: |
+          node --check apps/shared/company-membership-policy.js
+          node --check apps/shared/company-membership-policy.test.js
+          node --test apps/shared/company-membership-policy.test.js
+          node --check apps/shared/company-invitation-utils.js
+          node --check apps/shared/company-invitation-utils.test.js
+          node --test apps/shared/company-invitation-utils.test.js
+          node --check apps/sajat/personal-bootstrap.js
+          node --check apps/sajat/personal-access-gate.js
+          node --check apps/sajat/personal-access-gate.test.js
+          node --test apps/sajat/personal-access-gate.test.js
+          node --check apps/sajat/personal-app-lock.js
+          test -s apps/sajat/personal-app-boundary.css
+          test -s apps/sajat/personal-typography.css
+          test -s apps/sajat/personal-navigation.css
+          node --check apps/sajat/personal-shell.js
+          node --check apps/sajat/personal-data-utils.js
+          node --check apps/sajat/personal-data-utils.test.js
+          node --test apps/sajat/personal-data-utils.test.js
+          node --check apps/sajat/personal-time-utils.js
+          node --check apps/sajat/personal-time-utils.test.js
+          node --test apps/sajat/personal-time-utils.test.js
+          node --check apps/sajat/personal-calendar-utils.js
+          node --check apps/sajat/personal-calendar-utils.test.js
+          node --test apps/sajat/personal-calendar-utils.test.js
+          node --check apps/sajat/personal-work-utils.js
+          node --check apps/sajat/personal-work-utils.test.js
+          node --test apps/sajat/personal-work-utils.test.js
+          node --check apps/sajat/personal-dashboard-utils.js
+          node --check apps/sajat/personal-dashboard-utils.test.js
+          node --test apps/sajat/personal-dashboard-utils.test.js
+          # Heatmap tests cover leap years, categories, and escaped labels.
+          node --check apps/sajat/personal-shell-boundary.test.js
+          node --test apps/sajat/personal-shell-boundary.test.js
+          node --check apps/sajat/cloud-sync-engine.js
+          node --check apps/sajat/cloud-sync-engine.test.js
+          node --test apps/sajat/cloud-sync-engine.test.js
+          node --check apps/sajat/owner-cloud-routing.js
+          node --check apps/sajat/owner-cloud-routing.test.js
+          node --test apps/sajat/owner-cloud-routing.test.js
+          node --check apps/sajat/owner-storage.js
+          node --check apps/sajat/owner-storage.test.js
+          node --test apps/sajat/owner-storage.test.js
+          node --check apps/sajat/owner-storage-bridge.js
+          node --check apps/sajat/owner-storage-bridge.test.js
+          node --test apps/sajat/owner-storage-bridge.test.js
+          node --check apps/sajat/owner-storage-session.js
+          node --check apps/sajat/owner-storage-session.test.js
+          node --test apps/sajat/owner-storage-session.test.js
+          node --check apps/sajat/storage-migration.js
+          node --check apps/sajat/storage-migration.test.js
+          test -s apps/ceges/company-base.css
+          test -s apps/ceges/company-shell.css
+          node --check apps/ceges/company-domain-utils.js
+          node --check apps/ceges/company-permissions.js
+          node --check apps/ceges/company-report-utils.js
+          node --check apps/ceges/company-report-aggregates.js
+          node --check apps/ceges/company-report-aggregates.test.js
+          node --test apps/ceges/company-report-aggregates.test.js
+          node --check apps/ceges/company-report-utils.test.js
+          node --test apps/ceges/company-report-utils.test.js
+          node --check apps/ceges/company-permissions.test.js
+          node --test apps/ceges/company-permissions.test.js
+          node --check apps/ceges/company-domain-utils.test.js
+          node --test apps/ceges/company-domain-utils.test.js
+          node --check apps/ceges/company-clean-start.test.js
+          node --check supabase/functions/reset-company-workspace/core.js
+          node --test apps/ceges/company-clean-start.test.js
+          node --check apps/ceges/company.js
+          node --check apps/ceges/company-bootstrap.js
+          node --check apps/ceges/company-pwa-install.js
+          test -s apps/kozponti/central-pwa-install.js
+          node --check apps/kozponti/central-pwa-install.js
+          node --check apps/kozponti/central-access-policy.js
+          node --check apps/kozponti/central-access-policy.test.js
+          node --test apps/kozponti/central-access-policy.test.js
+          node --check apps/kozponti/central.js
+          node --check apps/ceges/company-boundary.test.js
+          node --test apps/ceges/company-boundary.test.js
+          node --check apps/kozponti/central-boundary.test.js
+          node --test apps/kozponti/central-boundary.test.js
+          node --check apps/shared/runtime.js
+          node --check apps/shared/dom.js
+          node --check apps/shared/dom.test.js
+          node --test apps/shared/dom.test.js
+          node --check apps/shared/runtime-boundary.test.js
+          node --test apps/shared/runtime-boundary.test.js
+          node --check apps/shared/service-worker-boundary.test.js
+          node --test apps/shared/service-worker-boundary.test.js
+          node --check apps/shared/pwa-installation-boundary.test.js
+          node --test apps/shared/pwa-installation-boundary.test.js
+          node --test supabase/migrations/*.test.js
+      - name: Extract and check inline JavaScript in all PWA HTML files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          files = [
+              # SAJÁT index.html is a legacy monolithic document containing
+              # generated print HTML inside JavaScript strings. A simple HTML
+              # raw-text extractor truncates those strings and creates false
+              # syntax errors. Its external JS modules are checked above.
+              "apps/ceges/index.html",
+              "apps/ceges/company-workspace.html",
+              "apps/kozponti/index.html",
+          ]
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.blocks = []
+                  self.current = None
+                  self.is_js = False
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  script_type = (attrs.get("type") or "").lower()
+                  self.is_js = not script_type or script_type in (
+                      "text/javascript", "application/javascript", "module"
+                  )
+                  self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None and self.is_js:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      if self.is_js and "".join(self.current).strip():
+                          self.blocks.append("".join(self.current))
+                      self.current = None
+                      self.is_js = False
+
+          for index, filename in enumerate(files):
+              parser = Scripts()
+              parser.feed(Path(filename).read_text(encoding="utf-8"))
+              output = Path(f"/tmp/myshift-inline-{index}.js")
+              output.write_text("\n;\n".join(parser.blocks), encoding="utf-8")
+              print(f"{filename}: {len(parser.blocks)} inline JavaScript block(s)")
+              if parser.blocks:
+                  import subprocess
+                  subprocess.run(["node", "--check", str(output)], check=True)
+          PY

@@ -1,0 +1,127 @@
+name: MYSHIFT SAJÁT storage migration tests
+
+on:
+  pull_request:
+    paths:
+      - "apps/sajat/storage-migration.js"
+      - "apps/sajat/owner-storage.js"
+      - "apps/sajat/owner-storage.test.js"
+      - "apps/sajat/owner-storage-session.js"
+      - "apps/sajat/owner-storage-session.test.js"
+      - "apps/sajat/owner-storage-bridge.js"
+      - "apps/sajat/owner-storage-bridge.test.js"
+      - "apps/sajat/owner-cloud-routing.js"
+      - "apps/sajat/owner-cloud-routing.test.js"
+      - "apps/sajat/index.html"
+      - "apps/sajat/service-worker.js"
+      - "apps/sajat/storage-migration.test.js"
+      - "apps/sajat/migration-coordinator.js"
+      - "apps/sajat/migration-coordinator.test.js"
+      - "apps/sajat/migration-lifecycle.js"
+      - "apps/sajat/migration-lifecycle.test.js"
+      - "apps/sajat/cloud-sync-engine.js"
+      - "apps/sajat/cloud-sync-engine.test.js"
+      - "apps/sajat/cloud-sync-lifecycle.js"
+      - "apps/sajat/cloud-sync-lifecycle.test.js"
+      - "apps/sajat/cloud-sync-integration.test.js"
+      - "apps/sajat/indexeddb-copy-engine.js"
+      - "apps/sajat/indexeddb-copy-engine.test.js"
+      - "apps/sajat/indexeddb-migration.js"
+      - "apps/sajat/indexeddb-migration.test.js"
+      - "apps/sajat/indexeddb-existing-target-merge.integration.test.js"
+      - "apps/sajat/indexeddb-app-cutover-routing.test.js"
+      - "apps/sajat/personal-shell-boundary.test.js"
+      - "apps/sajat/personal-migration-panel.js"
+      - "apps/sajat/personal-migration-panel.test.js"
+      - "apps/shared/runtime-boundary.test.js"
+      - "apps/shared/runtime.js"
+      - "apps/sajat/personal-bootstrap.js"
+      - "apps/ceges/**"
+      - "apps/kozponti/**"
+      - "apps/shared/**"
+      - "apps/root-service-worker-boundary.test.js"
+      - "apps/ceges/company-bootstrap.js"
+      - "apps/ceges/company.js"
+      - "supabase/migrations/**"
+      - "supabase/functions/reset-company-workspace/**"
+      - "apps/kozponti/central.js"
+      - ".github/workflows/sajat-storage-migration-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: myshift-sajat-storage-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  storage-migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Supabase migration privilege boundaries
+        run: node --test --test-reporter=spec supabase/migrations/*.test.js
+
+      - name: Run storage migration and three-app boundary tests
+        run: node --test apps/sajat/cloud-sync-engine.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/personal-migration-panel.test.js apps/sajat/indexeddb-copy-engine.test.js apps/sajat/owner-cloud-routing.test.js apps/sajat/owner-storage-bridge.test.js apps/sajat/owner-storage-session.test.js apps/sajat/owner-storage.test.js apps/sajat/storage-migration.test.js apps/sajat/indexeddb-migration.test.js apps/sajat/indexeddb-existing-target-merge.integration.test.js apps/sajat/indexeddb-app-cutover-routing.test.js apps/sajat/personal-shell-boundary.test.js apps/sajat/migration-coordinator.test.js apps/sajat/migration-lifecycle.test.js apps/sajat/cloud-sync-lifecycle.test.js apps/sajat/cloud-sync-integration.test.js apps/shared/runtime-boundary.test.js
+
+  sajat-complete-regression:
+    name: SAJÁT complete regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        timeout-minutes: 4
+        run: npx playwright install chromium
+      - name: Run every SAJÁT test file
+        run: node --test --test-reporter=spec apps/sajat/*.test.js
+
+  company-regression:
+    name: CÉGES complete regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run all CÉGES tests
+        run: node --test --test-reporter=spec apps/ceges/*.test.js
+
+  central-regression:
+    name: KÖZPONTI complete regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run all KÖZPONTI tests
+        run: node --test --test-reporter=spec apps/kozponti/*.test.js
+
+  shared-regression:
+    name: SHARED and root-boundary regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run all shared infrastructure tests
+        run: node --test --test-reporter=spec apps/shared/*.test.js apps/root-service-worker-boundary.test.js
+
