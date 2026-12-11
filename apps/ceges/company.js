@@ -284,25 +284,7 @@ async function myshiftCompanySetWorkApprovalRequired(required){
 }
 let myshiftCompanyAuditAccess=false;
 let myshiftCompanyProjectManagerAccess=false;
-async function myshiftCompanyEnsureCleanStart(organizationId,isCurrent){
- const {data,error}=await myshiftSupabase.functions.invoke("reset-company-workspace",{body:{organization_id:organizationId}});
- if(!isCurrent())return false;
- if(error)throw error;
- if(data?.status==="complete")return true;
- if(data?.status==="admin-required"){
-  const empty=$("companyWorkspaceEmpty");
-  if(empty){empty.classList.remove("hidden");empty.textContent="A régi céges munkaidő- és projektadatok törlését először aktív Cégvezető vagy Céges rendszergazda fiókkal kell elindítani. Addig a régi céges adatokat nem jelenítjük meg.";}
-  myshiftCloudStatus("A céges tiszta induláshoz Cégvezetői vagy Céges rendszergazdai belépés szükséges.",true);
-  return false;
- }
- if(data?.status==="in-progress"){
-  const empty=$("companyWorkspaceEmpty");
-  if(empty){empty.classList.remove("hidden");empty.textContent="A céges adattár tiszta indulása már folyamatban van. Várj néhány percet, majd frissítsd az oldalt.";}
-  myshiftCloudStatus("A céges adattár tiszta indulása folyamatban van.");
-  return false;
- }
- throw new Error(data?.error||"A céges tiszta indulás nem adott vissza ellenőrizhető eredményt.");
-}
+// A céges munkaterület kiválasztása nem indíthat adattörlést.
 async function myshiftCompanySelectOrganization(organizationId){
  if(!organizationId||!myshiftSupabase||!myshiftCloudUser)return;
  const workspaceGeneration=++myshiftCompanyWorkspaceGeneration;
@@ -314,20 +296,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  myshiftCompanyOrganizationId=organizationId;
  myshiftCompanyCalendarMembersOrganizationId="";myshiftCompanyCalendarMembers=[];
  if(!await myshiftCompanyVerifyActiveAccess(workspaceGeneration)||!isCurrent())return false;
- const cleanStartPanel=$("companyWorkspaceEmpty");
- if(cleanStartPanel){cleanStartPanel.classList.remove("hidden");cleanStartPanel.textContent="A céges adattár biztonságos előkészítése…";}
- queryAll("#company-workspace .company-route-panel,#company-workspace .panel").forEach(panel=>panel.classList.add("hidden"));
- try{
-  const cleanStartReady=await myshiftCompanyEnsureCleanStart(organizationId,isCurrent);
-  if(!isCurrent())return false;
-  if(!cleanStartReady)return false;
-  cleanStartPanel?.classList.add("hidden");
- }catch(error){
-  if(!isCurrent())return false;
-  if(cleanStartPanel){cleanStartPanel.classList.remove("hidden");cleanStartPanel.textContent="A céges adattár tiszta indulása nem sikerült. A régi adatokat biztonsági okból nem töltöttük be. Részletek: "+(error?.message||"ismeretlen hiba");}
-  myshiftCloudStatus("A céges tiszta indulás nem sikerült; a régi adatokat nem töltöttük be.",true);
-  return false;
- }
+ // A kiválasztás után a meglévő céges adatok változatlanul betöltődnek.
  try{localStorage.setItem("myshift_ceges_org_"+myshiftCloudUser.id,organizationId);}catch(error){console.warn("A céges munkaterület-választás mentése nem sikerült:",error);}
  const org=myshiftCompanyOrganizations.find(item=>item.id===organizationId);
  const membership=myshiftCompanyMemberships.find(item=>item.organization_id===organizationId);
