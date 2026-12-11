@@ -5,11 +5,12 @@ const path=require("node:path");
 const vm=require("node:vm");
 const test=require("node:test");
 const source=fs.readFileSync(path.join(__dirname,"personal-access-gate.js"),"utf8");
-function setup({userId="user-1",getUserId,rpc,isCurrent,onChange}={}){
+function setup({userId="user-1",getUserId,getSessionKey,rpc,isCurrent,onChange}={}){
  const window={};vm.runInNewContext(source,{window,globalThis:{}});
  const gate=window.MYSHIFT_PERSONAL_ACCESS_GATE.createPersonalWorkspaceAccessGate({
   rpc:rpc||(async()=>({data:true,error:null})),
   getUserId:getUserId||(()=>userId),
+  getSessionKey:getSessionKey||(()=>"session-1"),
   isCurrent:isCurrent||(()=>true),
   onChange
  });
@@ -51,4 +52,13 @@ test("activation requires a positive server confirmation",async()=>{
 test("clear removes cached access between sessions",async()=>{
  const {gate}=setup();await gate.check();gate.clear();
  assert.deepEqual({...gate.getState()},{userId:"",hasAccess:null});
+});
+
+test("a stale response from an earlier login of the same account is rejected",async()=>{
+ let revision=1,resolve;
+ const {gate}=setup({getSessionKey:()=>revision,rpc:()=>new Promise(r=>resolve=r),isCurrent:()=>true});
+ const pending=gate.check();revision=2;resolve({data:true,error:null});
+ const result=await pending;
+ assert.equal(result.ok,false);assert.equal(result.code,"stale-session");
+ assert.equal(gate.getState().userId,"");
 });
