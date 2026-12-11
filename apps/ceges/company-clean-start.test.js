@@ -101,37 +101,13 @@ test("JOB FILE removal uses Storage API in batches and validates every path", as
   await assert.rejects(() => core.removeCompanyJobFileStoragePaths(bucket, org, [project + "/" + file + "/" + file]), /tárhelyútvonala/);
 });
 
-test("server reset touches only operational records and keeps organization, membership, payroll and other company data", async () => {
-  const core = await corePromise;
-  assert.deepEqual(core.COMPANY_CLEAN_START_DELETE_TABLES, [
-    "organization_work_entry_edit_requests",
-    "organization_work_entries",
-    "organization_job_files",
-    "organization_job_folders",
-    "organization_projects"
-  ]);
-  for (const preserved of [
-    "organizations", "organization_members", "organization_invitations",
-    "organization_work_groups", "organization_payroll_settings",
-    "organization_payroll_monthly_adjustments", "organization_vehicles",
-    "organization_drives", "organization_drive_sessions",
-    "organization_drive_gps_points", "organization_shift_assignments",
-    "organization_notifications"
-  ]) assert.ok(core.COMPANY_CLEAN_START_PRESERVED_TABLES.includes(preserved));
-  assert.match(functionSource, /\.from\(table\)\.delete\(\)\.eq\("organization_id", organizationId\)/);
-  assert.match(functionSource, /COMPANY_CLEAN_START_DELETE_TABLES\.filter/);
-  assert.match(functionSource, /isCompanyCleanStartBaseProject/);
-  assert.match(functionSource, /Fotók/);
-  assert.match(functionSource, /Munkalapok/);
-  assert.match(functionSource, /\.from\("organization_projects"\)\.delete\(\)/);
-  assert.doesNotMatch(functionSource, /\.from\("organization_members"\)\.delete\(/);
-  assert.doesNotMatch(functionSource, /\.from\("organizations"\)\.delete\(/);
-  assert.doesNotMatch(functionSource, /\.from\("organization_payroll_settings"\)\.delete\(/);
-  assert.doesNotMatch(functionSource, /\.from\("organization_drives"\)\.delete\(/);
-  assert.match(functionSource, /organization_audit_log/);
-  assert.match(functionSource, /COMPANY_CLEAN_START_AUDIT_TABLES/);
+test("company clean-start endpoint is disabled and workspace selection never invokes it", () => {
+  assert.match(functionSource, /company-reset-disabled/);
+  assert.match(functionSource, /reset_performed: false/);
+  assert.doesNotMatch(functionSource, /\.from\([^)]*\)\.delete\(/);
+  assert.doesNotMatch(functionSource, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(companySource, /reset-company-workspace/);
 });
-
 test("company workspace blocks old-data views until the server confirms clean start", () => {
   const selectStart = companySource.indexOf("async function myshiftCompanySelectOrganization(");
   const cleanStartCall = companySource.indexOf("await myshiftCompanyEnsureCleanStart(organizationId,isCurrent)", selectStart);
