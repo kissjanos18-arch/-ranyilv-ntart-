@@ -55,7 +55,8 @@ window.supabase = {
           if (smokeScenario.deferAccountAction) {
             return new Promise(resolve => window.__MYSHIFT_RESOLVE_ACCOUNT_ACTIONS__.push(resolve));
           }
-          return { data: smokeScenario.functionResponse || { success: true }, error: smokeScenario.functionError || null };
+          const defaultResponse = name === "reset-company-workspace" ? { status: "complete" } : { success: true };
+          return { data: smokeScenario.functionResponse || defaultResponse, error: smokeScenario.functionError || null };
         }
       },
       from(table) {
