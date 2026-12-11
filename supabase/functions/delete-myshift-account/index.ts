@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { restoreDeletionGateAfterFailure } from "./rollback.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://kissjanos18-arch.github.io",
@@ -179,11 +180,13 @@ Deno.serve(async (req: Request) => {
       }
     };
 
+    const restoreAfterDeletionFailure = async () =>
+      restoreDeletionGateAfterFailure(restoreMembershipsAfterFailure, restoreAccountBanAfterFailure);
+
     // If token revocation fails, restore the memberships changed by this request.
     const { error: revokeError } = await admin.auth.admin.signOut(token, "global");
     if (revokeError) {
-      await restoreMembershipsAfterFailure();
-      await restoreAccountBanAfterFailure();
+      await restoreAfterDeletionFailure();
       throw revokeError;
     }
 
@@ -191,8 +194,7 @@ Deno.serve(async (req: Request) => {
     // suspended above; the revoked session can be recreated by signing in again.
     const { error: accountDeleteError } = await admin.auth.admin.deleteUser(userData.user.id, true);
     if (accountDeleteError) {
-      await restoreMembershipsAfterFailure();
-      await restoreAccountBanAfterFailure();
+      await restoreAfterDeletionFailure();
       throw accountDeleteError;
     }
 
