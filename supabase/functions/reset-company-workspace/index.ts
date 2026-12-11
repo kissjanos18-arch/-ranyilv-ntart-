@@ -188,18 +188,31 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: projects, error: projectsError } = await admin.from("organization_projects")
-        .select("id,name").eq("organization_id", organizationId).order("id", { ascending: true });
+        .select("id,name,created_by").eq("organization_id", organizationId).order("id", { ascending: true });
       if (projectsError) throw projectsError;
-      const preservedBaseProjects: string[] = [];
+      const preservedBaseProjects: Array<{ id: string; name: string; created_by: string }> = [];
       for (const project of projects || []) {
         // The database explicitly protects the Műhely base project for every worker.
         if (isCompanyCleanStartBaseProject(project.name)) {
-          preservedBaseProjects.push(project.name);
+          preservedBaseProjects.push({ id: project.id, name: project.name, created_by: project.created_by });
           continue;
         }
         const { error } = await admin.from("organization_projects").delete()
           .eq("id", project.id).eq("organization_id", organizationId);
         if (error) throw new Error("A(z) " + (project.name || "céges projekt") + " projekt törlése nem sikerült: " + error.message);
+      }
+
+      // The protected Műhely base project is retained, with its four standard empty JOB FILE folders recreated.
+      for (const project of preservedBaseProjects) {
+        const { error: seedError } = await admin.from("organization_job_folders").insert(
+          ["Fotók", "Munkalapok", "Ajánlatok", "Egyéb dokumentumok"].map(name => ({
+            organization_id: organizationId,
+            project_id: project.id,
+            name,
+            created_by: project.created_by,
+          }))
+        );
+        if (seedError) throw new Error("A Műhely alapmappáinak visszaállítása nem sikerült: " + seedError.message);
       }
 
       await assertStillAuthorized();
@@ -215,7 +228,17 @@ Deno.serve(async (req: Request) => {
       const unexpectedProjects = (remainingProjects || []).filter(project =>
         !isCompanyCleanStartBaseProject(project.name)
       );
-      if (after.workEntries || after.editRequests || after.jobFolders || after.jobFiles || unexpectedProjects.length) {
+      const { data: remainingFolders, error: remainingFoldersError } = await admin.from("organization_job_folders")
+        .select("id,project_id,name").eq("organization_id", organizationId);
+      if (remainingFoldersError) throw remainingFoldersError;
+      const expectedFolderNames = ["Fotók", "Munkalapok", "Ajánlatok", "Egyéb dokumentumok"];
+      const expectedFolderKeys = new Set(preservedBaseProjects.flatMap(project =>
+        expectedFolderNames.map(name => project.id + ":" + name)
+      ));
+      const actualFolderKeys = new Set((remainingFolders || []).map(folder => folder.project_id + ":" + folder.name));
+      const foldersMatch = actualFolderKeys.size === expectedFolderKeys.size &&
+        [...expectedFolderKeys].every(key => actualFolderKeys.has(key));
+      if (after.workEntries || after.editRequests || after.jobFiles || unexpectedProjects.length || !foldersMatch) {
         throw new Error("A céges tiszta indulás visszaellenőrzése nem igazolta az üres adattárat.");
       }
 
@@ -236,8 +259,9 @@ Deno.serve(async (req: Request) => {
           deletedEditRequests: before.editRequests,
           deletedProjects: before.projects - preservedBaseProjects.length,
           deletedJobFolders: before.jobFolders,
+          recreatedMűhelyBaseFolders: expectedFolderKeys.size,
           deletedJobFiles: before.jobFiles,
-          preservedBaseProjects,
+          preservedBaseProjects: preservedBaseProjects.map(project => project.name),
           preserved: ["organization", "memberships", "roles", "platform-admin", "payroll-settings", "vehicles", "driving-history", "shifts", "notifications"]
         },
         changed_at: new Date().toISOString(),
