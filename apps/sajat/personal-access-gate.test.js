@@ -8,7 +8,7 @@ const source=fs.readFileSync(path.join(__dirname,"personal-access-gate.js"),"utf
 function setup({userId="user-1",getUserId,rpc,isCurrent,onChange}={}){
  const window={};vm.runInNewContext(source,{window,globalThis:{}});
  const gate=window.MYSHIFT_PERSONAL_ACCESS_GATE.createPersonalWorkspaceAccessGate({
-  rpc:rpc||async()=>({data:true,error:null}),
+  rpc:rpc||(async()=>({data:true,error:null})),
   getUserId:getUserId||(()=>userId),
   isCurrent:isCurrent||(()=>true),
   onChange
