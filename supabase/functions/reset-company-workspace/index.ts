@@ -4,6 +4,7 @@ import {
   COMPANY_CLEAN_START_MARKER_TABLE,
   assertCompanyJobFilePath,
   companyCleanStartMarkerId,
+  isCompanyCleanStartBaseProject,
   isCompanyCleanStartManager,
   listCompanyJobFileStoragePaths,
   removeCompanyJobFileStoragePaths,
@@ -192,7 +193,7 @@ Deno.serve(async (req: Request) => {
       const preservedBaseProjects: string[] = [];
       for (const project of projects || []) {
         // The database explicitly protects the Műhely base project for every worker.
-        if (String(project.name || "").trim().toLowerCase() === "műhely") {
+        if (isCompanyCleanStartBaseProject(project.name)) {
           preservedBaseProjects.push(project.name);
           continue;
         }
@@ -212,7 +213,7 @@ Deno.serve(async (req: Request) => {
         .select("id,name").eq("organization_id", organizationId);
       if (remainingProjectsError) throw remainingProjectsError;
       const unexpectedProjects = (remainingProjects || []).filter(project =>
-        String(project.name || "").trim().toLowerCase() !== "műhely"
+        !isCompanyCleanStartBaseProject(project.name)
       );
       if (after.workEntries || after.editRequests || after.jobFolders || after.jobFiles || unexpectedProjects.length) {
         throw new Error("A céges tiszta indulás visszaellenőrzése nem igazolta az üres adattárat.");
