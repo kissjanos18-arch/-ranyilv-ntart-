@@ -563,7 +563,7 @@ test("migration receives an explicit cloud-sync result instead of inferring succ
  assert.match(source,/status:"conflict-review-required"/);
  assert.match(source,/status:"retry-required",code:"sync-error"/);
  const migrationStart=source.indexOf("async executePreparedCopy()");
- const migrationEnd=source.indexOf("\\n }\\n});",migrationStart);
+ const migrationEnd=source.indexOf("\n }\n});",migrationStart);
  const migration=source.slice(migrationStart,migrationEnd);
  assert.match(migration,/const syncResult=await myshiftCloudSyncNow\(\)/);
  assert.match(migration,/syncResult\?\.status==="synchronized"/);
@@ -571,7 +571,7 @@ test("migration receives an explicit cloud-sync result instead of inferring succ
 
 test("cloud upload reports verified write, conflict, and stale-session outcomes to its caller",()=>{
  const start=source.indexOf("async function myshiftCloudUploadCore(");
- const end=source.indexOf("\\nfunction myshiftCloudEnsureLifecycleSession",start);
+ const end=source.indexOf("\nfunction myshiftCloudEnsureLifecycleSession",start);
  const upload=source.slice(start,end);
  assert.match(upload,/status:"synchronized",code:"remote-write-verified"/);
  assert.match(upload,/status:"conflict-review-required"/);
@@ -583,7 +583,7 @@ test("cloud upload reports verified write, conflict, and stale-session outcomes 
 test("SAJÁT inline application scripts are syntactically valid JavaScript",()=>{
  const scripts=[...source.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).filter(code=>code.trim());
  assert.ok(scripts.length>0);
- scripts.forEach((code,index)=>{try{new vm.Script(code,{filename:"sajat-inline-"+index+".js"});}catch(error){const match=String(error.stack||"").match(/sajat-inline-\\d+\\.js:(\\d+)/);const line=match?Number(match[1]):0;const excerpt=line?code.split("\\n").slice(Math.max(0,line-3),line+2).join("\\n"):"";throw new Error("Inline script "+index+" syntax error: "+error.message+" at line "+line+"; "+excerpt+"; stack="+error.stack);}});
+ scripts.forEach((code,index)=>{try{new vm.Script(code,{filename:"sajat-inline-"+index+".js"});}catch(error){const match=String(error.stack||"").match(/sajat-inline-\\d+\\.js:(\\d+)/);const line=match?Number(match[1]):0;const excerpt=line?code.split("\n").slice(Math.max(0,line-3),line+2).join("\n"):"";throw new Error("Inline script "+index+" syntax error: "+error.message+" at line "+line+"; "+excerpt+"; stack="+error.stack);}});
 });
 
 test("cloud conflict resolution re-reads the latest row and preserves changed or failed conflicts",()=>{
@@ -698,14 +698,14 @@ test("fresh-start marker prevents fallback to legacy localStorage when owner val
 
 test("owner-scoped local snapshots remain writable while remote cloud sync is not ready",()=>{
  const guardStart=source.indexOf("function myshiftCloudCanWriteLocalState()");
- const guardEnd=source.indexOf("\\nfunction myshiftCloudBlockUnownedLocalWrite",guardStart);
+ const guardEnd=source.indexOf("\nfunction myshiftCloudBlockUnownedLocalWrite",guardStart);
  const guard=source.slice(guardStart,guardEnd);
  assert.ok(guardStart>=0&&guardEnd>guardStart);
  assert.match(guard,/route\\.ownerId!==myshiftCloudUser\\?\\.id/);
  assert.match(guard,/localStorage\\.getItem\\(myshiftCloudOwnerKey\\)===route\\.ownerId/);
  assert.doesNotMatch(guard,/myshiftCloudReady!==true/);
  const persistStart=source.indexOf("function persist()");
- const persistEnd=source.indexOf("\\nfunction monthEntries",persistStart);
+ const persistEnd=source.indexOf("\nfunction monthEntries",persistStart);
  const persist=source.slice(persistStart,persistEnd);
  assert.match(persist,/const ownerSave=myshiftCloudPersistOwnerSnapshot\\(\\)/);
  assert.match(persist,/return ownerSave/);
@@ -714,7 +714,7 @@ test("owner-scoped local snapshots remain writable while remote cloud sync is no
 
 test("daily work save reports success only after owner snapshot persistence is verified",()=>{
  const start=source.indexOf("function saveWork()");
- const end=source.indexOf("\\nfunction deleteWork",start);
+ const end=source.indexOf("\nfunction deleteWork",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  assert.match(body,/const saveResult=persist\\(\\)/);
