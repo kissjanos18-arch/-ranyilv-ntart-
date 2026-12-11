@@ -304,16 +304,25 @@
         }
         const refreshEvents = new Set(["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"]);
         if (activeUserId === user.id && !refreshEvents.has(state.event)) return;
-        // Hitelesitesi esemenyeknel ujra ellenorizzuk a platformjogosultsagot.
-        // A korabbi ellenorzes es a regi adatlekeresek eredmenye ervenytelenedik.
+        // Meglévő, már jóváhagyott admin munkamenetnél a tokenfrissítés
+        // háttér-ellenőrzés: egy átmeneti hálózati hiba ne mutasson hamis kijelentkezést.
+        const preserveAdminPanel = activeUserId === user.id &&
+          (state.event === "TOKEN_REFRESHED" || state.event === "USER_UPDATED") &&
+          !$("central-admin-panel").hidden;
+        const activeTab = [...queryAll("[data-central-tab]")].find(button => button.classList.contains("is-active"))?.dataset.centralTab || "overview";
         adminDataGeneration++;
         userListGeneration++;
         activeUserId = user.id;
         const generation = ++checkGeneration;
-        $("central-admin-panel").hidden = true;
-        $("central-auth-panel").hidden = false;
-        $("central-login-button").disabled = true;
-        status("Platform-főadmin jogosultság ellenőrzése…");
+        if (!preserveAdminPanel) {
+          $("central-admin-panel").hidden = true;
+          $("central-auth-panel").hidden = false;
+          $("central-login-button").disabled = true;
+          status("Platform-főadmin jogosultság ellenőrzése…");
+        } else {
+          const notice = $("central-global-status");
+          if (notice) notice.textContent = "A központi munkamenet ellenőrzése…";
+        }
         try {
           let checkTimeout;
           let result;
@@ -340,17 +349,35 @@
           $("central-user-email").textContent = user.email || "Bejelentkezett főadmin";
           $("central-auth-panel").hidden = true;
           $("central-admin-panel").hidden = false;
-          setPane("overview");
-          loadDashboard();
+          if (preserveAdminPanel) {
+            const notice = $("central-global-status");
+            if (notice) notice.textContent = "A munkamenet és a platform-főadmin jogosultság rendben.";
+            setPane(activeTab);
+          } else {
+            setPane("overview");
+            loadDashboard();
+          }
         } catch (error) {
           if (generation !== checkGeneration || activeUserId !== user.id || !isCurrentAuthRevision(revision, user.id)) return;
           const timedOut = /időtúllépés|timeout/i.test(String(error?.message || ""));
-          showSignedOut(
-            timedOut
-              ? "A főadmin-jogosultság ellenőrzése túl sokáig tartott. A központi felület biztonságosan zárolva maradt. Próbáld újra a Belépés gombbal."
-              : "A jogosultság nem ellenőrizhető. A központi felület zárolva maradt. Próbáld újra a Belépés gombbal.",
-            true
-          );
+          if (preserveAdminPanel && window.MYSHIFT_RUNTIME.user?.id === user.id) {
+            // A korábban igazolt admin felület maradjon nyitva, ha csak az
+            // időszakos újraellenőrzés hálózati hibája történt. Minden RPC
+            // továbbra is szerveroldali jogosultság-ellenőrzést végez.
+            $("central-auth-panel").hidden = true;
+            $("central-admin-panel").hidden = false;
+            const notice = $("central-global-status");
+            if (notice) notice.textContent = timedOut
+              ? "A munkamenet megmaradt. A jogosultság háttérellenőrzése időtúllépés miatt most nem sikerült; a központi felület újrapróbálja a következő ellenőrzéskor."
+              : "A munkamenet megmaradt. A jogosultság háttérellenőrzése átmenetileg nem sikerült; a központi felület újrapróbálja a következő ellenőrzéskor.";
+          } else {
+            showSignedOut(
+              timedOut
+                ? "A főadmin-jogosultság ellenőrzése túl sokáig tartott. A központi felület biztonságosan zárolva maradt. Próbáld újra a Belépés gombbal."
+                : "A jogosultság nem ellenőrizhető. A központi felület zárolva maradt. Próbáld újra a Belépés gombbal.",
+              true
+            );
+          }
           console.error("MYSHIFT központi jogosultságellenőrzés:", error);
         }
       }

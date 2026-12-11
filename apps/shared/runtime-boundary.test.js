@@ -343,6 +343,6 @@ test("company and central entry points fail closed before mounting app-specific 
 test("CÉGES and KÖZPONTI invalidate old Service Worker caches when shared Auth persistence changes",()=>{
  assert.match(companyWorker,/const CACHE_VERSION = "v30"/);
  const centralWorker=fs.readFileSync(path.join(root,"..","kozponti","service-worker.js"),"utf8");
- assert.match(centralWorker,/const CACHE_VERSION = "v19"/);
+ assert.match(centralWorker,/const CACHE_VERSION = "v20"/);
  for(const worker of [companyWorker,centralWorker]) assert.match(worker,/\.\.\/shared\/runtime\.js/);
 });
