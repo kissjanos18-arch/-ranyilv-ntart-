@@ -5632,7 +5632,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const userId=myshiftCloudUser?.id;
   if(!userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("A bejelentkezett fiók és a helyi adatok tulajdonosa nem egyezik.");
   const freshRoute=myshiftCloudResolveOwnerRoute(userId);
-  if(freshRoute?.storage.getItem("fresh_start_v1")==="complete")throw new Error("A tiszta indulás már megtörtént; régi adatok visszamigrálása le van tiltva.");
+  if(freshRoute?.storage.getItem("fresh_start_v1")!=="legacy_migration_explicit")throw new Error("A SAJÁT tiszta indulásra van beállítva; régi adatok visszamigrálása le van tiltva.");
   if(!window.indexedDB||typeof indexedDB.databases!=="function")throw new Error("A böngésző nem támogatja a biztonságos IndexedDB-leltárt.");
   if(!await myshiftCloudPrepareLifecycleSession(userId)||myshiftCloudUser?.id!==userId)throw new Error("A felhőszinkron munkamenetét nem sikerült a bejelentkezett tulajdonoshoz kötni.");
   myshiftCloudReady=false;
@@ -5758,7 +5758,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_PREPARATION=Object.freeze({
   const userId=myshiftCloudUser?.id;
   if(!prepared||!userId||prepared.ownerUserId!==userId||localStorage.getItem(myshiftCloudOwnerKey)!==userId)throw new Error("Nincs ehhez a bejelentkezett tulajdonoshoz kötött, friss másolási terv.");
   const freshRoute=myshiftCloudResolveOwnerRoute(userId);
-  if(freshRoute?.storage.getItem("fresh_start_v1")==="complete")throw new Error("A tiszta indulás már megtörtént; régi adatok visszamigrálása le van tiltva.");
+  if(freshRoute?.storage.getItem("fresh_start_v1")!=="legacy_migration_explicit")throw new Error("A SAJÁT tiszta indulásra van beállítva; régi adatok visszamigrálása le van tiltva.");
   if(localStorage.getItem("myshift_job_file_legacy_owner_v1")!==userId)throw new Error("A régi JOB FILE tulajdonosa megváltozott az előkészítés óta; a másolás biztonsági okból leállt.");
   if(!myshiftCloudLifecycle.snapshot().quiesceComplete)throw new Error("A felhőszinkron már nem teljesen leállított állapotú.");
   // Fail closed until copy-plan destinations match the actual owner-scoped SAJÁT readers.
