@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   COMPANY_CLEAN_START_AUDIT_TABLES,
+  COMPANY_CLEAN_START_DELETE_TABLES,
   COMPANY_CLEAN_START_MARKER_TABLE,
   assertCompanyJobFilePath,
   companyCleanStartMarkerId,
@@ -179,14 +180,15 @@ Deno.serve(async (req: Request) => {
 
       await assertStillAuthorized();
       // Work entries are removed before projects because the project FK is RESTRICT.
-      for (const [table, label] of [
-        ["organization_work_entry_edit_requests", "munkaidő-módosítási kérelmek"],
-        ["organization_work_entries", "munkaidő-bejegyzések"],
-        ["organization_job_files", "JOB FILE metaadatok"],
-        ["organization_job_folders", "JOB FILE mappák"],
-      ] as const) {
+      const deleteLabels: Record<string, string> = {
+        organization_work_entry_edit_requests: "munkaidő-módosítási kérelmek",
+        organization_work_entries: "munkaidő-bejegyzések",
+        organization_job_files: "JOB FILE metaadatok",
+        organization_job_folders: "JOB FILE mappák",
+      };
+      for (const table of COMPANY_CLEAN_START_DELETE_TABLES.filter(table => table !== "organization_projects")) {
         const { error } = await admin.from(table).delete().eq("organization_id", organizationId);
-        if (error) throw new Error("A(z) " + label + " törlése nem sikerült: " + error.message);
+        if (error) throw new Error("A(z) " + (deleteLabels[table] || table) + " törlése nem sikerült: " + error.message);
       }
 
       const { data: projects, error: projectsError } = await admin.from("organization_projects")
