@@ -428,7 +428,7 @@ test("KÖZPONTI Service Worker precaches only central and shared runtime assets"
 
 
 test("central access reset re-enables controls after stale requests are invalidated",()=>{
-  const start=app.indexOf("function showSignedOut(message)");
+  const start=app.indexOf("function showSignedOut(message");
   const end=app.indexOf("\n      function isCurrentAuthRevision",start);
   assert.notEqual(start,-1,"signed-out reset function must exist");
   assert.notEqual(end,-1,"signed-out reset function boundary must exist");

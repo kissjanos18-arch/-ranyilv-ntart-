@@ -263,7 +263,7 @@
         node.textContent = message;
         node.style.color = error ? "#ff8b99" : "";
       }
-      function showSignedOut(message) {
+      function showSignedOut(message, error = false) {
         checkGeneration++;
         adminDataGeneration++;
         userListGeneration++;
@@ -285,7 +285,7 @@
           const button = $(id);
           if (button) button.disabled = false;
         });
-        if (message) status(message);
+        if (message) status(message, error);
       }
       function isCurrentAuthRevision(revision, userId) {
         return !!userId && window.MYSHIFT_RUNTIME.isCurrentRevision(revision,lastSessionRevision) &&
@@ -315,7 +315,19 @@
         $("central-login-button").disabled = true;
         status("Platform-főadmin jogosultság ellenőrzése…");
         try {
-          const { data, error } = await state.client.rpc("myshift_is_platform_admin");
+          let checkTimeout;
+          let result;
+          try {
+            result = await Promise.race([
+              state.client.rpc("myshift_is_platform_admin"),
+              new Promise((_, reject) => {
+                checkTimeout = setTimeout(() => reject(new Error("A platform-főadmin ellenőrzése 12 másodperc után időtúllépéssel leállt.")), 12000);
+              })
+            ]);
+          } finally {
+            clearTimeout(checkTimeout);
+          }
+          const { data, error } = result;
           if (generation !== checkGeneration || activeUserId !== user.id || !isCurrentAuthRevision(revision, user.id)) return;
           if (error) throw error;
           if (!window.MYSHIFT_CENTRAL_ACCESS.isAcceptedPlatformAdminResult(data)) {
@@ -332,7 +344,13 @@
           loadDashboard();
         } catch (error) {
           if (generation !== checkGeneration || activeUserId !== user.id || !isCurrentAuthRevision(revision, user.id)) return;
-          showSignedOut("A jogosultság nem ellenőrizhető. A központi felület zárolva maradt.");
+          const timedOut = /időtúllépés|timeout/i.test(String(error?.message || ""));
+          showSignedOut(
+            timedOut
+              ? "A főadmin-jogosultság ellenőrzése túl sokáig tartott. A központi felület biztonságosan zárolva maradt. Próbáld újra a Belépés gombbal."
+              : "A jogosultság nem ellenőrizhető. A központi felület zárolva maradt. Próbáld újra a Belépés gombbal.",
+            true
+          );
           console.error("MYSHIFT központi jogosultságellenőrzés:", error);
         }
       }
