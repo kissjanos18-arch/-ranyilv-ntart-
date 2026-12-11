@@ -62,3 +62,13 @@ test("a stale response from an earlier login of the same account is rejected",as
  assert.equal(result.ok,false);assert.equal(result.code,"stale-session");
  assert.equal(gate.getState().userId,"");
 });
+
+test("a stale RPC error from an earlier login cannot overwrite the current access UI",async()=>{
+ let revision=1,reject,observed=null;
+ const {gate}=setup({getSessionKey:()=>revision,rpc:()=>new Promise((_,r)=>reject=r),isCurrent:()=>true,onChange:s=>observed=s});
+ const pending=gate.check();revision=2;reject(new Error("old session failed"));
+ const result=await pending;
+ assert.equal(result.code,"stale-session");
+ assert.equal(observed,null);
+ assert.equal(gate.getState().userId,"");
+});
