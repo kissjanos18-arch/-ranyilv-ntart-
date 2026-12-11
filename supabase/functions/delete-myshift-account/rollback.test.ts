@@ -43,3 +43,20 @@ Deno.test("reports both rollback failures without skipping either attempt", asyn
     throw new Error("Rollback failures were not fully reported.");
   }
 });
+
+Deno.test("the final platform-admin guard remains before any account ban", async () => {
+  const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const guard = source.indexOf("// Never allow the final platform administrator");
+  const finalAdminCheck = source.indexOf("(otherPlatformAdmins ?? 0) < 1");
+  const banGate = source.indexOf('ban_duration: "876000h"');
+  if (guard < 0 || finalAdminCheck <= guard || banGate <= finalAdminCheck) {
+    throw new Error("The final platform-admin protection must run before the deletion ban.");
+  }
+  if (!source.includes('return new Response(JSON.stringify({') ||
+      !source.includes('status: 409')) {
+    throw new Error("The final platform-admin deletion guard must reject with HTTP 409.");
+  }
+  if (/\.from\("myshift_platform_admins"\)\s*\.update|\.from\("myshift_platform_admins"\)\s*\.delete/.test(source)) {
+    throw new Error("Account deletion must not modify platform-admin grants.");
+  }
+});
