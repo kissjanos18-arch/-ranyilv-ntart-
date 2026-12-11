@@ -339,3 +339,21 @@ A clean-start kódhoz a SAJÁT Service Worker cache-verziója `v102`-re emelkede
 CI: [storage](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408207) · [PWA syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408199) · [inline syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408271) · [Chromium/WebKit browser tests](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722408275).
 
 Ezek automatizált, izolált tesztek; nem hajtottak végre valódi felhasználói felhőadat-módosítást. A clean-start tényleges első futása csak a PR merge/deploy után, a felhasználó saját hitelesített böngészőjében történik.
+
+
+## 2026-12-11 – CÉGES tiszta indulás
+
+A felhasználó jóváhagyta a régi CÉGES munkaidő-, projekt- és JOB FILE-bejegyzések elengedését. A PR-ág új `reset-company-workspace` Edge Functionje szervezetenként egyszer, az első aktív céges vezetői/adminisztrátori belépéskor fut. A platform-admin állapot önmagában nem jogosít céges adattörlésre.
+
+Törlési kör:
+- az összes `organization_work_entries` és a hozzájuk tartozó módosítási kérelmek;
+- a céges JOB FILE bucket adott szervezethez tartozó összes bináris objektuma (Storage API-n keresztül), valamint a fájlmetaadatok és mappák;
+- minden nem-Műhely céges projekt. Ezekhez tartozó projekt-hozzárendelések a meglévő cascade szabály szerint törlődnek.
+
+Kötelezően megmarad a védett `Műhely` alapprojekt és annak projekt-hozzárendelései; a négy alap JOB FILE mappa üresen újralétrejön. A szervezet, tagságok, szerepkörök, meghívások, munkacsoportok, bérbeállítások, havi bérkorrekciók, járművek, vezetési/GPS-előzmények, műszakok, értesítések, Auth-fiókok és a platformadmin jogosultságok nem törlődnek. A törölt projektekre mutató vezetési rekordok `project_id` mezőjét a meglévő FK `ON DELETE SET NULL` szabály nullázza; a vezetési rekordok megmaradnak.
+
+A korábbi munkaidő/projekt/JOB FILE auditadatok törlődnek, egy szervezethez kötött, determinisztikus clean-start auditjelölő marad. A művelet a storage ürítése, DB-rekordok törlése és visszaellenőrzése után lesz késznek jelölve; hiba esetén a CÉGES adatnézet lezárva marad. A normál dolgozó csak a reset sikeres befejezése után látja újra a munkaterületet; ha ő lép be először, a rendszer aktív Cégvezetői/Céges rendszergazdai belépést kér.
+
+Nem kell új adatbázistábla vagy séma-migráció: a marker a meglévő `organization_audit_log` táblában tárolódik. A CÉGES Service Worker cache-verzió `v29`. A Supabase Edge Functiont (`index.ts` és `core.js`) a Pages alkalmazás publikálása előtt kell telepíteni. Eddig csak PR-ág kódmódosítás történt; éles DB, Auth, tagság, szerepkör, platformadmin-jogosultság és Pages deploy változatlan.
+
+A kódhoz tartozó ellenőrzés a `65b4b8324249026d5b2ba77921316c32c4b880c9` commiton: a három PWA szintaxis- és inline-JS workflow sikeres, a teljes CÉGES, SAJÁT, KÖZPONTI, shared/root és storage regressziós suite sikeres; a Deno Edge Function típusellenőrzése és a 11 clean-start helper/boundary teszt sikeres. A későbbi commitok a tesztassertionöket pontosították; a legfrissebb futás eredményét külön ellenőrizzük.
