@@ -18,6 +18,20 @@ test("retry and upload-lock waits use tracked cancellable lifecycle delays",()=>
 test("account/session cancellation cancels pending lifecycle waits",()=>{assert.match(source,/function myshiftCloudCancelPending\(\)\{myshiftCloudCancelLifecycleWaits\(\);/);assert.match(source,/function myshiftCloudCancelLifecycleWaits\(\)\{for\(const wait of Array\.from\(myshiftCloudPendingWaits\)\)wait\.cancel\(\);\}/);});
 test("legacy retry limits and generation checks remain intact",()=>{assert.match(source,/const delays=window\.MYSHIFT_SYNC_ENGINE\.retryDelays\(\)/);assert.match(source,/attempt<=delays\.length/);assert.match(source,/myshiftCloudRetryGeneration\|\|myshiftCloudUser\?\.id!==userId/);});
 
+test("fresh-start and first cloud sync stop when preserved legacy data is missing from the owner snapshot",()=>{
+ const helper=source.indexOf("function myshiftCloudLegacyDataMismatch()");
+ const fresh=source.indexOf("async function myshiftCloudEnsureFreshStart");
+ const sync=source.indexOf("async function myshiftCloudSyncNowCore");
+ assert.ok(helper>=0&&fresh>helper&&sync>helper);
+ const freshBody=source.slice(fresh,source.indexOf("async function myshiftCloudSyncNow()",fresh));
+ const syncBody=source.slice(sync,source.indexOf("async function myshiftCloudClearFreshOwnerStore",sync));
+ assert.match(freshBody,/myshiftCloudLegacyDataMismatch\(\)/);
+ assert.ok(freshBody.indexOf("fresh-start-legacy-data-review-required")<freshBody.indexOf("myshiftCloudClearInMemoryPersonalData"));
+ assert.match(syncBody,/myshiftCloudLegacyDataMismatch\(\)/);
+ assert.ok(syncBody.indexOf("legacy-data-review-required")<syncBody.indexOf("myshiftCloudApply\(remote,context\)"));
+ assert.match(helper>=0?source.slice(helper,source.indexOf("function myshiftCloudQueuePreApplyBackup",helper)):"",/legacyWorkSources\.some\(entries=>!myshiftCloudArrayContainsAll\(entries/);
+});
+
 test("cloud upload is enclosed by a lifecycle write operation",()=>{assert.match(source,/async function myshiftCloudUploadCore\(/);assert.match(source,/async function myshiftCloudUpload\(force=false,retryContext=null\)\{const userId=retryContext\?\.userId\|\|myshiftCloudUser\?\.id;[\s\S]*?myshiftCloudLifecycle\.run\("write",userId,context=>myshiftCloudUploadCore\(force,retryContext,context\)\)/);});
 test("lifecycle upload session is bound to the authenticated user before operation",()=>{assert.match(source,/function myshiftCloudEnsureLifecycleSession\(userId\)[\s\S]*?myshiftCloudLifecycle\.bindSession\(userId\)/);const uploadStart=source.indexOf("async function myshiftCloudUpload(force=false");const ensureStart=source.indexOf("function myshiftCloudEnsureLifecycleSession(userId)");const uploadRun=source.indexOf('myshiftCloudLifecycle.run("write",userId',uploadStart);assert.ok(ensureStart>=0&&uploadStart>ensureStart&&uploadRun>uploadStart);});
 test("same-user session reuse still requires an active lifecycle state",()=>{assert.match(source,/function myshiftCloudEnsureLifecycleSession\(userId\)\{if\(!userId\)return false;const state=myshiftCloudLifecycle\.snapshot\(\);if\(!state\.syncAllowed\)return false;if\(state\.sessionUserId===userId\)return true/);assert.match(source,/const currentLifecycle=myshiftCloudLifecycle\.snapshot\(\);\s*if\(currentLifecycle\.sessionUserId===userId\)return currentLifecycle\.syncAllowed/);});
