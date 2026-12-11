@@ -449,6 +449,7 @@ test("CÉGES keeps the newest selected organization when an older membership res
       user: { id: "smoke-company-organization-switch-user", email: "switch@example.invalid" }
     },
     platformAdmin: false,
+    functionResponse: { status: "complete" },
     companyMemberships: [
       { organization_id: "org-switch-a", user_id: "smoke-company-organization-switch-user", role: "worker", status: "active", permissions: {}, work_group_id: null },
       { organization_id: "org-switch-b", user_id: "smoke-company-organization-switch-user", role: "worker", status: "active", permissions: {}, work_group_id: null }
