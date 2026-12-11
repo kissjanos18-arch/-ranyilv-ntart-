@@ -312,9 +312,15 @@ test("company and central PWAs use separate Supabase Auth storage keys while per
   const companyHarness = createRuntimeHarness({}, "myshift-app-ceges");
   companyHarness.runtime.getClient();
   assert.equal(companyHarness.clientOptions.auth.storageKey, "myshift-company-auth-token");
+  assert.equal(companyHarness.clientOptions.auth.persistSession, true);
+  assert.equal(companyHarness.clientOptions.auth.autoRefreshToken, true);
+  assert.equal(companyHarness.clientOptions.auth.detectSessionInUrl, true);
   const centralHarness = createRuntimeHarness({}, "myshift-app-kozponti");
   centralHarness.runtime.getClient();
   assert.equal(centralHarness.clientOptions.auth.storageKey, "myshift-central-auth-token");
+  assert.equal(centralHarness.clientOptions.auth.persistSession, true);
+  assert.equal(centralHarness.clientOptions.auth.autoRefreshToken, true);
+  assert.equal(centralHarness.clientOptions.auth.detectSessionInUrl, true);
   assert.notEqual(companyHarness.clientOptions.auth.storageKey, centralHarness.clientOptions.auth.storageKey);
 });
 
@@ -331,4 +337,12 @@ test("company and central entry points fail closed before mounting app-specific 
  assert.ok(companyBootstrap.indexOf("appKinds.length!==1")<companyBootstrap.indexOf('fetch("./company-workspace.html"'));
  assert.match(central,/appKinds\.length!==1\|\|appKinds\[0\]!=="myshift-app-kozponti"\|\|!window\.MYSHIFT_RUNTIME/);
  assert.ok(central.indexOf("appKinds.length!==1")<central.indexOf("window.MYSHIFT_APP_KIND = \"central\""));
+});
+
+
+test("CÉGES and KÖZPONTI invalidate old Service Worker caches when shared Auth persistence changes",()=>{
+ assert.match(companyWorker,/const CACHE_VERSION = "v30"/);
+ const centralWorker=fs.readFileSync(path.join(root,"..","kozponti","service-worker.js"),"utf8");
+ assert.match(centralWorker,/const CACHE_VERSION = "v19"/);
+ for(const worker of [companyWorker,centralWorker]) assert.match(worker,/\.\.\/shared\/runtime\.js/);
 });
