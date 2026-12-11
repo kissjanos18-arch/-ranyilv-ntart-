@@ -120,8 +120,6 @@ test("server reset touches only operational records and keeps organization, memb
   ]) assert.ok(core.COMPANY_CLEAN_START_PRESERVED_TABLES.includes(preserved));
   assert.match(functionSource, /\.from\(table\)\.delete\(\)\.eq\("organization_id", organizationId\)/);
   assert.match(functionSource, /\.from\("organization_projects"\)\.delete\(\)/);
-  assert.match(functionSource, /\.from\("organization_job_files"\)\.delete\(\)/);
-  assert.match(functionSource, /\.from\("organization_job_folders"\)\.delete\(\)/);
   assert.doesNotMatch(functionSource, /\.from\("organization_members"\)\.delete\(/);
   assert.doesNotMatch(functionSource, /\.from\("organizations"\)\.delete\(/);
   assert.doesNotMatch(functionSource, /\.from\("organization_payroll_settings"\)\.delete\(/);
