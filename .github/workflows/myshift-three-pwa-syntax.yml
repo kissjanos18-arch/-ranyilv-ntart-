@@ -8,6 +8,7 @@ on:
       - "apps/kozponti/**"
       - "apps/shared/**"
       - "apps/pwa-browser-smoke.integration.test.js"
+      - "supabase/migrations/**"
       - ".github/workflows/myshift-three-pwa-syntax.yml"
   workflow_dispatch:
 
@@ -114,6 +115,7 @@ jobs:
           node --test apps/shared/service-worker-boundary.test.js
           node --check apps/shared/pwa-installation-boundary.test.js
           node --test apps/shared/pwa-installation-boundary.test.js
+          node --test supabase/migrations/*.test.js
       - name: Extract and check inline JavaScript in all PWA HTML files
         shell: bash
         run: |
