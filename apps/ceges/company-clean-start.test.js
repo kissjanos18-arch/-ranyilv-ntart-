@@ -108,31 +108,21 @@ test("company clean-start endpoint is disabled and workspace selection never inv
   assert.doesNotMatch(functionSource, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(companySource, /reset-company-workspace/);
 });
-test("company workspace blocks old-data views until the server confirms clean start", () => {
+test("company workspace selection preserves existing company data and never invokes reset", () => {
   const selectStart = companySource.indexOf("async function myshiftCompanySelectOrganization(");
-  const cleanStartCall = companySource.indexOf("await myshiftCompanyEnsureCleanStart(organizationId,isCurrent)", selectStart);
-  const firstWorkLoad = companySource.indexOf("await myshiftCompanyLoadWorkEntries()", selectStart);
-  const firstAuditLoad = companySource.indexOf("await myshiftCompanyLoadAudit(organizationId)", selectStart);
-  assert.ok(selectStart >= 0 && cleanStartCall > selectStart);
-  assert.ok(firstWorkLoad > cleanStartCall);
-  assert.ok(firstAuditLoad > cleanStartCall);
-  assert.match(companySource, /functions\.invoke\("reset-company-workspace"/);
-  assert.match(functionSource, /company-clean-start-admin-required/);
-  assert.match(serviceWorker, /const CACHE_VERSION = "v29";/);
+  const localStorageSelection = companySource.indexOf('localStorage.setItem("myshift_ceges_org_"', selectStart);
+  assert.ok(selectStart >= 0);
+  assert.ok(localStorageSelection > selectStart);
+  assert.doesNotMatch(companySource, /reset-company-workspace/);
+  assert.doesNotMatch(companySource, /myshiftCompanyEnsureCleanStart/);
 });
 
-test("clean-start server checks active company manager and does not use platform-admin as company authority", () => {
-  assert.match(functionSource, /isCompanyCleanStartManager\(membership\)/);
-  assert.match(functionSource, /select\("role,permissions,status"\)/);
-  assert.match(functionSource, /organization_members/);
-  assert.doesNotMatch(functionSource, /myshift_is_platform_admin/);
-  assert.match(functionSource, /getUserById\(actor\.id\)/);
-});
-
-test("company clean-start uses the Storage API, removes only the organization prefix and verifies the bucket is empty", () => {
-  assert.match(functionSource, /admin\.storage\.from\(JOB_FILE_BUCKET\)/);
-  assert.match(functionSource, /listCompanyJobFileStoragePaths\(bucket, organizationId\)/);
-  assert.match(functionSource, /removeCompanyJobFileStoragePaths\(bucket, organizationId, storagePaths\)/);
-  assert.match(functionSource, /remainingStorage\.length/);
-  assert.doesNotMatch(functionSource, /\.from\("storage\.objects"\)\.delete/);
+test("company reset endpoint is inert and cannot delete company records", () => {
+  assert.match(functionSource, /company-reset-disabled/);
+  assert.match(functionSource, /status: "disabled"/);
+  assert.match(functionSource, /reset_performed: false/);
+  assert.doesNotMatch(functionSource, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(functionSource, /createClient\(/);
+  assert.doesNotMatch(functionSource, /\.delete\(/);
+  assert.doesNotMatch(functionSource, /storage\.from\(/);
 });
