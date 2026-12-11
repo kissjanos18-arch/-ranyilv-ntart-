@@ -6678,7 +6678,7 @@ async function myshiftCloudResendConfirmation(){
  }catch(error){myshiftCloudStatus("A megerősítő e-mail küldése nem sikerült: "+(error?.message||"Ismeretlen hiba"),true);}
 }
 async function myshiftCloudVerifyConfirmation(){
- const email=$("cloudEmail")?.value.trim(),token=$("cloudEmailOtp")?.value.trim().replace(/\\s+/g,"");
+ const email=$("cloudEmail")?.value.trim(),token=$("cloudEmailOtp")?.value.trim().replace(/\s+/g,"");
  if(!email||!token){myshiftCloudStatus("Add meg az e-mail-címet és a levélben kapott megerősítő kódot.",true);return;}
  myshiftCloudStatus("A megerősítő kód ellenőrzése…");
  try{
