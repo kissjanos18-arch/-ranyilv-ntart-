@@ -701,15 +701,15 @@ test("owner-scoped local snapshots remain writable while remote cloud sync is no
  const guardEnd=source.indexOf("\nfunction myshiftCloudBlockUnownedLocalWrite",guardStart);
  const guard=source.slice(guardStart,guardEnd);
  assert.ok(guardStart>=0&&guardEnd>guardStart);
- assert.match(guard,/route\\.ownerId!==myshiftCloudUser\\?\\.id/);
- assert.match(guard,/localStorage\\.getItem\\(myshiftCloudOwnerKey\\)===route\\.ownerId/);
+ assert.match(guard,/route\.ownerId!==myshiftCloudUser\?\.id/);
+ assert.match(guard,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId/);
  assert.doesNotMatch(guard,/myshiftCloudReady!==true/);
  const persistStart=source.indexOf("function persist()");
  const persistEnd=source.indexOf("\nfunction monthEntries",persistStart);
  const persist=source.slice(persistStart,persistEnd);
- assert.match(persist,/const ownerSave=myshiftCloudPersistOwnerSnapshot\\(\\)/);
+ assert.match(persist,/const ownerSave=myshiftCloudPersistOwnerSnapshot\(\)/);
  assert.match(persist,/return ownerSave/);
- assert.match(persist,/myshiftCloudSchedule\\(\\)/);
+ assert.match(persist,/myshiftCloudSchedule\(\)/);
 });
 
 test("daily work save reports success only after owner snapshot persistence is verified",()=>{
