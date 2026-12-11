@@ -10,6 +10,7 @@ on:
       - "apps/pwa-browser-smoke.integration.test.js"
       - "supabase/migrations/**"
       - "supabase/functions/reset-company-workspace/**"
+      - "supabase/functions/delete-myshift-account/**"
       - ".github/workflows/myshift-three-pwa-syntax.yml"
   workflow_dispatch:
 
