@@ -652,3 +652,13 @@ test("clean-start owner bootstrap resets local and remote personal data before a
  assert.match(source,/function myshiftCloudHydrateLegacyForOwner\(userId,\{claimUnowned=false\}=\{\}\)\{[\s\S]*?fresh_start_v1/);
  assert.match(source,/legacy_capture_allowed_v1/);
 });
+
+
+test("legacy IndexedDB migration cannot reintroduce records after the fresh-start marker is complete",()=>{
+ const preparation=source.slice(source.indexOf("async createArchiveAndReadOnlyPlan()"),source.indexOf("\n async executePreparedCopy()"));
+ const execution=source.slice(source.indexOf("async executePreparedCopy()"),source.indexOf("\nconst myshiftCloudPendingWaits"));
+ assert.match(preparation,/fresh_start_v1/);
+ assert.match(preparation,/régi adatok visszamigrálása le van tiltva/);
+ assert.match(execution,/fresh_start_v1/);
+ assert.match(execution,/régi adatok visszamigrálása le van tiltva/);
+});
