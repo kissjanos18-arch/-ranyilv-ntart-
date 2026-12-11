@@ -1,6 +1,6 @@
 -- MYSHIFT 210: a személyes munkaterület-hozzáférés elkülönített alapja.
--- A meglévő fiókok hozzáférését megőrizzük; az új fiókok hozzáférését
--- kizárólag későbbi, szerveroldalon ellenőrzött regisztrációs folyamat adhatja.
+-- A meglévő fiókok hozzáférését megőrizzük; az új fiók a bejelentkezés után
+-- kizárólag a saját, szerveroldali aktiváló RPC-jével kaphat személyes hozzáférést.
 -- A céges hozzáférés továbbra is az organization_members tagságon alapul.
 
 CREATE TABLE IF NOT EXISTS myshift_private.myshift_personal_workspace_access (
