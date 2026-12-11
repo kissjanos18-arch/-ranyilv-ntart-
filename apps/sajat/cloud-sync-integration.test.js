@@ -664,3 +664,16 @@ test("legacy IndexedDB migration cannot reintroduce records after the fresh-star
  assert.match(execution,/fresh_start_v1/);
  assert.match(execution,/régi adatok visszamigrálása le van tiltva/);
 });
+
+
+test("fresh-start marker prevents fallback to legacy localStorage when owner values or snapshot are missing",()=>{
+ const readStart=source.indexOf("function myshiftCloudReadOwnerValueCore(");
+ const readEnd=source.indexOf("\nfunction myshiftCloudWriteOwnerValueCore(",readStart);
+ const read=source.slice(readStart,readEnd);
+ assert.match(read,/fresh_start_v1/);
+ assert.ok(read.indexOf('getItem("fresh_start_v1")==="complete"')<read.indexOf("localStorage.getItem(legacyKey)"));
+ const hydrateStart=source.indexOf("function myshiftCloudHydrateLegacyForOwner(");
+ const hydrateEnd=source.indexOf("\nasync function myshiftCloudCaptureLegacyOwnerStorage",hydrateStart);
+ const hydrate=source.slice(hydrateStart,hydrateEnd);
+ assert.match(hydrate,/fresh-start-owner-snapshot-missing/);
+});
