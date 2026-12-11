@@ -24,14 +24,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const JOB_FILE_BUCKET = "myshift-job-files";
 const STALE_RUNNING_MS = 5 * 60 * 1000;
 
-async function countRows(admin: ReturnType<typeof createClient>, table: string, organizationId: string) {
+async function countRows(admin: any, table: string, organizationId: string) {
   const { count, error } = await admin.from(table).select("id", { count: "exact", head: true })
     .eq("organization_id", organizationId);
   if (error) throw error;
   return Number(count || 0);
 }
 
-async function readAllJobFileMetadata(admin: ReturnType<typeof createClient>, organizationId: string) {
+async function readAllJobFileMetadata(admin: any, organizationId: string) {
   const rows: Array<{ id: string; storage_path: string }> = [];
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await admin.from("organization_job_files")
@@ -46,7 +46,7 @@ async function readAllJobFileMetadata(admin: ReturnType<typeof createClient>, or
   return rows;
 }
 
-async function claimCleanStart(admin: ReturnType<typeof createClient>, organizationId: string, actorId: string) {
+async function claimCleanStart(admin: any, organizationId: string, actorId: string) {
   const markerId = await companyCleanStartMarkerId(organizationId);
   const { data: existing, error: readError } = await admin.from("organization_audit_log")
     .select("id,organization_id,table_name,record_id,operation,changed_at")
