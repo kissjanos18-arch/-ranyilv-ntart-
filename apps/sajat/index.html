@@ -5627,7 +5627,8 @@ let myshiftSupabase=null,myshiftCloudUser=null,myshiftCloudReady=false,myshiftCl
 const myshiftPersonalAccessGate=window.MYSHIFT_PERSONAL_ACCESS_GATE.createPersonalWorkspaceAccessGate({
  rpc:name=>myshiftSupabase.rpc(name),
  getUserId:()=>myshiftCloudUser?.id||"",
- isCurrent:userId=>myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.user?.id===userId,
+ getSessionKey:()=>window.MYSHIFT_RUNTIME?.revision??null,
+ isCurrent:(userId,revision)=>myshiftCloudUser?.id===userId&&window.MYSHIFT_RUNTIME?.user?.id===userId&&window.MYSHIFT_RUNTIME?.revision===revision,
  onChange:state=>{
   const button=$("personalWorkspaceActivateButton");
   if(button){
