@@ -746,3 +746,17 @@ test("daily work save reports success only after owner snapshot persistence is v
  assert.match(body,/if\(!saveResult\?\.ok\)\{works=previousWorks;renderAll\(\);myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
  assert.ok(body.indexOf("saveResult?.ok")<body.indexOf('showSaveFeedback("Napi bejegyzés elmentve")'));
 });
+
+test("SAJÁT signup confirmation UI matches the configured Supabase email-link template",()=>{
+ assert.match(source,/Megerősítő e-mail újraküldése/);
+ assert.match(source,/Confirm email address/);
+ assert.doesNotMatch(source,/E-mail megerősítő kód|Kód ellenőrzése|Új megerősítő kód küldése/);
+ assert.match(source,/auth\.resend\(\{type:"signup",email,options:\{emailRedirectTo:/);
+ assert.match(source,/signUp\(email,password,\{emailRedirectTo:/);
+});
+test("SAJÁT auth client keeps URL callback detection and persistent sessions enabled",()=>{
+ const runtime=fs.readFileSync(path.join(__dirname,"../shared/runtime.js"),"utf8");
+ assert.match(runtime,/detectSessionInUrl:true/);
+ assert.match(runtime,/persistSession:true/);
+ assert.match(runtime,/autoRefreshToken:true/);
+});
