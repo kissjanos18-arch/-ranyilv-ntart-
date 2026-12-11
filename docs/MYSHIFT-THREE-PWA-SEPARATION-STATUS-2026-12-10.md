@@ -225,3 +225,14 @@ A korábbi, 21:53 UTC időbélyegű CI-pillanatkép elavult; a következő adato
 - A telepítési/cache audit dokumentációját a tényleges forráskódhoz igazítottam. A root gateway/legacy PWA teljes kivezetése továbbra sincs végrehajtva.
 
 A fenti CI-bizonyíték a `db814d0` kódfejhez tartozik. Az ezt követő dokumentációs commitok nem módosítottak futásidejű kódot. A PR Draft marad; a `main`, az éles PWA, az élő Supabase adatbázis és konfiguráció változatlan.
+
+
+## 2026-12-11 – meghívó RPC jogosultságának további szűkítése
+
+A PR #549 fejlesztési ágában a `myshift_accept_company_invitation(uuid, uuid, text)` SECURITY DEFINER RPC explicit EXECUTE-jogosultságot kapott kizárólag a `service_role` szerepkörnek. A `PUBLIC`, `anon` és `authenticated` végrehajtási jogosultságát a migráció visszavonja. A függvényen belüli `auth.role() = service_role` ellenőrzés változatlanul megmaradt, így két egymástól független kapu védi a műveletet. A CÉGES Edge Function forráskódja igazolja, hogy az elfogadási RPC-t a szerveroldali service-role kliens hívja.
+
+Új Node teszt ellenőrzi a 209-es meghíváselfogadási és a 210-es JOB FILE jogosultsági migrációk legkisebb jogosultságú GRANT/REVOKE szabályait. A tárolási/migrációs GitHub Actions workflow most a `supabase/migrations/**` fájlokra is elindul, és lefuttatja ezt a tesztet.
+
+A 2026-12-11-i PR-fejen a syntax workflow, inline JavaScript workflow, valamint a teljes SAJÁT/CÉGES/KÖZPONTI/shared és storage-migration regression workflow sikeres. A Chromium IndexedDB és böngészős smoke, valamint a WebKit natív IndexedDB lépés is sikeres; a WebKit smoke workflow a pillanatkép készítésekor még futott.
+
+Ez a módosítás kizárólag a PR migrációs forrását és tesztjeit változtatja. **Nem alkalmaz migrációt az éles Supabase-projekten.** A két valós eszközös élő Supabase próba, a valós Auth-szerepkörös acceptance, az iPhone Safari/telepített PWA teszt és a személyes adatok jóváhagyott migrációja továbbra is kiadási kapu. A PR ezért Draft marad.
