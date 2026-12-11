@@ -292,3 +292,20 @@ A korábbi bejegyzés azon megállapítása, hogy a `MYSHIFT_SAJAT_OWNER_DATA_PA
 A tényleges másolási végrehajtó (`executePreparedCopy`) továbbra is fail-closed: csak előkészített, aktuális tulajdonoshoz kötött és quiesced lifecycle mellett fut; a két IndexedDB céladatbázis másolását/összevezetését, visszaellenőrzését, majd aktiválását végzi. A felülvizsgálat alapján tehát nem a readiness modul hiánya az akadály. A további megvalósítási és tesztelési feladat az, hogy a teljes, 13 útvonalas ellenőrzés valós, izolált böngészőtesztben is lefusson, és az alkalmazás teljes működési útvonalai (nem csak a két IndexedDB) bizonyítottan az owner namespace-t használják.
 
 **A felhasználó tényleges böngészőjében tárolt adatokat GitHubon keresztül nem lehet végrehajtani vagy átmásolni.** A kód és automatizált tesztek előkészíthetők a PR-ben, de a konkrét helyi migrációt a felhasználó saját, bejelentkezett böngészőjében kell elindítani, miután az előnézeti környezet és a forrás/cél leltár biztonságosan ellenőrizhető. A régi adatok törlése továbbra is tiltott, amíg külön integritás- és visszaállítási igazolás nincs.
+
+
+## 2026-12-11 – SAJÁT tiszta indulás
+
+A felhasználó kifejezetten jóváhagyta, hogy a régi SAJÁT személyes bejegyzések és a régi felhőállapot elengedhető; az új SAJÁT üres adatokkal indulhat. Ennek megfelelően a `apps/sajat/index.html` első, hitelesített tulajdonosi szinkronja előtt új, tulajdonoshoz kötött tiszta adattárat készít:
+
+- a régi owner namespace kulcsait csak az adott bejelentkezett tulajdonos névteréből üríti, és readbackkel ellenőrzi;
+- a munkaidő, vezetés, projektek, GARAGE, beállítások, reminder/milestone és aktív GPS állapot üres alkalmazásállapotból indul;
+- a tulajdonoshoz kötött Auto Backup `snapshots` és JOB FILE `files` IndexedDB célstore-jait kiüríti és ellenőrzi;
+- a régi globális localStorage és legacy IndexedDB forrásokat nem törli, de sentinel jelöléssel kizárja a normál indulási útvonalból;
+- a korábbi személyes felhőrekordot csak aktuális `updated_at` feltételes írással cseréli üres snapshotra; ütközés vagy hálózati hiba esetén nem jelöli késznek a friss indulást;
+- a `fresh_start_v1=complete` jelölés csak a helyi adattár, a két IndexedDB store és a felhőírás ellenőrzése után kerül be;
+- a korábbi IndexedDB migrációs panel előkészítési és másolási útvonala a tiszta indulás után blokkolt, így régi backup/JOB FILE rekordok nem kerülhetnek vissza.
+
+A tiszta indulás nem törli az Auth-fiókot, nem módosít szerepkört, tagságot, platformadmin jogosultságot vagy Supabase sémát. A `main` és a Pages éles deploy változatlan; a kód csak a PR branch-en van. A CÉGES szervezeti adatok/tagságok törlése nincs ebben a módosításban, mert azok külön szervezeti rekordok és jogosultsági viszonyok; azokat nem szabad a személyes reset részeként automatikusan törölni.
+
+A reset első végrehajtása csak a PR jóváhagyott és telepített verziójában, az adott felhasználó saját böngészőjében történik meg. A GitHub Actions csak a kódot és a szimulált/izolált teszteket ellenőrzi; valódi felhasználói felhőadatot nem módosít.
