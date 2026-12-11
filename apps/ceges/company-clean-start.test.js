@@ -119,6 +119,10 @@ test("server reset touches only operational records and keeps organization, memb
     "organization_notifications"
   ]) assert.ok(core.COMPANY_CLEAN_START_PRESERVED_TABLES.includes(preserved));
   assert.match(functionSource, /\.from\(table\)\.delete\(\)\.eq\("organization_id", organizationId\)/);
+  assert.match(functionSource, /COMPANY_CLEAN_START_DELETE_TABLES\\.filter/);
+  assert.match(functionSource, /isCompanyCleanStartBaseProject/);
+  assert.match(functionSource, /Fotók/);
+  assert.match(functionSource, /Munkalapok/);
   assert.match(functionSource, /\.from\("organization_projects"\)\.delete\(\)/);
   assert.doesNotMatch(functionSource, /\.from\("organization_members"\)\.delete\(/);
   assert.doesNotMatch(functionSource, /\.from\("organizations"\)\.delete\(/);
