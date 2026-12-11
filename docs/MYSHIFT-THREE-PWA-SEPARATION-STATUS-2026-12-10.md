@@ -309,3 +309,17 @@ A felhasználó kifejezetten jóváhagyta, hogy a régi SAJÁT személyes bejegy
 A tiszta indulás nem törli az Auth-fiókot, nem módosít szerepkört, tagságot, platformadmin jogosultságot vagy Supabase sémát. A `main` és a Pages éles deploy változatlan; a kód csak a PR branch-en van. A CÉGES szervezeti adatok/tagságok törlése nincs ebben a módosításban, mert azok külön szervezeti rekordok és jogosultsági viszonyok; azokat nem szabad a személyes reset részeként automatikusan törölni.
 
 A reset első végrehajtása csak a PR jóváhagyott és telepített verziójában, az adott felhasználó saját böngészőjében történik meg. A GitHub Actions csak a kódot és a szimulált/izolált teszteket ellenőrzi; valódi felhasználói felhőadatot nem módosít.
+
+
+### Tiszta indulás – aktuális CI
+
+A `22446c7fce2e1b6344e991a3b8cd42db080f09aa` kódállapothoz tartozó ellenőrzések:
+- SAJÁT teljes Node regresszió: **494/494 sikeres**, benne a clean-start sorrend, a legacy IndexedDB visszamigrálás tiltása és a legacy localStorage fallback tiltása.
+- Storage workflow: minden job sikeres; SAJÁT, CÉGES, KÖZPONTI és shared/root határtesztek.
+- Három PWA szintaxis: sikeres.
+- Inline JavaScript szintaxis: sikeres.
+- Chromium natív IndexedDB: **4/4**, root Service Worker határ: **3/3**.
+- Chromium három-PWA böngészős smoke: **25/25**.
+- A WebKit natív IndexedDB és WebKit PWA smoke futása az utolsó ellenőrzéskor még folyamatban volt.
+
+CI runok: [storage](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099419) · [inline syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099497) · [three-PWA syntax](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099505) · [Chromium/WebKit IndexedDB and smoke](https://github.com/kissjanos18-arch/-ranyilv-ntart-/actions/runs/48722099438).
