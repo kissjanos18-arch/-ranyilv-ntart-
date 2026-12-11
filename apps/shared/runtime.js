@@ -49,7 +49,14 @@
    throw new Error("A MYSHIFT alkalmazástípus nem azonosítható; az auth-tároló biztonságosan nem indítható.");
   }
   const clientOptions=(isCompany||isCentral)?{
-   auth:{storageKey:isCompany?"myshift-company-auth-token":"myshift-central-auth-token"}
+   auth:{
+    storageKey:isCompany?"myshift-company-auth-token":"myshift-central-auth-token",
+    // iOS Home Screen PWA újranyitásakor is ugyanaz a tartós böngészőtár
+    // töltse vissza a munkamenetet; ne csak az SDK implicit alapértékére bízzuk.
+    persistSession:true,
+    autoRefreshToken:true,
+    detectSessionInUrl:true
+   }
   }:{};
   state.client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,clientOptions);
   state.client.auth.onAuthStateChange((event,session)=>publish(session,event));
