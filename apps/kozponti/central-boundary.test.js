@@ -52,6 +52,18 @@ test("central PWA loads its standalone module and shared runtime", () => {
   assert.ok(runtime.includes("signIn"));
 });
 
+test("transient admin recheck failures during token refresh do not force a signed-out screen", () => {
+  const start = app.indexOf("async function applySession(state)");
+  const end = app.indexOf('queryAll("[data-central-tab]")', start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /const preserveAdminPanel = activeUserId === user\.id/);
+  assert.match(handler, /state\.event === "TOKEN_REFRESHED"/);
+  assert.match(handler, /if \(preserveAdminPanel && window\.MYSHIFT_RUNTIME\.user\?\.id === user\.id\)/);
+  assert.match(handler, /central-admin-panel"\)\.hidden = false/);
+  assert.match(handler, /central-global-status/);
+  assert.match(handler, /showSignedOut\(/);
+});
+
 test("central app subscribes to and initializes the shared runtime", () => {
   assert.ok(app.includes("MYSHIFT_RUNTIME.subscribe(applySession)"));
   assert.ok(app.includes("MYSHIFT_RUNTIME.initialize()"));
@@ -114,7 +126,7 @@ test("central PWA service worker registration is isolated and precached",()=>{
   assert.match(installer,/navigator\.serviceWorker\.register\("\.\/service-worker\.js",\s*\{scope:"\.\/"\}\)/);
   assert.match(installer,/MYSHIFT KÖZPONTI Service Worker/);
   assert.match(worker,/"\.\/central-pwa-install\.js"/);
-  assert.match(worker,/CACHE_VERSION\s*=\s*"v18"/);
+  assert.match(worker,/CACHE_VERSION\\s*=\\s*"v20"/);
   assert.match(worker,/"\.\/central\.js"/);
 });
 
