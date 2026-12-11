@@ -6687,9 +6687,8 @@ async function myshiftCloudVerifyConfirmation(){
   // A sikeres OTP igazolja a már létező fiók e-mail-címét. A normál
   // jelszavas belépést külön indítjuk, hogy a megszokott MYSHIFT
   // munkamenet- és adatéletciklus maradjon az egyetlen belépési út.
-  await window.MYSHIFT_RUNTIME.signOut({scope:"local"});
   $("cloudEmailOtp").value="";
-  myshiftCloudStatus("Az e-mail-cím megerősítése sikerült. Most a meglévő jelszavaddal kattints a Belépés gombra.");
+  myshiftCloudStatus("Az e-mail-cím megerősítése sikerült, a fiók belépésre kész.");
  }catch(error){myshiftCloudStatus("A kód ellenőrzése nem sikerült: "+(error?.message||"Ellenőrizd a kódot, vagy kérj új megerősítő e-mailt."),true);}
 }
 async function myshiftCloudSignOut(){const userId=myshiftCloudUser?.id||"";let authRevision=window.MYSHIFT_RUNTIME.revision;myshiftCloudReady=false;myshiftCloudCancelPending();const idle=await myshiftCloudLifecycle.waitForIdle(10000);if(window.MYSHIFT_RUNTIME.user?.id!==userId||myshiftCloudUser?.id!==userId)return;authRevision=window.MYSHIFT_RUNTIME.revision;if(!idle){myshiftCloudStatus("A kijelentkezést nem fejeztük be, mert még fut egy felhőművelet. A helyi adatok változatlanok.",true);return;}await window.MYSHIFT_RUNTIME.signOut();if(window.MYSHIFT_RUNTIME.user||window.MYSHIFT_RUNTIME.revision<=authRevision)return;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudSetSignedIn(null);$("cloudConflict")?.classList.add("hidden");myshiftCloudStatus("Kiléptél. Az eszközön tárolt adatok változatlanul megmaradtak.");}
