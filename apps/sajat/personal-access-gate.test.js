@@ -5,11 +5,11 @@ const path=require("node:path");
 const vm=require("node:vm");
 const test=require("node:test");
 const source=fs.readFileSync(path.join(__dirname,"personal-access-gate.js"),"utf8");
-function setup({userId="user-1",rpc,isCurrent,onChange}={}){
+function setup({userId="user-1",getUserId,rpc,isCurrent,onChange}={}){
  const window={};vm.runInNewContext(source,{window,globalThis:{}});
  const gate=window.MYSHIFT_PERSONAL_ACCESS_GATE.createPersonalWorkspaceAccessGate({
   rpc:rpc||async()=>({data:true,error:null}),
-  getUserId:()=>userId,
+  getUserId:getUserId||(()=>userId),
   isCurrent:isCurrent||(()=>true),
   onChange
  });
@@ -36,7 +36,7 @@ test("RPC errors fail closed and are surfaced to the UI",async()=>{
 });
 test("a stale account response cannot grant access to the next account",async()=>{
  let current="user-1",resolve;
- const {gate}=setup({get userId(){return current;},rpc:()=>new Promise(r=>resolve=r),isCurrent:id=>id===current});
+ const {gate}=setup({getUserId:()=>current,rpc:()=>new Promise(r=>resolve=r),isCurrent:id=>id===current});
  const pending=gate.check();current="user-2";resolve({data:true,error:null});
  const result=await pending;
  assert.equal(result.ok,false);assert.equal(result.code,"stale-session");
