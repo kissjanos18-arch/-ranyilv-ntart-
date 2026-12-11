@@ -309,7 +309,7 @@
         const preserveAdminPanel = activeUserId === user.id &&
           (state.event === "TOKEN_REFRESHED" || state.event === "USER_UPDATED") &&
           !$("central-admin-panel").hidden;
-        const activeTab = queryAll("[data-central-tab]").find(button => button.classList.contains("is-active"))?.dataset.centralTab || "overview";
+        const activeTab = [...queryAll("[data-central-tab]")].find(button => button.classList.contains("is-active"))?.dataset.centralTab || "overview";
         adminDataGeneration++;
         userListGeneration++;
         activeUserId = user.id;
