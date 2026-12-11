@@ -694,3 +694,30 @@ test("fresh-start marker prevents fallback to legacy localStorage when owner val
  const hydrate=source.slice(hydrateStart,hydrateEnd);
  assert.match(hydrate,/fresh-start-owner-snapshot-missing/);
 });
+
+
+test("owner-scoped local snapshots remain writable while remote cloud sync is not ready",()=>{
+ const guardStart=source.indexOf("function myshiftCloudCanWriteLocalState()");
+ const guardEnd=source.indexOf("\\nfunction myshiftCloudBlockUnownedLocalWrite",guardStart);
+ const guard=source.slice(guardStart,guardEnd);
+ assert.ok(guardStart>=0&&guardEnd>guardStart);
+ assert.match(guard,/route\\.ownerId!==myshiftCloudUser\\?\\.id/);
+ assert.match(guard,/localStorage\\.getItem\\(myshiftCloudOwnerKey\\)===route\\.ownerId/);
+ assert.doesNotMatch(guard,/myshiftCloudReady!==true/);
+ const persistStart=source.indexOf("function persist()");
+ const persistEnd=source.indexOf("\\nfunction monthEntries",persistStart);
+ const persist=source.slice(persistStart,persistEnd);
+ assert.match(persist,/const ownerSave=myshiftCloudPersistOwnerSnapshot\\(\\)/);
+ assert.match(persist,/return ownerSave/);
+ assert.match(persist,/myshiftCloudSchedule\\(\\)/);
+});
+
+test("daily work save reports success only after owner snapshot persistence is verified",()=>{
+ const start=source.indexOf("function saveWork()");
+ const end=source.indexOf("\\nfunction deleteWork",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(body,/const saveResult=persist\\(\\)/);
+ assert.match(body,/if\\(!saveResult\\?\\.ok\\)\\{works=previousWorks;renderAll\\(\\);myshiftCloudBlockUnownedLocalWrite\\(\\);return;\\}/);
+ assert.ok(body.indexOf("saveResult?.ok")<body.indexOf('showSaveFeedback("Napi bejegyzés elmentve")'));
+});
