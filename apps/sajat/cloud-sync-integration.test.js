@@ -640,6 +640,8 @@ test("clean-start owner bootstrap resets local and remote personal data before a
  assert.ok(start>=0&&end>start,"fresh-start coordinator must exist before the pull wrapper");
  const reset=source.slice(start,end);
  assert.match(reset,/route\.storage\.listKeys\(\)/);
+ assert.match(reset,/myshiftCloudCancelPending\(\)/);
+ assert.match(reset,/myshiftCloudLifecycle\.waitForIdle\(10000\)/);
  assert.match(reset,/route\.storage\.removeItem\(key\)/);
  assert.match(reset,/myshiftCloudPersistOwnerSnapshotCore\(\{includeDriveActive:true,driveActiveValue:null\}\)/);
  assert.match(reset,/myshiftCloudClearFreshOwnerStore\(myshiftAutoBackupOpen,"snapshots"\)/);
