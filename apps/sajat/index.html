@@ -9135,10 +9135,9 @@ function exportPayHTML(){
  let overtimePay=r.c.extra*rate*(overtimeRate/100);
  let vacationPay=r.c.vac*rate;
  let sickPay=r.c.sick*rate*(sickRate/100);
- let drivingPay=r.driving*rate;
  let kmPay=r.km*Number(settings.kmRate??7);
  let commutePay=r.commuteKm*Number(settings.commuteRate??30);
- let total=r.c.total+drivingPay+kmPay+commutePay;
+ let total=r.c.total+commutePay;
  let body=`
  <h2>Napi munkaidő-bejegyzések</h2>
  <table><tr><th>Dátum</th><th>Hely / nap típusa</th><th>Kezdés</th><th>Befejezés</th><th>Időtartam</th></tr>${reportRows(r.es)}</table>
@@ -9161,13 +9160,15 @@ function exportPayHTML(){
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
  <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
- <tr><td>Vezetési idő díja (${fmt(r.driving)} óra)</td><td class="right">${money(drivingPay)}</td></tr>
- <tr><td>Vezetett kilométer térítése (${fmt(r.km)} km × ${Number(settings.kmRate??7)} Ft/km)</td><td class="right">${money(kmPay)}</td></tr>
  <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
  <tr class="total"><td>Összes várható kifizetés</td><td class="right">${money(total)}</td></tr>
  </table>
  <h2>Külön vezetési összesítés</h2>
- <table><tr><td>Vezetési idő</td><td class="right">${fmt(r.driving)} óra</td></tr><tr><td>Vezetett távolság</td><td class="right">${fmt(r.km)} km</td></tr></table>
+ <table>
+ <tr><td>Vezetési idő</td><td class="right">${fmt(r.driving)} óra</td></tr>
+ <tr><td>Vezetett távolság</td><td class="right">${fmt(r.km)} km</td></tr>
+ <tr><td>Kilométertérítés (${fmt(r.km)} km × ${Number(settings.kmRate??7)} Ft/km)</td><td class="right">${money(kmPay)}</td></tr>
+ </table>
  <h2>Munkahelyenkénti munkaidő és arány</h2>
  <table><tr><th>Munkahely / projekt</th><th>Ledolgozott idő</th><th>Arány</th></tr>${r.placeRows||"<tr><td colspan='3'>Nincs adat</td></tr>"}</table>
  <p><strong>Megjegyzés:</strong> A kimutatás az alkalmazásban rögzített adatokból és beállított díjakból készült.</p>`;
