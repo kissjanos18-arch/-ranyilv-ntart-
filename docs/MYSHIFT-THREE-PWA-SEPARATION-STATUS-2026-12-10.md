@@ -283,3 +283,12 @@ A PR összehasonlított 135 fájljának listájában nincs olyan modul, amely ez
 - A valós normál/főadmin hozzáférési próba a jelenlegi éles `main` alkalmazásban történt; nem a PR kódján.
 - Nem történt élő Supabase migráció, séma-/policy-/grant módosítás, fiók- vagy szerepkörváltoztatás, személyes adatmásolás vagy éles deploy.
 - A PR Draft marad, amíg az owner-bound üzleti adattárolási útvonalak és a mobil/többeszközös acceptance tesztek nincsenek bizonyítva.
+
+
+## 2026-12-11 – pontosítás a SAJÁT owner-data readiness megvalósításáról
+
+A korábbi bejegyzés azon megállapítása, hogy a `MYSHIFT_SAJAT_OWNER_DATA_PATHS` modul hiányzik a PR-ből, téves volt; ezt a kódfelülvizsgálat során javítjuk. A szolgáltatás ténylegesen implementálva van az `apps/sajat/index.html` fájlban, és a `getReadiness(ownerId)` a 13 kötelező útvonalat ellenőrzi. A függvény többek között ellenőrzi az aktuális Auth/session tulajdonost, a mentett és élő személyes snapshot egyezését, a cloud baseline-t, a drive sessiont, az emlékeztetőket és mérföldköveket, valamint az előkészített, tulajdonoshoz kötött Auto Backup és JOB FILE céladatbázisokat.
+
+A tényleges másolási végrehajtó (`executePreparedCopy`) továbbra is fail-closed: csak előkészített, aktuális tulajdonoshoz kötött és quiesced lifecycle mellett fut; a két IndexedDB céladatbázis másolását/összevezetését, visszaellenőrzését, majd aktiválását végzi. A felülvizsgálat alapján tehát nem a readiness modul hiánya az akadály. A további megvalósítási és tesztelési feladat az, hogy a teljes, 13 útvonalas ellenőrzés valós, izolált böngészőtesztben is lefusson, és az alkalmazás teljes működési útvonalai (nem csak a két IndexedDB) bizonyítottan az owner namespace-t használják.
+
+**A felhasználó tényleges böngészőjében tárolt adatokat GitHubon keresztül nem lehet végrehajtani vagy átmásolni.** A kód és automatizált tesztek előkészíthetők a PR-ben, de a konkrét helyi migrációt a felhasználó saját, bejelentkezett böngészőjében kell elindítani, miután az előnézeti környezet és a forrás/cél leltár biztonságosan ellenőrizhető. A régi adatok törlése továbbra is tiltott, amíg külön integritás- és visszaállítási igazolás nincs.
