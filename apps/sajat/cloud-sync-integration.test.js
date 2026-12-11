@@ -634,27 +634,27 @@ test("SAJÁT owner data path readiness is bound to the active authenticated stor
 });
 
 
-test("clean-start owner bootstrap resets local and remote personal data before any cloud pull",()=>{
+test("fresh-start bootstrap preserves existing local data and backup databases",()=>{
  const start=source.indexOf("async function myshiftCloudEnsureFreshStart(userId)");
- const end=source.indexOf("\nasync function myshiftCloudSyncNow(){",start);
+ const end=source.indexOf("\\nasync function myshiftCloudSyncNow(){",start);
  assert.ok(start>=0&&end>start,"fresh-start coordinator must exist before the pull wrapper");
  const reset=source.slice(start,end);
- assert.match(reset,/route\.storage\.listKeys\(\)/);
- assert.match(reset,/myshiftCloudCancelPending\(\)/);
- assert.match(reset,/myshiftCloudLifecycle\.waitForIdle\(10000\)/);
- assert.match(reset,/route\.storage\.removeItem\(key\)/);
- assert.match(reset,/myshiftCloudPersistOwnerSnapshotCore\(\{includeDriveActive:true,driveActiveValue:null\}\)/);
- assert.match(reset,/myshiftCloudClearFreshOwnerStore\(myshiftAutoBackupOpen,"snapshots"\)/);
- assert.match(reset,/myshiftCloudClearFreshOwnerStore\(myshiftJobFileOpen,"files"\)/);
- assert.match(reset,/myshiftCloudUploadCore\(true,/);
- assert.match(reset,/route\.storage\.setItem\("fresh_start_v1","complete"\)/);
- assert.ok(reset.indexOf("myshiftCloudPersistOwnerSnapshotCore")<reset.indexOf("myshiftCloudUploadCore"));
- const pull=source.slice(end,source.indexOf("\nasync function myshiftCloudCheckRemoteCore",end));
+ assert.match(reset,/route\\.storage\\.listKeys\\(\\)/);
+ assert.match(reset,/myshiftCloudCancelPending\\(\\)/);
+ assert.match(reset,/myshiftCloudLifecycle\\.waitForIdle\\(10000\\)/);
+ assert.match(reset,/unexpectedOwnerKeys/);
+ assert.match(reset,/existingSnapshot/);
+ assert.match(reset,/A meglévő személyes pillanatkép adatokat tartalmaz/);
+ assert.doesNotMatch(reset,/route\\.storage\\.removeItem\\(key\\)/);
+ assert.doesNotMatch(reset,/myshiftCloudClearFreshOwnerStore\\(/);
+ assert.match(reset,/myshiftCloudPersistOwnerSnapshotCore\\(\\{includeDriveActive:true,driveActiveValue:null\\}\\)/);
+ assert.match(reset,/myshiftCloudUploadCore\\(true,/);
+ assert.match(reset,/route\\.storage\\.setItem\\("fresh_start_v1","complete"\\)/);
+ const pull=source.slice(end,source.indexOf("\\nasync function myshiftCloudCheckRemoteCore",end));
  assert.ok(pull.indexOf("myshiftCloudEnsureFreshStart(userId)")<pull.indexOf("myshiftCloudSyncNowCore(context)"));
- assert.match(source,/function myshiftCloudHydrateLegacyForOwner\(userId,\{claimUnowned=false\}=\{\}\)\{[\s\S]*?fresh_start_v1/);
+ assert.match(source,/function myshiftCloudHydrateLegacyForOwner\\(userId,\\{claimUnowned=false\\}=\\{\\}\\)\\{[\\s\\S]*?fresh_start_v1/);
  assert.match(source,/legacy_capture_allowed_v1/);
 });
-
 
 test("legacy IndexedDB migration cannot reintroduce records after the fresh-start marker is complete",()=>{
  const preparation=source.slice(source.indexOf("async createArchiveAndReadOnlyPlan()"),source.indexOf("\n async executePreparedCopy()"));
