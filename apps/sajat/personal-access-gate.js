@@ -23,7 +23,7 @@
         cachedUserId=userId;cachedAccess=hasAccess;notify(userId,hasAccess,null);
         return Object.freeze({ok:true,hasAccess,cached:false});
       }catch(error){
-        if(!o.isCurrent(userId))return Object.freeze({ok:false,hasAccess:false,code:"stale-session"});
+        if(!isCurrent(userId,key))return Object.freeze({ok:false,hasAccess:false,code:"stale-session"});
         cachedUserId=userId;cachedAccess=false;notify(userId,false,error);
         return Object.freeze({ok:false,hasAccess:false,code:"access-check-failed",error});
       }
@@ -40,7 +40,7 @@
         cachedUserId=userId;cachedAccess=true;notify(userId,true,null);
         return Object.freeze({ok:true,alreadyGranted:result.data.already_granted===true});
       }catch(error){
-        if(!o.isCurrent(userId))return Object.freeze({ok:false,code:"stale-session"});
+        if(!isCurrent(userId,key))return Object.freeze({ok:false,code:"stale-session"});
         notify(userId,false,error);
         return Object.freeze({ok:false,code:"activation-failed",error});
       }
