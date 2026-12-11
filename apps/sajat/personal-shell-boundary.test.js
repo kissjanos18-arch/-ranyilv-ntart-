@@ -444,10 +444,11 @@ test("SAJÁT account-switch archive is owner-scoped and retains shared legacy ke
  assert.match(archive,/Legacy\/global keys are retained as read-only migration inputs/);
 });
  
-test("SAJÁT local business writes require a current authenticated owner and completed initial sync",()=>{
+test("SAJÁT local business writes require a current authenticated owner but not completed remote sync",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.match(html,/function myshiftCloudCanWriteLocalState\(\)/);
- assert.match(html,/route\.ownerId!==myshiftCloudUser\?\.id\|\|myshiftCloudReady!==true/);
+ assert.match(html,/route\.ownerId!==myshiftCloudUser\?\.id/);
+ assert.doesNotMatch(html,/function myshiftCloudCanWriteLocalState\(\)\{[\s\S]*?myshiftCloudReady!==true/);
  assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId&&route\.isCurrent\(\)/);
  assert.match(html,/function persist\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function saveSettings\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
