@@ -6315,12 +6315,13 @@ async function myshiftCloudEnsureFreshStart(userId){
  if(!userId||!initialRoute||!initialRoute.isCurrent())return {ok:false,code:"fresh-start-owner-route-unavailable"};
  try{if(initialRoute.storage.getItem("fresh_start_v1")==="complete")return {ok:true,code:"fresh-start-already-complete"};}
  catch(error){return {ok:false,code:"fresh-start-marker-unavailable",error};}
+ myshiftCloudCancelPending();
+ if(!await myshiftCloudLifecycle.waitForIdle(10000))return {ok:false,code:"fresh-start-operations-not-idle"};
  const result=await myshiftCloudLifecycle.run("write",userId,async context=>{
   const route=myshiftCloudResolveOwnerRoute(userId);
   if(!context.isCurrent()||!route||!route.isCurrent()||route.ownerId!==userId||myshiftCloudUser?.id!==userId)return {ok:false,code:"fresh-start-session-stale"};
   if(route.storage.getItem("fresh_start_v1")==="complete")return {ok:true,code:"fresh-start-already-complete"};
   myshiftCloudReady=false;
-  myshiftCloudCancelPending();
   myshiftCloudPending=null;
   myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudLastRemoteUpdatedAt=null;
   $("cloudConflict")?.classList.add("hidden");
