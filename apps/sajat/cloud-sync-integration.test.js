@@ -683,6 +683,17 @@ test("legacy IndexedDB migration cannot reintroduce records after the fresh-star
 });
 
 
+test("pending fresh-start does not suppress hydration of an existing owner snapshot",()=>{
+ const hydrateStart=source.indexOf("function myshiftCloudHydrateLegacyForOwner(");
+ const hydrateEnd=source.indexOf("\nasync function myshiftCloudCaptureLegacyOwnerStorage",hydrateStart);
+ const hydrate=source.slice(hydrateStart,hydrateEnd);
+ assert.ok(hydrateStart>=0&&hydrateEnd>hydrateStart);
+ const pendingGuard=hydrate.slice(0,hydrate.indexOf("const route="));
+ assert.match(pendingGuard,/fresh_start_v1"\)!=="complete"&&freshRoute\.storage\.getItem\("personal_snapshot_v1"\)===null/);
+ assert.ok(pendingGuard.includes('code:"fresh-start-pending"'));
+ assert.ok(hydrate.includes('code:"owner-scoped-data-loaded"'));
+});
+
 test("fresh-start marker prevents fallback to legacy localStorage when owner values or snapshot are missing",()=>{
  const readStart=source.indexOf("function myshiftCloudReadOwnerValueCore(");
  const readEnd=source.indexOf("\nfunction myshiftCloudWriteOwnerValueCore(",readStart);
