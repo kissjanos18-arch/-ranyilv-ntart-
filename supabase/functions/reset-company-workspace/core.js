@@ -1,4 +1,11 @@
 export const COMPANY_CLEAN_START_MARKER_TABLE = "myshift_company_clean_start_v1";
+export const COMPANY_CLEAN_START_DELETE_TABLES = Object.freeze([
+  "organization_work_entry_edit_requests",
+  "organization_work_entries",
+  "organization_job_files",
+  "organization_job_folders",
+  "organization_projects"
+]);
 export const COMPANY_CLEAN_START_AUDIT_TABLES = Object.freeze([
   "organization_work_entries",
   "organization_work_entry_edit_requests",
@@ -23,6 +30,10 @@ export const COMPANY_CLEAN_START_PRESERVED_TABLES = Object.freeze([
 ]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isCompanyCleanStartBaseProject(name) {
+  return String(name || "").trim().toLowerCase() === "műhely";
+}
 
 export function isCompanyCleanStartManager(membership) {
   if (!membership || membership.status !== "active") return false;
