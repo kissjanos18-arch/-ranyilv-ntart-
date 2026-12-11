@@ -52,8 +52,9 @@ Deno.test("the final platform-admin guard remains before any account ban", async
   if (guard < 0 || finalAdminCheck <= guard || banGate <= finalAdminCheck) {
     throw new Error("The final platform-admin protection must run before the deletion ban.");
   }
-  if (!source.includes('return new Response(JSON.stringify({') ||
-      !source.includes('status: 409')) {
+  const guardEnd = source.indexOf("// Protected leadership memberships", guard);
+  const guardBlock = source.slice(guard, guardEnd);
+  if (!guardBlock.includes("status: 409")) {
     throw new Error("The final platform-admin deletion guard must reject with HTTP 409.");
   }
   if (/\.from\("myshift_platform_admins"\)\s*\.update|\.from\("myshift_platform_admins"\)\s*\.delete/.test(source)) {
