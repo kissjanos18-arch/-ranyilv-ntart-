@@ -73,7 +73,7 @@ test("central app subscribes to and initializes the shared runtime", () => {
 
 test("platform-admin authorization is checked before admin data is loaded", () => {
   const start = app.indexOf("async function applySession");
-  const end = app.indexOf('queryAll("[data-central-tab]")', start);
+  const end = app.indexOf('queryAll("[data-central-tab]").forEach', start);
   assert.notEqual(start, -1, "expected the central session handler");
   assert.notEqual(end, -1, "expected the end of the session handler");
   const sessionHandler = app.slice(start, end);
