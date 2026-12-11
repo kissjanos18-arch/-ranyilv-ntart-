@@ -634,6 +634,23 @@ test("SAJÁT owner data path readiness is bound to the active authenticated stor
 });
 
 
+test("fresh-start checks for an existing valid cloud workspace before any empty bootstrap or upload",()=>{
+ const start=source.indexOf("async function myshiftCloudEnsureFreshStart(userId)");
+ const end=source.indexOf("\\nasync function myshiftCloudSyncNow(){",start);
+ const body=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ const remoteRead=body.indexOf("readRemote(myshiftSupabase,userId)");
+ const readyReset=body.indexOf("myshiftCloudReady=false");
+ const clearMemory=body.indexOf("myshiftCloudClearInMemoryPersonalData()");
+ const emptyUpload=body.indexOf("myshiftCloudUploadCore(true,");
+ assert.ok(remoteRead>=0&&remoteRead<readyReset&&remoteRead<clearMemory&&remoteRead<emptyUpload);
+ assert.match(body,/remoteCheck\\.data\\?\\.data/);
+ assert.match(body,/validateSnapshot\\(remoteCheck\\.data\\.data\\)/);
+ assert.match(body,/code:"remote-workspace-exists"/);
+ assert.match(body,/code:"fresh-start-remote-check-failed"/);
+ assert.match(body,/code:"fresh-start-remote-snapshot-invalid"/);
+});
+
 test("fresh-start bootstrap preserves existing local data and backup databases",()=>{
  const start=source.indexOf("async function myshiftCloudEnsureFreshStart(userId)");
  const end=source.indexOf("\nasync function myshiftCloudSyncNow(){",start);
