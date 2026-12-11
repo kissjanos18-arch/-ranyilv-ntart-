@@ -151,6 +151,8 @@ Deno.serve(async (req: Request) => {
     if (claim.status === "in-progress") return json({ status: "in-progress" });
 
     const assertStillAuthorized = async () => {
+      const { data: sessionData, error: sessionError } = await userClient.auth.getUser(token);
+      if (sessionError || sessionData.user?.id !== actor.id) throw new Error("A bejelentkezési munkamenet a művelet közben érvénytelenné vált.");
       const { data: freshAuth, error: freshAuthError } = await admin.auth.admin.getUserById(actor.id);
       if (freshAuthError || !freshAuth?.user || freshAuth.user.deleted_at ||
           (freshAuth.user.banned_until && new Date(freshAuth.user.banned_until).getTime() > Date.now())) {
