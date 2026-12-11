@@ -357,3 +357,14 @@ A korábbi munkaidő/projekt/JOB FILE auditadatok törlődnek, egy szervezethez 
 Nem kell új adatbázistábla vagy séma-migráció: a marker a meglévő `organization_audit_log` táblában tárolódik. A CÉGES Service Worker cache-verzió `v29`. A Supabase Edge Functiont (`index.ts` és `core.js`) a Pages alkalmazás publikálása előtt kell telepíteni. Eddig csak PR-ág kódmódosítás történt; éles DB, Auth, tagság, szerepkör, platformadmin-jogosultság és Pages deploy változatlan.
 
 A kódhoz tartozó ellenőrzés a `65b4b8324249026d5b2ba77921316c32c4b880c9` commiton: a három PWA szintaxis- és inline-JS workflow sikeres, a teljes CÉGES, SAJÁT, KÖZPONTI, shared/root és storage regressziós suite sikeres; a Deno Edge Function típusellenőrzése és a 11 clean-start helper/boundary teszt sikeres. A későbbi commitok a tesztassertionöket pontosították; a legfrissebb futás eredményét külön ellenőrizzük.
+
+
+### CÉGES clean-start CI – 2026-12-11
+
+A CÉGES clean-start kódhoz tartozó legfrissebb ellenőrzés a `849aa2995b4f8c917e909a83746ac439183b3049` kódcommiton:
+- Deno típusellenőrzés a `reset-company-workspace/index.ts` Edge Functionre: sikeres.
+- A clean-start helper/boundary tesztek: **11/11** sikeres.
+- A teljes CÉGES regressziós suite: **191/191** sikeres.
+- A három PWA szintaxisellenőrzés és inline JavaScript ellenőrzés: sikeres.
+- KÖZPONTI és shared/root regressziós suite: sikeres.
+- A SAJÁT teljes regressziós és natív IndexedDB futások a CI-ben még futásban voltak a dokumentáció frissítésekor; a CÉGES clean-start elfogadását nem érintik.
