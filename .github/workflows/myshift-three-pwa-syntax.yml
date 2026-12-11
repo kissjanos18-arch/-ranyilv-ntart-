@@ -33,8 +33,12 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Check company clean-start Edge Function
-        run: deno check supabase/functions/reset-company-workspace/index.ts
+      - name: Check account deletion and company clean-start Edge Functions
+        run: |
+          deno check supabase/functions/delete-myshift-account/index.ts
+          deno check supabase/functions/delete-myshift-account/rollback.test.ts
+          deno test supabase/functions/delete-myshift-account/rollback.test.ts
+          deno check supabase/functions/reset-company-workspace/index.ts
       - name: Check standalone JavaScript files
         run: |
           node --check apps/shared/company-membership-policy.js
