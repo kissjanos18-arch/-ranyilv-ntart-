@@ -356,6 +356,7 @@ test("company invitation reactivation is blocked while the global Auth account r
 
 
 const accountDeletionFunction = fs.readFileSync(path.join(root, "..", "..", "supabase", "functions", "delete-myshift-account", "index.ts"), "utf8");
+const accountDeletionRollback = fs.readFileSync(path.join(root, "..", "..", "supabase", "functions", "delete-myshift-account", "rollback.ts"), "utf8");
 
 test("self-service account deletion rejects suspended and already deleted Auth accounts before membership changes",()=>{
   const authRead=accountDeletionFunction.indexOf("admin.auth.admin.getUserById(userData.user.id)");
@@ -387,6 +388,8 @@ test("self-service deletion closes the Auth gate before suspending memberships t
   assert.ok(authGate>=0&&membershipWrite>authGate&&revoke>membershipWrite&&softDelete>revoke);
   assert.match(accountDeletionFunction,/async \(\) => \{\s*const \{ error \} = await admin\.auth\.admin\.updateUserById\(userData\.user\.id, \{\s*ban_duration: "none"/);
   assert.match(accountDeletionFunction,/if \(suspendMembershipsError\) \{\s*await restoreAccountBanAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/restoreDeletionGateAfterFailure\(restoreMembershipsAfterFailure, restoreAccountBanAfterFailure\)/);
+  assert.match(accountDeletionRollback,/await restoreMemberships\(\)[\s\S]*?await restoreAccountBan\(\)/);
   assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
   assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
 });
