@@ -636,7 +636,7 @@ test("SAJÁT owner data path readiness is bound to the active authenticated stor
 
 test("fresh-start checks for an existing valid cloud workspace before any empty bootstrap or upload",()=>{
  const start=source.indexOf("async function myshiftCloudEnsureFreshStart(userId)");
- const end=source.indexOf("\\nasync function myshiftCloudSyncNow(){",start);
+ const end=source.indexOf("\nasync function myshiftCloudSyncNow(){",start);
  const body=source.slice(start,end);
  assert.ok(start>=0&&end>start);
  const remoteRead=body.indexOf("readRemote(myshiftSupabase,userId)");
