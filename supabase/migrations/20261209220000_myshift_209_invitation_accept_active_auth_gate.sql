@@ -148,5 +148,12 @@ BEGIN
 END;
 $function$;
 
+-- Keep this SECURITY DEFINER RPC callable only by the trusted Edge Function
+-- service role. The in-function auth.role() guard remains defense in depth.
+REVOKE ALL PRIVILEGES ON FUNCTION public.myshift_accept_company_invitation(uuid, uuid, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.myshift_accept_company_invitation(uuid, uuid, text)
+  TO service_role;
+
 COMMENT ON FUNCTION public.myshift_accept_company_invitation(uuid, uuid, text) IS
 'Accepts an email-bound company invitation only for an active, non-deleted Auth user with a confirmed canonical email. Locks the Auth row to serialize against concurrent ban/deletion updates, then atomically consumes the invitation and creates or safely reactivates a same-role non-privileged membership.';
