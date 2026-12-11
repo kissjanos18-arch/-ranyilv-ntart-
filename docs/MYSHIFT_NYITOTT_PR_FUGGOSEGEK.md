@@ -47,3 +47,18 @@ A diff többek között:
 - Ne futtassunk migrációt az éles Supabase-projekten külön jóváhagyás nélkül.
 - Ne dobjuk el a #548 szinkronvédelmi logikáját a PWA-k különválasztásakor.
 - Ne kapcsoljuk át az éles PWA-t olyan állapotra, ahol az egyik új alkalmazás hiányzik vagy csak üres placeholder.
+
+## 2026-12-11 – három-PWA integrációs frissítés
+
+- A #546 személyes hozzáférési alapmigrációja és a #547 hozzáférés-ellenőrző/aktiváló migrációja az eredeti fájlnevekkel bekerült a #549 fejlesztési ágba. Az SQL-fájlok tartalma az eredeti PR-okból származik; az éles adatbázison nem futottak le.
+- A külön SAJÁT PWA most betölti a personal-access-gate.js modult. A felhőszinkron csak a myshift_has_personal_workspace_access() pozitív szerverválasza után indulhat; hiányzó hozzáférésnél külön, explicit myshift_activate_personal_workspace() művelet szükséges.
+- A hozzáférési kapu a felhasználóazonosítót és az Auth-session revízióját is ellenőrzi. A későn visszaérkező, korábbi sessionből származó válasz nem írhatja felül az aktuális állapotot.
+- A kapu saját egységteszteket és SAJÁT/CÉGES/KÖZPONTI határteszteket kapott. A SAJÁT Service Worker cache-verziója emelkedett, és az új modul az offline app-shell része.
+- A #546 és #547 továbbra is nyitott forrás-PR. A migrációs fájlok most már a #549-ben is szerepelnek; külön merge előtt a duplikált migrációs tartalmat és a #547 régi monolitikus index.html módosításait újra kell értékelni.
+- A #548 munkaterületváltási diffje nem került át automatikusan: a külön SAJÁT PWA-ban nincs régi SAJÁT/CÉGES munkaterület-váltó. Az account/session/generációs, owner-route és lifecycle védelmek viszont továbbra is kötelezők; a #548 diffjének fennmaradó, alkalmazható részeit a végső kódreview-ban külön ellenőrizni kell.
+
+### Aktuális CI – af81f0233efe2322b2bd81b60bc9aca97777ce9c
+
+- Sikeres: három PWA szintaxisellenőrzés, inline JavaScript, CÉGES regresszió, KÖZPONTI regresszió.
+- Folyamatban/várakozik: SAJÁT regresszió, közös/root-boundary regresszió, storage/migrációs tesztek és natív IndexedDB böngészős teszt.
+- A teljes kiadási engedély csak akkor adható meg, ha az összes workflow zöld, és a külön tesztkörnyezetes, valós Auth/RLS, iPhone Safari és két eszközös ellenőrzés is lezárult.
