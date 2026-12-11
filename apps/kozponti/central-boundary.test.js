@@ -373,8 +373,8 @@ test("self-service account deletion preserves protected leadership and rolls bac
   assert.match(accountDeletionFunction,/\.eq\("status", "active"\)[\s\S]*?\.select\("id"\)/);
   assert.match(accountDeletionFunction,/const suspendedMembershipIds =/);
   assert.match(accountDeletionFunction,/\.in\("id", suspendedMembershipIds\)[\s\S]*?\.eq\("status", "suspended"\)/);
-  assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreMembershipsAfterFailure\(\)/);
-  assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreMembershipsAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreAfterDeletionFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreAfterDeletionFailure\(\)/);
   assert.match(accountDeletionFunction,/deleteUser\(userData\.user\.id, true\)/);
   assert.match(accountDeletionFunction,/Keep company history intact/);
 });
@@ -390,8 +390,8 @@ test("self-service deletion closes the Auth gate before suspending memberships t
   assert.match(accountDeletionFunction,/if \(suspendMembershipsError\) \{\s*await restoreAccountBanAfterFailure\(\)/);
   assert.match(accountDeletionFunction,/restoreDeletionGateAfterFailure\(restoreMembershipsAfterFailure, restoreAccountBanAfterFailure\)/);
   assert.match(accountDeletionRollback,/await restoreMemberships\(\)[\s\S]*?await restoreAccountBan\(\)/);
-  assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
-  assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreMembershipsAfterFailure\(\);\s*await restoreAccountBanAfterFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(revokeError\) \{\s*await restoreAfterDeletionFailure\(\)/);
+  assert.match(accountDeletionFunction,/if \(accountDeleteError\) \{\s*await restoreAfterDeletionFailure\(\)/);
 });
 
 test("KÖZPONTI platform-admin authorization stays isolated from company membership policy",()=>{
