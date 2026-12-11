@@ -6063,7 +6063,7 @@ async function myshiftCloudCaptureLegacyOwnerStorage(userId){
  if(!route||!route.isCurrent())return {ok:false,code:"owner-route-unavailable"};
  // The clean-start release never imports legacy keys automatically. The capture
  // path remains available only for a separately enabled, explicit migration.
- if(route.storage.getItem("fresh_start_v1")==="complete"||
+ if(route.storage.getItem("fresh_start_v1")!=="complete"||
     route.storage.getItem("legacy_capture_allowed_v1")!=="explicit")return {ok:true,code:"legacy-capture-disabled-fresh-start"};
  const sessionApi=window.MYSHIFT_SAJAT_OWNER_SESSION;
  const state=sessionApi?.getState?.();
@@ -6336,6 +6336,7 @@ async function myshiftCloudEnsureFreshStart(userId){
   if(!snapshotSave.ok)throw new Error("Az üres személyes adatok mentése nem sikerült: "+snapshotSave.code);
   await myshiftCloudClearFreshOwnerStore(myshiftAutoBackupOpen,"snapshots");
   await myshiftCloudClearFreshOwnerStore(myshiftJobFileOpen,"files");
+  if(typeof renderJobFile==="function")renderJobFile();
   if(!context.isCurrent()||!route.isCurrent()||myshiftCloudUser?.id!==userId)throw new Error("A fiók a friss adattár létrehozása közben megváltozott.");
   const upload=await myshiftCloudUploadCore(true,{userId,generation:myshiftCloudRetryGeneration},context);
   if(upload?.status!=="synchronized")throw new Error("Az üres felhőállapot mentése nem igazolt: "+(upload?.code||"unknown"));
