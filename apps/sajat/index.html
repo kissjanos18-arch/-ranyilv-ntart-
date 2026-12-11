@@ -6344,36 +6344,44 @@ async function myshiftCloudEnsureFreshStart(userId){
   myshiftCloudPending=null;
   myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudLastRemoteUpdatedAt=null;
   $("cloudConflict")?.classList.add("hidden");
+  const existingOwnerKeys=route.storage.listKeys();
+  const unexpectedOwnerKeys=existingOwnerKeys.filter(key=>!["personal_snapshot_v1","drive_active_session_v1"].includes(key));
+  if(unexpectedOwnerKeys.length)throw new Error("A régi személyes adattárban még vannak megőrzendő adatok ("+unexpectedOwnerKeys.length+" kulcs). Nem töröltük őket; külön archiválás szükséges.");
+  const existingSnapshot=route.storage.getItem("personal_snapshot_v1");
+  if(existingSnapshot!==null){
+   let parsed;
+   try{parsed=JSON.parse(existingSnapshot);}catch(_){throw new Error("A meglévő személyes pillanatkép nem olvasható; változatlanul megőriztük.");}
+   const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(parsed);
+   if(!validation.ok)throw new Error("A meglévő személyes pillanatkép nem érvényes; változatlanul megőriztük.");
+   if(parsed.works.length||parsed.drives.length||parsed.projects.length)throw new Error("A meglévő személyes pillanatkép adatokat tartalmaz. Az üres indulás előtt archiválás szükséges; semmit nem töröltünk.");
+  }
+  // Start with an empty in-memory workspace, but never delete existing owner keys,
+  // automatic backups, or JOB FILE records during cloud bootstrap.
   myshiftCloudClearInMemoryPersonalData();
   driveGpsSession=null;
   lastReminderDate="";
-  const oldOwnerKeys=route.storage.listKeys();
-  for(const key of oldOwnerKeys)route.storage.removeItem(key);
-  if(!route.isCurrent()||route.storage.listKeys().length!==0)throw new Error("A régi tulajdonosi adattár ürítése nem igazolható.");
   localStorage.setItem(myshiftCloudOwnerKey,userId);
-  localStorage.setItem("myshift_sajat_legacy_personal_owner_v1","__fresh_start_archived__");
-  localStorage.setItem("myshift_job_file_legacy_owner_v1","__fresh_start_archived__");
+  localStorage.setItem("myshift_sajat_legacy_personal_owner_v1","__fresh_start_preserved__");
+  localStorage.setItem("myshift_job_file_legacy_owner_v1","__fresh_start_preserved__");
   if(localStorage.getItem(myshiftCloudOwnerKey)!==userId||
-     localStorage.getItem("myshift_sajat_legacy_personal_owner_v1")!=="__fresh_start_archived__"||
-     localStorage.getItem("myshift_job_file_legacy_owner_v1")!=="__fresh_start_archived__")throw new Error("Az új tulajdonosi jelölések visszaellenőrzése sikertelen.");
+     localStorage.getItem("myshift_sajat_legacy_personal_owner_v1")!=="__fresh_start_preserved__"||
+     localStorage.getItem("myshift_job_file_legacy_owner_v1")!=="__fresh_start_preserved__")throw new Error("Az új tulajdonosi jelölések visszaellenőrzése sikertelen.");
   const snapshotSave=myshiftCloudPersistOwnerSnapshotCore({includeDriveActive:true,driveActiveValue:null});
   if(!snapshotSave.ok)throw new Error("Az üres személyes adatok mentése nem sikerült: "+snapshotSave.code);
-  await myshiftCloudClearFreshOwnerStore(myshiftAutoBackupOpen,"snapshots");
-  await myshiftCloudClearFreshOwnerStore(myshiftJobFileOpen,"files");
   if(typeof renderJobFile==="function")renderJobFile();
   if(!context.isCurrent()||!route.isCurrent()||myshiftCloudUser?.id!==userId)throw new Error("A fiók a friss adattár létrehozása közben megváltozott.");
   const upload=await myshiftCloudUploadCore(true,{userId,generation:myshiftCloudRetryGeneration},context);
   if(upload?.status!=="synchronized")throw new Error("Az üres felhőállapot mentése nem igazolt: "+(upload?.code||"unknown"));
   route.storage.setItem("fresh_start_v1","complete");
   if(!route.isCurrent()||route.storage.getItem("fresh_start_v1")!=="complete")throw new Error("Az új, üres adattár befejező jelölése nem menthető.");
-  myshiftCloudStatus("Az új, üres MYSHIFT-adattár elkészült. A régi bejegyzések nem kerültek visszatöltésre.");
+  myshiftCloudStatus("Az új, üres MYSHIFT-adattár elkészült. A régi helyi mentéseket és JOB FILE-okat megőriztük.");
   return {ok:true,code:"fresh-start-created"};
  });
  if(!result.ok)return {ok:false,code:result.code||"fresh-start-lifecycle-failed",error:result.error};
  if(!result.value?.ok)return result.value||{ok:false,code:"fresh-start-empty-result"};
  return result.value;
 }
-async function myshiftCloudSyncNow(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftSupabase)return Object.freeze({status:"retry-required",code:"sync-session-unavailable"});const access=await myshiftPersonalAccessGate.check();if(!access.ok||!access.hasAccess){myshiftCloudReady=false;myshiftCloudStatus(access.code==="access-check-failed"?"A személyes hozzáférést nem sikerült ellenőrizni. A szinkron biztonsági okból szünetel.":"Ehhez a fiókhoz még nincs Saját MYSHIFT-hozzáférés. Aktiváld a személyes munkaterületet a folytatáshoz.",true);return Object.freeze({status:"access-required",code:access.code||"personal-access-missing"});}if(!myshiftCloudEnsureLifecycleSession(userId)){const prepared=await myshiftCloudPrepareLifecycleSession(userId);if(!prepared||myshiftCloudUser?.id!==userId)return Object.freeze({status:"retry-required",code:"lifecycle-session-not-ready"});}const freshStart=await myshiftCloudEnsureFreshStart(userId);if(!freshStart.ok){myshiftCloudStatus("Az új üres adattár előkészítése nem sikerült ("+freshStart.code+"). A régi felhőadatokat nem töltöttük be.",true);return Object.freeze({status:"retry-required",code:"fresh-start-blocked:"+freshStart.code});}const result=await myshiftCloudLifecycle.run("pull",userId,context=>myshiftCloudSyncNowCore(context));if(result.ok)return result.value||Object.freeze({status:"retry-required",code:"sync-returned-no-result"});if(result.code==="operation-failed")throw result.error;return Object.freeze({status:"retry-required",code:result.code||"sync-operation-blocked"}); }
+async function myshiftCloudSyncNow(){const userId=myshiftCloudUser?.id;if(!userId||!myshiftSupabase)return Object.freeze({status:"retry-required",code:"sync-session-unavailable"});const access=await myshiftPersonalAccessGate.check();if(!access.ok||!access.hasAccess){myshiftCloudReady=false;myshiftCloudStatus(access.code==="access-check-failed"?"A személyes hozzáférést nem sikerült ellenőrizni. A szinkron biztonsági okból szünetel.":"Ehhez a fiókhoz még nincs Saját MYSHIFT-hozzáférés. Aktiváld a személyes munkaterületet a folytatáshoz.",true);return Object.freeze({status:"access-required",code:access.code||"personal-access-missing"});}if(!myshiftCloudEnsureLifecycleSession(userId)){const prepared=await myshiftCloudPrepareLifecycleSession(userId);if(!prepared||myshiftCloudUser?.id!==userId)return Object.freeze({status:"retry-required",code:"lifecycle-session-not-ready"});}const freshStart=await myshiftCloudEnsureFreshStart(userId);if(!freshStart.ok){myshiftCloudStatus("Az új üres adattár előkészítése nem sikerült ("+freshStart.code+"): "+(freshStart.error?.message||freshStart.message||"részletes ok nem érhető el")+". A régi felhőadatokat nem töltöttük be.",true);return Object.freeze({status:"retry-required",code:"fresh-start-blocked:"+freshStart.code});}const result=await myshiftCloudLifecycle.run("pull",userId,context=>myshiftCloudSyncNowCore(context));if(result.ok)return result.value||Object.freeze({status:"retry-required",code:"sync-returned-no-result"});if(result.code==="operation-failed")throw result.error;return Object.freeze({status:"retry-required",code:result.code||"sync-operation-blocked"}); }
 async function myshiftCloudCheckRemoteCore(context){
  const checkUserId=myshiftCloudUser?.id,checkGeneration=myshiftCloudRetryGeneration;
  const ownerRoute=myshiftCloudResolveOwnerRoute(checkUserId);
