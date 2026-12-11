@@ -81,3 +81,24 @@ A végleges, többfiókos és mobil Safari regresszió továbbra is közös, kia
 - Jogosultsági policy és célzott automatikus tesztek: külön modulban.
 - CÉGES Auth és szervezetváltási aszinkron életciklus: generáció- és session-revízióval védve.
 - Böngészős, többfiókos, offline/cache és mobil regresszió: kiadás előtt még igazolandó.
+
+
+## Jóváhagyott CÉGES tiszta indulás
+
+A felhasználó jóváhagyta a régi céges munkaidő-, projekt- és JOB FILE-adatok elengedését. A `supabase/functions/reset-company-workspace` Edge Function az első hitelesített céges munkaterület-választáskor, aktív `admin`, `company_admin`, `company_owner` vagy `permissions.company_owner=true` tagsággal végzi el a szervezetenként egyszeri resetet. A platform-admin állapot önmagában nem ad ehhez céges jogosultságot.
+
+A törlési kör:
+- `organization_work_entry_edit_requests` és az összes `organization_work_entries` rekord;
+- minden céges JOB FILE bináris objektum az adott szervezet saját `myshift-job-files` Storage-prefixe alatt, kizárólag a Storage API `remove` műveletével;
+- minden `organization_job_files` metaadat és JOB FILE-mappa;
+- minden nem-Műhely `organization_projects` rekord. A projekthez tartozó `organization_project_members` sorok a meglévő FK cascade szabály szerint törlődnek.
+
+**A Műhely alapprojekt megmarad**, mert a jelenlegi adatbázis-trigger kifejezetten tiltja a törlését, és a dolgozók alap projektjeként szolgál. A hozzá tartozó régi JOB FILE-tartalom törlődik, majd a négy üres alapmappa (Fotók, Munkalapok, Ajánlatok, Egyéb dokumentumok) újra létrejön. A Műhely projekt-hozzárendelései megmaradnak.
+
+Változatlanul megmarad: a `organizations` rekord, az összes céges tagság és szerepkör, meghívások, munkacsoportok, bérbeállítások és havi korrekciók, céges járművek, vezetési és GPS-előzmények, műszakbeosztások, értesítések, Auth-fiókok és a platformadmin jogosultságok. A vezetési rekordok projektazonosítója a meglévő FK `ON DELETE SET NULL` szabályával nullázódhat, maga a vezetési előzmény nem törlődik.
+
+A régi, munkaidő/projekt/JOB FILE tartalmú auditbejegyzések is törlődnek; egyetlen technikai clean-start auditjelölő marad a visszaellenőrzött eredménnyel. A reset a storage objektumok eltávolítása, a célrekordok törlése és az üres állapot ellenőrzése után jelöli késznek. Hiba esetén a munkaterület lezárva marad; a művelet a vezetői fiókkal újrapróbálható.
+
+A reset marker a meglévő `organization_audit_log` táblában determinisztikus, szervezethez kötött UUID-val tárolódik; új adatbázisséma vagy új tábla nem szükséges. A CÉGES Service Worker cache-verziója `v29`.
+
+**Telepítési sorrend:** a PR-ben lévő Edge Function fájljait (`index.ts` és `core.js`) előbb kell telepíteni Supabase-be, majd a GitHub Pages appot merge/deploy útján publikálni. A jelenlegi PR-ág egyik lépést sem hajtotta végre élesben; a main, a Supabase DB, a tagságok és a fiókok változatlanok.
