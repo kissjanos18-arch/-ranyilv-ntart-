@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "apps/sajat/index.html"
+      - "apps/sajat/personal-access-gate.js"
+      - "apps/sajat/personal-access-gate.test.js"
+      - "apps/sajat/service-worker.js"
       - "apps/sajat/personal-file-utils.js"
       - "apps/sajat/personal-file-utils.test.js"
       - "apps/sajat/indexeddb-migration.js"
