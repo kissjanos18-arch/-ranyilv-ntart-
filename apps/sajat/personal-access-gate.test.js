@@ -72,3 +72,22 @@ test("a stale RPC error from an earlier login cannot overwrite the current acces
  assert.equal(observed,null);
  assert.equal(gate.getState().userId,"");
 });
+
+test("SAJÁT app loads the access gate before inline code and blocks sync without access",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const worker=fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8");
+ const moduleTag=html.indexOf('<script src="./personal-access-gate.js"></script>');
+ const inlineGate=html.indexOf("const myshiftPersonalAccessGate=");
+ const syncGate=html.indexOf("const access=await myshiftPersonalAccessGate.check()");
+ const syncLifecycle=html.indexOf("myshiftCloudLifecycle.run(\"pull\",userId");
+ assert.ok(moduleTag>=0&&inlineGate>moduleTag);
+ assert.ok(syncGate>=0&&syncLifecycle>syncGate);
+ assert.match(html,/id="personalWorkspaceActivateButton"[^>]*onclick="myshiftActivatePersonalWorkspace\(\)"/);
+ assert.match(worker,/\.\/personal-access-gate\.js/);
+});
+test("CÉGES and KÖZPONTI PWAs do not load the personal access gate",()=>{
+ for(const app of ["ceges","kozponti"]){
+  const html=fs.readFileSync(path.join(__dirname,"..",app,"index.html"),"utf8");
+  assert.doesNotMatch(html,/personal-access-gate\.js|myshift_activate_personal_workspace/);
+ }
+});
