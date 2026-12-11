@@ -236,3 +236,18 @@ A PR #549 fejlesztési ágában a `myshift_accept_company_invitation(uuid, uuid,
 A 2026-12-11-i PR-fejen a syntax workflow, inline JavaScript workflow, valamint a teljes SAJÁT/CÉGES/KÖZPONTI/shared és storage-migration regression workflow sikeres. A Chromium IndexedDB és böngészős smoke, valamint a WebKit natív IndexedDB lépés is sikeres; a WebKit smoke workflow a pillanatkép készítésekor még futott.
 
 Ez a módosítás kizárólag a PR migrációs forrását és tesztjeit változtatja. **Nem alkalmaz migrációt az éles Supabase-projekten.** A két valós eszközös élő Supabase próba, a valós Auth-szerepkörös acceptance, az iPhone Safari/telepített PWA teszt és a személyes adatok jóváhagyott migrációja továbbra is kiadási kapu. A PR ezért Draft marad.
+
+
+## 2026-12-11 – valós fiókos hozzáférési próba (éles GitHub Pages)
+
+A felhasználó által végrehajtott kézi ellenőrzés a jelenleg publikált, `main` ágról kiszolgált GitHub Pages alkalmazásban történt, nem a PR #549 kódján:
+
+- Normál fiók: bejelentkezés sikeres; a SAJÁT és CÉGES felület megnyílt; a KÖZPONTI felület nem jelent meg és nem volt elérhető.
+- Platformfőadmin fiók: bejelentkezés sikeres; a KÖZPONTI felület megnyílt.
+- A próba kizárólag bejelentkezésre és felületek megnyitására korlátozódott; nem történt adat-, beállítás-, tagság-, szerepkör- vagy fiókmódosítás.
+
+Ez a kézi próba a jelenlegi éles alkalmazás felületi hozzáférését igazolja, de nem bizonyítja a PR #549 még nem telepített kódjának valós Auth/Supabase elfogadási tesztjét, és nem helyettesíti a közvetlen API/RPC negatív jogosultságteszteket. A főadmin-fiók védelmére szolgáló műveleteket nem indítottuk el.
+
+A PR #549 `8fbcc35b61791cad614702af52bb05e28edf26c0` kódfejéhez tartozó négy GitHub Actions workflow mind sikeres; a WebKit smoke, a Chromium/IndexedDB, a storage-migration és a syntax/inline-JavaScript jobok is befejeződtek. Ez automatizált, PR-kódon futó bizonyíték, nem élő Supabase-integrációs próba.
+
+A PR Draft marad. A `main`, az éles PWA, az éles Supabase-séma, a felhasználói fiókok és a platformadmin-jogosultságok nem változtak. A külön originű és izolált tesztkörnyezet hiányában az éles adatbázist célzó PR-előnézetet nem szabad használni.
