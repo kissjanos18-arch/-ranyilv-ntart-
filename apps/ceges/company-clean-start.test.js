@@ -139,7 +139,7 @@ test("company workspace blocks old-data views until the server confirms clean st
   assert.ok(firstWorkLoad > cleanStartCall);
   assert.ok(firstAuditLoad > cleanStartCall);
   assert.match(companySource, /functions\.invoke\("reset-company-workspace"/);
-  assert.match(companySource, /company-clean-start-admin-required/);
+  assert.match(functionSource, /company-clean-start-admin-required/);
   assert.match(serviceWorker, /const CACHE_VERSION = "v29";/);
 });
 
