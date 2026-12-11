@@ -43,6 +43,7 @@ on:
       - "apps/ceges/company-bootstrap.js"
       - "apps/ceges/company.js"
       - "supabase/migrations/**"
+      - "supabase/functions/reset-company-workspace/**"
       - "apps/kozponti/central.js"
       - ".github/workflows/sajat-storage-migration-test.yml"
   workflow_dispatch:
