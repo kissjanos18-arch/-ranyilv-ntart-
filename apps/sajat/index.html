@@ -6105,6 +6105,34 @@ async function myshiftCloudCaptureLegacyOwnerStorage(userId){
 }
 function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
 function myshiftCloudHasLocalData(){const route=myshiftCloudResolveOwnerRoute();let ownsLegacy=false,unclaimedLegacy=false,hasOwnerSnapshot=false;const legacyKeys=["works","drives","projects","settings","myshift_garage_vehicles_v1"];try{const legacyOwner=localStorage.getItem("myshift_sajat_legacy_personal_owner_v1"),localOwner=localStorage.getItem(myshiftCloudOwnerKey);ownsLegacy=!!route&&(legacyOwner===route.ownerId||(legacyOwner===null&&localOwner===route.ownerId))&&route.isCurrent();unclaimedLegacy=!!route&&legacyOwner===null&&localOwner===null&&route.isCurrent();hasOwnerSnapshot=!!route&&route.isCurrent()&&route.storage.getItem("personal_snapshot_v1")!==null;}catch(_){}const storedKeys=ownsLegacy||unclaimedLegacy?legacyKeys.filter(key=>localStorage.getItem(key)!==null):[];if(hasOwnerSnapshot)storedKeys.push("personal_snapshot_v1");return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys});}
+function myshiftCloudLegacyDataMismatch(){
+ const keys=["works","mp_works","drives","projects","settings","mp_settings","myshift_garage_vehicles_v1","myshift_drive_active_v1"];
+ let raw;
+ try{raw=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));}
+ catch(error){return {ok:false,hasLegacyOnly:true,fields:["legacy-storage-unreadable"]};}
+ let legacyWorkSources,legacyDriveEntries,legacyProjects,legacySettingsSources,legacyGarage,legacyDrive;
+ try{
+  legacyWorkSources=[raw.works,raw.mp_works].filter(value=>value!==null).map(value=>JSON.parse(value));
+  legacyDriveEntries=JSON.parse(raw.drives??"[]");
+  legacyProjects=JSON.parse(raw.projects??"[]");
+  legacySettingsSources=[raw.settings,raw.mp_settings].filter(value=>value!==null).map(value=>JSON.parse(value));
+  legacyGarage=JSON.parse(raw.myshift_garage_vehicles_v1??"[]");
+  legacyDrive=raw.myshift_drive_active_v1===null?null:JSON.parse(raw.myshift_drive_active_v1);
+ }catch(error){return {ok:false,hasLegacyOnly:true,fields:["legacy-data-unreadable"]};}
+ if(legacyWorkSources.some(value=>!Array.isArray(value))||!Array.isArray(legacyDriveEntries)||!Array.isArray(legacyProjects)||
+    legacySettingsSources.some(value=>!value||typeof value!=="object"||Array.isArray(value))||!Array.isArray(legacyGarage)){
+  return {ok:false,hasLegacyOnly:true,fields:["legacy-data-invalid"]};
+ }
+ const fields=[];
+ if(legacyWorkSources.some(entries=>!myshiftCloudArrayContainsAll(entries,Array.isArray(works)?works:[])))fields.push("works");
+ if(!myshiftCloudArrayContainsAll(legacyDriveEntries,Array.isArray(drives)?drives:[]))fields.push("drives");
+ if(!myshiftCloudArrayContainsAll(window.MYSHIFT_SYNC_ENGINE.normalizeProjects(legacyProjects),Array.isArray(projects)?window.MYSHIFT_SYNC_ENGINE.normalizeProjects(projects):[]))fields.push("projects");
+ if(!myshiftCloudArrayContainsAll(legacyGarage,Array.isArray(garageVehicles)?garageVehicles:[]))fields.push("garageVehicles");
+ if(legacySettingsSources.some(source=>Object.entries(source).some(([key,value])=>!myshiftCloudEqual(settings?.[key],value))))fields.push("settings");
+ if(legacyDrive!==null&&!myshiftCloudEqual(driveGpsSession,legacyDrive))fields.push("drive_active");
+ return {ok:true,hasLegacyOnly:fields.length>0,fields};
+}
+
 function myshiftCloudQueuePreApplyBackup(backup,sourceContext){const ownerId=myshiftCloudUser?.id;if(!backup||!ownerId||typeof sourceContext?.isCurrent!=="function"||!sourceContext.isCurrent())return;void myshiftCloudLifecycle.run("apply",ownerId,async backupContext=>{if(!backupContext.isCurrent()||!sourceContext.isCurrent())return false;await myshiftAutoBackupSave(backup);return backupContext.isCurrent()&&sourceContext.isCurrent();});}
 function myshiftCloudApply(data,lifecycleContext=null){const ownerRoute=myshiftCloudRequireOwnerRoute();if(typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A felhőművelet munkamenete időközben megváltozott.");if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);const ownerSave=myshiftCloudPersistOwnerSnapshot({data});if(!ownerSave.ok)throw new Error("A tulajdonoshoz kötött helyi mentés nem sikerült ("+ownerSave.code+").");if(!ownerRoute.isCurrent()||typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
 function myshiftCloudEnsureDriveIds(list){
@@ -6280,6 +6308,12 @@ async function myshiftCloudSyncNowCore(context){
   if(error)throw error;
   if(!syncIsCurrent()||myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer){if(myshiftCloudUser?.id===syncUserId&&(myshiftCloudSavePending||myshiftCloudUploading||myshiftCloudTimer))myshiftCloudSyncAfterSave=true;return;}
   const remote=row?.data;
+  const legacyEvidence=myshiftCloudLegacyDataMismatch();
+  if(!legacyEvidence.ok||legacyEvidence.hasLegacyOnly){
+   myshiftCloudReady=false;
+   myshiftCloudStatus("Korábbi helyi adatok vagy eltérő mentések találhatók ("+legacyEvidence.fields.join(", ")+"). A felhőadatokat nem töltöttük be és semmit nem írtunk felül. Kézi adatellenőrzés szükséges.",true);
+   return Object.freeze({status:"ownership-review-required",code:"legacy-data-review-required"});
+  }
   if(!remote){myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;const uploadResult=await myshiftCloudUpload(true,{generation:syncGeneration,userId:syncUserId});if(!syncIsCurrent())return Object.freeze({status:"retry-required",code:"stale-after-initial-upload"});if(uploadResult?.status==="synchronized")myshiftCloudStartPolling();return Object.freeze({status:uploadResult?.status||"retry-required",code:"initial-upload:"+ (uploadResult?.code||"unknown")}); }
   const localContent=myshiftCloudContent(),remoteContent=JSON.stringify(myshiftCloudCanonical((({updatedAt,...rest})=>rest)(remote)));
   if(localContent===remoteContent){
@@ -6335,6 +6369,8 @@ async function myshiftCloudEnsureFreshStart(userId){
  if(!userId||!initialRoute||!initialRoute.isCurrent())return {ok:false,code:"fresh-start-owner-route-unavailable"};
  try{if(initialRoute.storage.getItem("fresh_start_v1")==="complete")return {ok:true,code:"fresh-start-already-complete"};}
  catch(error){return {ok:false,code:"fresh-start-marker-unavailable",error};}
+ const legacyEvidence=myshiftCloudLegacyDataMismatch();
+ if(!legacyEvidence.ok||legacyEvidence.hasLegacyOnly)return {ok:false,code:"fresh-start-legacy-data-review-required",message:"Korábbi helyi adatok vannak, amelyeket a jelenlegi személyes munkamenet még nem tartalmaz. Az üres adattár létrehozását leállítottuk; semmit nem töröltünk."};
  // A new device must pull an existing cloud workspace before any empty-workspace bootstrap.
  // This read-only preflight prevents an empty Mac/iPhone install from overwriting remote data.
  try{
