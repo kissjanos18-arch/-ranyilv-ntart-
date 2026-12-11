@@ -6059,7 +6059,25 @@ function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
  }catch(error){return {ok:false,code:"legacy-data-read-failed",error};}
 }
 async function myshiftCloudCaptureLegacyOwnerStorage(userId){
- return {ok:true,code:"legacy-capture-disabled-fresh-start"};
+ const route=myshiftCloudResolveOwnerRoute(userId);
+ if(!route||!route.isCurrent())return {ok:false,code:"owner-route-unavailable"};
+ // The clean-start release never imports legacy keys automatically. The capture
+ // path remains available only for a separately enabled, explicit migration.
+ if(route.storage.getItem("fresh_start_v1")==="complete"||
+    route.storage.getItem("legacy_capture_allowed_v1")!=="explicit")return {ok:true,code:"legacy-capture-disabled-fresh-start"};
+ const sessionApi=window.MYSHIFT_SAJAT_OWNER_SESSION;
+ const state=sessionApi?.getState?.();
+ if(!state?.ready||state.ownerId!==userId||typeof sessionApi.captureLegacySnapshot!=="function")return {ok:false,code:"owner-storage-session-not-ready"};
+ const result=await myshiftCloudLifecycle.run("write",userId,context=>{
+  const current=sessionApi.getState();
+  if(!context.isCurrent()||!current.ready||current.ownerId!==userId||myshiftCloudUser?.id!==userId)return {ok:false,code:"owner-storage-session-stale"};
+  const captured=sessionApi.captureLegacySnapshot();
+  const after=sessionApi.getState();
+  if(!context.isCurrent()||!after.ready||after.ownerId!==userId||myshiftCloudUser?.id!==userId)return {ok:false,code:"owner-storage-capture-stale"};
+  return captured;
+ });
+ if(!result.ok)return {ok:false,code:result.code||"owner-storage-capture-failed"};
+ return result.value||{ok:false,code:"owner-storage-capture-empty"};
 }
 function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
 function myshiftCloudHasLocalData(){const route=myshiftCloudResolveOwnerRoute();let ownsLegacy=false,unclaimedLegacy=false,hasOwnerSnapshot=false;const legacyKeys=["works","drives","projects","settings","myshift_garage_vehicles_v1"];try{const legacyOwner=localStorage.getItem("myshift_sajat_legacy_personal_owner_v1"),localOwner=localStorage.getItem(myshiftCloudOwnerKey);ownsLegacy=!!route&&(legacyOwner===route.ownerId||(legacyOwner===null&&localOwner===route.ownerId))&&route.isCurrent();unclaimedLegacy=!!route&&legacyOwner===null&&localOwner===null&&route.isCurrent();hasOwnerSnapshot=!!route&&route.isCurrent()&&route.storage.getItem("personal_snapshot_v1")!==null;}catch(_){}const storedKeys=ownsLegacy||unclaimedLegacy?legacyKeys.filter(key=>localStorage.getItem(key)!==null):[];if(hasOwnerSnapshot)storedKeys.push("personal_snapshot_v1");return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys});}
