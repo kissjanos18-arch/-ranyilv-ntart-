@@ -5944,6 +5944,7 @@ function myshiftCloudReadOwnerValueCore(key,legacyKey,{allowUnclaimed=false}={})
  const route=myshiftCloudResolveOwnerRoute();if(!route||!route.isCurrent())return null;
  try{
   const saved=route.storage.getItem(key);if(saved!==null)return saved;
+  if(route.storage.getItem("fresh_start_v1")==="complete")return null;
   const marker=localStorage.getItem(myshiftCloudOwnerKey);
   if(marker!==route.ownerId&&!(allowUnclaimed&&marker===null))return null;
   if(!legacyKey)return null;
@@ -6028,6 +6029,7 @@ function myshiftCloudAdoptOwnerMarker(...args){
 function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
  const freshRoute=myshiftCloudResolveOwnerRoute(userId);
  if(freshRoute&&freshRoute.isCurrent()&&freshRoute.storage.getItem("fresh_start_v1")!=="complete")return {ok:true,code:"fresh-start-pending"};
+ if(freshRoute&&freshRoute.isCurrent()&&freshRoute.storage.getItem("fresh_start_v1")==="complete"&&freshRoute.storage.getItem("personal_snapshot_v1")===null)return {ok:false,code:"fresh-start-owner-snapshot-missing"};
  const route=myshiftCloudResolveOwnerRoute(userId);
  if(!route||!route.isCurrent()||myshiftCloudUser?.id!==userId)return {ok:false,code:"owner-route-unavailable"};
  let ownerBefore;try{ownerBefore=localStorage.getItem(myshiftCloudOwnerKey);}catch(_){return {ok:false,code:"local-storage-unavailable"};}
