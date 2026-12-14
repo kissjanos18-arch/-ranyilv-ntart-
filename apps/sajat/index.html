@@ -9793,7 +9793,7 @@ function myshiftHealthRow(name,state,detail){return '<div class="system-health-i
 function myshiftRefreshSystemHealth(){
  const list=document.getElementById("systemHealthItems"),summary=document.getElementById("systemHealthSummary"),trigger=document.querySelector(".system-health-trigger-dot");if(!list)return;
  const online=navigator.onLine;
- const save=document.getElementById("saveStatus"),saveState=save?.dataset.state||(save?"unknown":"missing"),saveText=(save?.textContent||"Mentési állapot nem érhető el").replace(/^●\\s*/, "");
+ const save=document.getElementById("saveStatus"),saveState=save?.dataset.state||(save?"unknown":"missing"),saveText=(save?.textContent||"Mentési állapot nem érhető el").replace(/^●\s*/, "");
  const cloud=document.getElementById("cloudConnectionStatus"),cloudText=document.getElementById("cloudConnectionStatusText")?.textContent||"Felhőszinkron állapota nem érhető el";
  const cloudState=cloud?.classList.contains("is-error")?"error":cloud?.classList.contains("is-pending")?"warn":cloud?.classList.contains("is-synced")?"ok":"warn";
  const rows=[];
