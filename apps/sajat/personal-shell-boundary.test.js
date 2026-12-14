@@ -966,6 +966,13 @@ test("SAJÁT GARAGE közös járműkezelése elkülöníti a naplót és haszná
  assert.ok(html.includes('myshift_record_shared_vehicle_odometer'));
  assert.ok(html.includes('sharedOdometerIdempotencyKey'));
  assert.ok(html.includes('p_source:"drive_sync"'));
+ assert.ok(html.includes('value="shared:'));
+ assert.ok(html.includes('sharedGarageCache?.vehicles'));
+ assert.ok(html.includes('function sharedGarageResolveVehicleId(entry)'));
+ assert.ok(html.includes('(Number(current.data?.current_odometer_km)||0)+km'));
+ assert.ok(html.includes('function stopDriveTracking(cancelled=false)'));
+ assert.ok(html.includes('savedDriveEntry.sharedVehicleId=sharedVehicleId'));
+
  assert.ok(html.includes('A személyes vezetési naplód nem lesz megosztva'));
  const migration=fs.readFileSync(path.join(__dirname,"../../supabase/migrations/20261214103000_myshift_213_sajat_shared_vehicle_lookup.sql"),"utf8");
  assert.ok(migration.includes("myshift_register_personal_shared_vehicle"));
