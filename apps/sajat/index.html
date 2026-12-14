@@ -8408,8 +8408,10 @@ function saveDrive(){
 
 function garageSafe(v){return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(v);}
 function garageCurrentKm(v){return Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);}
-function garageServiceState(v){return (Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))||(!!v.serviceDate&&v.serviceDate<=today());}
-function garageInspectionState(v){if(!v.inspectionDate)return false;const days=Math.ceil((new Date(v.inspectionDate+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000);return days<=14;}
+function garageServiceRemainingKm(v){return Number(v.serviceKm)>0?Number(v.serviceKm)-garageCurrentKm(v):null;}
+function garageServiceState(v){const left=garageServiceRemainingKm(v);return (left!==null&&left<=2000)||(!!v.serviceDate&&v.serviceDate<=today());}
+function garageInspectionDaysLeft(v){if(!v.inspectionDate)return null;return Math.ceil((new Date(v.inspectionDate+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000);}
+function garageInspectionState(v){const days=garageInspectionDaysLeft(v);return days!==null&&days<=7;}
 function garageNotifyOnce(id,title,message){
  if(!Array.isArray(personalNotifications))personalNotifications=[];
  if(personalNotifications.some(n=>n.id===id))return false;
@@ -8421,11 +8423,16 @@ function garageNotifyOnce(id,title,message){
 function garageRefreshAutomaticNotifications(){
  const previous=personalNotifications.slice();let changed=false;
  for(const v of garageVehicles){
-  const name=v.name||v.plate||"Jármű";
-  if(Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))changed=garageNotifyOnce("service-km:"+v.id+":"+v.serviceKm,"Szerviz esedékes",name+" elérte a megadott "+Number(v.serviceKm).toLocaleString("hu-HU")+" km-es szervizértéket.")||changed;
+  const name=v.name||v.plate||"Jármű",left=garageServiceRemainingKm(v),serviceId=String(v.id)+":"+String(v.serviceKm);
+  if(left!==null&&left<=2000&&left>1000)changed=garageNotifyOnce("service-km-2000:"+serviceId,"Szerviz közeleg – 2000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
+  if(left!==null&&left<=1000&&left>0)changed=garageNotifyOnce("service-km-1000:"+serviceId,"Szerviz közeleg – 1000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
+  if(left!==null&&left<=0)changed=garageNotifyOnce("service-km-due:"+serviceId,"Szerviz esedékes",name+" elérte vagy túllépte a megadott "+Number(v.serviceKm).toLocaleString("hu-HU")+" km-es szervizértéket.")||changed;
   if(v.inspectionDate){
-   const due=new Date(v.inspectionDate+"T12:00:00"),now=new Date(today()+"T12:00:00"),days=Math.ceil((due-now)/86400000);
-   if(days<=14){const stage=days<0?"overdue":days===0?"today":days===1?"1day":days<=7?"7day":"14day";const label=days<0?"lejárt":days===0?"ma jár le":days===1?"1 napon belül lejár":days<=7?"7 napon belül lejár":"14 napon belül lejár";changed=garageNotifyOnce("inspection:"+v.id+":"+v.inspectionDate+":"+stage,"Műszaki vizsga figyelmeztetés",name+" műszaki vizsgája "+label+".")||changed;}
+   const days=garageInspectionDaysLeft(v),inspectionId=String(v.id)+":"+String(v.inspectionDate);
+   if(days<=7&&days>1)changed=garageNotifyOnce("inspection-7day:"+inspectionId,"Műszaki vizsga – 1 hét",name+" műszaki vizsgája 7 napon belül, "+days+" nap múlva lejár.")||changed;
+   if(days<=1&&days>0)changed=garageNotifyOnce("inspection-1day:"+inspectionId,"Műszaki vizsga – 1 nap",name+" műszaki vizsgája holnap lejár.")||changed;
+   if(days===0)changed=garageNotifyOnce("inspection-today:"+inspectionId,"Műszaki vizsga – ma jár le",name+" műszaki vizsgája ma jár le.")||changed;
+   if(days<0)changed=garageNotifyOnce("inspection-overdue:"+inspectionId,"Lejárt műszaki vizsga",name+" műszaki vizsgája "+Math.abs(days)+" napja lejárt.")||changed;
   }
  }
  if(changed&&!persist())personalNotifications=previous;
