@@ -5290,11 +5290,11 @@ header .connection-status-group .connection-status-label{
 <style id="myshift-header-status-stack-actual-app">
 /* A SAJÁT alkalmazás tényleges fejlécében a három státuszsor mindig egymás alatt legyen. */
 header .connection-status-group{
- position:absolute!important;top:12px!important;right:18px!important;
+ position:absolute!important;top:auto!important;bottom:8px!important;right:18px!important;
  display:grid!important;grid-template-columns:max-content!important;
  grid-template-rows:repeat(3,min-content)!important;grid-auto-flow:row!important;
  flex-direction:initial!important;justify-items:end!important;align-items:center!important;
- align-content:start!important;gap:6px!important;width:max-content!important;
+ align-content:end!important;gap:5px!important;width:max-content!important;
  max-width:150px!important;margin:0!important;padding:0!important;
  z-index:50!important;pointer-events:auto!important;
 }
@@ -5316,8 +5316,8 @@ header .connection-status-group>#saveStatus{
 }
 @media(max-width:760px){
  header .connection-status-group{
-  top:max(9px,env(safe-area-inset-top))!important;right:10px!important;
-  gap:5px!important;max-width:128px!important;
+  top:auto!important;bottom:7px!important;right:10px!important;
+  gap:4px!important;max-width:128px!important;
  }
  header .connection-status-group>.connection-icons-row{gap:8px!important;min-height:22px!important}
  header .connection-status-group .connection-status{
@@ -5359,7 +5359,7 @@ header .connection-status-group>#saveStatus{
  <section class="system-health-panel">
   <div class="system-health-head"><div><span class="system-health-eyebrow">MYSHIFT · SAJÁT</span><h2 id="systemHealthTitle">Rendszerállapot</h2><p id="systemHealthSummary">Ellenőrzés folyamatban…</p></div><button type="button" class="system-health-close" onclick="myshiftCloseSystemHealth()" aria-label="Bezárás">×</button></div>
   <div id="systemHealthItems" class="system-health-items" aria-live="polite"></div>
-  <div class="system-health-foot"><span>Az állapotok megnyitáskor frissülnek.</span><button type="button" onclick="myshiftRefreshSystemHealth()">Frissítés</button></div>
+  <div class="system-health-foot"><span>Az állapot automatikusan frissül; megnyitáskor is újraellenőrizzük.</span><button type="button" onclick="myshiftRefreshSystemHealth()">Frissítés</button></div>
  </section>
 </div>
 
@@ -9969,8 +9969,27 @@ function myshiftRefreshSystemHealth(){
 function myshiftOpenSystemHealth(){const panel=document.getElementById("myshiftSystemHealthPanel");if(!panel)return;panel.hidden=false;myshiftRefreshSystemHealth();panel.querySelector(".system-health-close")?.focus();}
 function myshiftCloseSystemHealth(){const panel=document.getElementById("myshiftSystemHealthPanel");if(panel)panel.hidden=true;document.querySelector(".system-health-trigger")?.focus();}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftCloseSystemHealth();});
-window.addEventListener("online",()=>{if(!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftRefreshSystemHealth();});
-window.addEventListener("offline",()=>{if(!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftRefreshSystemHealth();});
+window.addEventListener("online",()=>myshiftRefreshSystemHealth());
+window.addEventListener("offline",()=>myshiftRefreshSystemHealth());
+
+// Az állapotjelző az alkalmazás indulásakor is ellenőriz, nem csak a panel megnyitásakor.
+let myshiftHealthRefreshTimer=null;
+function myshiftScheduleSystemHealthRefresh(){
+ if(myshiftHealthRefreshTimer!==null)clearTimeout(myshiftHealthRefreshTimer);
+ myshiftHealthRefreshTimer=setTimeout(()=>{myshiftHealthRefreshTimer=null;myshiftRefreshSystemHealth();},120);
+}
+function myshiftObserveSystemHealthInputs(){
+ const save=document.getElementById("saveStatus");
+ const cloud=document.getElementById("cloudConnectionStatus");
+ if(typeof MutationObserver!=="undefined"){
+  const observer=new MutationObserver(myshiftScheduleSystemHealthRefresh);
+  if(save)observer.observe(save,{attributes:true,attributeFilter:["data-state"],childList:true,characterData:true,subtree:true});
+  if(cloud)observer.observe(cloud,{attributes:true,attributeFilter:["class","aria-label","title"],childList:true,characterData:true,subtree:true});
+ }
+ myshiftScheduleSystemHealthRefresh();
+}
+if(document.readyState==="complete")myshiftObserveSystemHealthInputs();
+else window.addEventListener("load",myshiftObserveSystemHealthInputs,{once:true});
 
 function updateConnectionStatus(restored=false){
  const badge=document.getElementById("connectionStatus");
