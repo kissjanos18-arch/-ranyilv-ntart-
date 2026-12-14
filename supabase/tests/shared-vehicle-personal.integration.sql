@@ -113,6 +113,30 @@ begin
     raise exception 'A közös kilométeróra nem tartalmazza mindkét felhasználó útját.';
   end if;
 
+  -- A tulajdonos kézi óraállás-módosítása csak felfelé szinkronizálható.
+  perform set_config('request.jwt.claim.sub',v_owner::text,true);
+  select current_odometer_km into v_current
+  from public.myshift_sync_personal_shared_vehicle_odometer('local-garage-vehicle-001',90000);
+  if v_current <> 90000 then
+    raise exception 'A tulajdonos kézi óraállás-módosítása nem szinkronizálódott.';
+  end if;
+  select current_odometer_km into v_current
+  from public.myshift_sync_personal_shared_vehicle_odometer('local-garage-vehicle-001',88000);
+  if v_current <> 90000 then
+    raise exception 'A régebbi helyi óraállás visszaállította a közös kilométerórát.';
+  end if;
+
+  -- Ugyanazzal az út-idempotenciakulccsal eltérő növekmény nem fogadható el.
+  perform set_config('request.jwt.claim.sub',v_driver::text,true);
+  begin
+    perform public.myshift_add_shared_vehicle_trip_distance(
+      v_vehicle_one,101,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','eltérő tartalmú ismétlés'
+    );
+    raise exception 'Az eltérő kilométer-növekményt az idempotenciakulcs ellenére elfogadta.';
+  exception when invalid_parameter_value then
+    null;
+  end;
+
   perform set_config('request.jwt.claim.sub',v_driver::text,true);
   begin
     perform public.myshift_request_shared_vehicle_access(v_vehicle_one,'user',null,'driver');
