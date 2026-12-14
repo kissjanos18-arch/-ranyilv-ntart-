@@ -52,3 +52,11 @@ test("a late entry in an unrecorded day of a closed month is calculated separate
  assert.match(html,/lateEntries=entries\.filter\(e=>!frozenDates\.has\(e\.date\)\)/);
  assert.match(html,/lateDrives=drives\.filter/);
 });
+
+test("closed months start with separate empty late-entry ledgers",()=>{
+ const a=api(),closure=a.createClosure("2026-11",[],[],{},0);
+ assert.deepEqual(Array.from(closure.lateEntries),[]);
+ assert.deepEqual(Array.from(closure.lateDriveEntries),[]);
+ assert.deepEqual(closure.latePayroll,{});
+ assert.equal(closure.lateDrivingPay,0);
+});
