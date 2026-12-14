@@ -47,7 +47,7 @@ test("backdated wage changes append before-and-after correction records",()=>{
  assert.match(html,/previousPay,newPay,delta/);
  assert.match(html,/appendCorrection\(corrections,correction\)/);
  assert.match(html,/snapshotEntries=entries\.map/);
- assert.match(html,/typeof frozen\.wageAmount==="number"\?frozen\.wageAmount/);
+ assert.match(html,/typeof frozen\?\.wageAmount==="number"\?frozen\?\.wageAmount/);
  assert.match(html,/wageMonthClosures/);
 });
 test("a late entry in an unrecorded day of a closed month is calculated separately",()=>{
@@ -67,7 +67,7 @@ test("closed months start with separate empty late-entry ledgers",()=>{
 test("successive retroactive changes use the latest audited amount instead of double-counting",()=>{
  assert.match(html,/previousCorrection=corrections\.flatMap\(item=>item\.entries\|\|\[\]\)/);
  assert.match(html,/previousCorrection\?\.newPay/);
- assert.match(html,/entryId:personalWageDriveKey\(frozen\)/);
+ assert.match(html,/entryId:entryKey/);
 });
 
 test("retroactive changes keep an audit record for open months and apply deltas only to closed snapshots",()=>{
