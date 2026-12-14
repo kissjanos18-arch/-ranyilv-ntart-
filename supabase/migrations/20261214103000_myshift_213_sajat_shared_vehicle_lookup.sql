@@ -130,3 +130,74 @@ grant execute on function public.myshift_find_shared_vehicles_by_plate(text)
 
 comment on column public.shared_vehicles.source_local_vehicle_id is
   'SAJÁT GARAGE helyi járműazonosítója; kizárólag a tulajdonos idempotens megosztási kapcsolatának fenntartására.';
+
+
+-- A visszavonás az érintett felhasználó kérelemlistáján is jelenjen meg,
+-- így a hozzáférés megszűnéséről a SAJÁT MYSHIFT értesítést tud készíteni.
+create or replace function public.myshift_revoke_shared_vehicle_access(
+  p_access_id uuid,
+  p_reason text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_access public.shared_vehicle_access%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+  select * into v_access
+  from public.shared_vehicle_access
+  where id = p_access_id
+  for update;
+  if not found or v_access.status <> 'active' then
+    return false;
+  end if;
+  if not public.myshift_can_manage_shared_vehicle(v_access.vehicle_id)
+     and v_access.user_id is distinct from auth.uid()
+     and not (
+       v_access.organization_id is not null
+       and public.myshift_is_org_manager(v_access.organization_id)
+     ) then
+    raise exception 'Nincs jogosultságod ennek a jármű-hozzáférésnek a visszavonásához.'
+      using errcode = '42501';
+  end if;
+
+  update public.shared_vehicle_access
+  set status='revoked',revoked_at=pg_catalog.now()
+  where id=v_access.id;
+
+  if v_access.user_id is not null then
+    update public.shared_vehicle_requests
+    set status='cancelled',
+        decision_note=nullif(left(coalesce(p_reason,'A járműhozzáférés visszavonásra került.'),1000),''),
+        decided_by=auth.uid(),
+        decided_at=pg_catalog.now()
+    where vehicle_id=v_access.vehicle_id
+      and requester_user_id=v_access.user_id
+      and requested_scope='user'
+      and status='approved';
+  end if;
+
+  insert into public.shared_vehicle_audit_log(
+    vehicle_id,actor_user_id,operation,details
+  ) values (
+    v_access.vehicle_id,auth.uid(),'access_revoked',
+    pg_catalog.jsonb_build_object(
+      'access_id',v_access.id,
+      'user_id',v_access.user_id,
+      'organization_id',v_access.organization_id,
+      'reason',nullif(left(coalesce(p_reason,''),1000),'')
+    )
+  );
+  return true;
+end;
+$function$;
+
+revoke all on function public.myshift_revoke_shared_vehicle_access(uuid,text)
+  from public, anon;
+grant execute on function public.myshift_revoke_shared_vehicle_access(uuid,text)
+  to authenticated;
