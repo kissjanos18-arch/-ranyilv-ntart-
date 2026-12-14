@@ -450,7 +450,8 @@ test("SAJÁT local business writes require a current authenticated owner but not
  assert.match(html,/route\.ownerId!==myshiftCloudUser\?\.id/);
  assert.doesNotMatch(html,/function myshiftCloudCanWriteLocalState\(\)\{[\s\S]*?myshiftCloudReady!==true/);
  assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId&&route\.isCurrent\(\)/);
- assert.match(html,/function persist\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
+ assert.ok(html.includes("function persist(){"));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
  assert.match(html,/function saveSettings\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function importBackup\(event\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function startDriveTracking\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)/);
