@@ -280,7 +280,8 @@ begin
   if auth.uid() is null then
     raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
   end if;
-  if p_request_scope not in ('user','organization')
+  if p_request_scope is null or p_requested_role is null
+     or p_request_scope not in ('user','organization')
      or p_requested_role not in ('viewer','driver') then
     raise exception 'Érvénytelen hozzáférési kérelem.' using errcode = '22023';
   end if;
@@ -298,7 +299,9 @@ begin
   end if;
   if v_vehicle.owner_user_id=auth.uid()
      or (v_vehicle.owner_organization_id is not null
-         and p_requester_organization_id=v_vehicle.owner_organization_id) then
+         and p_requester_organization_id=v_vehicle.owner_organization_id)
+     or (v_vehicle.owner_organization_id is not null
+         and public.myshift_is_org_manager(v_vehicle.owner_organization_id)) then
     raise exception 'A saját járműhöz nem szükséges hozzáférési kérelem.';
   end if;
   if p_request_scope='organization'
@@ -309,7 +312,18 @@ begin
 
   if p_request_scope='user' and exists(
     select 1 from public.shared_vehicle_access a
-    where a.vehicle_id=v_vehicle.id and a.user_id=auth.uid() and a.status='active'
+    where a.vehicle_id=v_vehicle.id and a.status='active'
+      and (
+        a.user_id=auth.uid()
+        or (
+          a.organization_id is not null
+          and exists (
+            select 1 from public.organization_members m
+            where m.organization_id=a.organization_id
+              and m.user_id=auth.uid() and m.status='active'
+          )
+        )
+      )
   ) then
     raise exception 'Ehhez a járműhöz már van aktív hozzáférésed.' using errcode='23505';
   elsif p_request_scope='organization' and exists(
