@@ -175,3 +175,26 @@ body.myshift-company-active>.company-shell-header{display:flex!important;visibil
   margin:76px 0 0 174px!important;
  }
 }
+
+
+/* Mobil fejléc: hosszú e-mail-cím vagy márkanév sem tolhatja a fejlécet a viewporton kívülre. */
+@media(max-width:760px){
+ body.myshift-company-active>.company-shell-header{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  align-items:flex-start!important;flex-direction:column!important;
+ }
+ body.myshift-company-active>.company-shell-header>.company-shell-brand{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+ }
+ body.myshift-company-active>.company-shell-header>.company-shell-brand>div{
+  min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;
+ }
+ body.myshift-company-active>.company-shell-header>.company-shell-account{
+  display:flex!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  flex-wrap:wrap!important;justify-content:space-between!important;
+ }
+ body.myshift-company-active>.company-shell-header>.company-shell-account>span{
+  flex:1 1 0!important;min-width:0!important;max-width:100%!important;
+  overflow-wrap:anywhere!important;word-break:break-word!important;
+ }
+}
