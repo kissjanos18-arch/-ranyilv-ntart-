@@ -7640,7 +7640,7 @@ function closePersonalWageMonth(){
  const payroll=calculate(entries);
  const drivingPay=monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0);
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.createClosure(month,entries,monthDrives,payroll,drivingPay);
- if(!confirm(month+" havi elszámolás lezárása?\n\nA rögzített bérösszeg és napi bejegyzések változatlan alapként megmaradnak. Késői napok és visszamenőleges béremelések külön korrekcióként jelennek meg."))return;
+ if(!confirm(month+" havi elszámolás lezárása?\n\nA lezárás nem oldható fel. A rögzített bérösszeg és napi bejegyzések változatlan alapként megmaradnak. Késői napok és visszamenőleges béremelések külön korrekcióként jelennek meg."))return;
  const previous=settings;
  try{settings={...settings,wageMonthClosures:window.MYSHIFT_WAGE_ACCOUNTING.appendClosure(settings.wageMonthClosures,closure)};}
  catch(error){settings=previous;alert(error.message);return;}
