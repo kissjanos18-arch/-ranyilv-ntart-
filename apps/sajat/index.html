@@ -8335,7 +8335,7 @@ function saveDrive(){
 function garageSafe(v){return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(v);}
 function garageCurrentKm(v){return Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);}
 function garageServiceState(v){return (Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))||(!!v.serviceDate&&v.serviceDate<=today());}
-function garageInspectionState(v){return !!v.inspectionDate&&v.inspectionDate<=today();}
+function garageInspectionState(v){if(!v.inspectionDate)return false;const days=Math.ceil((new Date(v.inspectionDate+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000);return days<=14;}
 function garageNotifyOnce(id,title,message){
  if(!Array.isArray(personalNotifications))personalNotifications=[];
  if(personalNotifications.some(n=>n.id===id))return false;
@@ -8351,10 +8351,10 @@ function garageRefreshAutomaticNotifications(){
   if(Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))changed=garageNotifyOnce("service-km:"+v.id+":"+v.serviceKm,"Szerviz esedékes",name+" elérte a megadott "+Number(v.serviceKm).toLocaleString("hu-HU")+" km-es szervizértéket.")||changed;
   if(v.inspectionDate){
    const due=new Date(v.inspectionDate+"T12:00:00"),now=new Date(today()+"T12:00:00"),days=Math.ceil((due-now)/86400000);
-   if(days<=14){const stage=days<0?"overdue":days===0?"today":days===1?"1day":days<=7?"7day":"14day";const label=days<0?"lejárt":days===0?"ma jár le":days===1?"1 napon belül lejár":"14 napon belül lejár";changed=garageNotifyOnce("inspection:"+v.id+":"+v.inspectionDate+":"+stage,"Műszaki vizsga figyelmeztetés",name+" műszaki vizsgája "+label+".")||changed;}
+   if(days<=14){const stage=days<0?"overdue":days===0?"today":days===1?"1day":days<=7?"7day":"14day";const label=days<0?"lejárt":days===0?"ma jár le":days===1?"1 napon belül lejár":days<=7?"7 napon belül lejár":"14 napon belül lejár";changed=garageNotifyOnce("inspection:"+v.id+":"+v.inspectionDate+":"+stage,"Műszaki vizsga figyelmeztetés",name+" műszaki vizsgája "+label+".")||changed;}
   }
  }
- if(changed)persist();
+ if(changed&&!persist())personalNotifications=personalNotifications.filter(n=>!String(n.id).startsWith("service-km:")&&!String(n.id).startsWith("inspection:"));
 }
 function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
 function renderGarageServiceReminder(){const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v));host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Figyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
