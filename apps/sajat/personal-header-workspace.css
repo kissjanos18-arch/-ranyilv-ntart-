@@ -56,7 +56,8 @@ header #saveStatus{
   grid-column:1/-1!important;grid-row:1!important;gap:7px!important;
   padding-right:66px!important;flex-wrap:nowrap!important;
  }
- header .brand-lockup img{display:none!important}
+ header .brand-mark{display:block!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important}
+ header .brand-mark img{display:block!important;width:38px!important;height:38px!important;max-width:38px!important;max-height:38px!important;object-fit:contain!important;object-position:center!important}
  header .brand-user{gap:2px 6px!important;flex:0 1 auto!important}
  header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
  header .brand-user .myshift-header-notification-button svg{width:21px!important;height:21px!important}
@@ -83,3 +84,476 @@ header #saveStatus{
 
 .platform-org-restore-status.is-success{display:block;margin-top:14px;padding:14px 16px;border:1px solid rgba(34,197,94,.45);border-radius:12px;background:rgba(34,197,94,.12);color:#4ade80;font-weight:800;letter-spacing:.04em;text-align:center}
 .platform-org-restore-status.is-error{display:block;margin-top:14px;padding:14px 16px;border:1px solid rgba(239,68,68,.45);border-radius:12px;background:rgba(239,68,68,.12);color:#f87171;font-weight:800;letter-spacing:.04em;text-align:center}
+
+/* A SAJÁT MYSHIFT saját emblémája a felhasználónév mellett mobilon is látható. */
+header .brand-lockup picture.brand-mark{display:block!important;flex:0 1 auto!important;min-width:0!important;line-height:0!important}
+header .brand-lockup picture.brand-mark img{display:block!important}
+@media(max-width:760px){
+ header .brand-lockup picture.brand-mark{display:block!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important}
+ header .brand-lockup picture.brand-mark img{display:block!important;width:38px!important;height:38px!important;max-width:38px!important;max-height:38px!important;object-fit:contain!important;object-position:center!important}
+}
+@media(max-width:380px){
+ header .brand-lockup picture.brand-mark{flex-basis:34px!important;width:34px!important;height:34px!important;min-width:34px!important}
+ header .brand-lockup picture.brand-mark img{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important}
+}
+
+
+/* SAJÁT fejléc – embléma és MYSHIFT wordmark felül, felhasználó és harang alatta. */
+header .brand-lockup{
+ display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+ justify-content:flex-start!important;gap:14px!important;width:100%!important;
+ min-width:0!important;padding-right:92px!important;
+}
+header .brand-lockup picture.brand-mark{
+ display:block!important;flex:0 0 58px!important;width:58px!important;height:58px!important;
+ min-width:58px!important;line-height:0!important;
+}
+header .brand-lockup picture.brand-mark img{
+ display:block!important;width:58px!important;height:58px!important;
+ max-width:58px!important;max-height:58px!important;object-fit:contain!important;
+}
+header .brand-copy{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+header .brand-name{
+ color:#f2f4f8!important;font-size:clamp(20px,2.4vw,27px)!important;
+ font-weight:900!important;letter-spacing:2.4px!important;line-height:1!important;
+ text-shadow:0 0 18px rgba(255,48,79,.18)!important;
+}
+header .brand-user{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 40px!important;
+ grid-template-rows:auto auto!important;align-items:center!important;
+ gap:2px 9px!important;min-width:0!important;margin:0!important;
+}
+header .brand-user h1{
+ grid-column:1!important;grid-row:1!important;margin:0!important;
+ color:#d9b99b!important;font-size:clamp(17px,2vw,22px)!important;
+ line-height:1.15!important;white-space:nowrap!important;
+}
+header .brand-user>span{
+ grid-column:1!important;grid-row:2!important;
+ color:#aeb5c5!important;font-size:8px!important;
+ font-weight:800!important;letter-spacing:2px!important;line-height:1.2!important;
+}
+header .brand-user .myshift-header-notification-button{
+ grid-column:2!important;grid-row:1 / span 2!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:40px!important;height:40px!important;min-width:40px!important;
+ margin:0!important;border-radius:13px!important;
+}
+header .brand-user .myshift-header-notification-button svg{
+ width:23px!important;height:23px!important;fill:none!important;
+ stroke:#f0e9e2!important;stroke-width:1.8!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+@media(max-width:760px){
+ header{padding:18px 14px 16px!important;padding-top:max(18px,env(safe-area-inset-top))!important}
+ header .brand-lockup{gap:10px!important;padding-right:72px!important}
+ header .brand-lockup picture.brand-mark{flex:0 0 48px!important;width:48px!important;height:48px!important;min-width:48px!important}
+ header .brand-lockup picture.brand-mark img{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important}
+ header .brand-copy{gap:5px!important}
+ header .brand-name{font-size:20px!important;letter-spacing:2px!important}
+ header .brand-user{grid-template-columns:minmax(0,1fr) 36px!important;gap:2px 7px!important}
+ header .brand-user h1{font-size:clamp(16px,4.7vw,20px)!important}
+ header .brand-user>span{font-size:7px!important;letter-spacing:1.5px!important}
+ header .brand-user .myshift-header-notification-button{width:36px!important;height:36px!important;min-width:36px!important}
+ header .connection-status-group{top:max(9px,env(safe-area-inset-top))!important;right:9px!important}
+}
+@media(max-width:380px){
+ header .brand-lockup{gap:8px!important;padding-right:64px!important}
+ header .brand-lockup picture.brand-mark{flex-basis:42px!important;width:42px!important;height:42px!important;min-width:42px!important}
+ header .brand-lockup picture.brand-mark img{width:42px!important;height:42px!important;max-width:42px!important;max-height:42px!important}
+ header .brand-name{font-size:18px!important}
+ header .brand-user{grid-template-columns:minmax(0,1fr) 32px!important;column-gap:5px!important}
+ header .brand-user h1{font-size:15px!important}
+ header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
+}
+
+
+/* Kattintható, állapotvezérelt mentési visszajelzés. */
+header #saveStatus{cursor:default;user-select:none;transition:background .18s ease,color .18s ease,border-color .18s ease}
+header #saveStatus[data-state="saved"]{background:rgba(46,157,80,.15);color:#55d982!important;border:1px solid rgba(85,217,130,.22)}
+header #saveStatus[data-state="pending"]{background:rgba(210,145,45,.16);color:#f2bd67!important;border:1px solid rgba(242,189,103,.38)}
+header #saveStatus[data-state="error"]{cursor:pointer;background:rgba(190,35,62,.22);color:#ff7187!important;border:1px solid rgba(255,87,115,.72);box-shadow:0 0 16px rgba(255,48,79,.16)}
+header #saveStatus[data-state="error"]:hover,header #saveStatus[data-state="error"]:focus-visible{outline:2px solid rgba(255,113,135,.55);outline-offset:3px}
+
+/* Kért fejléc-elrendezés: logó + kétszínű wordmark felül, név és harang alatta. */
+header .brand-lockup{
+ display:flex!important;align-items:flex-start!important;flex-wrap:nowrap!important;
+ gap:12px!important;
+}
+header .brand-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important;min-width:0!important}
+header .brand-name{
+ font-size:clamp(28px,3.2vw,38px)!important;
+ line-height:1!important;letter-spacing:1.5px!important;font-weight:900!important;
+ color:#f2f4f8!important;
+}
+header .brand-name::first-letter{color:#f2f4f8!important}
+header .brand-user{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 40px!important;
+ grid-template-rows:auto auto!important;align-items:center!important;
+ gap:2px 9px!important;margin:0!important;min-width:0!important;
+}
+header .brand-user h1{grid-column:1!important;grid-row:1!important;margin:0!important}
+header .brand-user .myshift-header-notification-button{
+ grid-column:2!important;grid-row:1 / span 2!important;
+ width:40px!important;height:40px!important;min-width:40px!important;
+}
+@media(max-width:760px){
+ header .brand-lockup{align-items:flex-start!important;gap:9px!important}
+ header .brand-copy{gap:7px!important}
+ header .brand-name{font-size:clamp(25px,7vw,32px)!important;letter-spacing:1px!important}
+ header .brand-user{grid-template-columns:minmax(0,1fr) 36px!important;gap:2px 7px!important}
+ header .brand-user h1{font-size:clamp(16px,4.7vw,20px)!important}
+ header .brand-user .myshift-header-notification-button{width:36px!important;height:36px!important;min-width:36px!important}
+}
+@media(max-width:380px){
+ header .brand-name{font-size:24px!important}
+ header .brand-user{grid-template-columns:minmax(0,1fr) 32px!important}
+ header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
+}
+/* A wordmark két színe megbízhatóan, a szöveg szerkezetének módosítása nélkül. */
+header .brand-name{background:linear-gradient(90deg,#f2f4f8 0 34%,#ff3658 34% 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
+
+
+/* Végleges SAJÁT fejléc-rács: a név a logó alatt, nem a wordmark alatt. */
+header .brand-lockup{
+ display:grid!important;
+ grid-template-columns:58px minmax(0,1fr)!important;
+ grid-template-rows:auto auto!important;
+ align-items:center!important;
+ justify-content:start!important;
+ column-gap:12px!important;
+ row-gap:7px!important;
+ position:relative!important;
+ width:100%!important;
+ min-width:0!important;
+ padding-right:92px!important;
+}
+header .brand-lockup picture.brand-mark{
+ grid-column:1!important;grid-row:1!important;
+ display:block!important;flex:0 0 58px!important;
+ width:58px!important;height:58px!important;min-width:58px!important;
+}
+header .brand-lockup picture.brand-mark img{
+ display:block!important;width:58px!important;height:58px!important;
+ max-width:58px!important;max-height:58px!important;object-fit:contain!important;
+}
+header .brand-copy{display:contents!important}
+header .brand-name{
+ grid-column:2!important;grid-row:1!important;
+ align-self:center!important;justify-self:start!important;
+ display:flex!important;align-items:baseline!important;gap:0!important;
+ white-space:nowrap!important;
+ font-size:clamp(28px,3.2vw,36px)!important;
+ line-height:1!important;letter-spacing:1.5px!important;font-weight:900!important;
+ background:none!important;-webkit-background-clip:border-box!important;
+ -webkit-text-fill-color:initial!important;color:inherit!important;
+}
+header .brand-name span{color:#f2f4f8!important}
+header .brand-name strong{color:#ff3658!important;font-weight:900!important}
+header .brand-user{
+ grid-column:1 / -1!important;grid-row:2!important;
+ display:grid!important;grid-template-columns:max-content 40px!important;
+ grid-template-rows:auto auto!important;align-items:center!important;
+ justify-content:start!important;gap:2px 9px!important;
+ width:max-content!important;max-width:100%!important;min-width:0!important;
+ margin:0!important;position:relative!important;
+}
+header .brand-user h1{
+ grid-column:1!important;grid-row:1!important;
+ margin:0!important;white-space:nowrap!important;
+ color:#d9b99b!important;font-size:clamp(17px,2vw,22px)!important;line-height:1.15!important;
+}
+header .brand-user>span{
+ grid-column:1!important;grid-row:2!important;
+ color:#aeb5c5!important;font-size:8px!important;
+ font-weight:800!important;letter-spacing:2px!important;line-height:1.2!important;
+}
+header .brand-user .myshift-header-notification-button{
+ grid-column:2!important;grid-row:1 / span 2!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:40px!important;height:40px!important;min-width:40px!important;
+ margin:0!important;
+}
+@media(max-width:760px){
+ header .brand-lockup{
+  grid-template-columns:58px minmax(0,1fr)!important;
+  column-gap:10px!important;row-gap:7px!important;
+  padding-right:72px!important;
+ }
+ header .brand-lockup picture.brand-mark,
+ header .brand-lockup picture.brand-mark img{
+  width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important;
+ }
+ header .brand-lockup picture.brand-mark{flex-basis:58px!important;min-width:58px!important}
+ header .brand-name{font-size:clamp(27px,7vw,34px)!important;letter-spacing:1px!important}
+ header .brand-user{grid-template-columns:max-content 36px!important;column-gap:7px!important}
+ header .brand-user h1{font-size:clamp(16px,4.7vw,20px)!important}
+ header .brand-user>span{font-size:7px!important;letter-spacing:1.5px!important}
+ header .brand-user .myshift-header-notification-button{width:36px!important;height:36px!important;min-width:36px!important}
+}
+@media(max-width:380px){
+ header .brand-lockup{grid-template-columns:50px minmax(0,1fr)!important;column-gap:8px!important;padding-right:64px!important}
+ header .brand-lockup picture.brand-mark,
+ header .brand-lockup picture.brand-mark img{width:50px!important;height:50px!important;max-width:50px!important;max-height:50px!important}
+ header .brand-lockup picture.brand-mark{flex-basis:50px!important;min-width:50px!important}
+ header .brand-name{font-size:25px!important}
+ header .brand-user{grid-template-columns:max-content 32px!important;column-gap:5px!important}
+ header .brand-user h1{font-size:15px!important}
+ header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
+}
+
+/* Olvasatlan értesítések száma: látható számbadge, nem puszta piros pont. */
+header .brand-user .myshift-header-notification-button{position:relative!important;overflow:visible!important}
+header .brand-user .myshift-personal-notification-badge{
+ display:inline-flex!important;position:absolute!important;top:-7px!important;right:-7px!important;
+ z-index:20!important;align-items:center!important;justify-content:center!important;
+ min-width:19px!important;width:auto!important;height:19px!important;padding:0 5px!important;
+ border:1px solid #fff!important;border-radius:999px!important;background:#ed3448!important;
+ color:#fff!important;font-family:inherit!important;font-size:11px!important;font-weight:900!important;
+ line-height:17px!important;text-align:center!important;text-indent:0!important;opacity:1!important;visibility:visible!important;
+}
+header .brand-user .myshift-personal-notification-badge[hidden]{display:none!important}
+
+
+/* FINAL SAJÁT HEADER LAYOUT — logo + wordmark above, username below the logo. */
+header .brand-lockup{display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;justify-content:start!important;column-gap:10px!important;row-gap:5px!important;width:100%!important;min-height:0!important;padding:0!important;flex:none!important}
+header .brand-lockup .brand-mark{grid-column:1!important;grid-row:1!important;display:block!important;width:58px!important;height:58px!important}
+header .brand-lockup .brand-mark img{display:block!important;width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important;object-fit:contain!important;object-position:center!important}
+header .brand-lockup .brand-copy{display:contents!important}
+header .brand-lockup .brand-name{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center!important;align-self:center!important;justify-self:start!important;gap:0!important;margin:0!important;font-size:clamp(42px,5vw,58px)!important;font-weight:900!important;line-height:.95!important;letter-spacing:-1.8px!important;white-space:nowrap!important}
+header .brand-lockup .brand-name span{color:#f4f5f7!important}
+header .brand-lockup .brand-name strong{color:#ed344f!important;font-weight:900!important}
+header .brand-lockup .brand-user{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,max-content) 36px!important;grid-template-rows:auto auto!important;align-items:center!important;justify-content:start!important;justify-self:start!important;align-self:start!important;column-gap:7px!important;row-gap:2px!important;width:max-content!important;max-width:100%!important;margin:0!important;padding:0!important}
+header .brand-lockup .brand-user h1{grid-column:1!important;grid-row:1!important;margin:0!important;color:#f2f4f8!important;font-size:clamp(15px,2vw,19px)!important;line-height:1.15!important;font-weight:750!important;white-space:nowrap!important}
+header .brand-lockup .brand-user .myshift-header-notification-button{grid-column:2!important;grid-row:1!important;display:inline-flex!important;position:relative!important;align-items:center!important;justify-content:center!important;width:32px!important;height:32px!important;min-width:32px!important;margin:0!important;padding:0!important}
+header .brand-lockup .brand-user .myshift-header-notification-button svg{width:22px!important;height:22px!important;fill:none!important;stroke:#f2f4f8!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+header .brand-lockup .brand-user>span{grid-column:1 / span 2!important;grid-row:2!important;margin:0!important;color:#a2a9b7!important;font-size:7px!important;line-height:1.1!important;letter-spacing:1px!important}
+header .brand-lockup .brand-user .myshift-personal-notification-badge{display:inline-flex!important;position:absolute!important;top:-5px!important;right:-5px!important;z-index:5!important;min-width:17px!important;height:17px!important;padding:0 4px!important;border-radius:999px!important;background:#ed344f!important;color:#fff!important;border:1px solid #11151d!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;align-items:center!important;justify-content:center!important}
+header .brand-lockup .brand-user .myshift-personal-notification-badge[hidden]{display:none!important}
+@media(max-width:760px){header .brand-lockup{grid-template-columns:46px minmax(0,1fr)!important;column-gap:8px!important;row-gap:4px!important;padding-right:66px!important}header .brand-lockup .brand-mark,header .brand-lockup .brand-mark img{width:46px!important;height:46px!important;max-width:46px!important;max-height:46px!important}header .brand-lockup .brand-name{font-size:clamp(34px,9vw,46px)!important;letter-spacing:-1.3px!important}header .brand-lockup .brand-user{grid-template-columns:minmax(0,max-content) 32px!important;column-gap:5px!important}header .brand-lockup .brand-user h1{font-size:clamp(14px,4vw,17px)!important}header .brand-lockup .brand-user .myshift-header-notification-button{width:29px!important;height:29px!important;min-width:29px!important}header .brand-lockup .brand-user .myshift-header-notification-button svg{width:20px!important;height:20px!important}}
+
+
+/* KÖZPONTI-val azonos, közös MYSHIFT SVG-wordmark; felhasználónév külön sorban. */
+header .brand-lockup{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ justify-content:flex-start!important;flex-wrap:nowrap!important;gap:7px!important;
+ width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;
+ padding:0 100px 0 0!important;margin:0!important;
+}
+header .brand-lockup picture.brand-mark{
+ display:block!important;flex:0 1 auto!important;width:min(224px,62vw)!important;
+ height:auto!important;min-width:0!important;max-width:224px!important;line-height:0!important;
+}
+header .brand-lockup picture.brand-mark img{
+ display:block!important;width:100%!important;height:auto!important;max-width:224px!important;
+ max-height:none!important;object-fit:contain!important;object-position:left center!important;
+}
+header .brand-lockup .brand-copy{display:contents!important}
+header .brand-lockup .brand-user{
+ display:grid!important;grid-template-columns:max-content 38px!important;
+ grid-template-rows:auto auto!important;align-items:center!important;justify-content:start!important;
+ justify-self:start!important;gap:2px 8px!important;width:max-content!important;
+ max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+}
+header .brand-lockup .brand-user h1{
+ grid-column:1!important;grid-row:1!important;margin:0!important;
+ color:#f2f4f8!important;font-size:clamp(16px,2vw,20px)!important;
+ line-height:1.15!important;font-weight:750!important;white-space:nowrap!important;
+}
+header .brand-lockup .brand-user .myshift-header-notification-button{
+ grid-column:2!important;grid-row:1!important;display:inline-flex!important;
+ position:relative!important;align-items:center!important;justify-content:center!important;
+ width:36px!important;height:36px!important;min-width:36px!important;
+ margin:0!important;padding:0!important;overflow:visible!important;
+}
+header .brand-lockup .brand-user .myshift-header-notification-button svg{
+ width:22px!important;height:22px!important;fill:none!important;stroke:#f2f4f8!important;
+ stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+header .brand-lockup .brand-user>span{
+ grid-column:1 / span 2!important;grid-row:2!important;margin:0!important;
+ color:#a2a9b7!important;font-size:7px!important;line-height:1.1!important;letter-spacing:1px!important;
+}
+header .brand-lockup .brand-user .myshift-personal-notification-badge{
+ display:inline-flex!important;position:absolute!important;top:-5px!important;right:-5px!important;
+ z-index:20!important;min-width:18px!important;width:auto!important;height:18px!important;
+ padding:0 4px!important;border-radius:999px!important;background:#ed3448!important;color:#fff!important;
+ border:1px solid #11151d!important;font-size:10px!important;font-weight:900!important;
+ line-height:16px!important;align-items:center!important;justify-content:center!important;
+}
+header .brand-lockup .brand-user .myshift-personal-notification-badge[hidden]{display:none!important}
+@media(max-width:760px){
+ header .brand-lockup{gap:6px!important;padding-right:78px!important}
+ header .brand-lockup picture.brand-mark{width:min(194px,64vw)!important;max-width:194px!important}
+ header .brand-lockup picture.brand-mark img{max-width:194px!important}
+ header .brand-lockup .brand-user{grid-template-columns:max-content 34px!important;gap:2px 6px!important}
+ header .brand-lockup .brand-user h1{font-size:clamp(15px,4.2vw,18px)!important}
+ header .brand-lockup .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
+}
+@media(max-width:380px){
+ header .brand-lockup{padding-right:70px!important}
+ header .brand-lockup picture.brand-mark{width:min(174px,62vw)!important}
+ header .brand-lockup picture.brand-mark img{max-width:174px!important}
+ header .brand-lockup .brand-user{grid-template-columns:max-content 30px!important;gap:2px 5px!important}
+ header .brand-lockup .brand-user h1{font-size:14px!important}
+ header .brand-lockup .brand-user .myshift-header-notification-button{width:29px!important;height:29px!important;min-width:29px!important}
+}
+
+/* SAJÁT GARAGE – közös járművek */
+.shared-garage-panel{margin-top:18px!important;border:1px solid rgba(255,255,255,.09)!important;background:linear-gradient(145deg,#171c26,#10141c)!important}
+.shared-garage-status{margin:12px 0;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.045);color:#cbd2de;font-size:13px}
+.shared-garage-status.is-error{color:#ff8795;border:1px solid rgba(237,52,79,.35)}
+.shared-garage-status.is-success{color:#a8e0bd}
+.shared-garage-search{margin:14px 0 18px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.14)}
+.shared-garage-search-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.shared-garage-search-row input{flex:1;min-width:0}
+.shared-garage-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.shared-garage-columns>section{min-width:0;padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.12)}
+.shared-garage-columns h4{margin:0 0 10px;color:#f0f2f6;font-size:14px}
+.shared-garage-item{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:11px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.035);color:#dce1ea;font-size:13px;overflow-wrap:anywhere}
+.shared-garage-item strong{color:#fff;font-size:14px}
+.shared-garage-item small,.shared-garage-empty{color:#9ba5b5;font-size:12px}
+.shared-garage-access-row,.shared-garage-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.shared-garage-empty{margin:8px 0}
+.shared-garage-item button{align-self:flex-start}
+@media(max-width:760px){.shared-garage-columns{grid-template-columns:minmax(0,1fr)}.shared-garage-search-row{align-items:stretch;flex-direction:column}.shared-garage-search-row button{width:100%}}
+
+
+/* FINAL HEADER STATUS STACK — icons, system status, save status on separate right-aligned rows. */
+header .connection-status-group{
+ position:absolute!important;
+ top:max(12px,env(safe-area-inset-top))!important;
+ right:16px!important;
+ z-index:40!important;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:flex-end!important;
+ justify-content:flex-start!important;
+ gap:6px!important;
+ width:max-content!important;
+ max-width:calc(100% - 24px)!important;
+ margin:0!important;
+ padding:0!important;
+ pointer-events:auto!important;
+}
+header .connection-status-group .connection-icons-row{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ gap:9px!important;
+ width:auto!important;
+}
+header .connection-status-group .connection-status,
+header .connection-status-group .cloud-connection-status{
+ display:inline-flex!important;
+ visibility:visible!important;
+ opacity:1!important;
+ width:25px!important;height:25px!important;min-width:25px!important;
+ flex:0 0 25px!important;margin:0!important;
+ pointer-events:auto!important;
+}
+header .connection-status-group .connection-status-icon{
+ width:17px!important;height:17px!important;flex:0 0 17px!important;
+}
+header .connection-status-group .system-health-trigger{
+ display:inline-flex!important;
+ align-self:flex-end!important;
+ justify-content:center!important;
+ min-height:27px!important;
+ margin:0!important;
+ padding:5px 9px!important;
+ font-size:10px!important;
+ line-height:1.1!important;
+ pointer-events:auto!important;
+ cursor:pointer!important;
+}
+header .connection-status-group #saveStatus{
+ display:block!important;
+ position:static!important;
+ grid-column:auto!important;grid-row:auto!important;
+ align-self:flex-end!important;
+ justify-self:auto!important;
+ margin:0!important;
+ padding:2px 0!important;
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+ color:#8ce4b5!important;
+ font-size:10px!important;
+ line-height:1.2!important;
+ white-space:nowrap!important;
+ pointer-events:auto!important;
+}
+@media(max-width:760px){
+ header .connection-status-group{
+  top:max(10px,env(safe-area-inset-top))!important;
+  right:10px!important;
+  gap:5px!important;
+ }
+ header .connection-status-group .connection-icons-row{gap:7px!important}
+ header .connection-status-group .connection-status,
+ header .connection-status-group .cloud-connection-status{
+  width:22px!important;height:22px!important;min-width:22px!important;flex-basis:22px!important;
+ }
+ header .connection-status-group .connection-status-icon{width:15px!important;height:15px!important;flex-basis:15px!important}
+ header .connection-status-group .system-health-trigger{min-height:25px!important;padding:4px 7px!important;font-size:9px!important}
+ header .connection-status-group #saveStatus{font-size:9px!important}
+ header .brand-lockup{padding-right:145px!important}
+}
+@media(max-width:380px){
+ header .connection-status-group{right:8px!important;gap:4px!important}
+ header .connection-status-group .system-health-trigger{font-size:8px!important;padding:4px 6px!important}
+ header .brand-lockup{padding-right:132px!important}
+}
+
+/* FINAL POSITION: vertically center the status panel on the header's right side. */
+header{position:relative!important}
+header .connection-status-group{
+  position:absolute!important;
+  top:50%!important;
+  bottom:auto!important;
+  right:14px!important;
+  left:auto!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:max-content!important;
+  padding:10px 12px!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(30,34,45,.88),rgba(12,15,22,.92))!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+  z-index:40!important;
+}
+header .connection-status-group .connection-icons-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:9px!important;
+}
+@media(max-width:760px){
+  header .connection-status-group{
+    top:50%!important;
+    bottom:auto!important;
+    right:9px!important;
+    transform:translateY(-50%)!important;
+    gap:4px!important;
+    padding:7px 8px!important;
+    border-radius:13px!important;
+  }
+  header .brand-lockup{padding-right:122px!important}
+}
+@media(max-width:380px){
+  header .connection-status-group{
+    right:7px!important;
+    padding:6px 7px!important;
+  }
+  header .brand-lockup{padding-right:112px!important}
+}

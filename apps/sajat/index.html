@@ -5101,6 +5101,234 @@ header #saveStatus{
 @media(prefers-reduced-motion:reduce){#home .action-icon,#home .cmd-panel-icon,#home .cmd-strip-icon{transition:none}}
 </style>
 
+<style>
+.shared-garage-active-badge{display:inline-flex!important;align-items:center;gap:6px;width:max-content;padding:4px 9px;border:1px solid rgba(57,205,130,.32);border-radius:999px;background:rgba(34,166,99,.13);color:#55d995!important;font-size:10px!important;font-weight:800;letter-spacing:.045em;line-height:1.2}
+.shared-garage-active-badge i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#48d58d;box-shadow:0 0 7px rgba(72,213,141,.65)}
+</style>
+<style>
+/* Közös jármű rendszámkereső – minden képernyőn jól látható, széles beviteli mező */
+#sharedGaragePanel .shared-garage-search{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:100%!important;box-sizing:border-box!important;margin:18px 0 22px!important;
+ padding:20px!important;border:1px solid rgba(255,255,255,.16)!important;
+ border-left:4px solid #ed304d!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#252b37,#171c26)!important;
+}
+#sharedGaragePanel .shared-garage-search label{
+ display:block!important;margin:0 0 11px!important;color:#fff!important;
+ font-size:15px!important;font-weight:800!important;line-height:1.4!important;
+}
+#sharedGaragePanel .shared-garage-search-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+ align-items:stretch!important;gap:10px!important;
+ width:100%!important;min-width:0!important;
+}
+#sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{
+ display:block!important;position:relative!important;z-index:2!important;
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ user-select:text!important;-webkit-user-select:text!important;cursor:text!important;
+ grid-column:1!important;flex:none!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ min-height:54px!important;box-sizing:border-box!important;margin:0!important;padding:13px 16px!important;
+ appearance:auto!important;-webkit-appearance:none!important;
+ background:#fff!important;background-color:#fff!important;color:#171b22!important;
+ -webkit-text-fill-color:#171b22!important;border:2px solid #aeb8c5!important;
+ border-radius:9px!important;font-family:inherit!important;font-size:18px!important;font-weight:750!important;
+ line-height:1.4!important;letter-spacing:.06em!important;caret-color:#c62828!important;
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.07)!important;
+}
+#sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch::placeholder{
+ color:#667085!important;-webkit-text-fill-color:#667085!important;opacity:1!important;
+ font-size:15px!important;font-weight:500!important;letter-spacing:normal!important;
+}
+#sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch:focus{
+ outline:3px solid rgba(198,40,40,.25)!important;border-color:#c62828!important;
+ box-shadow:0 0 0 2px rgba(198,40,40,.14)!important;
+}
+#sharedGaragePanel .shared-garage-search-row button{
+ grid-column:2!important;align-self:stretch!important;position:relative!important;z-index:2!important;
+ pointer-events:auto!important;min-width:116px!important;min-height:54px!important;margin:0!important;
+}
+#sharedGaragePanel #sharedGarageSearchResults{display:block!important;width:100%!important;margin-top:12px!important}
+@media(max-width:600px){
+ #sharedGaragePanel .shared-garage-search{padding:15px!important}
+ #sharedGaragePanel .shared-garage-search-row{grid-template-columns:minmax(0,1fr)!important}
+ #sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{grid-column:1!important;min-height:52px!important;font-size:17px!important}
+ #sharedGaragePanel .shared-garage-search-row button{grid-column:1!important;width:100%!important}
+}
+</style>
+
+<style>
+.system-health-trigger{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:7px;margin:0 2px;padding:7px 10px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(0,0,0,.2);color:#fff;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.system-health-trigger[data-state="ok"]{background:#155b39;border-color:#55d995;color:#fff}
+.system-health-trigger[data-state="warn"]{background:#72501a;border-color:#ffc45c;color:#fff}
+.system-health-trigger[data-state="error"]{background:#7d1726;border-color:#ff6577;color:#fff}
+.system-health-trigger[data-state="pending"]{background:rgba(0,0,0,.2);border-color:rgba(255,255,255,.2)}
+.system-health-trigger-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#aeb6c4;box-shadow:0 0 8px currentColor}
+.system-health-trigger[data-state="ok"] .system-health-trigger-dot{background:#55d995}
+.system-health-trigger[data-state="warn"] .system-health-trigger-dot{background:#ffc45c}
+.system-health-trigger[data-state="error"] .system-health-trigger-dot{background:#ff6577}
+.connection-status-group .system-health-trigger{align-self:center}
+.system-health-backdrop{position:fixed;inset:0;z-index:100000;background:rgba(3,5,10,.72);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.system-health-backdrop[hidden]{display:none!important}
+.system-health-panel{width:min(520px,100%);max-height:min(82vh,720px);overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#151923;color:#f5f6fa;box-shadow:0 24px 80px rgba(0,0,0,.48);padding:22px}
+.system-health-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.system-health-eyebrow{font-size:10px;letter-spacing:1.5px;color:#ff8796;font-weight:800}.system-health-head h2{margin:5px 0;font-size:23px}.system-health-head p{margin:0;color:#aeb6c4;font-size:13px}.system-health-close{width:34px;height:34px;border:1px solid #3a4150;border-radius:50%;background:#202634;color:#fff;font-size:22px;cursor:pointer}
+.system-health-items{display:grid;gap:9px;margin:20px 0}.system-health-item{display:grid;grid-template-columns:12px minmax(0,1fr);gap:11px;align-items:start;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035)}.system-health-item-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;background:#9aa3b2}.system-health-item[data-state=ok] .system-health-item-dot{background:#55d995;box-shadow:0 0 9px #55d99588}.system-health-item[data-state=warn] .system-health-item-dot{background:#ffc45c}.system-health-item[data-state=error] .system-health-item-dot{background:#ff6577}.system-health-item strong{display:block;font-size:13px}.system-health-item small{display:block;margin-top:3px;color:#aeb6c4;font-size:12px;line-height:1.45}.system-health-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#929baa;font-size:11px}.system-health-foot button{border:0;border-radius:9px;background:#b92337;color:#fff;padding:9px 13px;font-weight:750;cursor:pointer}
+@media(max-width:760px){.system-health-trigger{margin-top:8px;padding:7px 11px;font-size:11px}.system-health-backdrop{padding:10px;align-items:end}.system-health-panel{max-height:86vh;border-radius:20px 20px 14px 14px;padding:18px}.system-health-foot{align-items:flex-start}}
+</style>
+
+
+<style id="myshift-header-status-stack">
+/* Header status stack: connection icons, system health, save status. */
+header{position:relative!important}
+header{min-height:108px!important;padding-right:160px!important}
+header .brand-lockup{max-width:calc(100% - 145px)!important}
+header .connection-status-group{
+ position:absolute!important;top:12px!important;right:18px!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-end!important;
+ justify-content:flex-start!important;gap:7px!important;margin:0!important;
+ z-index:4!important;width:max-content!important;max-width:145px!important;
+}
+header .connection-icons-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;min-height:25px!important}
+header .system-health-trigger{display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;min-height:25px!important;margin:0!important;padding:2px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;font-size:10px!important;line-height:1.2!important;gap:7px!important;touch-action:manipulation!important;cursor:pointer!important;pointer-events:auto!important;position:relative!important;z-index:5!important}
+header .system-health-trigger[data-state="ok"]{color:#8ce4b5!important;background:transparent!important;border:0!important}
+header .system-health-trigger[data-state="warn"]{color:#ffd078!important;background:transparent!important;border:0!important}
+header .system-health-trigger[data-state="error"]{color:#ff8795!important;background:transparent!important;border:0!important}
+header #saveStatus{position:static!important;display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;margin:0!important;padding:0!important;background:transparent!important;font-size:9px!important;line-height:1.2!important;white-space:nowrap!important;cursor:pointer!important;touch-action:manipulation!important}
+header .connection-status,header .cloud-connection-status{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important}
+header .connection-status-icon{width:18px!important;height:18px!important;flex:0 0 18px!important}
+@media(max-width:760px){
+ header{min-height:108px!important;padding:10px 13px 10px!important;padding-right:145px!important}
+ header .brand-lockup{max-width:calc(100% - 125px)!important}
+ header .brand-lockup img{max-width:100%!important}
+ header .connection-status-group{top:max(9px,env(safe-area-inset-top))!important;right:11px!important;gap:5px!important;max-width:128px!important}
+ header .connection-icons-row{gap:10px!important;min-height:22px!important}
+ header .connection-status,header .cloud-connection-status{width:22px!important;height:22px!important;min-width:22px!important;flex:0 0 22px!important}
+ header .connection-status-icon{width:16px!important;height:16px!important;flex:0 0 16px!important}
+ header .system-health-trigger{min-height:24px!important;font-size:9px!important;gap:6px!important}
+ header #saveStatus{font-size:8px!important}
+}
+</style>
+
+<style id="myshift-header-status-hit-target-fix">
+/* Keep stacked header status controls above decorative/header hit layers. */
+header{isolation:isolate!important}
+header .connection-status-group{z-index:30!important;pointer-events:auto!important}
+header .connection-icons-row,
+header .system-health-trigger,
+header #saveStatus{position:relative!important;z-index:31!important;pointer-events:auto!important}
+header .system-health-trigger,
+header #saveStatus{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
+header:before,header:after{pointer-events:none!important}
+</style>
+
+<style id="myshift-header-status-explicit-grid-fix">
+/* Enforce the agreed three-row stack at the right side of the header. */
+header .connection-status-group{
+ position:absolute!important;
+ top:12px!important;
+ right:18px!important;
+ display:grid!important;
+ grid-template-columns:max-content!important;
+ grid-template-rows:repeat(3,max-content)!important;
+ justify-items:end!important;
+ align-items:center!important;
+ justify-content:end!important;
+ align-content:start!important;
+ gap:6px!important;
+ width:max-content!important;
+ max-width:145px!important;
+ margin:0!important;
+ z-index:30!important;
+}
+header .connection-status-group > .connection-icons-row{
+ grid-column:1!important;
+ grid-row:1!important;
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ gap:10px!important;
+ min-height:24px!important;
+}
+header .connection-status-group > .system-health-trigger{
+ grid-column:1!important;
+ grid-row:2!important;
+ justify-self:end!important;
+ align-self:center!important;
+}
+header .connection-status-group > #saveStatus{
+ grid-column:1!important;
+ grid-row:3!important;
+ justify-self:end!important;
+ align-self:center!important;
+ position:relative!important;
+ margin:0!important;
+}
+header .connection-status-group .connection-status-label{
+ position:absolute!important;
+ width:1px!important;
+ height:1px!important;
+ padding:0!important;
+ margin:-1px!important;
+ overflow:hidden!important;
+ clip:rect(0,0,0,0)!important;
+ white-space:nowrap!important;
+ border:0!important;
+}
+@media(max-width:760px){
+ header .connection-status-group{
+  top:max(9px,env(safe-area-inset-top))!important;
+  right:11px!important;
+  gap:5px!important;
+  max-width:128px!important;
+ }
+ header .connection-status-group > .connection-icons-row{gap:9px!important;min-height:22px!important}
+}
+</style>
+
+<style id="myshift-header-status-stack-actual-app">
+/* A SAJÁT alkalmazás tényleges fejlécében a három státuszsor mindig egymás alatt legyen. */
+header{position:relative!important}
+header .connection-status-group{
+ position:absolute!important;top:auto!important;bottom:8px!important;
+ right:12px!important;left:auto!important;transform:none!important;
+ display:grid!important;grid-template-columns:max-content!important;
+ grid-template-rows:repeat(3,min-content)!important;grid-auto-flow:row!important;
+ flex-direction:initial!important;justify-items:end!important;align-items:center!important;
+ align-content:end!important;gap:5px!important;width:max-content!important;
+ max-width:150px!important;margin:0!important;padding:0!important;
+ z-index:50!important;pointer-events:auto!important;
+}
+header .connection-status-group>.connection-icons-row{
+ grid-column:1!important;grid-row:1!important;display:flex!important;
+ flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;
+ gap:9px!important;min-height:25px!important;
+}
+header .connection-status-group>.system-health-trigger{
+ grid-column:1!important;grid-row:2!important;display:inline-flex!important;
+ justify-self:end!important;align-self:center!important;pointer-events:auto!important;
+ min-height:23px!important;margin:0!important;padding:2px 0!important;
+ white-space:nowrap!important;touch-action:manipulation!important;
+}
+header .connection-status-group>#saveStatus{
+ grid-column:1!important;grid-row:3!important;position:static!important;
+ display:inline-flex!important;justify-self:end!important;align-self:center!important;
+ margin:0!important;white-space:nowrap!important;
+}
+@media(max-width:760px){
+ header .connection-status-group{
+  top:auto!important;bottom:7px!important;right:8px!important;left:auto!important;
+  transform:none!important;gap:4px!important;max-width:128px!important;
+ }
+ header .connection-status-group>.connection-icons-row{gap:8px!important;min-height:22px!important}
+ header .connection-status-group .connection-status{
+  width:23px!important;height:23px!important;min-width:23px!important;flex:0 0 23px!important;
+ }
+ header .connection-status-group>.system-health-trigger{min-height:22px!important;font-size:9px!important}
+ header .connection-status-group>#saveStatus{font-size:8px!important;padding:0!important}
+}
+</style>
 </head>
 <body class="myshift-app-sajat">
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -5117,14 +5345,26 @@ header #saveStatus{
 </div>
 
 <header>
-<div class="brand-lockup"><img src="myshift-logo.svg" alt="MYSHIFT" width="320" height="95"><div class="brand-user"><h1 id="heading">Felhasználó</h1><span>SAJÁT MUNKANAPLÓ</span></div></div>
+<div class="brand-lockup"><picture class="brand-mark"><img src="myshift-logo.svg" alt="MYSHIFT" width="640" height="190"></picture><div class="brand-copy"><div class="brand-user"><h1 id="heading">Felhasználó</h1><button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()" aria-label="Értesítések" title="Személyes értesítések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="myshiftPersonalNotificationBadge" class="myshift-personal-notification-badge" hidden>0</span></button><span>SAJÁT MUNKANAPLÓ</span></div></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
-  <div id="saveStatus">● Adatok mentve</div>
-  <div class="connection-status-group" aria-label="Kapcsolati állapotok">
-  <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
-  <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
-</div>
+  <div class="connection-status-group" aria-label="Kapcsolati és rendszerállapotok">
+   <div class="connection-icons-row">
+    <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
+    <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
+   </div>
+   <button type="button" class="system-health-trigger" data-state="pending" onclick="myshiftOpenSystemHealth()" aria-haspopup="dialog" aria-controls="myshiftSystemHealthPanel"><span class="system-health-trigger-dot" aria-hidden="true"></span><span>Rendszerállapot</span></button>
+   <div id="saveStatus" role="button" tabindex="0" aria-live="polite" aria-label="Mentési állapot" onclick="myshiftOpenSaveIssue()" onkeydown="if((event.key==='Enter'||event.key===' ')&&window.MYSHIFT_SAVE_ISSUE){event.preventDefault();myshiftOpenSaveIssue()}">● Adatok mentve</div>
+  </div>
+
 </header>
+<div id="myshiftSystemHealthPanel" class="system-health-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="systemHealthTitle" onclick="if(event.target===this)myshiftCloseSystemHealth()">
+ <section class="system-health-panel">
+  <div class="system-health-head"><div><span class="system-health-eyebrow">MYSHIFT · SAJÁT</span><h2 id="systemHealthTitle">Rendszerállapot</h2><p id="systemHealthSummary">Ellenőrzés folyamatban…</p></div><button type="button" class="system-health-close" onclick="myshiftCloseSystemHealth()" aria-label="Bezárás">×</button></div>
+  <div id="systemHealthItems" class="system-health-items" aria-live="polite"></div>
+  <div class="system-health-foot"><span>Az állapot automatikusan frissül; megnyitáskor is újraellenőrizzük.</span><button type="button" onclick="myshiftRefreshSystemHealth()">Frissítés</button></div>
+ </section>
+</div>
+
 
 <nav class="glass-nav">
   <button class="active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
@@ -5183,7 +5423,7 @@ header #saveStatus{
 </span>
   <span>Projektkezelés</span>
  </button><button data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button><button data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4M8 12h8M8 15.5h8M8 19h5"/></svg></span><span>JOB FILE</span></button></div>
-  <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button data-page="vault" onclick="showPage('vault')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings" onclick="showPage('settings')">
+  <div class="nav-group"><div class="nav-group-label">RENDSZER</div><button type="button" class="personal-notification-nav-button" onclick="openPersonalNotifications()" aria-label="Értesítések"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span>Értesítések</span><span id="myshiftPersonalNotificationMenuBadge" class="myshift-personal-notification-menu-badge" hidden>0</span></button><button data-page="vault" onclick="showPage('vault')"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9h16M9 5V3h6v2M12 13v3m-2-2 2 2 2-2"/></svg></span><span>Vault</span></button><button data-page="settings" onclick="showPage('settings')">
  <span class="nav-icon">
  <svg viewBox="0 0 24 24">
   <circle cx="12" cy="12" r="3"/>
@@ -5200,6 +5440,8 @@ header #saveStatus{
 <script src="../shared/date.js"></script>
 <script src="../shared/work-entry-utils.js"></script>
 <script src="./personal-time-utils.js"></script>
+<script src="./wage-history.js"></script>
+<script src="./wage-accounting.js"></script>
 <script src="./personal-calendar-utils.js"></script>
 <script src="./personal-file-utils.js"></script>
 <script src="./personal-work-utils.js"></script>
@@ -5434,10 +5676,21 @@ header #saveStatus{
 <section id="garage" class="page hidden"><h2>MYSHIFT GARAGE</h2>
 <div class="garage-intro"><div><span class="garage-kicker">JÁRMŰNYILVÁNTARTÁS</span><h3>A járműveid, egy helyen.</h3><p>Vedd fel a céges autókat, kövesd a futásteljesítményt és a következő szervizt.</p></div><div class="garage-intro-mark">◈</div></div>
 <div class="garage-summary" id="garageSummary"></div><div class="panel garage-form-panel"><div class="garage-section-head"><div><span class="garage-kicker">ÚJ JÁRMŰ</span><h3>Jármű hozzáadása</h3></div><span class="garage-step">01 / ADATOK</span></div>
-<div class="garage-form-grid"><div><label>Jármű megnevezése</label><input id="garageName" placeholder="Pl. Céges autó 1"></div><div><label>Rendszám</label><input id="garagePlate" placeholder="ABC-123"></div><div><label>Márka</label><input id="garageMake" placeholder="Pl. Toyota"></div><div><label>Típus</label><input id="garageModel" placeholder="Pl. Corolla"></div><div><label>Jelenlegi kilométeróra-állás</label><input id="garageOdometer" type="number" min="0" step="1" placeholder="Pl. 84500"></div><div><label>Következő szerviz kilométeróra-állása</label><input id="garageServiceKm" type="number" min="0" step="1" placeholder="Pl. 95000"></div><div><label>Következő szerviz dátuma</label><input id="garageServiceDate" type="date"></div><div><label>Megjegyzés</label><input id="garageNotes" placeholder="Pl. téli gumi, biztosítás"></div></div>
-<p class="garage-form-note">A rögzített utak kilométerei hozzáadódnak a megadott kezdő óraálláshoz.</p><button class="primary" type="button" onclick="addGarageVehicle()">+ Jármű mentése</button></div>
-<div class="garage-list-head"><div><span class="garage-kicker">FLOTTA</span><h3>Saját járművek</h3></div><span id="garageVehicleCount">0 JÁRMŰ</span></div><div id="garageVehicleList" class="garage-vehicle-list"></div>
-<div class="garage-footnote">A GARAGE adatai ezen az eszközön, a böngésző helyi tárhelyén mentődnek. Járművek nem jelennek meg a kezdőlapon; csak az esedékes szervizre figyelmeztetünk ott.</div></section>
+<div class="garage-form-grid"><div><label>Jármű megnevezése</label><input id="garageName" placeholder="Pl. Céges autó 1"></div><div><label>Rendszám</label><input id="garagePlate" placeholder="ABC-123"></div><div><label>Márka</label><input id="garageMake" placeholder="Pl. Toyota"></div><div><label>Típus</label><input id="garageModel" placeholder="Pl. Corolla"></div><div><label>Jelenlegi kilométeróra-állás</label><input id="garageOdometer" type="number" min="0" step="1" placeholder="Pl. 84500"></div><div><label>Következő szerviz kilométeróra-állása</label><input id="garageServiceKm" type="number" min="0" step="1" placeholder="Pl. 95000"></div><div><label>Következő szerviz dátuma</label><input id="garageServiceDate" type="date"></div><div><label>Műszaki vizsga lejárata</label><input id="garageInspectionDate" type="date"></div><div><label>Megjegyzés</label><input id="garageNotes" placeholder="Pl. téli gumi, biztosítás"></div></div>
+<p class="garage-form-note">A rögzített utak kilométerei hozzáadódnak a megadott kezdő óraálláshoz.</p><input id="garageEditId" type="hidden"><button id="garageSaveButton" class="primary" type="button" onclick="saveGarageVehicle()">+ Jármű mentése</button><button class="secondary" type="button" onclick="resetGarageForm()">Űrlap ürítése</button></div>
+<div class="garage-list-head"><div><span class="garage-kicker">FLOTTA</span><h3>Saját járművek</h3></div><span id="garageVehicleCount">0 JÁRMŰ</span></div><div id="garageVehicleList" class="garage-vehicle-list"></div><div id="sharedGaragePanel" class="panel shared-garage-panel">
+ <div class="garage-section-head"><div><span class="garage-kicker">KÖZÖS JÁRMŰVEK</span><h3>Megosztás és hozzáférések</h3></div><button type="button" class="secondary" onclick="loadSharedGarageData(true)">Frissítés</button></div>
+ <p class="garage-form-note">A megosztás csak külön bekapcsolva indul el. A személyes vezetési naplód nem lesz megosztva; kizárólag a közös jármű és a kilométeróra állása szinkronizálódik. A rendszámkereső ebben a SAJÁT felületben személyes megosztású járműveket keres; a céges járművek megosztása a CÉGES felület következő fejlesztési részében készül el.</p>
+ <div id="sharedGarageStatus" class="shared-garage-status" role="status" aria-live="polite">A közös járműadatok betöltése…</div>
+ <div class="shared-garage-search"><label for="sharedGaragePlateSearch">Közös jármű keresése rendszám alapján</label><div class="shared-garage-search-row"><input id="sharedGaragePlateSearch" type="text" name="sharedGaragePlateSearch" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Keresendő rendszám" placeholder="Pl. ABC-123"><button type="button" class="primary" onclick="searchSharedVehiclesByPlate()">Keresés</button></div><div id="sharedGarageSearchResults"></div></div>
+ <div class="shared-garage-columns">
+  <section><h4>Saját megosztott járművek</h4><div id="sharedGarageOwnList"></div></section>
+  <section><h4>Beérkező kérelmek</h4><div id="sharedGarageIncomingRequests"></div></section>
+  <section><h4>Elküldött kérelmek</h4><div id="sharedGarageOutgoingRequests"></div></section>
+  <section><h4>Másokkal megosztott járművek</h4><div id="sharedGarageAccessibleList"></div></section>
+ </div>
+</div>
+<div class="garage-footnote">A járművek és értesítések a bejelentkezett saját MYSHIFT-fiókhoz kötött tárhelyen és személyes felhőadatok között tárolódnak. Járművek nem jelennek meg a kezdőlapon; csak az esedékes szervizre figyelmeztetünk ott.</div></section>
 <section id="monthly" class="page hidden">
 <h2>Havi bérkimutatás</h2>
 <div class="panel">
@@ -5450,6 +5703,7 @@ header #saveStatus{
 <input type="month" id="reportMonth" style="display:none">
 <div id="moneyCenter"></div>
 <div id="monthlyResults"></div>
+<div id="wageMonthClosureControl" style="margin-top:12px"></div>
 </div>
 <div class="panel payroll-export-panel"><h3>Jelentések exportálása</h3><button class="secondary" onclick="exportHTML()">Munkaidő-kimutatás · HTML</button><button class="primary" onclick="exportPayHTML()">Részletes bérkimutatás · HTML</button></div>
 </section>
@@ -5487,9 +5741,21 @@ header #saveStatus{
 <h3>Dolgozó adatai</h3>
 <label>Dolgozó neve</label><input id="employeeName" value="Felhasználó">
 </div>
+<div class="panel" id="personalWagePanel">
+<h3>Saját bérem</h3>
+<div id="personalWageCurrent" class="muted" aria-live="polite"></div>
+<div id="personalWageHistory" class="muted"></div>
+<button class="secondary" type="button" id="personalWageOpenForm" onclick="togglePersonalWageForm(true)">Új bérem megadása</button>
+<div id="personalWageForm" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
+<label for="personalWageAmount">Új nettó órabér (Ft/óra)</label><input type="number" id="personalWageAmount" min="1" max="10000000" step="1" inputmode="numeric" placeholder="Pl. 3500">
+<label for="personalWageDate">Mikortól érvényes?</label><input type="date" id="personalWageDate">
+<p class="muted">A megadott dátum előtti munkanapok a korábbi órabérrel, ettől a naptól az új órabérrel számolódnak. Utólagos kezdődátumnál az érintett napok elszámolása is változhat.</p>
+<div class="grid"><button class="primary" type="button" onclick="savePersonalWageChange()">Tovább</button><button class="secondary" type="button" onclick="togglePersonalWageForm(false)">Mégse</button></div>
+</div>
+</div>
 <div class="panel">
-<h3>Munkabér</h3>
-<label>Nettó órabér (Ft)</label><input type="number" id="hourlyRate" value="3000">
+<h3>Munkabér pótlékai</h3>
+<input type="number" id="hourlyRate" value="3000" hidden aria-hidden="true" tabindex="-1">
 <label>Túlóra díjazása (%)</label><input type="number" id="overtimePercent" value="150">
 <label>Betegszabadság díjazása (%)</label><input type="number" id="sickPercent" value="70">
 <label>Ünnepnapi munkavégzés pótléka (%)</label><input type="number" id="holidayPercent" value="100" min="0" step="1">
@@ -5615,6 +5881,7 @@ header #saveStatus{
 
 
 </main>
+<div id="personalNotificationPanel" class="personal-notification-overlay" hidden role="presentation" onclick="if(event.target===this)closePersonalNotifications()"><section class="personal-notification-panel" role="dialog" aria-modal="true" aria-labelledby="personalNotificationTitle" aria-describedby="personalNotificationDescription"><div class="personal-notification-heading"><div><span class="garage-kicker">SAJÁT FIÓK / ÉRTESÍTÉSI KÖZPONT</span><h2 id="personalNotificationTitle">Értesítések</h2><p id="personalNotificationDescription">Személyes jármű- és rendszerértesítések</p></div><button type="button" class="secondary personal-notification-close" onclick="closePersonalNotifications()" aria-label="Értesítési ablak bezárása">✕</button></div><div class="personal-notification-controls"><label for="personalNotificationFilter">Szűrés</label><select id="personalNotificationFilter" onchange="renderPersonalNotifications()"><option value="all">Összes</option><option value="unread">Olvasatlan</option><option value="vehicle">Járművek</option></select><button type="button" class="secondary" onclick="markAllPersonalNotificationsRead()">Összes olvasottnak jelölése</button></div><div id="personalNotificationList" class="personal-notification-list" tabindex="0" aria-label="Értesítések listája"></div></section></div>
 
 <script>
 const $=id=>window.MYSHIFT_DOM.getElementById(id);
@@ -5913,7 +6180,7 @@ window.MYSHIFT_PERSONAL_MIGRATION_CANCEL=async function(){
 const myshiftCloudPendingWaits=new Set();
 async function myshiftCloudLifecycleDelay(milliseconds){const wait=myshiftCloudLifecycle.createDelay(milliseconds);myshiftCloudPendingWaits.add(wait);try{return await wait.promise;}finally{myshiftCloudPendingWaits.delete(wait);}}
 function myshiftCloudCancelLifecycleWaits(){for(const wait of Array.from(myshiftCloudPendingWaits))wait.cancel();}
-function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);const state=isError||/hiba|ütközés|válaszd ki|ellenőrzés szükséges|újabb adat van/i.test(message)?"is-error":/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)?"is-synced":/(ellenőrzés|mentés|belépés|létrehozása|várakozás)/i.test(message)?"is-pending":/(Kiléptél|bejelentkezés szükséges)/i.test(message)?"is-idle":"is-pending";badge.classList.remove("is-synced","is-pending","is-error","is-idle");badge.classList.add(state);}}
+function myshiftCloudStatus(message,isError=false){const el=$("cloudSyncStatus");if(isError){myshiftSetSaveIssue("cloud",message,"settings","cloudSyncStatus");}else if(/Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek/i.test(message)){myshiftClearSaveIssue("cloud");}const statusText=String(message||"");if(!isError&&/(Mentés várakozik|Mentés folyamatban|Felhőmentés folyamatban)/i.test(statusText))myshiftSetSavePending();if(el){el.textContent=message;el.style.color=isError?"#d32f2f":"";el.classList.remove("cloud-feedback");if(!isError&&/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)){void el.offsetWidth;el.classList.add("cloud-feedback");}}const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);const state=isError||/hiba|ütközés|válaszd ki|ellenőrzés szükséges|újabb adat van/i.test(message)?"is-error":/(Sikeres (?:kétirányú )?felhőszinkron|Sikeres felhőmentés|betöltve|naprakészek)/i.test(message)?"is-synced":/(ellenőrzés|mentés|belépés|létrehozása|várakozás)/i.test(message)?"is-pending":/(Kiléptél|bejelentkezés szükséges)/i.test(message)?"is-idle":"is-pending";badge.classList.remove("is-synced","is-pending","is-error","is-idle");badge.classList.add(state);}}
 function myshiftCloudCancelPending(){myshiftCloudCancelLifecycleWaits();if(myshiftCloudSaveTimerRegistration){myshiftCloudSaveTimerRegistration.cancel();myshiftCloudSaveTimerRegistration=null;}if(myshiftCloudPollTimerRegistration){myshiftCloudPollTimerRegistration.cancel();myshiftCloudPollTimerRegistration=null;}const state=window.MYSHIFT_SYNC_ENGINE.cancelPending({retryGeneration:myshiftCloudRetryGeneration,saveTimer:myshiftCloudTimer,pollTimer:myshiftCloudPollTimer});myshiftCloudRetryGeneration=state.retryGeneration;myshiftCloudTimer=state.saveTimer;myshiftCloudPollTimer=state.pollTimer;myshiftCloudSavePending=false;myshiftCloudSyncAfterSave=false;}
 function myshiftCloudSetSignedIn(user){if(myshiftCloudUser?.id!==(user?.id||null))myshiftPersonalAccessGate.clear();myshiftCloudUser=user||null;$("cloudAuthSignedOut")?.classList.toggle("hidden",!!user);$("cloudAuthSignedIn")?.classList.toggle("hidden",!user);if($("cloudUserEmail"))$("cloudUserEmail").textContent=user?.email||"";}
 
@@ -5994,6 +6261,8 @@ function myshiftCloudApplySnapshotInMemory(data){
  if(!validation.ok)throw new Error(validation.error);
  works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;
  if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;
+ personalNotifications=Array.isArray(data.personalNotifications)?data.personalNotifications:[];
+ renderPersonalNotificationBadge();
  loadSettings();loadWork(works.find(entry=>entry&&entry.date===selectedDate)||null);renderAll();
  if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
 }
@@ -6006,7 +6275,11 @@ function myshiftCloudCanWriteLocalState(){
  try{return localStorage.getItem(myshiftCloudOwnerKey)===route.ownerId&&route.isCurrent();}catch(_){return false;}
 }
 function myshiftCloudBlockUnownedLocalWrite(){
- myshiftCloudStatus("A helyi mentés szünetel: előbb igazolni kell a bejelentkezett fiók tulajdonosi hozzáférését.",true);
+ const message="A helyi mentés szünetel: előbb igazolni kell a bejelentkezett fiók tulajdonosi hozzáférését.";
+ myshiftSetSaveIssue("local",message,myshiftSaveStatusTarget());
+ const el=$("cloudSyncStatus");if(el)el.textContent=message;
+ const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");
+ if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);badge.classList.remove("is-synced","is-pending","is-idle");badge.classList.add("is-error");}
  return false;
 }
 function myshiftCloudClearInMemoryPersonalData(){
@@ -6015,12 +6288,12 @@ function myshiftCloudClearInMemoryPersonalData(){
  driveGpsSession=null;
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
  if(driveGpsMarker&&driveGpsMap){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
- works=[];drives=[];projects=[];garageVehicles=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};lastReminderDate="";
+ works=[];drives=[];projects=[];garageVehicles=[];personalNotifications=[];settings={commuteDistance:0,commuteRate:30,kmRate:7};lastReminderDate="";
  myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;
  if(typeof closeJobFilePreview==="function")closeJobFilePreview();
  if(typeof jobFileSelectedProject!=="undefined")jobFileSelectedProject="";
  if(typeof jobFileSelectedFolder!=="undefined")jobFileSelectedFolder="__all__";
- loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();if(typeof renderJobFile==="function")renderJobFile();
+ loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();if(typeof renderJobFile==="function")renderJobFile();if(typeof renderPersonalNotificationBadge==="function")renderPersonalNotificationBadge();
 }
 function myshiftCloudHasOwnerSnapshot(userId){
  const route=myshiftCloudResolveOwnerRoute(userId);if(!route||!route.isCurrent())return false;
@@ -6071,7 +6344,7 @@ function myshiftCloudHydrateLegacyForOwner(userId,{claimUnowned=false}={}){
   second=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
   if(keys.some(key=>first[key]!==second[key])||localStorage.getItem(myshiftCloudOwnerKey)!==ownerBefore)return {ok:false,code:"legacy-data-changed-during-read"};
   if(!route.isCurrent()||myshiftCloudUser?.id!==userId)return {ok:false,code:"owner-route-stale"};
-  works=parsedWorks;drives=parsedDrives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(parsedProjects);garageVehicles=parsedGarage;
+  works=parsedWorks;drives=parsedDrives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(parsedProjects);garageVehicles=parsedGarage;personalNotifications=[];
   const old=parsedSettings;
   settings={commuteDistance:0,commuteRate:30,kmRate:7,...old,rate:old.rate??old.hourlyRate,overtime:old.overtime??old.overtimePercent,sick:old.sick??old.sickPercent,vacation:old.vacation??old.vacationAllowance};
   loadSettings();loadWork(works.find(entry=>entry&&entry.date===selectedDate)||null);renderAll();
@@ -6103,8 +6376,8 @@ async function myshiftCloudCaptureLegacyOwnerStorage(userId){
  if(!result.ok)return {ok:false,code:result.code||"owner-storage-capture-failed"};
  return result.value||{ok:false,code:"owner-storage-capture-empty"};
 }
-function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles});}
-function myshiftCloudHasLocalData(){const route=myshiftCloudResolveOwnerRoute();let ownsLegacy=false,unclaimedLegacy=false,hasOwnerSnapshot=false;const legacyKeys=["works","drives","projects","settings","myshift_garage_vehicles_v1"];try{const legacyOwner=localStorage.getItem("myshift_sajat_legacy_personal_owner_v1"),localOwner=localStorage.getItem(myshiftCloudOwnerKey);ownsLegacy=!!route&&(legacyOwner===route.ownerId||(legacyOwner===null&&localOwner===route.ownerId))&&route.isCurrent();unclaimedLegacy=!!route&&legacyOwner===null&&localOwner===null&&route.isCurrent();hasOwnerSnapshot=!!route&&route.isCurrent()&&route.storage.getItem("personal_snapshot_v1")!==null;}catch(_){}const storedKeys=ownsLegacy||unclaimedLegacy?legacyKeys.filter(key=>localStorage.getItem(key)!==null):[];if(hasOwnerSnapshot)storedKeys.push("personal_snapshot_v1");return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,storedKeys});}
+function myshiftCloudSnapshot(){return window.MYSHIFT_SYNC_ENGINE.createSnapshot({works,drives,projects,settings,garageVehicles,personalNotifications});}
+function myshiftCloudHasLocalData(){const route=myshiftCloudResolveOwnerRoute();let ownsLegacy=false,unclaimedLegacy=false,hasOwnerSnapshot=false;const legacyKeys=["works","drives","projects","settings","myshift_garage_vehicles_v1"];try{const legacyOwner=localStorage.getItem("myshift_sajat_legacy_personal_owner_v1"),localOwner=localStorage.getItem(myshiftCloudOwnerKey);ownsLegacy=!!route&&(legacyOwner===route.ownerId||(legacyOwner===null&&localOwner===route.ownerId))&&route.isCurrent();unclaimedLegacy=!!route&&legacyOwner===null&&localOwner===null&&route.isCurrent();hasOwnerSnapshot=!!route&&route.isCurrent()&&route.storage.getItem("personal_snapshot_v1")!==null;}catch(_){}const storedKeys=ownsLegacy||unclaimedLegacy?legacyKeys.filter(key=>localStorage.getItem(key)!==null):[];if(hasOwnerSnapshot)storedKeys.push("personal_snapshot_v1");return window.MYSHIFT_SYNC_ENGINE.hasLocalData({works,drives,projects,garageVehicles,personalNotifications,storedKeys});}
 function myshiftCloudLegacyDataMismatch(){
  const keys=["works","mp_works","drives","projects","settings","mp_settings","myshift_garage_vehicles_v1","myshift_drive_active_v1"];
  let raw;
@@ -6134,7 +6407,7 @@ function myshiftCloudLegacyDataMismatch(){
 }
 
 function myshiftCloudQueuePreApplyBackup(backup,sourceContext){const ownerId=myshiftCloudUser?.id;if(!backup||!ownerId||typeof sourceContext?.isCurrent!=="function"||!sourceContext.isCurrent())return;void myshiftCloudLifecycle.run("apply",ownerId,async backupContext=>{if(!backupContext.isCurrent()||!sourceContext.isCurrent())return false;await myshiftAutoBackupSave(backup);return backupContext.isCurrent()&&sourceContext.isCurrent();});}
-function myshiftCloudApply(data,lifecycleContext=null){const ownerRoute=myshiftCloudRequireOwnerRoute();if(typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A felhőművelet munkamenete időközben megváltozott.");if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);const ownerSave=myshiftCloudPersistOwnerSnapshot({data});if(!ownerSave.ok)throw new Error("A tulajdonoshoz kötött helyi mentés nem sikerült ("+ownerSave.code+").");if(!ownerRoute.isCurrent()||typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
+function myshiftCloudApply(data,lifecycleContext=null){const ownerRoute=myshiftCloudRequireOwnerRoute();if(typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A felhőművelet munkamenete időközben megváltozott.");if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");const validation=window.MYSHIFT_SYNC_ENGINE.validateSnapshot(data);if(!validation.ok)throw new Error(validation.error);const ownerSave=myshiftCloudPersistOwnerSnapshot({data});if(!ownerSave.ok)throw new Error("A tulajdonoshoz kötött helyi mentés nem sikerült ("+ownerSave.code+").");if(!ownerRoute.isCurrent()||typeof lifecycleContext?.isCurrent==="function"&&!lifecycleContext.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");try{const preApplyBackup=myshiftAutoBackupCapture();myshiftCloudQueuePreApplyBackup(preApplyBackup,lifecycleContext);}catch(error){console.warn("MYSHIFT pre-cloud-apply backup:",error);}works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;if(Array.isArray(data.personalNotifications))personalNotifications=data.personalNotifications;if(!ownerRoute.isCurrent())throw new Error("A tulajdonosi munkamenet időközben megváltozott.");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");}
 function myshiftCloudEnsureDriveIds(list){
  // Legacy trips intentionally remain without a synthetic ID: mutable fields cannot
  // provide a durable identity across devices. The merge layer handles these conservatively.
@@ -6195,7 +6468,8 @@ function myshiftCloudRemoteAdoptionBlocker(remote){
    ["Munkaidő",local.works,remote.works],
    ["Vezetés",local.drives,remote.drives],
    ["Projektek",localProjects,remoteProjects],
-   ["GARAGE",localGarage,remoteGarage]
+   ["GARAGE",localGarage,remoteGarage],
+   ["Értesítések",local.personalNotifications||[],remote.personalNotifications||[]]
   ];
   const diffs=groups.map(([label,localList,remoteList])=>({label,...myshiftCloudArrayDiff(localList,remoteList)}));
   const settingKeys=[...new Set([...Object.keys(local.settings||{}),...Object.keys(remote.settings||{})])];
@@ -6677,7 +6951,7 @@ async function myshiftCloudArchiveAndSwitch(){
  }
 }
 async function myshiftCloudUploadWithRetry(generation){const delays=window.MYSHIFT_SYNC_ENGINE.retryDelays();const userId=myshiftCloudUser?.id;if(!userId)return;try{for(let attempt=0;attempt<=delays.length;attempt++){if(generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;try{await myshiftCloudUpload(false,{generation,userId});if(generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;return;}catch(error){if(generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;const retryable=window.MYSHIFT_SYNC_ENGINE.isRetryableError(error);if(!retryable||attempt===delays.length){myshiftCloudStatus("Felhőmentési hiba: "+(error?.message||"Ismeretlen hiba"),true);return;}myshiftCloudStatus("Átmeneti felhőhiba. Újrapróbálkozás ("+(attempt+1)+"/3)…");const elapsed=await myshiftCloudLifecycleDelay(delays[attempt]);if(elapsed!==true||generation!==myshiftCloudRetryGeneration||myshiftCloudUser?.id!==userId)return;}}}finally{if(generation===myshiftCloudRetryGeneration&&myshiftCloudUser?.id===userId){myshiftCloudSavePending=false;if(myshiftCloudSyncAfterSave){myshiftCloudSyncAfterSave=false;void myshiftCloudSyncNow();}else if(myshiftCloudReady)void myshiftCloudCheckRemote();}}}
-function myshiftCloudSchedule(){if(!myshiftCloudReady||!myshiftCloudUser)return;const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;myshiftCloudStatus("Mentés várakozik…");if(myshiftCloudSaveTimerRegistration){myshiftCloudSaveTimerRegistration.cancel();myshiftCloudSaveTimerRegistration=null;}else clearTimeout(myshiftCloudTimer);myshiftCloudTimer=setTimeout(()=>{myshiftCloudTimer=null;if(myshiftCloudSaveTimerRegistration){myshiftCloudSaveTimerRegistration.release();myshiftCloudSaveTimerRegistration=null;}void myshiftCloudUploadWithRetry(generation);},1200);myshiftCloudSaveTimerRegistration=myshiftCloudLifecycle.registerTimer(myshiftCloudTimer,handle=>{clearTimeout(handle);if(myshiftCloudTimer===handle)myshiftCloudTimer=null;myshiftCloudSavePending=false;});if(!myshiftCloudSaveTimerRegistration.ok){clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSaveTimerRegistration=null;myshiftCloudSavePending=false;}}
+function myshiftCloudSchedule(){if(!myshiftCloudReady||!myshiftCloudUser)return;const generation=++myshiftCloudRetryGeneration;myshiftCloudSavePending=true;myshiftSetSavePending();myshiftCloudStatus("Mentés várakozik…");if(myshiftCloudSaveTimerRegistration){myshiftCloudSaveTimerRegistration.cancel();myshiftCloudSaveTimerRegistration=null;}else clearTimeout(myshiftCloudTimer);myshiftCloudTimer=setTimeout(()=>{myshiftCloudTimer=null;if(myshiftCloudSaveTimerRegistration){myshiftCloudSaveTimerRegistration.release();myshiftCloudSaveTimerRegistration=null;}void myshiftCloudUploadWithRetry(generation);},1200);myshiftCloudSaveTimerRegistration=myshiftCloudLifecycle.registerTimer(myshiftCloudTimer,handle=>{clearTimeout(handle);if(myshiftCloudTimer===handle)myshiftCloudTimer=null;myshiftCloudSavePending=false;});if(!myshiftCloudSaveTimerRegistration.ok){clearTimeout(myshiftCloudTimer);myshiftCloudTimer=null;myshiftCloudSaveTimerRegistration=null;myshiftCloudSavePending=false;}}
 async function myshiftCloudRequestPasswordReset(){const email=$("cloudEmail")?.value.trim();if(!email){myshiftCloudStatus("Először add meg az e-mail-címedet.",true);return;}myshiftCloudStatus("Jelszó-visszaállító e-mail küldése…");const redirectTo=location.origin+location.pathname+"?type=recovery";const {error}=await window.MYSHIFT_RUNTIME.resetPasswordForEmail(email,{redirectTo});if(error){myshiftCloudStatus("Nem sikerült elküldeni a visszaállító e-mailt: "+error.message,true);return;}myshiftCloudStatus("Ha a címhez tartozik MYSHIFT-fiók, elküldtük a jelszó-visszaállító e-mailt. Nézd meg a beérkező leveleket és a spam mappát is.");}
 function myshiftCloudShowPasswordRecovery(){const signedOut=$("cloudAuthSignedOut"),signedIn=$("cloudAuthSignedIn"),recovery=$("cloudPasswordRecovery");if(signedOut)signedOut.classList.add("hidden");if(signedIn)signedIn.classList.add("hidden");if(recovery)recovery.classList.remove("hidden");myshiftCloudStatus("Adj meg egy új jelszót.");}
 async function myshiftCloudUpdatePassword(){const password=$("cloudNewPassword")?.value||"",confirmPassword=$("cloudConfirmPassword")?.value||"";if(password.length<8){myshiftCloudStatus("Az új jelszó legalább 8 karakter legyen.",true);return;}if(password!==confirmPassword){myshiftCloudStatus("A két jelszó nem egyezik.",true);return;}const {error}=await window.MYSHIFT_RUNTIME.updateUser({password});if(error){myshiftCloudStatus("Nem sikerült megváltoztatni a jelszót: "+error.message,true);return;}myshiftPasswordRecovery=false;$("cloudPasswordRecovery")?.classList.add("hidden");history.replaceState(null,"",location.pathname);myshiftCloudStatus("A jelszavad sikeresen megváltozott. Most már bejelentkezhetsz az új jelszóval.");try{await window.MYSHIFT_RUNTIME.signOut({scope:"local"});}catch(signOutError){console.warn("A helyi munkamenet lezárása nem sikerült:",signOutError);}}
@@ -6810,8 +7084,8 @@ async function myshiftCloudDeleteAccount(){
  }
 }
 let myshiftPasswordRecovery=false;
-async function initializeMyshiftCloud(){if(!window.MYSHIFT_RUNTIME){myshiftCloudStatus("A közös hitelesítési modul nem töltődött be.",true);return;}myshiftSupabase=window.MYSHIFT_RUNTIME.getClient();window.MYSHIFT_RUNTIME.subscribe(({event,session,revision})=>{if(!window.MYSHIFT_RUNTIME.isCurrentRevision(revision,myshiftCloudLastAuthRevision))return;myshiftCloudLastAuthRevision=revision;if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;const nextUser=session?.user||null,previousUserId=myshiftCloudUser?.id||null,nextUserId=nextUser?.id||null,identityChanged=previousUserId!==nextUserId;if(identityChanged){myshiftCloudReady=false;myshiftCloudCancelPending();myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudClearInMemoryPersonalData();}myshiftCloudSetSignedIn(nextUser);if(identityChanged&&nextUser){void myshiftCloudPrepareLifecycleSession(nextUserId).then(async ok=>{if(ok&&myshiftCloudUser?.id===nextUserId&&window.MYSHIFT_RUNTIME.revision===revision&&myshiftCloudLastAuthRevision===revision&&!myshiftPasswordRecovery){if(localStorage.getItem(myshiftCloudOwnerKey)===nextUserId||myshiftCloudHasOwnerSnapshot(nextUserId)){const hydrated=myshiftCloudHydrateLegacyForOwner(nextUserId);if(!hydrated.ok){myshiftCloudStatus("A saját helyi adatok betöltése biztonsági ellenőrzés miatt leállt ("+hydrated.code+").",true);return;}const captured=await myshiftCloudCaptureLegacyOwnerStorage(nextUserId);if(!captured.ok){myshiftCloudStatus("A kiegészítő személyes adatok elkülönítése leállt ("+captured.code+").",true);return;}}void myshiftCloudSyncNow();}});}if(event==="SIGNED_IN"&&session?.user){setTimeout(async()=>{if(window.MYSHIFT_RUNTIME.revision!==revision||myshiftCloudLastAuthRevision!==revision||myshiftCloudUser?.id!==nextUserId)return;await myshiftRestoreWorkspace();},0);}if(!session){myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}let initialState;try{initialState=await window.MYSHIFT_RUNTIME.initialize();}catch(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+(error?.message||"Ismeretlen hiba"),true);return;}const session=initialState?.session||null,initialAuthRevision=initialState?.revision;if(session?.user&&!myshiftPasswordRecovery&&initialAuthRevision===window.MYSHIFT_RUNTIME.revision&&initialAuthRevision===myshiftCloudLastAuthRevision){myshiftCloudSetSignedIn(session.user);const bound=await myshiftCloudPrepareLifecycleSession(session.user.id);if(initialAuthRevision===window.MYSHIFT_RUNTIME.revision&&initialAuthRevision===myshiftCloudLastAuthRevision&&myshiftCloudUser?.id===session.user.id){if(!bound){myshiftCloudStatus("A korábbi felhőműveletek még lezárás alatt vannak. A szinkronizálás addig szünetel.",true);}else{if(localStorage.getItem(myshiftCloudOwnerKey)===session.user.id||myshiftCloudHasOwnerSnapshot(session.user.id)){const hydrated=myshiftCloudHydrateLegacyForOwner(session.user.id);if(!hydrated.ok){myshiftCloudStatus("A saját helyi adatok betöltése biztonsági ellenőrzés miatt leállt ("+hydrated.code+").",true);return;}const captured=await myshiftCloudCaptureLegacyOwnerStorage(session.user.id);if(!captured.ok){myshiftCloudStatus("A kiegészítő személyes adatok elkülönítése leállt ("+captured.code+").",true);return;}}myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();}}}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
-window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){void myshiftCloudCheckRemote();}});
+async function initializeMyshiftCloud(){if(!window.MYSHIFT_RUNTIME){myshiftCloudStatus("A közös hitelesítési modul nem töltődött be.",true);return;}myshiftSupabase=window.MYSHIFT_RUNTIME.getClient();window.MYSHIFT_RUNTIME.subscribe(({event,session,revision})=>{if(!window.MYSHIFT_RUNTIME.isCurrentRevision(revision,myshiftCloudLastAuthRevision))return;myshiftCloudLastAuthRevision=revision;if(event==="PASSWORD_RECOVERY"){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();return;}if(myshiftPasswordRecovery)return;const nextUser=session?.user||null,previousUserId=myshiftCloudUser?.id||null,nextUserId=nextUser?.id||null,identityChanged=previousUserId!==nextUserId;if(identityChanged){myshiftCloudReady=false;myshiftCloudCancelPending();myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudClearInMemoryPersonalData();}myshiftCloudSetSignedIn(nextUser);if(identityChanged&&nextUser){void myshiftCloudPrepareLifecycleSession(nextUserId).then(async ok=>{if(ok&&myshiftCloudUser?.id===nextUserId&&window.MYSHIFT_RUNTIME.revision===revision&&myshiftCloudLastAuthRevision===revision&&!myshiftPasswordRecovery){if(localStorage.getItem(myshiftCloudOwnerKey)===nextUserId||myshiftCloudHasOwnerSnapshot(nextUserId)){const hydrated=myshiftCloudHydrateLegacyForOwner(nextUserId);if(!hydrated.ok){myshiftCloudStatus("A saját helyi adatok betöltése biztonsági ellenőrzés miatt leállt ("+hydrated.code+").",true);return;}const captured=await myshiftCloudCaptureLegacyOwnerStorage(nextUserId);if(!captured.ok){myshiftCloudStatus("A kiegészítő személyes adatok elkülönítése leállt ("+captured.code+").",true);return;}}void myshiftCloudSyncNow();}});}if(event==="SIGNED_IN"&&session?.user){setTimeout(async()=>{if(window.MYSHIFT_RUNTIME.revision!==revision||myshiftCloudLastAuthRevision!==revision||myshiftCloudUser?.id!==nextUserId)return;await myshiftRestoreWorkspace();},0);}if(!session){myshiftCloudReady=false;myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;$("cloudConflict")?.classList.add("hidden");}});const recoveryRequested=new URLSearchParams(location.search).get("type")==="recovery";if(recoveryRequested){myshiftPasswordRecovery=true;myshiftCloudShowPasswordRecovery();}let initialState;try{initialState=await window.MYSHIFT_RUNTIME.initialize();}catch(error){myshiftCloudStatus("Fiókellenőrzési hiba: "+(error?.message||"Ismeretlen hiba"),true);return;}const session=initialState?.session||null,initialAuthRevision=initialState?.revision;if(session?.user&&!myshiftPasswordRecovery&&initialAuthRevision===window.MYSHIFT_RUNTIME.revision&&initialAuthRevision===myshiftCloudLastAuthRevision){myshiftCloudSetSignedIn(session.user);const bound=await myshiftCloudPrepareLifecycleSession(session.user.id);if(initialAuthRevision===window.MYSHIFT_RUNTIME.revision&&initialAuthRevision===myshiftCloudLastAuthRevision&&myshiftCloudUser?.id===session.user.id){if(!bound){myshiftCloudStatus("A korábbi felhőműveletek még lezárás alatt vannak. A szinkronizálás addig szünetel.",true);}else{if(localStorage.getItem(myshiftCloudOwnerKey)===session.user.id||myshiftCloudHasOwnerSnapshot(session.user.id)){const hydrated=myshiftCloudHydrateLegacyForOwner(session.user.id);if(!hydrated.ok){myshiftCloudStatus("A saját helyi adatok betöltése biztonsági ellenőrzés miatt leállt ("+hydrated.code+").",true);return;}const captured=await myshiftCloudCaptureLegacyOwnerStorage(session.user.id);if(!captured.ok){myshiftCloudStatus("A kiegészítő személyes adatok elkülönítése leállt ("+captured.code+").",true);return;}}myshiftCloudStatus("Bejelentkezve. Felhőadatok automatikus ellenőrzése…");await myshiftCloudSyncNow();await myshiftRestoreWorkspace();}}}document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")garageRefreshAutomaticNotifications();if(typeof renderPersonalNotificationBadge==="function")renderPersonalNotificationBadge();void myshiftCloudCheckRemote();}});
+window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")garageRefreshAutomaticNotifications();if(typeof renderPersonalNotificationBadge==="function")renderPersonalNotificationBadge();void myshiftCloudCheckRemote();}});
 
 
 }
@@ -6826,6 +7100,7 @@ const today=()=>{
 let works=[];
 let drives=[];
 let garageVehicles=[];
+let personalNotifications=[];
 let settings={commuteDistance:0,commuteRate:30,kmRate:7};
 let projects=[];
 
@@ -6925,19 +7200,66 @@ async function exportLatestAutoBackupCore(){
  finally{if(db)db.close();}
 }
 function persist(){
- if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
- const ownerSave=myshiftCloudPersistOwnerSnapshot();if(!ownerSave.ok)return myshiftCloudBlockUnownedLocalWrite();
+ if(!myshiftCloudCanWriteLocalState()){
+  myshiftSetSaveIssue("local","A helyi mentés nem indítható: a fiók tulajdonosi hozzáférése nem igazolt.");
+  return myshiftCloudBlockUnownedLocalWrite();
+ }
+ const ownerSave=myshiftCloudPersistOwnerSnapshot();
+ if(!ownerSave.ok){
+  myshiftSetSaveIssue("local","A helyi mentés nem sikerült ("+(ownerSave.code||"ismeretlen ok")+").");
+  return myshiftCloudBlockUnownedLocalWrite();
+ }
  // The verified owner snapshot is the only routine personal-data persistence path.
  myshiftAutoBackupSchedule();
+ myshiftClearSaveIssue("local");
  myshiftCloudSchedule();
-
- let status=$("saveStatus");
- if(status){
-  status.textContent="● Adatok mentve";
-  status.style.color="#55d982";
- }
  return ownerSave;
 }
+function myshiftSaveStatusTarget(){
+ const page=document.querySelector(".page:not(.hidden)");
+ return page?.id||"home";
+}
+function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null){
+ const status=$("saveStatus");if(!status)return;
+ const issueMessage=String(message||"Ismeretlen mentési hiba");
+ window.MYSHIFT_SAVE_ISSUE={kind,message:issueMessage,targetPage:targetPage||myshiftSaveStatusTarget(),targetId:targetId||null};
+ const target=targetId?$(targetId):null;
+ if(target)target.textContent=issueMessage;
+ status.textContent="● MENTÉSI HIBA";
+ status.style.color="#ff7187";
+ status.dataset.state="error";
+ status.title=window.MYSHIFT_SAVE_ISSUE.message+" – kattints a hiba helyének megnyitásához.";
+ status.setAttribute("aria-label","Mentési hiba. "+window.MYSHIFT_SAVE_ISSUE.message+". Kattints a hiba helyének megnyitásához.");
+}
+function myshiftClearSaveIssue(kind){
+ const issue=window.MYSHIFT_SAVE_ISSUE;
+ if(issue&&(kind&&issue.kind!==kind))return;
+ if(issue)window.MYSHIFT_SAVE_ISSUE=null;
+ const status=$("saveStatus");if(!status)return;
+ status.textContent="● Adatok mentve";status.style.color="#55d982";status.dataset.state="saved";
+ status.title="A helyi adatok mentése sikeres.";
+ status.setAttribute("aria-label","Adatok mentve");
+}
+function myshiftSetSavePending(){
+ const status=$("saveStatus");if(!status||window.MYSHIFT_SAVE_ISSUE)return;
+ status.textContent="● FELHŐSZINKRON FOLYAMATBAN";status.style.color="#f2bd67";
+ status.dataset.state="pending";status.title="A helyi mentés kész, a felhőszinkron folyamatban van.";
+}
+function myshiftOpenSaveIssue(){
+ const issue=window.MYSHIFT_SAVE_ISSUE;if(!issue)return;
+ if(issue.targetPage&&typeof showPage==="function")showPage(issue.targetPage);
+ requestAnimationFrame(()=>{
+  const target=issue.targetId?$(issue.targetId):null;
+  if(target){target.textContent=issue.message;target.setAttribute("tabindex","-1");target.scrollIntoView({behavior:"smooth",block:"center"});target.focus?.({preventScroll:true});}
+  else{
+   const page=$(issue.targetPage);
+   const focus=page?.querySelector("[aria-invalid='true'],:invalid,h2,h3");
+   focus?.scrollIntoView({behavior:"smooth",block:"center"});
+   focus?.focus?.({preventScroll:true});
+  }
+ });
+}
+
 function monthEntries(m){return window.MYSHIFT_PERSONAL_WORK_UTILS.monthEntriesFor(works,m)}
 function currentMonth(){return selectedDate.slice(0,7)}
 function changeTimelineDate(delta){
@@ -7129,7 +7451,7 @@ async function myshiftRestoreWorkspace(){
  if(p==="calendar")renderProjectOptions();
  if(p==="home"){renderHome();renderWatchdog();}
  if(p==="statistics")renderStatistics();
- if(p==="settings")renderAchievementsPreview();
+ if(p==="settings"){renderAchievementsPreview();renderPersonalWage();}
  if(p==="projects")renderProjects();
  if(p==="job-file")renderJobFile();
  if(p==="project-map"){renderProjectMap();setTimeout(()=>{if(projectOverviewMap)projectOverviewMap.invalidateSize();},120);}
@@ -7248,9 +7570,155 @@ setupMobileGroupNavigation();
    a nav eseménydelegálásától vagy az ikonokra érkező kattintástól. */
 
   
+function renderPersonalWage(){
+ const current=document.getElementById("personalWageCurrent"),historyHost=document.getElementById("personalWageHistory");
+ if(!current||!historyHost||!window.MYSHIFT_WAGE_HISTORY)return;
+ const rows=window.MYSHIFT_WAGE_HISTORY.normalize(settings.wageHistory,settings.rate??3000);
+ settings.wageHistory=rows;
+ const todayDate=today(),currentRate=window.MYSHIFT_WAGE_HISTORY.rateAt(rows,todayDate,settings.rate??3000);
+ const currentRow=[...rows].reverse().find(row=>row.effectiveFrom<=todayDate);
+ current.innerHTML='<div style="padding:14px;border:1px solid rgba(255,48,79,.24);border-radius:14px;background:rgba(255,48,79,.06);margin:10px 0 14px"><small class="muted">Jelenlegi nettó órabér</small><div style="font-size:28px;font-weight:850;margin-top:4px">'+money(currentRate)+' / óra</div><small class="muted">Érvényes ettől: '+(currentRow?.effectiveFrom||"—")+'</small></div>';
+ historyHost.innerHTML='<h4 style="margin:12px 0 8px">Korábbi bérváltozások</h4>'+rows.slice().reverse().map(row=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span>'+ (row.effectiveFrom==="0001-01-01"?"Kezdő órabér":row.effectiveFrom) +'</span><strong>'+money(row.rate)+' / óra</strong></div>').join("");
+ const dateInput=document.getElementById("personalWageDate");if(dateInput&&!dateInput.value)dateInput.value=todayDate;
+}
+function togglePersonalWageForm(open){
+ const form=document.getElementById("personalWageForm");if(!form)return;form.hidden=!open;
+ if(open){const date=document.getElementById("personalWageDate");if(date&&!date.value)date.value=today();document.getElementById("personalWageAmount")?.focus();}
+}
+function personalWageEntryEstimate(entry,rate){
+ const overtimeRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70),holidayRate=Number(settings.holiday??100);
+ if(entry.category==="Munka"){
+  const totalHours=hours(entry),extraHours=overtime(entry),normalHours=Math.max(0,totalHours-extraHours);
+  let total=normalHours*rate+extraHours*rate*overtimeRate/100+totalHours*(Number(entry.bonus)||0)/100*rate;
+  if(getHungarianCalendarDayInfo(entry.date)?.className==="public-holiday")total+=totalHours*rate*holidayRate/100;
+  return total;
+ }
+ if(entry.category==="Szabadság")return (Number(entry.leaveHours)||0)*rate;
+ if(entry.category==="Betegszabadság")return (Number(entry.leaveHours)||0)*rate*sickRate/100;
+ return 0;
+}
+function personalWageDriveKey(entry){return entry.id?String(entry.id):[entry.date,entry.departure,entry.arrival,entry.km??entry.endKm??""].join("|");}
+function personalWageMonthView(month,entries){
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+ if(!closure)return {payroll:calculate(entries),drivingPay:drives.filter(e=>e.date.startsWith(month)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),closure:null,correctionAmount:0};
+ const frozenDates=new Set([...(closure.workEntries||[]),...(closure.lateEntries||[])].map(e=>e.date));
+ const lateEntries=entries.filter(e=>!frozenDates.has(e.date));
+ const corrections=(settings.wageCorrections||[]).filter(x=>x.month===month);
+ const workDelta=corrections.reduce((sum,x)=>sum+(Number(x.workDelta)||0),0);
+ const drivingDelta=corrections.reduce((sum,x)=>sum+(Number(x.drivingDelta)||0),0);
+ const frozenPayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.payroll,closure.latePayroll||{},workDelta);
+ const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(frozenPayroll,calculate(lateEntries),0);
+ payroll.correctionAmount=workDelta;
+ const frozenDriveKeys=new Set([...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].map(personalWageDriveKey));
+ const lateDrives=drives.filter(e=>e.date.startsWith(month)&&!frozenDriveKeys.has(personalWageDriveKey(e)));
+ const drivingPay=(Number(closure.drivingPay)||0)+(Number(closure.lateDrivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
+ return {payroll,drivingPay,closure,correctionAmount:workDelta+drivingDelta,lateEntries,lateDrives};
+}
+function personalWageAwareCalculate(entries){
+ const groups=new Map();
+ (Array.isArray(entries)?entries:[]).forEach(entry=>{const month=String(entry?.date||"").slice(0,7);if(!month)return;if(!groups.has(month))groups.set(month,[]);groups.get(month).push(entry);});
+ const result={};
+ for(const [month,rows] of groups){const payroll=personalWageMonthView(month,rows).payroll;for(const [key,value] of Object.entries(payroll)){if(typeof value==="number"&&Number.isFinite(value))result[key]=(result[key]||0)+value;}}
+ return result;
+}
+function renderWageMonthClosure(month){
+ const host=$("wageMonthClosureControl");if(!host||!window.MYSHIFT_WAGE_ACCOUNTING)return;
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+ if(closure){
+  const correction=window.MYSHIFT_WAGE_ACCOUNTING.correctionsForMonth(settings.wageCorrections,month);
+  const latePay=(Number(closure.latePayroll?.total)||0)+(Number(closure.lateDrivingPay)||0);
+  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Eredeti munkabér: '+money(closure.payroll?.total||0)+' · Utólag rögzített napok és utak: '+money(latePay)+' · Bérkorrekció: '+money(correction)+'. Az eredeti összeg változatlan.</div>';
+ }else{
+  host.innerHTML='<button type="button" class="secondary" onclick="closePersonalWageMonth()">Havi elszámolás lezárása</button><small class="muted" style="display:block;margin-top:6px">Lezárás után a hónap meglévő napi bejegyzései nem írhatók át; későn rögzített, új nap külön korrekcióként számolódik.</small>';
+ }
+}
+function closePersonalWageMonth(){
+ if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const month=$("reportMonth")?.value||currentMonth();
+ if(month>today().slice(0,7)){alert("Jövőbeli hónap nem zárható le.");return;}
+ if(window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month)){alert("Ez a hónap már le van zárva.");return;}
+ const entries=monthEntries(month),monthDrives=drives.filter(e=>e.date.startsWith(month));
+ const snapshotEntries=entries.map(entry=>{const wageRate=personalWageRateAt(entry.date);return {...entry,wageRate,wageAmount:personalWageEntryEstimate(entry,wageRate)};});
+ const snapshotDrives=monthDrives.map(entry=>{const wageRate=personalWageRateAt(entry.date);return {...entry,wageRate,wageAmount:duration(entry.departure,entry.arrival)*wageRate};});
+ const payroll=calculate(entries);
+ const drivingPay=monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0);
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.createClosure(month,snapshotEntries,snapshotDrives,payroll,drivingPay);
+ if(!confirm(month+" havi elszámolás lezárása?\n\nA lezárás nem oldható fel. A rögzített bérösszeg és napi bejegyzések változatlan alapként megmaradnak. Késői napok és visszamenőleges béremelések külön korrekcióként jelennek meg."))return;
+ const previous=settings;
+ try{settings={...settings,wageMonthClosures:window.MYSHIFT_WAGE_ACCOUNTING.appendClosure(settings.wageMonthClosures,closure)};}
+ catch(error){settings=previous;alert(error.message);return;}
+ const saved=persist();if(!saved?.ok){settings=previous;alert("A hónap lezárása nem sikerült; az eredeti adatok változatlanok.");return;}
+ renderMonthly();showSaveFeedback("Havi elszámolás lezárva");
+}
+function savePersonalWageChange(){
+ if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const amount=$("personalWageAmount"),date=$("personalWageDate");
+ const effectiveDate=date?.value,rate=Number(amount?.value),todayDate=today();
+ const oldSettings=settings;
+ const oldHistory=window.MYSHIFT_WAGE_HISTORY.normalize(settings.wageHistory,settings.rate??3000);
+ let nextHistory;
+ try{nextHistory=window.MYSHIFT_WAGE_HISTORY.add(oldHistory,settings.rate??3000,amount?.value,effectiveDate);}
+ catch(error){alert(error.message||"A bérváltozás nem menthető.");return;}
+ const past=effectiveDate<todayDate;
+ let corrections=Array.isArray(settings.wageCorrections)?settings.wageCorrections.slice():[];
+ const affectedMonths=[];
+ if(past){
+  const monthChanges=new Map();
+  const getMonthChange=(month,closure)=>{
+   if(!monthChanges.has(month))monthChanges.set(month,{month,closure,entries:[],workDelta:0,drivingDelta:0,actualWorkDelta:0,actualDrivingDelta:0});
+   return monthChanges.get(month);
+  };
+  for(const entry of works.filter(item=>item&&item.date>=effectiveDate)){
+   const month=entry.date.slice(0,7),closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+   const frozen=closure?[...(closure.workEntries||[]),...(closure.lateEntries||[])].find(item=>item.date===entry.date):null;
+   const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="work"&&item.date===entry.date).slice(-1)[0];
+   const previousRate=Number(previousCorrection?.newRate)||Number(frozen?.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+   const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+   if(previousRate===newRate)continue;
+   const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen?.wageAmount==="number"?frozen.wageAmount:personalWageEntryEstimate(entry,previousRate));
+   const newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
+   const bucket=getMonthChange(month,closure);
+   bucket.actualWorkDelta+=delta;if(closure)bucket.workDelta+=delta;
+   bucket.entries.push({kind:"work",date:entry.date,entryId:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta,appliedToClosedSnapshot:!!closure});
+  }
+  for(const entry of drives.filter(item=>item&&item.date>=effectiveDate)){
+   const month=entry.date.slice(0,7),closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+   const entryKey=personalWageDriveKey(entry);
+   const frozen=closure?[...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].find(item=>personalWageDriveKey(item)===entryKey):null;
+   const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="driving"&&item.date===entry.date&&item.entryId===entryKey).slice(-1)[0];
+   const previousRate=Number(previousCorrection?.newRate)||Number(frozen?.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+   const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+   if(previousRate===newRate)continue;
+   const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen?.wageAmount==="number"?frozen.wageAmount:duration(entry.departure,entry.arrival)*previousRate);
+   const newPay=duration(entry.departure,entry.arrival)*newRate,delta=newPay-previousPay;
+   const bucket=getMonthChange(month,closure);
+   bucket.actualDrivingDelta+=delta;if(closure)bucket.drivingDelta+=delta;
+   bucket.entries.push({kind:"driving",date:entry.date,entryId:entryKey,previousRate,newRate,previousPay,newPay,delta,appliedToClosedSnapshot:!!closure});
+  }
+  for(const bucket of monthChanges.values()){
+   if(!bucket.entries.length)continue;
+   const actualDelta=bucket.actualWorkDelta+bucket.actualDrivingDelta;
+   const correction={id:"retro-"+effectiveDate+"-"+Date.now()+"-"+bucket.month,month:bucket.month,effectiveFrom:effectiveDate,createdAt:new Date().toISOString(),entries:bucket.entries,workDelta:bucket.workDelta,drivingDelta:bucket.drivingDelta,totalDelta:actualDelta,appliedToClosedSnapshot:!!bucket.closure};
+   try{corrections=window.MYSHIFT_WAGE_ACCOUNTING.appendCorrection(corrections,correction);}
+   catch(error){alert(error.message||"A korrekciós napló nem menthető.");return;}
+   affectedMonths.push({month:bucket.month,days:bucket.entries.length,delta:actualDelta,closed:!!bucket.closure});
+  }
+ }
+ const closedMonths=affectedMonths.filter(item=>item.closed),openMonths=affectedMonths.filter(item=>!item.closed);
+ const affectedCount=affectedMonths.reduce((sum,item)=>sum+item.days,0),deltaTotal=affectedMonths.reduce((sum,item)=>sum+item.delta,0);
+ const correctionText=past?"Visszamenőleges módosítás. Érintett napok és utak: "+affectedCount+". Lezárt hónap: "+(closedMonths.map(item=>item.month).join(", ")||"nincs")+". Nyitott hónap: "+(openMonths.map(item=>item.month).join(", ")||"nincs")+". A lezárt hónapok eredeti összege megmarad, a különbözet külön korrekcióként jelenik meg; a nyitott hónapok újraszámolódnak. Összes becsült különbözet: "+money(deltaTotal)+".":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.";
+ const confirmText="Új nettó órabér: "+money(rate)+" / óra\nHatálybalépés: "+effectiveDate+"\n\n"+correctionText+"\n\nBiztosan mented?";
+ if(!confirm(confirmText))return;
+ settings={...settings,wageHistory:nextHistory,wageCorrections:corrections,rate:Number(settings.rate??3000)};
+ const saved=persist();
+ if(!saved||saved.ok!==true){settings=oldSettings;alert("A bérváltozás mentése nem sikerült. Az eredeti béradatok maradtak érvényben.");return;}
+ amount.value="";togglePersonalWageForm(false);renderPersonalWage();renderAll();showSaveFeedback("Bérváltozás elmentve");
+}
+
 function loadSettings(){
  $("employeeName").value=settings.name||"Felhasználó";
  $("hourlyRate").value=settings.rate??3000;
+ renderPersonalWage();
  $("overtimePercent").value=settings.overtime??150;
  $("sickPercent").value=settings.sick??70;
  $("holidayPercent").value=settings.holiday??100;
@@ -7277,7 +7745,8 @@ function buildBackupSnapshot(){
   drives:drives,
   projects:projects,
   settings:settings,
-  garageVehicles:garageVehicles
+  garageVehicles:garageVehicles,
+  personalNotifications:personalNotifications
  };
 }
 function downloadBackupSnapshot(backup,filePrefix){
@@ -7339,6 +7808,7 @@ function validateBackupData(data){
      !data.garageVehicles.every(v=>v&&typeof v==="object"&&!Array.isArray(v)))){
   throw new Error("A GARAGE-adatok hiányoznak vagy sérültek.");
  }
+ if(data.personalNotifications!==undefined&&(!Array.isArray(data.personalNotifications)||!data.personalNotifications.every(n=>n&&typeof n==="object"&&!Array.isArray(n)&&typeof n.id==="string"))){throw new Error("A személyes értesítések adatai sérültek.");}
  return data;
 }
 function importBackup(event){
@@ -7355,7 +7825,7 @@ function importBackup(event){
  reader.onload=()=>{
   const ownerRoute=myshiftCloudResolveOwnerRoute();if(!ownerRoute||!ownerRoute.isCurrent()){myshiftCloudBlockUnownedLocalWrite();input.value="";return;}
   let previousOwnerSnapshot,previousOwnerDriveSession;try{previousOwnerSnapshot=ownerRoute.storage.getItem("personal_snapshot_v1");previousOwnerDriveSession=ownerRoute.storage.getItem("drive_active_session_v1");}catch(error){myshiftCloudStatus("A tulajdonosi mentés nem olvasható; a visszaállítást megszakítottuk.",true);input.value="";return;}
-  const previousState={works,drives,projects,settings,garageVehicles};
+  const previousState={works,drives,projects,settings,garageVehicles,personalNotifications};
   let applied=false;
   try{
    const data=validateBackupData(JSON.parse(reader.result));
@@ -7376,6 +7846,7 @@ function importBackup(event){
    projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);
    settings=data.settings;
    if(hasGarage)garageVehicles=data.garageVehicles;
+   if(Array.isArray(data.personalNotifications))personalNotifications=data.personalNotifications;
    if(!ownerRoute.isCurrent()||myshiftCloudUser?.id!==ownerRoute.ownerId)throw new Error("A tulajdonosi munkamenet megváltozott a visszaállítás közben.");
    applied=true;
    const saved=persist();
@@ -7389,6 +7860,7 @@ function importBackup(event){
     projects=previousState.projects;
     settings=previousState.settings;
     garageVehicles=previousState.garageVehicles;
+    personalNotifications=previousState.personalNotifications;
    }
    // Akkor is megpróbáljuk visszaírni az eredeti tárhelytartalmat, ha a mentés közben hiba történt.
    if(ownerRoute.isCurrent()){
@@ -7424,7 +7896,7 @@ function saveSettings(){
  let values;
  try{
   values={
-   rate:readValidatedNumber("hourlyRate","Órabér",0,10000000),
+   rate:Number(settings.rate??3000),
    overtime:readValidatedNumber("overtimePercent","Túlóra százaléka",0,1000),
    sick:readValidatedNumber("sickPercent","Betegszabadság százaléka",0,1000),
    holiday:readValidatedNumber("holidayPercent","Ünnepnapi pótlék",0,1000),
@@ -7719,6 +8191,8 @@ async function saveWork(){
  }
  const date=$("workDate").value,category=$("category").value;
  if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
+ const closedMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
+ if(closedMonth&&(works.some(entry=>entry.date===date)||[...(closedMonth.workEntries||[]),...(closedMonth.lateEntries||[])].some(entry=>entry.date===date))){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
  if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
  let start="",end="",breakMinutes=0,planned=0,bonus=0,leaveHours=0;
  if(category==="Munka"){
@@ -7749,13 +8223,21 @@ async function saveWork(){
  if(myshiftCalendarSaveInProgress)return;
  myshiftCalendarSaveInProgress=true;
  try{
-  const previousWorks=works;
+  const previousWorks=works,previousSettings=settings;
   works=works.filter(x=>x.date!==date);
   works.push(e);
+  if(closedMonth){
+   const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
+   const wageRate=personalWageRateAt(e.date),lateEntry={...e,wageRate,wageAmount:personalWageEntryEstimate(e,wageRate)};
+   const lateEntries=[...(closure.lateEntries||[]),lateEntry];
+   const latePayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.latePayroll||{},calculate([e]),0);
+   const nextClosure={...closure,lateEntries,latePayroll};
+   settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closure.month?nextClosure:item)};
+  }
   selectedDate=date;
   const currentTotal=getTotalWorkedHours(works);
   const saveResult=persist();
-  if(!saveResult?.ok){works=previousWorks;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
+  if(!saveResult?.ok){works=previousWorks;settings=previousSettings;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
   renderAll();renderDriveGps();
   showSaveFeedback("Napi bejegyzés elmentve");
   checkMilestoneCrossing(previousTotal,currentTotal);
@@ -7764,7 +8246,12 @@ async function saveWork(){
  }
 }
 
-function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
+function deleteWork(){
+ if(!editDate)return;
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,editDate.slice(0,7));
+ if(closure&&works.some(entry=>entry.date===editDate)){alert("Ez a nap egy lezárt havi elszámolás része. A lezárt nap nem törölhető, mert az eredeti elszámolást változatlanul kell megőrizni.");return;}
+ works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll();
+}
 function renderWeek(){
  let d=new Date(selectedDate+"T12:00:00"),day=(d.getDay()+6)%7;
  d.setDate(d.getDate()-day);
@@ -7789,16 +8276,26 @@ function renderWeek(){
  $("weekVacation").textContent=fmt(vacation);
  $("weekTotal").textContent=fmt(total+vacation);
 }
+function personalWageRateAt(date){return window.MYSHIFT_WAGE_HISTORY.rateAt(settings.wageHistory,date,settings.rate??3000);}
 function calculate(es){
  let normal=0,extra=0,vac=0,sick=0,bonus=0,holidayHours=0;
- let rate=Number(settings.rate??3000);
+ let normalPay=0,extraPay=0,vacationPay=0,sickPay=0,bonusPay=0,holidayPremium=0;
+ const overtimeRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70),holidayRate=Number(settings.holiday??100);
  es.forEach(e=>{
- if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday")holidayHours+=h;bonus+=h*(Number(e.bonus)||0)/100*rate}
- if(e.category==="Szabadság")vac+=Number(e.leaveHours)||0;
- if(e.category==="Betegszabadság")sick+=Number(e.leaveHours)||0;
+  const rate=personalWageRateAt(e.date);
+  if(e.category==="Munka"){
+   let h=hours(e),o=overtime(e),base=h-o;
+   normal+=base;extra+=o;
+   normalPay+=base*rate;extraPay+=o*rate*overtimeRate/100;
+   if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday"){holidayHours+=h;holidayPremium+=h*rate*holidayRate/100;}
+   bonusPay+=h*(Number(e.bonus)||0)/100*rate;
+  }
+  if(e.category==="Szabadság"){const h=Number(e.leaveHours)||0;vac+=h;vacationPay+=h*rate;}
+  if(e.category==="Betegszabadság"){const h=Number(e.leaveHours)||0;sick+=h;sickPay+=h*rate*sickRate/100;}
  });
- let holidayPremium=holidayHours*rate*(Number(settings.holiday??100)/100),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus+holidayPremium;
- return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,total};
+ bonus=bonusPay;
+ const total=normalPay+extraPay+vacationPay+sickPay+bonusPay+holidayPremium;
+ return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,normalPay,extraPay,vacationPay,sickPay,bonusPay,total};
 }
   function duration(a,b){
  if(!a || !b)return 0;
@@ -7828,13 +8325,15 @@ function renderMonthly(){
  $("reportMonth").value=m;
 $("reportMonthLabel").textContent=new Date(m+"-01T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  let es=monthEntries(m);
- let c=calculate(es);
+ let wageMonthView=personalWageMonthView(m,es);
+ let c=wageMonthView.payroll;
+ renderWageMonthClosure(m);
   let rate=Number(settings.rate??3000);
-let normalPay=c.normal*rate;
-let overtimePay=c.extra*rate*(Number(settings.overtime??150)/100);
-let vacationPay=c.vac*rate;
-let sickPay=c.sick*rate*(Number(settings.sick??70)/100);
-let bonusPay=c.bonus;
+let normalPay=c.normalPay;
+let overtimePay=c.extraPay;
+let vacationPay=c.vacationPay;
+let sickPay=c.sickPay;
+let bonusPay=c.bonusPay;
 let holidayPay=c.holidayPremium;
 
  let workEntries=es.filter(e=>e.category==="Munka");
@@ -7846,7 +8345,7 @@ let holidayPay=c.holidayPremium;
 let driving=drives.filter(e=>e.date.startsWith(m))
  .reduce((s,e)=>s+duration(e.departure,e.arrival),0);
 
-let drivingPay=driving*rate;
+let drivingPay=wageMonthView.drivingPay;
 
 let kmPay=km*Number(settings.kmRate??7);
 
@@ -8037,7 +8536,7 @@ placeList.forEach(([name,h],i)=>{
    </div>`
 ).join("");
  const reimbursements=drivingPay+kmPay+commutePay;
- const earnings=[["Alap munkabér",normalPay],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
+ const earnings=[["Alap munkabér",normalPay],["Visszamenőleges bérkorrekció",Number(c.correctionAmount)||0],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
  const positiveMax=Math.max(1,...earnings.map(x=>Math.max(0,x[1])));
  const moneyRows=earnings.map(([label,value],i)=>`<div class="money-break-row"><div class="money-break-top"><span>${label}</span><strong>${money(value)}</strong></div><div class="money-break-track"><i class="money-fill fill-${i}" style="width:${Math.max(0,value)/positiveMax*100}%"></i></div></div>`).join("");
  $("moneyCenter").innerHTML=`
@@ -8198,7 +8697,8 @@ function startDriveTracking(){
  if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
  if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
  if(driveGpsSession)return;
- driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:"",projectName:$("driveGpsProject")?$("driveGpsProject").value:""};
+ const startedAt=Date.now();
+ driveGpsSession={driveId:"drive_gps_"+startedAt.toString(36)+"_"+Math.random().toString(36).slice(2,8),startedAt,date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:"",projectName:$("driveGpsProject")?$("driveGpsProject").value:""};
  driveGpsSaveSession();renderDriveGps();
  driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
   const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
@@ -8226,13 +8726,41 @@ function stopDriveTracking(cancelled=false){
  if(driveGpsWatch!==null){navigator.geolocation.clearWatch(driveGpsWatch);driveGpsWatch=null;}
  if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
  if(!driveGpsSession){renderDriveGps();return;}
- const session=driveGpsSession;driveGpsSession=null;const canPersistSession=myshiftCloudCanWriteLocalState();if(canPersistSession)driveGpsSaveSession();
- if(!cancelled&&session.route.length>=2&&canPersistSession){
+ const session=driveGpsSession,canPersistSession=myshiftCloudCanWriteLocalState();
+ if(!canPersistSession){driveGpsSession=null;myshiftCloudBlockUnownedLocalWrite();renderDriveGps();return;}
+ if(!cancelled&&session.route.length>=2){
   const start=new Date(session.startedAt),end=new Date();
   const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  drives.push({id:"drive_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
-  persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
- }else if(!cancelled&&canPersistSession){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}else if(!cancelled){myshiftCloudBlockUnownedLocalWrite();}
+  const driveId=session.driveId||("drive_gps_"+Number(session.startedAt).toString(36));
+  session.driveId=driveId;
+  const alreadySaved=drives.some(entry=>entry&&entry.id===driveId);
+  if(!alreadySaved)drives.push({id:driveId,date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
+  const savedDriveEntry=drives.find(entry=>entry&&entry.id===driveId);
+  const previousGpsSettings=settings;
+  const closedGpsMonth=!alreadySaved?window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,session.date.slice(0,7)):null;
+  if(closedGpsMonth){
+   const wageRate=personalWageRateAt(savedDriveEntry.date),lateDriveEntry={...savedDriveEntry,wageRate,wageAmount:duration(savedDriveEntry.departure,savedDriveEntry.arrival)*wageRate};
+   const nextClosure={...closedGpsMonth,lateDriveEntries:[...(closedGpsMonth.lateDriveEntries||[]),lateDriveEntry],lateDrivingPay:(Number(closedGpsMonth.lateDrivingPay)||0)+lateDriveEntry.wageAmount};
+   settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closedGpsMonth.month?nextClosure:item)};
+  }
+  const linkedSharedVehicle=garageVehicles.find(v=>v.id===savedDriveEntry?.vehicleId&&v.sharedVehicleId);
+  const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(savedDriveEntry?.vehicleId||"").startsWith("shared:")?String(savedDriveEntry.vehicleId).slice(7):"");
+  if(sharedVehicleId){savedDriveEntry.sharedVehicleId=sharedVehicleId;savedDriveEntry.sharedOdometerIdempotencyKey=savedDriveEntry.sharedOdometerIdempotencyKey||sharedGarageCreateUuid();savedDriveEntry.sharedOdometerSyncStatus=savedDriveEntry.sharedOdometerSyncStatus||"pending";}
+  if(!persist()){
+   settings=previousGpsSettings;
+   if(!alreadySaved){const index=drives.findIndex(entry=>entry&&entry.id===driveId);if(index>=0)drives.splice(index,1);}
+   driveGpsSession=session;driveGpsSaveSession();renderDriveGps();
+   myshiftCloudStatus("A GPS-útvonal mentése nem sikerült; a rögzített útvonalat megőriztem.",true);
+   return;
+  }
+  if(sharedVehicleId)void garageSyncDriveToSharedVehicle(savedDriveEntry);
+  garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();
+  driveGpsSession=null;driveGpsSaveSession();
+  renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
+ }else{
+  driveGpsSession=null;driveGpsSaveSession();
+  if(!cancelled)alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");
+ }
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
  if(driveGpsMarker){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
  renderDriveGps();
@@ -8293,9 +8821,19 @@ function changeDriveMonth(amount){
 
  renderDrives();
 }
-function removeDrive(i){drives.splice(i,1);persist();renderDrives()}
+function removeDrive(i){
+ if(!myshiftCloudCanWriteLocalState()){myshiftCloudBlockUnownedLocalWrite();return;}
+ if(!Number.isInteger(i)||i<0||i>=drives.length)return;
+ const removed=drives[i];
+ const closed=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,removed.date?.slice(0,7));
+ if(closed){alert("Ez a vezetési bejegyzés lezárt havi elszámolás része, ezért nem törölhető.");return;}
+ drives.splice(i,1)[0];
+ if(!persist()){drives.splice(i,0,removed);renderDrives();myshiftCloudStatus("A vezetési bejegyzés törlése nem menthető; az eredeti adat megmaradt.",true);return;}
+ renderDrives();
+}
   
 function saveDrive(){
+ if(!myshiftCloudCanWriteLocalState()){myshiftCloudBlockUnownedLocalWrite();return;}
  const kmRaw=$("km").value;
  const km=Number(kmRaw);
  const departure=$("departure").value;
@@ -8307,14 +8845,27 @@ function saveDrive(){
  if(!isValidMyshiftTime(departure)||!isValidMyshiftTime(arrival)){alert("Érvényes indulási és érkezési időpontot adj meg.");return;}
  const duration=myshiftDurationMinutes(departure,arrival);
  if(!Number.isFinite(duration)||duration<=0||duration>1440){alert("Az út időtartama 0 óránál hosszabb és legfeljebb 24 óra lehet.");return;}
- drives.push({
+ const entry={
   id:"drive_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),
   date:selectedDriveDate,
   km,
   vehicleId:$("driveVehicle")?$("driveVehicle").value:"",
   departure,arrival,note,projectName
- });
- persist();
+ };
+ drives.push(entry);
+ const closedDriveMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,entry.date.slice(0,7));
+ const previousDriveSettings=settings;
+ if(closedDriveMonth){
+  const wageRate=personalWageRateAt(entry.date),lateDriveEntry={...entry,wageRate,wageAmount:duration(entry.departure,entry.arrival)*wageRate};
+  const nextClosure={...closedDriveMonth,lateDriveEntries:[...(closedDriveMonth.lateDriveEntries||[]),lateDriveEntry],lateDrivingPay:(Number(closedDriveMonth.lateDrivingPay)||0)+lateDriveEntry.wageAmount};
+  settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closedDriveMonth.month?nextClosure:item)};
+ }
+ const linkedSharedVehicle=garageVehicles.find(v=>v.id===entry.vehicleId&&v.sharedVehicleId);
+ const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(entry.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
+ if(sharedVehicleId){entry.sharedVehicleId=sharedVehicleId;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();entry.sharedOdometerSyncStatus="pending";}
+ if(!persist()){drives.pop();settings=previousDriveSettings;renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
+ if(sharedVehicleId)void garageSyncDriveToSharedVehicle(entry);
+ garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();
  renderDrives();
  renderMonthly();
  $("km").value="";
@@ -8324,19 +8875,256 @@ function saveDrive(){
 }
 
 function garageSafe(v){return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(v);}
-function garageCurrentKm(v){return Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);}
-function garageServiceState(v){return (Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))||(!!v.serviceDate&&v.serviceDate<=today());}
-function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
-function renderGarageServiceReminder(){const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(garageServiceState);host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Szervizfigyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
-function renderGarage(){const list=$("garageVehicleList"),summary=$("garageSummary");if(!list||!summary)return;const due=garageVehicles.filter(garageServiceState).length,totalKm=garageVehicles.reduce((s,v)=>s+garageCurrentKm(v),0);summary.innerHTML='<div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong>'+garageVehicles.length+'</strong></div><div><small>SZERVIZFIGYELMEZTETÉS</small><strong>'+due+'</strong></div><div><small>FLOTTA FUTÁSTELJESÍTMÉNYE</small><strong>'+Math.round(totalKm).toLocaleString("hu-HU")+' km</strong></div>';$("garageVehicleCount").textContent=garageVehicles.length+' JÁRMŰ';if(!garageVehicles.length){list.innerHTML='<div class="garage-empty">Még nincs felvett járműved.<br>Az első céges autót a fenti űrlapon tudod hozzáadni.</div>';return;}list.innerHTML=garageVehicles.map(v=>{const km=garageCurrentKm(v),due=garageServiceState(v),left=Number(v.serviceKm)>0?Math.max(0,Number(v.serviceKm)-km).toLocaleString("hu-HU")+" km múlva":"Nincs megadva",date=v.serviceDate?new Date(v.serviceDate+"T12:00:00").toLocaleDateString("hu-HU"):"Nincs megadva";return '<article class="garage-vehicle-card"><div class="garage-vehicle-top"><div><div class="garage-vehicle-name">'+garageSafe(v.name||"Jármű")+'</div><span class="garage-vehicle-plate">'+garageSafe(v.plate||"RENDSZÁM NÉLKÜL")+'</span><div class="garage-vehicle-meta">'+garageSafe([v.make,v.model].filter(Boolean).join(" · ")||"Típus nincs megadva")+'</div></div><span class="garage-status '+(due?"due":"")+'">'+(due?"SZERVIZ ESEDÉKES":"RENDBEN")+'</span></div><div class="garage-odometer"><small>BECSÜLT KILOMÉTERÓRA-ÁLLÁS</small><strong>'+Math.round(km).toLocaleString("hu-HU")+' km</strong></div><div class="garage-service-row"><span>Következő szerviz</span><strong>'+(Number(v.serviceKm)>0?Number(v.serviceKm).toLocaleString("hu-HU")+" km":"Nincs megadva")+'</strong></div><div class="garage-service-row"><span>Hátralévő távolság</span><strong>'+left+'</strong></div><div class="garage-service-row"><span>Szerviz dátuma</span><strong>'+date+'</strong></div>'+(v.notes?'<p class="garage-vehicle-notes">'+garageSafe(v.notes)+'</p>':"")+'<div class="garage-vehicle-actions"><button type="button" class="danger" data-vehicle-id="'+garageSafe(v.id)+'" onclick="removeGarageVehicle(this.dataset.vehicleId)">Jármű törlése</button></div></article>';}).join("");}
-function addGarageVehicle(){const name=$("garageName").value.trim(),plate=$("garagePlate").value.trim().toUpperCase(),odo=$("garageOdometer").value;if(!name||!plate||odo===""){alert("Add meg a jármű megnevezését, rendszámát és jelenlegi kilométeróra-állását.");return;}if(garageVehicles.some(v=>String(v.plate||"").toUpperCase()===plate)){alert("Ezzel a rendszámmal már szerepel jármű a GARAGE-ban.");return;}const initialKm=Number(odo),serviceKm=Number($("garageServiceKm").value||0);if(!Number.isFinite(initialKm)||initialKm<0||!Number.isFinite(serviceKm)||serviceKm<0){alert("Ellenőrizd a kilométeróra-értékeket.");return;}garageVehicles.push({id:"veh_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),name,plate,make:$("garageMake").value.trim(),model:$("garageModel").value.trim(),initialKm,serviceKm,serviceDate:$("garageServiceDate").value||"",notes:$("garageNotes").value.trim()});persist();["garageName","garagePlate","garageMake","garageModel","garageOdometer","garageServiceKm","garageServiceDate","garageNotes"].forEach(id=>$(id).value="");renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();showSaveFeedback("Jármű elmentve a GARAGE-ba");}
-function removeGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;if(!confirm("Törlöd a(z) "+(v.name||v.plate)+" járművet? A korábbi vezetési bejegyzések megmaradnak, de jármű nélküliek lesznek."))return;garageVehicles=garageVehicles.filter(x=>x.id!==id);persist();renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();}
+function garageCurrentKm(v){const local=Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);const shared=typeof sharedGarageCache!=="undefined"&&v?.sharedVehicleId?sharedGarageCache.vehicles.find(x=>x.id===v.sharedVehicleId):null;return Math.max(local,Number(shared?.current_odometer_km)||0);}
+function garageServiceRemainingKm(v){return Number(v.serviceKm)>0?Number(v.serviceKm)-garageCurrentKm(v):null;}
+function garageServiceState(v){const left=garageServiceRemainingKm(v);return (left!==null&&left<=2000)||(!!v.serviceDate&&v.serviceDate<=today());}
+function garageInspectionDaysLeft(v){if(!v.inspectionDate)return null;return Math.ceil((new Date(v.inspectionDate+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000);}
+function garageInspectionState(v){const days=garageInspectionDaysLeft(v);return days!==null&&days<=7;}
+function garageNotifyOnce(id,title,message){
+ if(!Array.isArray(personalNotifications))personalNotifications=[];
+ if(personalNotifications.some(n=>n.id===id))return false;
+ const route=myshiftCloudResolveOwnerRoute();
+ if(!route||!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id||!myshiftCloudCanWriteLocalState())return false;
+ personalNotifications.unshift({id,title,message,category:"vehicle",createdAt:new Date().toISOString(),read:false});
+ return true;
+}
+function garageRefreshAutomaticNotifications(){
+ const previous=personalNotifications.slice();let changed=false;
+ for(const v of garageVehicles){
+  const name=v.name||v.plate||"Jármű",left=garageServiceRemainingKm(v),serviceId=String(v.id)+":"+String(v.serviceKm);
+  if(left!==null&&left<=2000)changed=garageNotifyOnce("service-km-2000:"+serviceId,"Szerviz közeleg – 2000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
+  if(left!==null&&left<=1000)changed=garageNotifyOnce("service-km-1000:"+serviceId,"Szerviz közeleg – 1000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
+  if(left!==null&&left<=0)changed=garageNotifyOnce("service-km-due:"+serviceId,"Szerviz esedékes",name+" elérte vagy túllépte a megadott "+Number(v.serviceKm).toLocaleString("hu-HU")+" km-es szervizértéket.")||changed;
+  if(v.inspectionDate){
+   const days=garageInspectionDaysLeft(v),inspectionId=String(v.id)+":"+String(v.inspectionDate);
+   if(days<=7&&days>1)changed=garageNotifyOnce("inspection-7day:"+inspectionId,"Műszaki vizsga – 1 hét",name+" műszaki vizsgája 7 napon belül, "+days+" nap múlva lejár.")||changed;
+   if(days<=1&&days>0)changed=garageNotifyOnce("inspection-1day:"+inspectionId,"Műszaki vizsga – 1 nap",name+" műszaki vizsgája holnap lejár.")||changed;
+   if(days===0)changed=garageNotifyOnce("inspection-today:"+inspectionId,"Műszaki vizsga – ma jár le",name+" műszaki vizsgája ma jár le.")||changed;
+   if(days<0)changed=garageNotifyOnce("inspection-overdue:"+inspectionId,"Lejárt műszaki vizsga",name+" műszaki vizsgája "+Math.abs(days)+" napja lejárt.")||changed;
+  }
+ }
+ if(changed&&!persist())personalNotifications=previous;
+}
+function renderDriveVehicleOptions(){
+ const sharedOptions=(sharedGarageCache?.vehicles||[]).filter(v=>v.owner_user_id!==myshiftCloudUser?.id||!garageVehicles.some(local=>local.sharedVehicleId===v.id)).map(v=>'<option value="shared:'+garageSafe(v.id)+'">'+garageSafe(v.display_name||v.make||"Közös jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+' · KÖZÖS</option>').join("");
+ const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("")+sharedOptions;const localMatch=garageVehicles.some(v=>v.id===prev),sharedMatch=String(prev||"").startsWith("shared:")&&(sharedGarageCache?.vehicles||[]).some(v=>"shared:"+v.id===prev);if(localMatch||sharedMatch)el.value=prev;};
+ fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");
+}
+function renderGarageServiceReminder(){garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v));host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Figyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
+function renderGarage(){
+ const list=$("garageVehicleList"),summary=$("garageSummary");if(!list||!summary)return;
+ void loadSharedGarageData(false);
+ const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v)).length,totalKm=garageVehicles.reduce((s,v)=>s+garageCurrentKm(v),0);
+ summary.innerHTML='<div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong>'+garageVehicles.length+'</strong></div><div><small>FIGYELMEZTETÉS</small><strong>'+due+'</strong></div><div><small>FLOTTA FUTÁSTELJESÍTMÉNYE</small><strong>'+Math.round(totalKm).toLocaleString("hu-HU")+' km</strong></div>';
+ $("garageVehicleCount").textContent=garageVehicles.length+' JÁRMŰ';
+ if(!garageVehicles.length){list.innerHTML='<div class="garage-empty">Még nincs felvett járműved.<br>Az első járművet a fenti űrlapon tudod hozzáadni.</div>';renderGarageServiceReminder();return;}
+ list.innerHTML=garageVehicles.map(v=>{
+  const km=garageCurrentKm(v),due=garageServiceState(v)||garageInspectionState(v),left=Number(v.serviceKm)>0?Math.max(0,Number(v.serviceKm)-km).toLocaleString("hu-HU")+" km múlva":"Nincs megadva",date=v.serviceDate?new Date(v.serviceDate+"T12:00:00").toLocaleDateString("hu-HU"):"Nincs megadva",inspection=v.inspectionDate?new Date(v.inspectionDate+"T12:00:00").toLocaleDateString("hu-HU"):"Nincs megadva";
+  return '<article class="garage-vehicle-card"><div class="garage-vehicle-top"><div><div class="garage-vehicle-name">'+garageSafe(v.name||"Jármű")+'</div><span class="garage-vehicle-plate">'+garageSafe(v.plate||"RENDSZÁM NÉLKÜL")+'</span><div class="garage-vehicle-meta">'+garageSafe([v.make,v.model].filter(Boolean).join(" · ")||"Típus nincs megadva")+'</div></div><span class="garage-status '+(due?"due":"")+'">'+(due?"FIGYELMEZTETÉS":"RENDBEN")+'</span></div><div class="garage-odometer"><small>BECSÜLT KILOMÉTERÓRA-ÁLLÁS</small><strong>'+Math.round(km).toLocaleString("hu-HU")+' km</strong></div><div class="garage-service-row"><span>Következő szerviz</span><strong>'+(Number(v.serviceKm)>0?Number(v.serviceKm).toLocaleString("hu-HU")+" km":"Nincs megadva")+'</strong></div><div class="garage-service-row"><span>Hátralévő távolság</span><strong>'+left+'</strong></div><div class="garage-service-row"><span>Szerviz dátuma</span><strong>'+date+'</strong></div><div class="garage-service-row"><span>Műszaki vizsga lejárata</span><strong>'+inspection+'</strong></div>'+(v.notes?'<p class="garage-vehicle-notes">'+garageSafe(v.notes)+'</p>':"")+'<div class="garage-vehicle-actions"><button type="button" class="secondary" onclick="sharePersonalGarageVehicle(\''+garageSafe(v.id)+'\')">'+(v.sharedVehicleId?"Közös megosztás frissítése":"Jármű megosztása")+'</button><button type="button" class="secondary" onclick="editGarageVehicle(\''+garageSafe(v.id)+'\')">Adatlap szerkesztése</button><button type="button" class="secondary" onclick="showGarageHistory(\''+garageSafe(v.id)+'\')">Vezetési előzmények</button><button type="button" class="danger" onclick="removeGarageVehicle(\''+garageSafe(v.id)+'\')">Jármű törlése</button></div><div id="garageHistory_'+garageSafe(v.id)+'" class="garage-history" hidden></div></article>';
+ }).join("");renderGarageServiceReminder();renderPersonalNotificationBadge();
+}
+
+// --- SAJÁT GARAGE közös járműkezelés ---
+let sharedGarageLoadPromise=null,sharedGarageLoadedForUser=null,sharedGarageLoadingForUser=null,sharedGarageLoadSequence=0,sharedGarageSyncQueues=new Map();
+let sharedGarageCache={vehicles:[],requests:[],access:[]};
+function sharedGarageCreateUuid(){
+ if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();
+ const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+}
+function sharedGarageSetStatus(message,isError=false){
+ const el=$("sharedGarageStatus");if(el){el.textContent=message;el.classList.toggle("is-error",!!isError);el.classList.toggle("is-success",!isError);}
+}
+function sharedGarageClearPanel(){
+ for(const id of ["sharedGarageOwnList","sharedGarageIncomingRequests","sharedGarageOutgoingRequests","sharedGarageAccessibleList","sharedGarageSearchResults"]){const el=$(id);if(el)el.innerHTML="";}
+}
+function sharedGarageVehicleLabel(v){return [v?.display_name||v?.make||"Közös jármű",v?.plate||""].filter(Boolean).join(" · ");}
+function sharedGarageNotifyRequests(requests,userId){
+ if(!myshiftCloudCanWriteLocalState())return;
+ const previous=Array.isArray(personalNotifications)?personalNotifications.slice():[];let next=previous.slice();
+ for(const r of requests){
+  if(r.status==="pending"&&r.owner_user_id===userId){const id="shared-vehicle-request:"+r.id+":pending";if(!next.some(n=>n.id===id))next.unshift({id,title:"Új közös jármű kérelem",message:"Egy felhasználó hozzáférést kér a járművedhez. Nyisd meg a GARAGE közös járművek részét.",category:"vehicle",createdAt:r.created_at||new Date().toISOString(),read:false});}
+  if(r.requester_user_id===userId&&["approved","rejected","cancelled"].includes(r.status)){const id="shared-vehicle-request:"+r.id+":"+r.status;if(!next.some(n=>n.id===id))next.unshift({id,title:r.status==="approved"?"Közös jármű hozzáférés jóváhagyva":r.status==="rejected"?"Közös jármű hozzáférés elutasítva":"Közös jármű hozzáférés visszavonva",message:"A közös jármű hozzáférési kérelmed állapota megváltozott.",category:"vehicle",createdAt:r.decided_at||new Date().toISOString(),read:false});}
+ }
+ if(next.length!==previous.length){personalNotifications=next;if(!persist())personalNotifications=previous;else renderPersonalNotificationBadge();}
+}
+function renderSharedGaragePanel(){
+ const uid=myshiftCloudUser?.id;if(!uid)return;
+ const vehicles=sharedGarageCache.vehicles||[],requests=sharedGarageCache.requests||[],access=sharedGarageCache.access||[];
+ const own=vehicles.filter(v=>v.owner_user_id===uid),accessible=vehicles.filter(v=>v.owner_user_id!==uid);
+ const incoming=requests.filter(r=>r.owner_user_id===uid&&r.status==="pending"),outgoing=requests.filter(r=>r.requester_user_id===uid);
+ const ownHost=$("sharedGarageOwnList"),inHost=$("sharedGarageIncomingRequests"),outHost=$("sharedGarageOutgoingRequests"),otherHost=$("sharedGarageAccessibleList");
+ if(ownHost)ownHost.innerHTML=own.length?own.map(v=>{
+  const grants=access.filter(a=>a.vehicle_id===v.id&&a.status==="active"),local=garageVehicles.find(x=>x.sharedVehicleId===v.id);
+  return '<article class="shared-garage-item"><strong>'+garageSafe(sharedGarageVehicleLabel(v))+'</strong><span class="shared-garage-active-badge"><i></i> MEGOSZTÁS AKTÍV</span><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><small>'+grants.length+' aktív hozzáférés</small>'+'<button type="button" class="secondary" onclick="retrySharedVehicleOdometerSync(\''+garageSafe(local?local.id:"shared:"+v.id)+'\')">Kilométer-szinkron újrapróbálása</button>'+(grants.length?grants.map(a=>'<div class="shared-garage-access-row"><span>'+garageSafe(a.user_id?'Felhasználó · '+String(a.user_id).slice(0,8):'Céges hozzáférés')+'</span><button type="button" class="danger" onclick="revokeSharedVehicleAccess(\''+garageSafe(a.id)+'\')">Visszavonás</button></div>').join(""):'<small>Még nincs jóváhagyott hozzáférés.</small>')+'</article>';
+ }).join(""):'<p class="shared-garage-empty">Még nem osztottál meg saját járművet.</p>';
+ if(inHost)inHost.innerHTML=incoming.length?incoming.map(r=>{const v=vehicles.find(x=>x.id===r.vehicle_id);return '<article class="shared-garage-item"><strong>'+garageSafe(sharedGarageVehicleLabel(v)||"Közös jármű")+'</strong><small>Kérelmező: '+garageSafe(String(r.requester_user_id||"").slice(0,8))+'</small><div class="shared-garage-actions"><button type="button" class="primary" onclick="reviewSharedVehicleRequest(\''+garageSafe(r.id)+'\',\'approved\')">Jóváhagyás</button><button type="button" class="danger" onclick="reviewSharedVehicleRequest(\''+garageSafe(r.id)+'\',\'rejected\')">Elutasítás</button></div></article>';}).join(""):'<p class="shared-garage-empty">Nincs függőben lévő beérkező kérelem.</p>';
+ if(outHost)outHost.innerHTML=outgoing.length?outgoing.map(r=>{const v=vehicles.find(x=>x.id===r.vehicle_id),state={pending:"Függőben",approved:"Jóváhagyva",rejected:"Elutasítva",cancelled:"Visszavonva"}[r.status]||r.status;return '<article class="shared-garage-item"><strong>'+garageSafe(sharedGarageVehicleLabel(v)||"Közös jármű")+'</strong><span>'+garageSafe(state)+'</span>'+(r.decision_note?'<small>'+garageSafe(r.decision_note)+'</small>':"")+'</article>';}).join(""):'<p class="shared-garage-empty">Még nem küldtél hozzáférési kérelmet.</p>';
+ if(otherHost)otherHost.innerHTML=accessible.length?accessible.map(v=>{const grant=access.find(a=>a.vehicle_id===v.id&&a.user_id===uid&&a.status==="active");return '<article class="shared-garage-item"><strong>'+garageSafe(sharedGarageVehicleLabel(v))+'</strong><span class="shared-garage-active-badge"><i></i> MEGOSZTÁS AKTÍV</span><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><small>'+garageSafe(v.owner_user_id?'Személyes megosztás':'Céges megosztás')+'</small>'+'<button type="button" class="secondary" onclick="retrySharedVehicleOdometerSync(\'shared:'+garageSafe(v.id)+'\')">Kilométer-szinkron újrapróbálása</button>'+(grant?'<button type="button" class="danger" onclick="revokeSharedVehicleAccess(\''+garageSafe(grant.id)+'\')">Kilépés a megosztásból</button>':"")+'</article>';}).join(""):'<p class="shared-garage-empty">Jelenleg nincs más által megosztott járműved.</p>';
+}
+async function loadSharedGarageData(force=false){
+ const uid=myshiftCloudUser?.id;
+ if(!uid||!myshiftSupabase){
+  sharedGarageLoadSequence++;sharedGarageLoadPromise=null;sharedGarageLoadingForUser=null;sharedGarageLoadedForUser=null;
+  sharedGarageCache={vehicles:[],requests:[],access:[]};sharedGarageClearPanel();renderDriveVehicleOptions();
+  sharedGarageSetStatus("A közös járművek megtekintéséhez jelentkezz be.",true);return;
+ }
+ if(sharedGarageLoadedForUser!==uid){sharedGarageLoadedForUser=uid;sharedGarageCache={vehicles:[],requests:[],access:[]};sharedGarageClearPanel();renderDriveVehicleOptions();}
+ if(sharedGarageLoadPromise&&sharedGarageLoadingForUser===uid)return sharedGarageLoadPromise;
+ if(sharedGarageCache.loaded&&!force){renderSharedGaragePanel();return;}
+ const sequence=++sharedGarageLoadSequence;sharedGarageLoadingForUser=uid;
+ const promise=(async()=>{
+  sharedGarageSetStatus("Közös járműadatok betöltése…");
+  const [vr,rr,ar]=await Promise.all([
+   myshiftSupabase.from("shared_vehicles").select("id,plate,make,model,display_name,current_odometer_km,owner_user_id,owner_organization_id,status").eq("status","active").order("updated_at",{ascending:false}),
+   myshiftSupabase.from("shared_vehicle_requests").select("id,vehicle_id,requester_user_id,requester_organization_id,owner_user_id,owner_organization_id,requested_scope,requested_role,status,decision_note,created_at,decided_at").order("created_at",{ascending:false}),
+   myshiftSupabase.from("shared_vehicle_access").select("id,vehicle_id,user_id,organization_id,access_role,status,granted_at").eq("status","active")
+  ]);
+  if(myshiftCloudUser?.id!==uid||sequence!==sharedGarageLoadSequence)return;
+  const failure=vr.error||rr.error||ar.error;
+  if(failure){sharedGarageCache.loaded=false;sharedGarageSetStatus("A közös jármű adatbázis-funkció még nem érhető el vagy a betöltés sikertelen. A meglévő személyes GARAGE-adatok változatlanok. "+(failure.message||""),true);return;}
+  sharedGarageCache={vehicles:vr.data||[],requests:rr.data||[],access:ar.data||[],loaded:true};
+  sharedGarageNotifyRequests(sharedGarageCache.requests,uid);renderSharedGaragePanel();sharedGarageSetStatus("Közös járműadatok naprakészek.");
+  renderDriveVehicleOptions();renderGarage();
+  for(const entry of drives.filter(d=>["pending","error"].includes(d.sharedOdometerSyncStatus))){const sharedId=sharedGarageResolveVehicleId(entry);if(sharedId&&sharedGarageCache.vehicles.some(v=>v.id===sharedId))void garageSyncDriveToSharedVehicle(entry);}
+ })().catch(e=>{if(myshiftCloudUser?.id===uid&&sequence===sharedGarageLoadSequence)sharedGarageSetStatus("A közös járműadatok betöltése sikertelen: "+(e.message||"ismeretlen hiba"),true);}).finally(()=>{if(sequence===sharedGarageLoadSequence){sharedGarageLoadPromise=null;sharedGarageLoadingForUser=null;}});
+ sharedGarageLoadPromise=promise;return promise;
+}
+async function sharePersonalGarageVehicle(localId){
+ const ownerId=myshiftCloudUser?.id,v=garageVehicles.find(x=>x.id===localId);if(!v)return;
+ if(!ownerId||!myshiftSupabase||!myshiftCloudCanWriteLocalState()){sharedGarageSetStatus("A megosztáshoz bejelentkezett, saját fiókos hozzáférés szükséges.",true);return;}
+ if(!v.plate||String(v.plate).replace(/[^a-z0-9]/gi,"").length<2){sharedGarageSetStatus("A megosztáshoz érvényes rendszám szükséges.",true);return;}
+ const oldId=v.sharedVehicleId||null;sharedGarageSetStatus("A jármű biztonságos megosztási rekordjának mentése…");
+ const {data,error}=await myshiftSupabase.rpc("myshift_register_personal_shared_vehicle",{p_source_local_vehicle_id:String(v.id),p_plate:v.plate,p_make:v.make||"Egyéb",p_model:v.model||null,p_display_name:v.name||null,p_note:v.notes||null,p_current_odometer_km:garageCurrentKm(v)});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(error){sharedGarageSetStatus("A jármű megosztása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
+ v.sharedVehicleId=data;if(!persist()){v.sharedVehicleId=oldId;sharedGarageSetStatus("A közös jármű létrejött, de a helyi kapcsolat mentése nem sikerült. Ismételd meg a megosztást; a szerveroldali művelet idempotens.",true);return;}
+ const {error:odometerError}=await myshiftSupabase.rpc("myshift_sync_personal_shared_vehicle_odometer",{p_source_local_vehicle_id:String(v.id),p_current_odometer_km:garageCurrentKm(v)});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(odometerError){sharedGarageSetStatus("A jármű megosztása aktív, de a közös kilométeróra frissítése nem sikerült: "+(odometerError.message||"adatbázishiba"),true);renderGarage();await loadSharedGarageData(true);return;}
+ sharedGarageSetStatus("A jármű megosztása aktív, a közös kilométeróra naprakész. Más felhasználó csak jóváhagyás után férhet hozzá.");renderGarage();await loadSharedGarageData(true);
+}
+async function searchSharedVehiclesByPlate(){
+ const ownerId=myshiftCloudUser?.id,plate=$("sharedGaragePlateSearch")?.value?.trim()||"",host=$("sharedGarageSearchResults");
+ if(!myshiftSupabase||!ownerId){sharedGarageSetStatus("A kereséshez jelentkezz be.",true);return;}
+ if(plate.replace(/[^a-z0-9]/gi,"").length<2){if(host)host.innerHTML='<p class="shared-garage-empty">Adj meg legalább két rendszámkaraktert.</p>';return;}
+ if(host)host.innerHTML='<p class="shared-garage-empty">Keresés…</p>';
+ const {data,error}=await myshiftSupabase.rpc("myshift_find_shared_vehicles_by_plate",{p_plate:plate});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(error){if(host)host.innerHTML='<p class="shared-garage-empty">A rendszámkeresés nem sikerült: '+garageSafe(error.message||"adatbázishiba")+'</p>';return;}
+ if(!data?.length){if(host)host.innerHTML='<p class="shared-garage-empty">Nem található megosztható jármű ezzel a rendszámmal.</p>';return;}
+ if(host)host.innerHTML=data.map(v=>'<article class="shared-garage-item"><strong>'+garageSafe([v.display_name||v.make,v.plate].filter(Boolean).join(" · "))+'</strong><small>'+garageSafe([v.make,v.model,v.owner_type].filter(Boolean).join(" · "))+'</small><small>Járműazonosító: #'+garageSafe(String(v.vehicle_id).slice(0,8))+'</small><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><button type="button" class="primary" onclick="requestSharedVehicleAccess(\''+garageSafe(v.vehicle_id)+'\')">Hozzáférés kérése</button></article>').join("");
+}
+async function requestSharedVehicleAccess(vehicleId){
+ const ownerId=myshiftCloudUser?.id;if(!myshiftSupabase||!ownerId)return;
+ const {data,error}=await myshiftSupabase.rpc("myshift_request_shared_vehicle_access",{p_vehicle_id:vehicleId,p_request_scope:"user",p_requester_organization_id:null,p_requested_role:"driver"});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(error){sharedGarageSetStatus("A hozzáférési kérelem nem menthető: "+(error.message||"adatbázishiba"),true);return;}
+ sharedGarageSetStatus("A kérelem elküldve. A jármű tulajdonosának jóváhagyására vár.");await loadSharedGarageData(true);
+}
+async function reviewSharedVehicleRequest(requestId,decision){
+ const ownerId=myshiftCloudUser?.id;
+ const {data,error}=await myshiftSupabase.rpc("myshift_review_shared_vehicle_request",{p_request_id:requestId,p_decision:decision,p_decision_note:null});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(error){sharedGarageSetStatus("A kérelem elbírálása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
+ if(data!==true){sharedGarageSetStatus("A kérelem már nem függőben lévő állapotú. Frissítsd a listát.",true);return;}
+ sharedGarageSetStatus(decision==="approved"?"A hozzáférést jóváhagytad.":"A kérelmet elutasítottad.");await loadSharedGarageData(true);
+}
+async function revokeSharedVehicleAccess(accessId){
+ const ownerId=myshiftCloudUser?.id;
+ const {data,error}=await myshiftSupabase.rpc("myshift_revoke_shared_vehicle_access",{p_access_id:accessId,p_reason:"A jármű tulajdonosa visszavonta a hozzáférést."});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(error){sharedGarageSetStatus("A hozzáférés visszavonása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
+ if(data!==true){sharedGarageSetStatus("A hozzáférés már nem aktív. Frissítsd a listát.",true);return;}
+ sharedGarageSetStatus("A járműhozzáférést visszavontad.");await loadSharedGarageData(true);
+}
+function sharedGarageResolveVehicleId(entry){
+ const local=garageVehicles.find(v=>v.id===entry?.vehicleId&&v.sharedVehicleId);
+ return entry?.sharedVehicleId||local?.sharedVehicleId||(String(entry?.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
+}
+async function garageSyncDriveToSharedVehicleNow(entry,sharedVehicleId,ownerId){
+ if(!entry||!ownerId||myshiftCloudUser?.id!==ownerId||!myshiftSupabase||entry.sharedOdometerSyncStatus==="synced")return;
+ if(!entry.sharedOdometerIdempotencyKey){const old=entry.sharedOdometerIdempotencyKey;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();if(!persist()){entry.sharedOdometerIdempotencyKey=old;sharedGarageSetStatus("A közös kilométeróra-szinkron várakozik: az ismétlésbiztos kulcsot nem sikerült helyben menteni.",true);return;}}
+ const oldStatus=entry.sharedOdometerSyncStatus;entry.sharedOdometerSyncStatus="pending";if(!persist()){entry.sharedOdometerSyncStatus=oldStatus;sharedGarageSetStatus("A közös kilométeróra-szinkron nem indult el, mert a helyi mentés nem sikerült.",true);return;}
+ const km=Math.max(0,Number(entry.km)||0),key=entry.sharedOdometerIdempotencyKey;
+ if(km<=0){entry.sharedOdometerSyncStatus="synced";persist();return;}
+ const record=()=>myshiftSupabase.rpc("myshift_add_shared_vehicle_trip_distance",{p_vehicle_id:sharedVehicleId,p_distance_km:km,p_idempotency_key:key,p_note:"Automatikus kilométeróra-növelés a SAJÁT vezetési bejegyzésből."});
+ try{
+  let result=await record();if(myshiftCloudUser?.id!==ownerId)return;
+  if(result.error){result=await record();if(myshiftCloudUser?.id!==ownerId)return;if(result.error)throw result.error;}
+  if(myshiftCloudUser?.id!==ownerId)return;
+  const row=Array.isArray(result.data)?result.data[0]:result.data;
+  entry.sharedOdometerSyncStatus="synced";persist();sharedGarageSetStatus("A közös kilométeróra frissült.");
+  if(typeof sharedGarageCache!=="undefined"&&sharedGarageCache.loaded){
+   const cached=sharedGarageCache.vehicles.find(v=>v.id===sharedVehicleId);
+   if(cached&&row?.current_odometer_km!=null)cached.current_odometer_km=row.current_odometer_km;
+   renderSharedGaragePanel();renderGarage();
+  }
+ }catch(e){if(myshiftCloudUser?.id!==ownerId)return;entry.sharedOdometerSyncStatus="error";persist();sharedGarageSetStatus("A személyes vezetési bejegyzés elmentve maradt, de a közös kilométeróra szinkronja nem sikerült. A GARAGE-ban újrapróbálható. "+(e.message||""),true);}
+}
+function garageSyncDriveToSharedVehicle(entry){
+ const ownerId=myshiftCloudUser?.id,sharedId=sharedGarageResolveVehicleId(entry);if(!sharedId||!ownerId)return Promise.resolve();
+ const previous=sharedGarageSyncQueues.get(sharedId)||Promise.resolve();
+ const task=previous.then(()=>garageSyncDriveToSharedVehicleNow(entry,sharedId,ownerId),()=>garageSyncDriveToSharedVehicleNow(entry,sharedId,ownerId));
+ const settled=task.catch(()=>{});sharedGarageSyncQueues.set(sharedId,settled);
+ return task.finally(()=>{if(sharedGarageSyncQueues.get(sharedId)===settled)sharedGarageSyncQueues.delete(sharedId);});
+}
+async function garageRetrySharedVehicleOdometerSync(localOrSharedId){
+ const local=garageVehicles.find(v=>v.id===localOrSharedId);
+ const sharedId=local?.sharedVehicleId||(String(localOrSharedId||"").startsWith("shared:")?String(localOrSharedId).slice(7):"");
+ const pending=drives.filter(d=>["pending","error"].includes(d.sharedOdometerSyncStatus)&&sharedGarageResolveVehicleId(d)===sharedId);
+ for(const entry of pending)await garageSyncDriveToSharedVehicle(entry);
+ return {attempted:pending.length,failed:pending.filter(entry=>entry.sharedOdometerSyncStatus!=="synced").length};
+}
+async function retrySharedVehicleOdometerSync(localOrSharedId){
+ const result=await garageRetrySharedVehicleOdometerSync(localOrSharedId);
+ if(result.failed)sharedGarageSetStatus(result.failed+" kilométeróra-szinkron továbbra sem sikerült. A vezetési bejegyzések mentve maradtak; próbáld újra később.",true);
+ else sharedGarageSetStatus(result.attempted?"A függő közös kilométeróra-szinkronok sikeresen lefutottak.":"Nincs függő közös kilométeróra-szinkron.");
+}
+if(!window.__myshiftSharedGarageRefreshBound){
+ window.__myshiftSharedGarageRefreshBound=true;
+ const refreshSharedGarageOnReturn=()=>{
+  const page=$("garage");
+  if(!document.hidden&&page&&!page.classList.contains("hidden"))void loadSharedGarageData(true);
+ };
+ document.addEventListener("visibilitychange",refreshSharedGarageOnReturn);
+ window.addEventListener("focus",refreshSharedGarageOnReturn);
+ window.setInterval(refreshSharedGarageOnReturn,60000);
+}
+
+function resetGarageForm(){["garageName","garagePlate","garageMake","garageModel","garageOdometer","garageServiceKm","garageServiceDate","garageInspectionDate","garageNotes","garageEditId"].forEach(id=>{const el=$(id);if(el)el.value="";});const button=$("garageSaveButton");if(button)button.textContent="+ Jármű mentése";}
+function editGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;const values={garageName:v.name||"",garagePlate:v.plate||"",garageMake:v.make||"",garageModel:v.model||"",garageOdometer:Number(v.initialKm)||0,garageServiceKm:Number(v.serviceKm)||"",garageServiceDate:v.serviceDate||"",garageInspectionDate:v.inspectionDate||"",garageNotes:v.notes||"",garageEditId:v.id};Object.entries(values).forEach(([key,value])=>{const el=$(key);if(el)el.value=value;});const button=$("garageSaveButton");if(button)button.textContent="Jármű adatainak mentése";$("garageName")?.focus();document.querySelector("#garage .garage-form-panel")?.scrollIntoView({behavior:"smooth",block:"start"});}
+function saveGarageVehicle(){
+ if(!myshiftCloudCanWriteLocalState()){alert("A járműadatok módosításához érvényes, saját fiókos bejelentkezés szükséges.");return;}
+ const previousVehicles=garageVehicles.map(v=>({...v}));
+ const name=$("garageName").value.trim(),plate=$("garagePlate").value.trim().toUpperCase(),odo=$("garageOdometer").value,id=$("garageEditId")?.value||"";
+ if(!name||!plate||odo===""){alert("Add meg a jármű megnevezését, rendszámát és jelenlegi kilométeróra-állását.");return;}
+ if(garageVehicles.some(v=>String(v.plate||"").toUpperCase()===plate&&v.id!==id)){alert("Ezzel a rendszámmal már szerepel jármű a GARAGE-ban.");return;}
+ const initialKm=Number(odo),serviceKm=Number($("garageServiceKm").value||0);if(!Number.isSafeInteger(initialKm)||initialKm<0||!Number.isSafeInteger(serviceKm)||serviceKm<0){alert("Ellenőrizd a kilométeróra-értékeket.");return;}
+ const values={name,plate,make:$("garageMake").value.trim(),model:$("garageModel").value.trim(),initialKm,serviceKm,serviceDate:$("garageServiceDate").value||"",inspectionDate:$("garageInspectionDate").value||"",notes:$("garageNotes").value.trim()};
+ if(id){const index=garageVehicles.findIndex(v=>v.id===id);if(index<0){alert("A módosítandó jármű már nem található.");return;}garageVehicles[index]={...garageVehicles[index],...values};}else garageVehicles.push({id:"veh_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),...values});
+ if(!persist()){garageVehicles=previousVehicles;alert("A mentés nem sikerült. Az eredeti járműadatok változatlanok maradtak.");return;}const updatedSharedVehicle=id?garageVehicles.find(v=>v.id===id&&v.sharedVehicleId):null;resetGarageForm();renderGarage();renderDriveVehicleOptions();showSaveFeedback(id?"Járműadatok frissítve":"Jármű elmentve a GARAGE-ba");if(updatedSharedVehicle)void sharePersonalGarageVehicle(updatedSharedVehicle.id);
+}
+function addGarageVehicle(){return saveGarageVehicle();}
+function showGarageHistory(id){const v=garageVehicles.find(x=>x.id===id),host=$("garageHistory_"+id);if(!v||!host)return;const entries=drives.filter(d=>d.vehicleId===id).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));host.hidden=false;host.innerHTML='<h4>Vezetési előzmények · '+garageSafe(v.name||v.plate)+'</h4>'+(entries.length?'<p>Összes út: '+entries.length+' · Összesen: '+entries.reduce((sum,d)=>sum+Math.max(0,Number(d.km)||0),0).toLocaleString("hu-HU")+' km</p>'+entries.map(d=>'<div class="garage-history-row"><strong>'+garageSafe(d.date||"")+'</strong><span>'+Math.max(0,Number(d.km)||0).toLocaleString("hu-HU")+' km</span><span>'+garageSafe(d.departure||"—")+' – '+garageSafe(d.arrival||"—")+'</span><span>'+garageSafe(d.projectName||d.note||"")+'</span></div>').join(""):'<p>Ehhez a járműhöz még nincs vezetési bejegyzés.</p>');}
+function removeGarageVehicle(id){if(!myshiftCloudCanWriteLocalState()){alert("A jármű törléséhez érvényes, saját fiókos bejelentkezés szükséges.");return;}const previousVehicles=garageVehicles.map(v=>({...v}));const v=garageVehicles.find(x=>x.id===id);if(!v)return;if(!confirm("Törlöd a(z) "+(v.name||v.plate)+" járművet? A korábbi vezetési bejegyzések megmaradnak, de jármű nélküliek lesznek."))return;garageVehicles=garageVehicles.filter(x=>x.id!==id);if(!persist()){garageVehicles=previousVehicles;alert("A törlés nem menthető; az eredeti járműlista változatlan maradt.");return;}renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();}
+function renderPersonalNotificationBadge(){const button=$("myshiftHeaderNotificationButton"),badge=$("myshiftPersonalNotificationBadge"),menuBadge=$("myshiftPersonalNotificationMenuBadge");const count=(personalNotifications||[]).filter(n=>!n.read).length;if(badge){badge.textContent=count>99?"99+":String(count);badge.hidden=count===0;}if(menuBadge){menuBadge.textContent=count>99?"99+":String(count);menuBadge.hidden=count===0;}if(button)button.setAttribute("aria-label",count?"Értesítések, "+count+" olvasatlan":"Értesítések");}
+function openPersonalNotifications(){const panel=$("personalNotificationPanel");if(!panel)return;panel.hidden=false;document.body.classList.add("personal-notifications-open");renderPersonalNotifications();document.addEventListener("keydown",myshiftPersonalNotificationEscape);panel.querySelector(".personal-notification-close")?.focus();}
+window.openPersonalNotifications=openPersonalNotifications;
+// A két vezérlő inline kezelője a globálisan elérhető modalt nyitja meg.
+function myshiftPersonalNotificationEscape(event){if(event.key==="Escape")closePersonalNotifications();}
+function closePersonalNotifications(){const panel=$("personalNotificationPanel");if(panel)panel.hidden=true;document.body.classList.remove("personal-notifications-open");document.removeEventListener("keydown",myshiftPersonalNotificationEscape);}
+function renderPersonalNotifications(){const host=$("personalNotificationList");if(!host)return;const filter=$("personalNotificationFilter")?.value||"all",items=(personalNotifications||[]).filter(n=>filter==="all"||(filter==="unread"&&!n.read)||(filter==="vehicle"&&n.category==="vehicle"));host.innerHTML=items.length?items.map(n=>'<article class="personal-notification-item '+(n.read?"read":"unread")+'"><div><strong>'+garageSafe(n.title)+'</strong><p>'+garageSafe(n.message)+'</p><small>'+garageSafe(new Date(n.createdAt).toLocaleString("hu-HU"))+'</small></div><div><button type="button" class="secondary" onclick="markPersonalNotificationRead(\''+garageSafe(n.id)+'\')">'+(n.read?"Olvasatlan":"Olvasottnak jelölés")+'</button><button type="button" class="danger" onclick="deletePersonalNotification(\''+garageSafe(n.id)+'\')">Törlés</button></div></article>').join(""):'<p class="muted">Nincs megjeleníthető értesítés.</p>';renderPersonalNotificationBadge();}
+function markPersonalNotificationRead(id){if(!myshiftCloudCanWriteLocalState())return;const previous=personalNotifications.map(n=>({...n}));const n=personalNotifications.find(x=>x.id===id);if(!n)return;n.read=true;if(persist())renderPersonalNotifications();else personalNotifications=previous;}
+function markAllPersonalNotificationsRead(){if(!myshiftCloudCanWriteLocalState())return;const previous=personalNotifications.map(n=>({...n}));personalNotifications.forEach(n=>n.read=true);if(persist())renderPersonalNotifications();else personalNotifications=previous;}
+function deletePersonalNotification(id){if(!myshiftCloudCanWriteLocalState())return;const previous=personalNotifications.slice();personalNotifications=personalNotifications.filter(n=>n.id!==id);if(persist())renderPersonalNotifications();else personalNotifications=previous;}
 
 function renderYearly(){
  const year=Number($("reportYear").value)||new Date().getFullYear();
  $("reportYear").value=year;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(
-  year,works,{calculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
+  year,works,{calculate:personalWageAwareCalculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
  );
  $("yearlyResults").innerHTML=view.html;
 }
@@ -9051,9 +9839,9 @@ function exportVaultPDF(withPay){
  const month=$("statsMonth")?.value||$("vaultReportMonth")?.value||currentMonth();
  const r=reportSummary(month);
  const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70); const holidayRate=Number(settings.holiday??100);
- const normalPay=r.c.normal*rate,extraPay=r.c.extra*rate*otRate/100; const holidayPay=r.c.holidayPremium;
- const vacationPay=r.c.vac*rate,sickPay=r.c.sick*rate*sickRate/100;
- const drivePay=r.driving*rate,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
+ const normalPay=r.c.normalPay,extraPay=r.c.extraPay; const holidayPay=r.c.holidayPremium;
+ const vacationPay=r.c.vacationPay,sickPay=r.c.sickPay;
+ const drivePay=r.drivingPay,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
  const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Nettó munkabér</td><td class="num">'+money(r.c.total)+'</td></tr><tr><td>Vezetési idő díja</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett kilométer térítése</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás támogatása</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes várható kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table><h2>Külön vezetési összesítés</h2><table><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Vezetett távolság</td><td class="num">'+fmt(r.km)+' km</td></tr></table>':"";
@@ -9141,7 +9929,8 @@ function reportRows(es){
 
 function reportSummary(m){
  let es=monthEntries(m).slice().sort((a,b)=>a.date.localeCompare(b.date));
- let c=calculate(es);
+ const wageMonthView=personalWageMonthView(m,es);
+ let c=wageMonthView.payroll;
  let workEntries=es.filter(e=>e.category==="Munka");
  let totalHours=workEntries.reduce((sum,e)=>sum+hours(e),0);
  let avgHours=workEntries.length?totalHours/workEntries.length:0;
@@ -9165,7 +9954,7 @@ function reportSummary(m){
  let placeRows=Object.entries(places).map(([name,h])=>
   `<tr><td>${reportEscape(name)}</td><td class="right">${fmt(h)} óra</td><td class="right">${totalHours?Math.round(h/totalHours*100):0}%</td></tr>`
  ).join("");
- return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,commuteTrips,commuteKm,placeRows};
+ return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,drivingPay:wageMonthView.drivingPay,correctionAmount:wageMonthView.correctionAmount||0,commuteTrips,commuteKm,placeRows};
 }
 
 function exportHTML(){
@@ -9197,10 +9986,10 @@ function exportPayHTML(){
  let rate=Number(settings.rate??3000);
  let overtimeRate=Number(settings.overtime??150);
  let sickRate=Number(settings.sick??70);
- let normalPay=r.c.normal*rate;
- let overtimePay=r.c.extra*rate*(overtimeRate/100);
- let vacationPay=r.c.vac*rate;
- let sickPay=r.c.sick*rate*(sickRate/100);
+ let normalPay=r.c.normalPay;
+ let overtimePay=r.c.extraPay;
+ let vacationPay=r.c.vacationPay;
+ let sickPay=r.c.sickPay;
  let kmPay=r.km*Number(settings.kmRate??7);
  let commutePay=r.commuteKm*Number(settings.commuteRate??30);
  let total=r.c.total+commutePay;
@@ -9218,14 +10007,14 @@ function exportPayHTML(){
  </table>
  <h2>Bér és díjazások részletezése</h2>
  <table>
- <tr><td>Nettó órabér</td><td class="right">${money(rate)}</td></tr>
- <tr><td>Normál munkabér (${fmt(r.c.normal)} óra × ${money(rate)})</td><td class="right">${money(normalPay)}</td></tr>
+ <tr><td>Órabér szabálya</td><td class="right">A munkanap dátuma szerint</td></tr>
+ <tr><td>Normál munkabér (${fmt(r.c.normal)} óra · munkanaponként érvényes órabér)</td><td class="right">${money(normalPay)}</td></tr>
  <tr><td>Túlóra (${fmt(r.c.extra)} óra, ${overtimeRate}%)</td><td class="right">${money(overtimePay)}</td></tr>
  <tr><td>Ünnepnapi pótlék (${fmt(r.c.holidayHours)} óra, ${Number(settings.holiday??100)}%)</td><td class="right">${money(r.c.holidayPremium)}</td></tr>
  <tr><td>Szabadság (${r.vacationDays} nap, ${fmt(r.c.vac)} óra)</td><td class="right">${money(vacationPay)}</td></tr>
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
- <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
+ <tr><td>Visszamenőleges bérkorrekció</td><td class="right">${money(r.correctionAmount||0)}</td></tr>\n <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
  <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
  <tr class="total"><td>Összes várható kifizetés</td><td class="right">${money(total)}</td></tr>
  </table>
@@ -9244,7 +10033,7 @@ function exportPayHTML(){
 let lastReminderDate="";
 function renderHome(){
  renderGarageServiceReminder();
- const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
+ const now=today(),m=now.slice(0,7),es=monthEntries(m),c=personalWageMonthView(m,es).payroll;
  const homeView=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildHomeDashboardView(
   now,es,works,drives,projects,{hours,duration,fmt,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
@@ -9305,7 +10094,7 @@ function renderStatistics(){
  const input=$("statsMonth");if(!input.value)input.value=today().slice(0,7);
  const month=input.value;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildStatisticsDashboardView(
-  month,monthEntries,works,drives,{calculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+  month,monthEntries,works,drives,{calculate:personalWageAwareCalculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
  $("statisticsResults").innerHTML=view.html;
 }
@@ -9320,7 +10109,7 @@ function exportStatisticsReport(){
  const month=$("statsMonth")?.value||today().slice(0,7);
  const report=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildMonthlyReportView(
   month,settings.name||"",monthEntries(month),drives,
-  {calculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+  {calculate:personalWageAwareCalculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
  showMyshiftReportViewer(report.markup,report.css);
 }
@@ -9367,6 +10156,63 @@ selectedDriveDate=today();
 $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");initializeMyshiftCloud().finally(()=>{
   document.documentElement.classList.remove("myshift-workspace-booting");
 });
+
+
+function myshiftHealthRow(name,state,detail){return '<div class="system-health-item" data-state="'+state+'"><span class="system-health-item-dot" aria-hidden="true"></span><div><strong>'+name+'</strong><small>'+detail+'</small></div></div>';}
+function myshiftRefreshSystemHealth(){
+ const list=document.getElementById("systemHealthItems"),summary=document.getElementById("systemHealthSummary"),trigger=document.querySelector(".system-health-trigger-dot");if(!list)return;const triggerButton=trigger?.closest(".system-health-trigger");if(triggerButton)triggerButton.dataset.state="pending";
+ const online=navigator.onLine;
+ const save=document.getElementById("saveStatus"),saveState=save?.dataset.state||(save?"unknown":"missing"),saveText=(save?.textContent||"Mentési állapot nem érhető el").replace(/^●\s*/, "");
+ const cloud=document.getElementById("cloudConnectionStatus"),cloudText=document.getElementById("cloudConnectionStatusText")?.textContent||"Felhőszinkron állapota nem érhető el";
+ const cloudState=cloud?.classList.contains("is-error")?"error":cloud?.classList.contains("is-pending")?"warn":cloud?.classList.contains("is-synced")?"ok":"warn";
+ const rows=[];
+ rows.push(myshiftHealthRow("Internetkapcsolat",online?"ok":"error",online?"A böngésző online állapotot jelez.":"Nincs internetkapcsolat. A helyi funkciók ettől még elérhetők lehetnek."));
+ rows.push(myshiftHealthRow("Helyi mentés",saveState==="error"?"error":saveState==="pending"||saveState==="unknown"||saveState==="missing"?"warn":"ok",saveText));
+ rows.push(myshiftHealthRow("Felhőszinkron",cloudState,cloudText));
+ let storageState=("indexedDB" in window)?"ok":"error";rows.push(myshiftHealthRow("Helyi adatbázis API",storageState,storageState==="ok"?"A böngésző IndexedDB felülete elérhető. Ez önmagában nem igazolja az adatok mentését.":"Az IndexedDB nem érhető el ebben a böngészőben."));
+ const swPromise=("serviceWorker" in navigator)?navigator.serviceWorker.getRegistration().then(reg=>{if(reg?.active)return {state:"ok",detail:"Az offline alkalmazás aktív."};if(reg?.installing||reg?.waiting)return {state:"warn",detail:"Az offline alkalmazás frissítése vagy aktiválása folyamatban van."};return {state:"warn",detail:"Nincs aktív service worker regisztráció."};}).catch(()=>({state:"error",detail:"Az offline szolgáltatás állapota nem olvasható."})):Promise.resolve({state:"warn",detail:"A böngésző nem támogatja a service workert."});
+ list.innerHTML=rows.join("")+myshiftHealthRow("Offline alkalmazás","warn","Állapot ellenőrzése…");
+ swPromise.then(sw=>{const current=document.getElementById("systemHealthItems");if(!current)return;const last=current.lastElementChild;if(last){last.outerHTML=myshiftHealthRow("Offline alkalmazás",sw.state,sw.detail);}const states=[...current.querySelectorAll(".system-health-item")].map(x=>x.dataset.state);const errors=states.filter(x=>x==="error").length,warnings=states.filter(x=>x==="warn").length;const overall=errors?"error":warnings?"warn":"ok";if(summary)summary.textContent=errors?errors+" hiba · "+warnings+" figyelmeztetés":warnings?warnings+" figyelmeztetés · nincs igazolt rendszerhiba":"Az ellenőrzött elemek rendben vannak.";if(trigger){const button=trigger.closest(".system-health-trigger");if(button)button.dataset.state=overall;}});
+ const initialErrors=rows.filter(x=>x.includes('data-state="error"')).length;if(summary)summary.textContent=initialErrors?initialErrors+" hiba észlelve · további ellenőrzés folyamatban":"Állapotok ellenőrzése…";
+}
+function myshiftOpenSystemHealth(){const panel=document.getElementById("myshiftSystemHealthPanel");if(!panel)return;panel.hidden=false;myshiftRefreshSystemHealth();panel.querySelector(".system-health-close")?.focus();}
+function myshiftCloseSystemHealth(){const panel=document.getElementById("myshiftSystemHealthPanel");if(panel)panel.hidden=true;document.querySelector(".system-health-trigger")?.focus();}
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftCloseSystemHealth();});
+window.addEventListener("online",()=>myshiftRefreshSystemHealth());
+window.addEventListener("offline",()=>myshiftRefreshSystemHealth());
+
+// Az állapotjelző az alkalmazás indulásakor is ellenőriz, nem csak a panel megnyitásakor.
+let myshiftHealthRefreshTimer=null;
+function myshiftScheduleSystemHealthRefresh(){
+ if(myshiftHealthRefreshTimer!==null)clearTimeout(myshiftHealthRefreshTimer);
+ myshiftHealthRefreshTimer=setTimeout(()=>{myshiftHealthRefreshTimer=null;myshiftRefreshSystemHealth();},120);
+}
+function myshiftObserveSystemHealthInputs(){
+ const save=document.getElementById("saveStatus");
+ const cloud=document.getElementById("cloudConnectionStatus");
+ if(typeof MutationObserver!=="undefined"){
+  const observer=new MutationObserver(myshiftScheduleSystemHealthRefresh);
+  if(save)observer.observe(save,{attributes:true,attributeFilter:["data-state"],childList:true,characterData:true,subtree:true});
+  if(cloud)observer.observe(cloud,{attributes:true,attributeFilter:["class","aria-label","title"],childList:true,characterData:true,subtree:true});
+ }
+ myshiftScheduleSystemHealthRefresh();
+}
+if(document.readyState==="complete")myshiftObserveSystemHealthInputs();
+else window.addEventListener("load",myshiftObserveSystemHealthInputs,{once:true});
+
+// iOS/iPadOS PWA: visszatéréskor és látható állapotban is frissítsük a jelzést,
+// mert a háttérben a böngésző felfüggesztheti az időzítőket.
+window.addEventListener("pageshow",myshiftScheduleSystemHealthRefresh);
+window.addEventListener("focus",myshiftScheduleSystemHealthRefresh);
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")myshiftScheduleSystemHealthRefresh();
+});
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("controllerchange",myshiftScheduleSystemHealthRefresh);
+}
+setInterval(()=>{
+ if(document.visibilityState==="visible")myshiftRefreshSystemHealth();
+},15000);
 
 function updateConnectionStatus(restored=false){
  const badge=document.getElementById("connectionStatus");

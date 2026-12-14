@@ -705,16 +705,38 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     projectsHidden: document.querySelector("#companyProjectsPanel")?.classList.contains("hidden"),
     activeRoute: document.querySelector('nav.glass-nav button[data-page="job-file"]')?.getAttribute("aria-current"),
     projectsGroupActive: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]')?.classList.contains("active"),
-    groupsClosed: [...document.querySelectorAll("nav.glass-nav > .nav-group")].every(group => !group.classList.contains("mobile-open"))
+    projectsGroupExpanded: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]')?.getAttribute("aria-expanded") === "true",
+    expandedGroupCount: [...document.querySelectorAll("nav.glass-nav > .nav-group")].filter(group => group.classList.contains("mobile-open")).length
   }));
   assert.deepEqual(selected, {
     jobFileVisible: true,
     projectsHidden: true,
     activeRoute: "page",
     projectsGroupActive: true,
-    groupsClosed: true
+    projectsGroupExpanded: true,
+    expandedGroupCount: 1
   });
-  assert.deepEqual(pageErrors, [], "CÉGES mobile navigation must not produce uncaught browser errors");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktop = await page.evaluate(() => {
+    const nav = document.querySelector("nav.glass-nav");
+    const navRect = nav?.getBoundingClientRect();
+    const mainRect = document.querySelector(".company-shell-main")?.getBoundingClientRect();
+    return {
+      navPosition: nav ? getComputedStyle(nav).position : "",
+      navLeft: navRect?.left ?? null,
+      navWidth: navRect?.width ?? null,
+      mainLeft: mainRect?.left ?? null,
+      projectsExpanded: nav?.querySelector(".nav-group.mobile-open .nav-group-label")?.textContent?.trim() === "PROJEKTEK",
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+    };
+  });
+  assert.equal(desktop.navPosition, "fixed", "CÉGES desktop navigation must be a fixed sidebar");
+  assert.ok(Math.abs(desktop.navLeft) <= 1, "CÉGES desktop sidebar must start at the left edge");
+  assert.ok(desktop.navWidth >= 170 && desktop.navWidth <= 178, "CÉGES desktop sidebar must keep its compact width");
+  assert.ok(desktop.mainLeft >= 170, "CÉGES desktop content must sit beside the sidebar");
+  assert.equal(desktop.projectsExpanded, true, "Selected desktop menu group must stay expanded");
+  assert.equal(desktop.horizontalOverflow, false, "CÉGES desktop layout must not overflow horizontally");
+  assert.deepEqual(pageErrors, [], "CÉGES navigation must not produce uncaught browser errors");
   await context.close();
 });
 

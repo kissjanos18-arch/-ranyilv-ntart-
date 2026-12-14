@@ -3,7 +3,7 @@
     let myshiftCompanyLastAuthRevision=-1;
     const myshiftCurrentWorkspace=()=> "company";
     function myshiftCloudStatus(message,isError=false){const el=document.getElementById("companyCloudStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b99":"";}}
-    function syncMobileActiveGroup(page){
+    function syncMobileActiveGroup(page,expandActiveGroup=true){
       const nav=document.querySelector("nav.glass-nav");if(!nav)return;
       const pageGroups={home:"",calendar:"MUNKAVÉGZÉS",timeline:"MUNKAVÉGZÉS",employees:"MUNKAVÉGZÉS",schedule:"MUNKAVÉGZÉS","daily-report":"MUNKAVÉGZÉS",driving:"MUNKAVÉGZÉS",garage:"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",monthly:"PÉNZÜGYEK","my-payroll":"PÉNZÜGYEK",statistics:"ELEMZÉSEK",yearly:"ELEMZÉSEK",projects:"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK",vault:"RENDSZER",notifications:"RENDSZER",settings:"RENDSZER"};
       const activeLabel=pageGroups[page]||"";
@@ -12,6 +12,10 @@
         const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")?group.previousElementSibling:null;
         const active=!!activeLabel&&label===activeLabel;
         if(toggle){toggle.classList.toggle("active",active);toggle.setAttribute("aria-current",active?"location":"false");}
+        if(expandActiveGroup){
+          group.classList.toggle("mobile-open",active);
+          if(toggle)toggle.setAttribute("aria-expanded",String(active));
+        }
       });
       nav.querySelectorAll("button[data-page]").forEach(button=>{
         const active=button.dataset.page===page;
@@ -36,30 +40,18 @@
             const otherToggle=other.previousElementSibling?.classList.contains("mobile-group-toggle")?other.previousElementSibling:null;
             if(otherToggle)otherToggle.setAttribute("aria-expanded",String(other===group&&willOpen));
           });
-          syncMobileActiveGroup(nav.querySelector("button[data-page][aria-current='page']")?.dataset.page||"home");
+          const currentPage=nav.querySelector("button[data-page][aria-current='page']")?.dataset.page||"home";
+          syncMobileActiveGroup(currentPage,false);
         });
         nav.insertBefore(toggle,group);
       });
       nav.addEventListener("click",event=>{
         const pageButton=event.target.closest("button[data-page]");if(!pageButton)return;
-        groups.forEach(group=>{
-          group.classList.remove("mobile-open");
-          const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")?group.previousElementSibling:null;
-          if(toggle)toggle.setAttribute("aria-expanded","false");
-        });
-        syncMobileActiveGroup(pageButton.dataset.page);
+        syncMobileActiveGroup(pageButton.dataset.page,true);
       });
-      document.addEventListener("click",event=>{
-        if(nav.contains(event.target))return;
-        groups.forEach(group=>{
-          group.classList.remove("mobile-open");
-          const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")?group.previousElementSibling:null;
-          if(toggle)toggle.setAttribute("aria-expanded","false");
-        });
-      });
-      syncMobileActiveGroup("home");
+      syncMobileActiveGroup("home",true);
     }
-    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);syncMobileActiveGroup(page);}
+    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);syncMobileActiveGroup(page,true);}
     async function myshiftCompanySignIn(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}

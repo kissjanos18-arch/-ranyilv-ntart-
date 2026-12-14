@@ -15,6 +15,8 @@
       let adminDataGeneration = 0;
       let dashboardRequestGeneration = 0;
       let companyRequestGeneration = 0;
+      let garageRequestGeneration = 0;
+      let garageSnapshot = {vehicles:[],requests:[],access:[],audit:[]};
       const numberFormat = new Intl.NumberFormat("hu-HU");
       const escapeHtml = window.MYSHIFT_DOM.escapeHtml;
       function setPane(name) {
@@ -23,6 +25,7 @@
         if (name === "companies") loadCompanies();
         if (name === "users") loadUsers();
         if (name === "invitations") loadInvitations();
+        if (name === "garage") loadSharedVehicleGarage();
       }
       function isCurrentAdminContext(generation, userId, revision) {
         return generation === adminDataGeneration &&
@@ -263,11 +266,94 @@
         node.textContent = message;
         node.style.color = error ? "#ff8b99" : "";
       }
+      let loginInFlight = false;
+      function syncLoginButton() {
+        const button = $("central-login-button");
+        const form = $("central-login-form");
+        if (!button || !form) return;
+        // A háttérben futó session/jogosultság-ellenőrzés nem tilthatja le
+        // a kézi belépést. Csak hiányos űrlap vagy folyamatban lévő belépés tilt.
+        button.disabled = loginInFlight || !form.checkValidity();
+      }
+      const garageText = value => escapeHtml(value == null || value === "" ? "–" : String(value));
+      const garageDate = value => { const date = value ? new Date(value) : null; return date && !Number.isNaN(date.getTime()) ? date.toLocaleString("hu-HU") : "–"; };
+      function renderGarageVehicles() {
+        const query = $("central-garage-search").value.trim().toLocaleLowerCase("hu-HU");
+        const rows = garageSnapshot.vehicles.filter(v => [v.plate,v.make,v.model,v.display_name,v.note,v.owner_user_id,v.owner_organization_id].some(x => String(x||"").toLocaleLowerCase("hu-HU").includes(query)));
+        $("central-garage-vehicle-list").innerHTML = rows.length ? rows.map(v => '<article class="central-garage-card"><div class="central-garage-card-head"><div><h4>'+garageText(v.plate)+' · '+garageText([v.make,v.model].filter(Boolean).join(" "))+'</h4><p>'+garageText(v.display_name||v.note||"Nincs megadott megjegyzés")+'</p></div><span class="central-user-tag '+(v.status==="active"?"is-active":"is-pending")+'">'+garageText(v.status)+'</span></div><div class="central-garage-meta"><span>Aktuális közös km<strong>'+numberFormat.format(Number(v.current_odometer_km||0))+' km</strong></span><span>Tulajdonos<strong>'+(v.owner_organization_id?"Cég: "+garageText(v.owner_organization_id):"Felhasználó: "+garageText(v.owner_user_id))+'</strong></span><span>Azonosító<strong>'+garageText(v.id)+'</strong></span></div></article>').join("") : '<p class="central-muted">Nincs a keresésnek megfelelő közös jármű.</p>';
+      }
+      async function loadSharedVehicleGarage() {
+        const generation = ++garageRequestGeneration, sessionGeneration = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
+        const current = () => generation === garageRequestGeneration && isCurrentAdminContext(sessionGeneration,userId,authRevision);
+        const statusNode = $("central-garage-status");
+        $("central-garage-refresh").disabled = true;
+        statusNode.textContent = "Közös járművek, kérelmek, hozzáférések és napló lekérése…";
+        try {
+          const client = window.MYSHIFT_RUNTIME.getClient();
+          const [vehicles,requests,access,audit] = await Promise.all([
+            client.from("shared_vehicles").select("id,plate,make,model,display_name,note,owner_user_id,owner_organization_id,current_odometer_km,status,created_at,updated_at").order("updated_at",{ascending:false}).limit(500),
+            client.from("shared_vehicle_requests").select("id,vehicle_id,requester_user_id,requester_organization_id,owner_user_id,owner_organization_id,requested_scope,requested_role,status,created_at,decision_note").order("created_at",{ascending:false}).limit(500),
+            client.from("shared_vehicle_access").select("id,vehicle_id,user_id,organization_id,access_role,status,granted_by,granted_at,revoked_at").order("granted_at",{ascending:false}).limit(500),
+            client.from("shared_vehicle_audit_log").select("id,vehicle_id,request_id,actor_user_id,operation,details,created_at").order("created_at",{ascending:false}).limit(100)
+          ]);
+          if (!current()) return;
+          const failed = [vehicles,requests,access,audit].find(result=>result.error);
+          if (failed) throw failed.error;
+          garageSnapshot = {
+            vehicles:Array.isArray(vehicles.data)?vehicles.data:[],
+            requests:Array.isArray(requests.data)?requests.data:[],
+            access:Array.isArray(access.data)?access.data:[],
+            audit:Array.isArray(audit.data)?audit.data:[]
+          };
+          $("central-garage-vehicles").textContent=numberFormat.format(garageSnapshot.vehicles.length);
+          $("central-garage-pending").textContent=numberFormat.format(garageSnapshot.requests.filter(x=>x.status==="pending").length);
+          $("central-garage-access").textContent=numberFormat.format(garageSnapshot.access.filter(x=>x.status==="active").length);
+          renderGarageVehicles();
+          $("central-garage-request-list").innerHTML = garageSnapshot.requests.length ? garageSnapshot.requests.map(r=>{
+            const v=garageSnapshot.vehicles.find(x=>x.id===r.vehicle_id);
+            const canReview=r.status==="pending";
+            return '<article class="central-garage-card"><div class="central-garage-card-head"><div><h4>'+garageText(v?.plate||r.vehicle_id)+' · '+(r.requested_scope==="organization"?"Céges megosztás":"Személyes hozzáférés")+'</h4><p>Kérelmező: '+(r.requester_organization_id?"Cég "+garageText(r.requester_organization_id):"Felhasználó "+garageText(r.requester_user_id))+' · Kért szerep: '+garageText(r.requested_role)+'</p><p>'+garageText(r.id)+' · '+garageDate(r.created_at)+'</p></div><span class="central-user-tag '+(r.status==="pending"?"is-pending":r.status==="approved"?"is-active":"is-danger")+'">'+garageText(r.status)+'</span></div>'+(canReview?'<div class="central-garage-actions"><button type="button" class="central-secondary" data-garage-action="approve" data-request-id="'+garageText(r.id)+'">Jóváhagyás</button><button type="button" class="central-secondary" data-garage-action="reject" data-request-id="'+garageText(r.id)+'">Elutasítás</button></div>':"")+'</article>';
+          }).join("") : '<p class="central-muted">Nincs engedélyezési kérelem.</p>';
+          $("central-garage-access-list").innerHTML = garageSnapshot.access.length ? garageSnapshot.access.map(a=>{
+            const v=garageSnapshot.vehicles.find(x=>x.id===a.vehicle_id);
+            return '<article class="central-garage-card"><div class="central-garage-card-head"><div><h4>'+garageText(v?.plate||a.vehicle_id)+' · '+(a.organization_id?"Céges hozzáférés":"Felhasználói hozzáférés")+'</h4><p>'+(a.organization_id?"Cég "+garageText(a.organization_id):"Felhasználó "+garageText(a.user_id))+' · '+garageText(a.access_role)+' · '+garageDate(a.granted_at)+'</p></div><span class="central-user-tag '+(a.status==="active"?"is-active":"is-danger")+'">'+garageText(a.status)+'</span></div>'+(a.status==="active"?'<div class="central-garage-actions"><button type="button" class="central-secondary" data-garage-action="revoke" data-access-id="'+garageText(a.id)+'">Hozzáférés visszavonása</button></div>':"")+'</article>';
+          }).join("") : '<p class="central-muted">Nincs rögzített hozzáférés.</p>';
+          $("central-garage-audit-list").innerHTML = garageSnapshot.audit.length ? garageSnapshot.audit.map(e=>'<article class="central-garage-audit"><strong>'+garageText(e.operation)+'</strong><span>'+garageDate(e.created_at)+'</span><p>Jármű: '+garageText(e.vehicle_id)+' · Művelet végzője: '+garageText(e.actor_user_id)+'</p><pre>'+garageText(JSON.stringify(e.details||{}))+'</pre></article>').join("") : '<p class="central-muted">Még nincs naplóbejegyzés.</p>';
+          statusNode.textContent="A közös járműkezelő adatai frissültek.";
+        } catch(error) {
+          if(current()) statusNode.textContent="A GARAGE adatai nem tölthetők be: "+(error?.message||"Ismeretlen hiba")+". Ellenőrizd, hogy a közös jármű migráció telepítve van-e a Supabase-adatbázisba.";
+        } finally { if(current()) $("central-garage-refresh").disabled=false; }
+      }
+      async function handleGarageAction(button) {
+        const action=button.dataset.garageAction, requestId=button.dataset.requestId, accessId=button.dataset.accessId;
+        if(!["approve","reject","revoke"].includes(action)) return;
+        const prompt=action==="approve"?"Jóváhagyod ezt a közös jármű-hozzáférési kérelmet?":action==="reject"?"Elutasítod ezt a hozzáférési kérelmet?":"Visszavonod ezt a közös jármű-hozzáférést?";
+        if(!window.confirm(prompt)) return;
+        const generation=adminDataGeneration,userId=activeUserId,revision=window.MYSHIFT_RUNTIME.revision;
+        button.disabled=true;
+        try {
+          const client=window.MYSHIFT_RUNTIME.getClient();
+          const result=action==="revoke"
+            ? await client.rpc("myshift_revoke_shared_vehicle_access",{p_access_id:accessId,p_reason:"Központi platform-főadmin általi visszavonás"})
+            : await client.rpc("myshift_review_shared_vehicle_request",{p_request_id:requestId,p_decision:action==="approve"?"approved":"rejected",p_decision_note:"Központi platform-főadmin döntése"});
+          if(!isCurrentAdminContext(generation,userId,revision)) return;
+          if(result.error) throw result.error;
+          if(result.data!==true) throw new Error("A szerver nem erősítette meg a műveletet; lehet, hogy a kérelem már nem függő.");
+          $("central-garage-status").textContent="A művelet sikeres. A lista frissítése…";
+          await loadSharedVehicleGarage();
+        } catch(error) {
+          if(isCurrentAdminContext(generation,userId,revision)) {
+            $("central-garage-status").textContent="A művelet nem sikerült: "+(error?.message||"Ismeretlen hiba");
+            button.disabled=false;
+          }
+        }
+      }
       function showSignedOut(message, error = false) {
         checkGeneration++;
         adminDataGeneration++;
         userListGeneration++;
         invitationListGeneration++;
+        garageRequestGeneration++;
         $("central-invitation-list").innerHTML = '<p class="central-muted">A meghívások betöltésre várnak.</p>';
         $("central-invitation-count").textContent = "–";
         $("central-company-list").innerHTML = '<p class="central-muted">A lista betöltésre vár.</p>';
@@ -278,7 +364,7 @@
         activeUserId = "";
         $("central-admin-panel").hidden = true;
         $("central-auth-panel").hidden = false;
-        $("central-login-button").disabled = false;
+        syncLoginButton();
         // Elavult kérések finally ágai már nem állíthatják vissza ezeket a
         // vezérlőket az új Auth-revízióban, ezért a lezárás állítsa alaphelyzetbe.
         ["central-refresh","central-user-refresh","central-invitation-refresh","central-signout-button"].forEach(id => {
@@ -317,7 +403,6 @@
         if (!preserveAdminPanel) {
           $("central-admin-panel").hidden = true;
           $("central-auth-panel").hidden = false;
-          $("central-login-button").disabled = true;
           status("Platform-főadmin jogosultság ellenőrzése…");
         } else {
           const notice = $("central-global-status");
@@ -383,6 +468,10 @@
       }
       queryAll("[data-central-tab]").forEach(button => button.addEventListener("click", () => setPane(button.dataset.centralTab)));
       $("central-refresh").addEventListener("click", loadDashboard);
+      $("central-garage-refresh").addEventListener("click", loadSharedVehicleGarage);
+      $("central-garage-search").addEventListener("input", renderGarageVehicles);
+      $("central-garage-request-list").addEventListener("click",event=>{const button=event.target.closest("[data-garage-action]");if(button)handleGarageAction(button);});
+      $("central-garage-access-list").addEventListener("click",event=>{const button=event.target.closest("[data-garage-action]");if(button)handleGarageAction(button);});
       $("central-user-refresh").addEventListener("click", loadUsers);
       $("central-invitation-refresh").addEventListener("click", loadInvitations);
       $("central-invitation-search").addEventListener("input", filterInvitationCards);
@@ -396,20 +485,27 @@
         const button = event.target.closest(".central-account-action");
         if (button) changeUserAccount(button);
       });
+      $("central-email").addEventListener("input", syncLoginButton);
+      $("central-password").addEventListener("input", syncLoginButton);
+      $("central-login-form").addEventListener("input", syncLoginButton);
       $("central-login-form").addEventListener("submit", async event => {
         event.preventDefault();
         const email = $("central-email").value.trim();
         const password = $("central-password").value;
-        if (!email || !password) return;
+        if (!email || !password || loginInFlight) return;
         const authRevision = window.MYSHIFT_RUNTIME.revision;
-        $("central-login-button").disabled = true;
+        loginInFlight = true;
+        syncLoginButton();
         status("Bejelentkezés…");
         try {
           await window.MYSHIFT_RUNTIME.signIn(email, password);
         } catch (error) {
-          if (window.MYSHIFT_RUNTIME.revision !== authRevision) return;
-          $("central-login-button").disabled = false;
-          status(error?.message || "A bejelentkezés nem sikerült.", true);
+          if (window.MYSHIFT_RUNTIME.revision === authRevision) {
+            status(error?.message || "A bejelentkezés nem sikerült.", true);
+          }
+        } finally {
+          loginInFlight = false;
+          syncLoginButton();
         }
       });
       $("central-signout-button").addEventListener("click", async () => {
@@ -453,6 +549,7 @@
           initializationRetryInFlight = false;
         }
       }
+      syncLoginButton();
       window.MYSHIFT_RUNTIME.subscribe(applySession);
       window.addEventListener("online", retryCentralInitialization);
       window.addEventListener("pageshow", retryCentralInitialization);

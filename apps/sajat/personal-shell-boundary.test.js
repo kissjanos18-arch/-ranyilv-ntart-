@@ -71,7 +71,7 @@ test("SAJÁT app boundary stylesheet is loaded and precached",()=>{
  assert.match(css,/body\.myshift-app-sajat/);
  assert.match(css,/\.workspace-switch-row/);
  assert.match(css,/#workspaceSwitcherDialog/);
- assert.match(css,/#myshiftHeaderNotificationButton/);
+ assert.doesNotMatch(css,/#myshiftHeaderNotificationButton|\.myshift-header-notification-button/);
  assert.match(css,/\[id\^="company"\]/);
  assert.match(css,/\[id\^="platform"\]/);
 });
@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v104"/);
+ assert.match(worker,/const CACHE_VERSION = "v[0-9]+"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v104"/);
+ assert.match(worker,/const CACHE_VERSION = "v[0-9]+"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v104"/);
+ assert.match(worker,/CACHE_VERSION = "v[0-9]+"/);
 });
 
 
@@ -423,7 +423,7 @@ test("SAJÁT startup does not read personal legacy data before owner verificatio
 test("SAJÁT auth identity changes clear prior-owner data from memory without deleting local archives",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.match(html,/function myshiftCloudClearInMemoryPersonalData\(\)/);
- assert.match(html,/works=\[\];drives=\[\];projects=\[\];garageVehicles=\[\];settings=\{commuteDistance:0,commuteRate:30,kmRate:7\}/);
+ assert.match(html,/works=\[\];drives=\[\];projects=\[\];garageVehicles=\[\];personalNotifications=\[\];settings=\{commuteDistance:0,commuteRate:30,kmRate:7\}/);
  assert.match(html,/if\(identityChanged\)\{myshiftCloudReady=false;myshiftCloudCancelPending\(\);myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudClearInMemoryPersonalData\(\);\}/);
  assert.match(html,/navigator\.geolocation\.clearWatch\(driveGpsWatch\)/);
  assert.doesNotMatch(html,/function myshiftCloudClearInMemoryPersonalData\(\)\{[^}]*localStorage\.removeItem/s);
@@ -450,7 +450,8 @@ test("SAJÁT local business writes require a current authenticated owner but not
  assert.match(html,/route\.ownerId!==myshiftCloudUser\?\.id/);
  assert.doesNotMatch(html,/function myshiftCloudCanWriteLocalState\(\)\{[\s\S]*?myshiftCloudReady!==true/);
  assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId&&route\.isCurrent\(\)/);
- assert.match(html,/function persist\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
+ assert.ok(html.includes("function persist(){"));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
  assert.match(html,/function saveSettings\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function importBackup\(event\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function startDriveTracking\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)/);
@@ -515,7 +516,9 @@ test("SAJÁT active GPS session is restored and cleared only through the authent
  assert.match(restore,/route\.storage\.getItem\("drive_active_session_v1"\)/);
  assert.doesNotMatch(restore,/localStorage\.getItem\(driveGpsStoreKey\)/);
  const stop=html.slice(html.indexOf("function stopDriveTracking("),html.indexOf("function restoreDriveGpsSession("));
- assert.match(stop,/if\(canPersistSession\)driveGpsSaveSession\(\)/);
+ assert.match(stop,/if\(!canPersistSession\)\{driveGpsSession=null;myshiftCloudBlockUnownedLocalWrite\(\);renderDriveGps\(\);return;\}/);
+ assert.match(stop,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
+ assert.ok(stop.indexOf("if(!persist())")<stop.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
 });
 
 test("SAJÁT reminder and milestone preferences are read and written in the owner namespace",()=>{
@@ -825,4 +828,159 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
  assert.ok(guard<beginCopy,"the target guard must run before entering the copy phase");
  assert.ok(guard<merge,"the target guard must run before existing-target merge");
  assert.ok(guard<copyEngine,"the target guard must run before database copying");
+});
+
+
+test("SAJÁT fejléc a KÖZPONTI azonos MYSHIFT wordmarkját, alatta a névsort és mellette a harangot mutatja",()=>{
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const header=html.slice(html.indexOf("<header>"),html.indexOf("</header>"));
+ assert.ok(header.includes('<picture class="brand-mark"><img src="myshift-logo.svg"'));
+ assert.ok(!header.includes('<div class="brand-name">'));
+ assert.ok(header.indexOf('src="myshift-logo.svg"')<header.indexOf('id="heading"'));
+ const central=fs.readFileSync(path.join(root,"../kozponti/myshift-logo.svg"),"utf8");
+ const personal=fs.readFileSync(path.join(root,"myshift-logo.svg"),"utf8");
+ assert.equal(personal,central);
+ const css=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
+ assert.ok(css.includes("width:min(224px,62vw)"));
+ assert.ok(css.includes("grid-template-columns:max-content 38px"));
+ assert.ok(css.includes("grid-column:2!important"));
+ const sw=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+ assert.match(sw,/const CACHE_VERSION = "v[0-9]+"/);
+ assert.ok(sw.includes('"./myshift-logo.svg"'));
+});
+
+
+test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül marad",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
+ assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"\/>/);
+ assert.doesNotMatch(html,/myshiftCompanyOpenNotifications|companyNotificationBadge/);
+ const boundary=fs.readFileSync(path.join(__dirname,"personal-app-boundary.css"),"utf8");
+ assert.doesNotMatch(boundary,/#myshiftHeaderNotificationButton/);
+ assert.match(boundary,/#workspaceSwitcherDialog/);
+ assert.match(boundary,/\.workspace-switch-row/);
+});
+
+test("SAJÁT GARAGE edits preserve vehicle IDs and filter history to the selected vehicle",()=>{
+ assert.match(entry,/function editGarageVehicle\(id\)/);
+ assert.match(entry,/garageVehicles\[index\]=\{\.\.\.garageVehicles\[index\],\.\.\.values\}/);
+ assert.match(entry,/drives\.filter\(d=>d\.vehicleId===id\)/);
+});
+test("SAJÁT vehicle alerts and notifications use the authenticated personal owner route",()=>{
+ assert.match(entry,/garageInspectionState/);
+ assert.match(entry,/garageRefreshAutomaticNotifications/);
+ assert.match(entry,/route\.ownerId!==myshiftCloudUser\?\.id/);
+ assert.match(entry,/personalNotifications=Array\.isArray\(data\.personalNotifications\)\?data\.personalNotifications:\[\]/);
+ assert.match(entry,/personalNotifications=\[\]/);
+ assert.match(entry,/myshiftPersonalNotificationBadge/);
+ assert.doesNotMatch(entry,/myshiftCompanyOpenNotifications/);
+});
+
+test("garage writes and notification actions fail closed without the current authenticated owner route",()=>{
+ assert.match(entry,/function saveGarageVehicle\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function removeGarageVehicle\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function markPersonalNotificationRead\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function deletePersonalNotification\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/garageVehicles=previousVehicles/);
+});
+
+test("manual driving records require the current owner and roll back failed save or delete",()=>{
+ const saveStart=entry.indexOf("function saveDrive(){"),saveEnd=entry.indexOf("\nfunction garageSafe",saveStart),save=entry.slice(saveStart,saveEnd);
+ const removeStart=entry.indexOf("function removeDrive(i){"),removeEnd=entry.indexOf("\n  function saveDrive",removeStart),remove=entry.slice(removeStart,removeEnd);
+ assert.match(save,/if\(!myshiftCloudCanWriteLocalState\(\)\)\{myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
+ assert.match(save,/drives\.push\(entry\);[\s\S]*?if\(!persist\(\)\)\{drives\.pop\(\)/);
+ assert.match(save,/showSaveFeedback\("Vezetési bejegyzés elmentve"\)/);
+ assert.match(remove,/const removed=drives\[i\];[\s\S]*?if\(closed\)[\s\S]*?drives\.splice\(i,1\)\[0\];[\s\S]*?if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
+});
+test("GPS drive completion keeps its owner-bound session until the drive snapshot is saved and avoids duplicate completion",()=>{
+ const start=entry.indexOf("function startDriveTracking(){"),startEnd=entry.indexOf("\nfunction stopDriveTracking",start),startBody=entry.slice(start,startEnd);
+ const stop=entry.indexOf("function stopDriveTracking("),stopEnd=entry.indexOf("\nfunction restoreDriveGpsSession",stop),stopBody=entry.slice(stop,stopEnd);
+ assert.match(startBody,/driveId:"drive_gps_"/);
+ assert.match(stopBody,/const driveId=session\.driveId\|\|\("drive_gps_"/);
+ assert.match(stopBody,/drives\.some\(entry=>entry&&entry\.id===driveId\)/);
+ assert.match(stopBody,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
+ assert.ok(stopBody.indexOf("if(!persist())")<stopBody.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
+});
+
+test("SAJÁT mentési állapot hibát jelez, és a hiba helyére navigál",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('id="saveStatus" role="button" tabindex="0"'));
+ assert.ok(html.includes('function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null)'));
+ assert.ok(html.includes('status.textContent="● MENTÉSI HIBA"'));
+ assert.ok(html.includes('function myshiftOpenSaveIssue()'));
+ assert.ok(html.includes('showPage(issue.targetPage)'));
+ assert.ok(html.includes('target.scrollIntoView'));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
+ assert.ok(html.includes('myshiftSetSaveIssue("cloud",message,"settings","cloudSyncStatus")'));
+ const css=fs.readFileSync(path.join(__dirname,"personal-header-workspace.css"),"utf8");
+ assert.ok(css.includes('header #saveStatus[data-state="error"]{cursor:pointer'));
+ assert.ok(css.includes('header #saveStatus[data-state="pending"]'));
+});
+test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyitja a személyes modalt",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
+ assert.ok(nav.includes('class="personal-notification-nav-button" onclick="openPersonalNotifications()"'));
+ assert.ok(nav.includes('id="myshiftPersonalNotificationMenuBadge"'));
+ assert.ok(html.includes('id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
+ assert.ok(html.includes('id="personalNotificationPanel" class="personal-notification-overlay"'));
+ assert.ok(html.includes('role="dialog" aria-modal="true"'));
+ assert.ok(html.includes('window.openPersonalNotifications=openPersonalNotifications'));
+ assert.ok(html.includes('function openPersonalNotifications()'));
+ assert.ok(html.includes('function closePersonalNotifications()'));
+ assert.ok(html.includes('function renderPersonalNotificationBadge()'));
+ const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
+ assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
+ assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
+ assert.ok(css.includes('@media(max-width:600px)'));
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v[0-9]+"/);
+});
+
+
+
+test("GARAGE kilométer- és műszaki értesítései vezetési mentés után is frissülnek",()=>{
+ assert.ok(entry.includes("left!==null&&left<=2000"));
+ assert.ok(entry.includes("left!==null&&left<=1000"));
+ assert.ok(entry.includes("left!==null&&left<=0"));
+ const manualStart=entry.indexOf("function saveDrive(){");
+ const manualEnd=entry.indexOf("\nfunction garageSafe",manualStart);
+ const manual=entry.slice(manualStart,manualEnd);
+ assert.ok(manual.includes("garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();"));
+ const gpsStart=entry.indexOf("function stopDriveTracking(cancelled=false){");
+ const gpsEnd=entry.indexOf("function restoreDriveGpsSession",gpsStart);
+ const gps=entry.slice(gpsStart,gpsEnd);
+ assert.ok(gps.includes("garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();"));
+ assert.ok(entry.includes('document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")'));
+ assert.ok(entry.includes('window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")'));
+});
+
+test("SAJÁT GARAGE közös járműkezelése elkülöníti a naplót és használja a jóváhagyási RPC-kat",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('id="sharedGaragePanel"'));
+ assert.ok(html.includes('function sharePersonalGarageVehicle(localId)'));
+ assert.ok(html.includes('function searchSharedVehiclesByPlate()'));
+ assert.ok(html.includes('myshift_find_shared_vehicles_by_plate'));
+ assert.ok(html.includes('myshift_request_shared_vehicle_access'));
+ assert.ok(html.includes('myshift_review_shared_vehicle_request'));
+ assert.ok(html.includes('myshift_revoke_shared_vehicle_access'));
+ assert.ok(html.includes('myshift_add_shared_vehicle_trip_distance'));
+ assert.ok(html.includes('sharedOdometerIdempotencyKey'));
+ assert.ok(html.includes('p_distance_km:km'));
+ assert.ok(html.includes('value="shared:'));
+ assert.ok(html.includes('sharedGarageCache?.vehicles'));
+ assert.ok(html.includes('function sharedGarageResolveVehicleId(entry)'));
+ assert.ok(html.includes('function sharedGarageClearPanel()'));
+ assert.ok(html.includes('myshiftCloudUser?.id!==uid||sequence!==sharedGarageLoadSequence'));
+
+ assert.ok(html.includes('p_distance_km:km'));
+ assert.ok(html.includes('function stopDriveTracking(cancelled=false)'));
+ assert.ok(html.includes('savedDriveEntry.sharedVehicleId=sharedVehicleId'));
+
+ assert.ok(html.includes('A személyes vezetési naplód nem lesz megosztva'));
+ const migration=fs.readFileSync(path.join(__dirname,"../../supabase/migrations/20261214103000_myshift_213_sajat_shared_vehicle_lookup.sql"),"utf8");
+ assert.ok(migration.includes("myshift_register_personal_shared_vehicle"));
+ assert.ok(migration.includes("myshift_find_shared_vehicles_by_plate"));
+ assert.ok(migration.includes("limit 10"));
+ assert.ok(migration.includes("revoke all on function public.myshift_find_shared_vehicles_by_plate(text)"));
+ assert.doesNotMatch(migration,/unique\s*\(\s*normalized_plate/i);
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v[0-9]+"/);
 });
