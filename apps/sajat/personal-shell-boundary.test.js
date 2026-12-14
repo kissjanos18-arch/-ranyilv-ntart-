@@ -831,14 +831,14 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
 
 
 test("SAJÁT fejléc a MYSHIFT emblémát, wordmarkot, névsort és mellette értesítési harangot mutat",()=>{
- assert.match(entry,/<picture class="brand-mark"><img src="myshift-icon\\.svg"/);
- assert.match(entry,/<div class="brand-name">MYSHIFT<\\/div>/);
- assert.match(entry,/<div class="brand-user"><h1 id="heading">[\\s\\S]*?myshift-header-notification-button[\\s\\S]*?SAJÁT MUNKANAPLÓ/);
+ assert.match(entry, /<picture class="brand-mark"><img src="myshift-icon\.svg"/);
+ assert.match(entry, /<div class="brand-name">MYSHIFT<\/div>/);
+ assert.match(entry, /<div class="brand-user"><h1 id="heading">[\s\S]*?myshift-header-notification-button[\s\S]*?SAJÁT MUNKANAPLÓ/);
  const headerCss=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
- assert.match(headerCss,/header \\.brand-lockup picture\\.brand-mark/);
- assert.match(headerCss,/grid-template-columns:minmax\\(0,1fr\\) 40px/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v109"/);
- assert.match(serviceWorker,/".\\/myshift-icon\\.svg"/);
+ assert.match(headerCss, /header \.brand-lockup picture\.brand-mark/);
+ assert.match(headerCss, /grid-template-columns:minmax\(0,1fr\) 40px/);
+ assert.match(serviceWorker, /const CACHE_VERSION = "v109"/);
+ assert.match(serviceWorker, /"\.\/myshift-icon\.svg"/);
 });
 
 
