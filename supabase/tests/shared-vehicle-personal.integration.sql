@@ -19,7 +19,7 @@ begin
     'local-garage-vehicle-001','ZX-999','Toyota','Corolla','Saját autó',null,87500
   );
   v_repeat := public.myshift_register_personal_shared_vehicle(
-    'local-garage-vehicle-001','ZX 999','Toyota','Corolla','Saját autó frissítve',null,87400
+    'local-garage-vehicle-001','ZX 999','Toyota','Corolla','Saját autó frissítve',null,99000
   );
   if v_repeat <> v_vehicle_one then
     raise exception 'Az idempotens megosztás ismétléskor új járművet hozott létre.';
