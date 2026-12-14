@@ -66,5 +66,5 @@ test("closed months start with separate empty late-entry ledgers",()=>{
 test("successive retroactive changes use the latest audited amount instead of double-counting",()=>{
  assert.match(html,/previousCorrection=corrections\.flatMap\(item=>item\.entries\|\|\[\]\)/);
  assert.match(html,/previousCorrection\?\.newPay/);
- assert.match(html,/entryId:frozen\.id/);
+ assert.match(html,/entryId:personalWageDriveKey\(frozen\)/);
 });
