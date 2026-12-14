@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v110"/);
+ assert.match(worker,/const CACHE_VERSION = "v111"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -945,4 +945,20 @@ test("SAJÁT notification badge visibly renders unread count",()=>{
  const css=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
  assert.match(css,/\.myshift-personal-notification-badge[\s\S]*?font-size:11px!important/);
  assert.match(css,/min-width:19px!important/);
+});
+
+
+test("SAJÁT fejléc a KÖZPONTI pontos MYSHIFT SVG-wordmarkját használja a név fölött",()=>{
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const header=html.slice(html.indexOf('<header>'),html.indexOf('</header>'));
+ assert.match(header,/<picture class="brand-mark"><img src="myshift-logo\.svg" alt="MYSHIFT"/);
+ assert.doesNotMatch(header,/<div class="brand-name">/);
+ assert.ok(header.indexOf('src="myshift-logo.svg"')<header.indexOf('id="heading"'));
+ const central=fs.readFileSync(path.join(root,"../kozponti/myshift-logo.svg"),"utf8");
+ const personal=fs.readFileSync(path.join(root,"myshift-logo.svg"),"utf8");
+ assert.equal(personal,central);
+ const css=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
+ assert.match(css,/header \.brand-lockup picture\.brand-mark\{[\s\S]*?width:min\(224px,62vw\)/);
+ assert.match(css,/header \.brand-lockup \.brand-user h1\{[\s\S]*?grid-column:1!important/);
+ assert.match(css,/header \.brand-lockup \.brand-user \.myshift-header-notification-button\{[\s\S]*?grid-column:2!important/);
 });
