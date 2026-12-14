@@ -5119,16 +5119,21 @@ header #saveStatus{
  font-size:15px!important;font-weight:800!important;line-height:1.4!important;
 }
 #sharedGaragePanel .shared-garage-search-row{
- display:flex!important;align-items:stretch!important;gap:10px!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+ align-items:stretch!important;gap:10px!important;
  width:100%!important;min-width:0!important;
 }
 #sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{
- display:block!important;visibility:visible!important;opacity:1!important;
- flex:1 1 420px!important;width:100%!important;min-width:0!important;max-width:none!important;
- box-sizing:border-box!important;min-height:54px!important;padding:13px 16px!important;
+ display:block!important;position:relative!important;z-index:2!important;
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ user-select:text!important;-webkit-user-select:text!important;cursor:text!important;
+ grid-column:1!important;flex:none!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ min-height:54px!important;box-sizing:border-box!important;margin:0!important;padding:13px 16px!important;
+ appearance:auto!important;-webkit-appearance:none!important;
  background:#fff!important;background-color:#fff!important;color:#171b22!important;
  -webkit-text-fill-color:#171b22!important;border:2px solid #aeb8c5!important;
- border-radius:9px!important;font-size:18px!important;font-weight:750!important;
+ border-radius:9px!important;font-family:inherit!important;font-size:18px!important;font-weight:750!important;
  line-height:1.4!important;letter-spacing:.06em!important;caret-color:#c62828!important;
  box-shadow:inset 0 1px 2px rgba(0,0,0,.07)!important;
 }
@@ -5141,14 +5146,15 @@ header #saveStatus{
  box-shadow:0 0 0 2px rgba(198,40,40,.14)!important;
 }
 #sharedGaragePanel .shared-garage-search-row button{
- flex:0 0 auto!important;min-width:116px!important;min-height:54px!important;
+ grid-column:2!important;align-self:stretch!important;position:relative!important;z-index:2!important;
+ pointer-events:auto!important;min-width:116px!important;min-height:54px!important;margin:0!important;
 }
 #sharedGaragePanel #sharedGarageSearchResults{display:block!important;width:100%!important;margin-top:12px!important}
 @media(max-width:600px){
  #sharedGaragePanel .shared-garage-search{padding:15px!important}
- #sharedGaragePanel .shared-garage-search-row{flex-direction:column!important}
- #sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{flex:1 1 auto!important;min-height:52px!important;font-size:17px!important}
- #sharedGaragePanel .shared-garage-search-row button{width:100%!important}
+ #sharedGaragePanel .shared-garage-search-row{grid-template-columns:minmax(0,1fr)!important}
+ #sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{grid-column:1!important;min-height:52px!important;font-size:17px!important}
+ #sharedGaragePanel .shared-garage-search-row button{grid-column:1!important;width:100%!important}
 }
 </style>
 </head>
@@ -5490,7 +5496,7 @@ header #saveStatus{
  <div class="garage-section-head"><div><span class="garage-kicker">KÖZÖS JÁRMŰVEK</span><h3>Megosztás és hozzáférések</h3></div><button type="button" class="secondary" onclick="loadSharedGarageData(true)">Frissítés</button></div>
  <p class="garage-form-note">A megosztás csak külön bekapcsolva indul el. A személyes vezetési naplód nem lesz megosztva; kizárólag a közös jármű és a kilométeróra állása szinkronizálódik. A rendszámkereső ebben a SAJÁT felületben személyes megosztású járműveket keres; a céges járművek megosztása a CÉGES felület következő fejlesztési részében készül el.</p>
  <div id="sharedGarageStatus" class="shared-garage-status" role="status" aria-live="polite">A közös járműadatok betöltése…</div>
- <div class="shared-garage-search"><label for="sharedGaragePlateSearch">Közös jármű keresése rendszám alapján</label><div class="shared-garage-search-row"><input id="sharedGaragePlateSearch" maxlength="20" placeholder="Pl. ABC-123"><button type="button" class="primary" onclick="searchSharedVehiclesByPlate()">Keresés</button></div><div id="sharedGarageSearchResults"></div></div>
+ <div class="shared-garage-search"><label for="sharedGaragePlateSearch">Közös jármű keresése rendszám alapján</label><div class="shared-garage-search-row"><input id="sharedGaragePlateSearch" type="text" name="sharedGaragePlateSearch" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Keresendő rendszám" placeholder="Pl. ABC-123"><button type="button" class="primary" onclick="searchSharedVehiclesByPlate()">Keresés</button></div><div id="sharedGarageSearchResults"></div></div>
  <div class="shared-garage-columns">
   <section><h4>Saját megosztott járművek</h4><div id="sharedGarageOwnList"></div></section>
   <section><h4>Beérkező kérelmek</h4><div id="sharedGarageIncomingRequests"></div></section>
