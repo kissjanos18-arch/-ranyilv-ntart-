@@ -210,7 +210,7 @@ async function createSharedVehicleBrowserHarness() {
       async rpc(name, args) {
         state.rpcCalls.push({ name, args });
         if (state.rpcError) return { data: null, error: { message: "mock network error" } };
-        state.remoteKm = Math.max(state.remoteKm, Number(args.p_odometer_km));
+        state.remoteKm = Number((state.remoteKm + Number(args.p_distance_km)).toFixed(1));
         return { data: [{ event_id: "event-1", current_odometer_km: state.remoteKm, duplicate: false }], error: null };
       }
     };
@@ -254,10 +254,10 @@ test("SAJÁT shared GARAGE browser E2E: vezetési mentés csak kumulált kilomé
     assert.equal(result.first.status, "synced");
     assert.equal(result.first.remoteKm, 10200);
     assert.equal(result.first.calls, 1);
-    assert.equal(result.first.args.p_source, "drive_sync");
-    assert.equal(result.first.args.p_odometer_km, 10200);
+    assert.equal(result.first.args.p_distance_km, 200);
+    assert.equal(result.first.args.p_vehicle_id, "shared-vehicle-1");
     assert.equal(result.first.args.p_idempotency_key, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
-    assert.deepEqual(Object.keys(result.first.args).sort(), ["p_idempotency_key","p_note","p_odometer_km","p_source","p_vehicle_id"].sort());
+    assert.deepEqual(Object.keys(result.first.args).sort(), ["p_distance_km","p_idempotency_key","p_note","p_vehicle_id"].sort());
     assert.equal(result.afterRetryCalls, 1, "a már szinkronizált vezetési bejegyzés nem küldhető el újra");
   } finally { await h.close(); }
 });
