@@ -831,13 +831,17 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
 });
 
 
-test("SAJÁT fejléc a MYSHIFT emblémát, wordmarkot, névsort és mellette értesítési harangot mutat",()=>{
+test("SAJÁT fejléc a MYSHIFT emblémát, kétszínű wordmarkot, logó alatti névsort és mellette értesítési harangot mutat",()=>{
  assert.match(entry, /<picture class="brand-mark"><img src="myshift-icon\.svg"/);
- assert.match(entry, /<div class="brand-name">MYSHIFT<\/div>/);
+ assert.match(entry, /<div class="brand-name"><span>MY<\/span><strong>SHIFT<\/strong><\/div>/);
  assert.match(entry, /<div class="brand-user"><h1 id="heading">[\s\S]*?myshift-header-notification-button[\s\S]*?SAJÁT MUNKANAPLÓ/);
  const headerCss=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
  assert.match(headerCss, /header \.brand-lockup picture\.brand-mark/);
- assert.match(headerCss, /grid-template-columns:minmax\(0,1fr\) 40px/);
+ assert.match(headerCss, /grid-template-columns:58px minmax\(0,1fr\)/);
+ assert.match(headerCss, /grid-column:1 \/ -1!important;grid-row:2!important/);
+ assert.match(headerCss, /header \.brand-name span\{color:#f2f4f8!important\}/);
+ assert.match(headerCss, /header \.brand-name strong\{color:#ff3658!important/);
+ assert.match(headerCss, /grid-template-columns:max-content 40px/);
  assert.match(serviceWorker, /const CACHE_VERSION = "v110"/);
  assert.match(serviceWorker, /"\.\/myshift-icon\.svg"/);
 });
