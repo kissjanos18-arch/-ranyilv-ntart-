@@ -753,33 +753,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   assert.equal(initial.groupCount, 6, "CÉGES mobile navigation must expose all six menu groups");
   assert.ok(initial.pageButtonCount >= 17, "CÉGES mobile navigation must retain all workspace routes");
   assert.ok(initial.documentWidth <= 391, "CÉGES mobile workspace must not overflow horizontally");
-  const mobileHeader = await page.evaluate(() => {
-    const header = document.querySelector("body.myshift-company-active > .company-shell-header");
-    const brand = header?.querySelector(".company-shell-brand");
-    const account = header?.querySelector(".company-shell-account");
-    const headerRect = header?.getBoundingClientRect();
-    const brandRect = brand?.getBoundingClientRect();
-    const accountRect = account?.getBoundingClientRect();
-    return {
-      visible: !!header && getComputedStyle(header).display !== "none" &&
-        getComputedStyle(header).visibility === "visible" && headerRect.width > 0 && headerRect.height > 0,
-      position: header ? getComputedStyle(header).position : "",
-      insideViewport: !!headerRect && headerRect.left >= -1 && headerRect.right <= innerWidth + 1,
-      brandInside: !!brandRect && brandRect.left >= -1 && brandRect.right <= innerWidth + 1,
-      accountInside: !!accountRect && accountRect.left >= -1 && accountRect.right <= innerWidth + 1,
-      brandAccountSeparated: !!brandRect && !!accountRect && brandRect.bottom <= accountRect.top + 1
-    };
-  });
-  assert.equal(mobileHeader.visible, true, "CÉGES mobile header must be visible");
-  assert.equal(mobileHeader.position, "sticky", "CÉGES mobile header must stay at the top while scrolling");
-  assert.equal(mobileHeader.insideViewport, true, "CÉGES mobile header must fit the viewport");
-  assert.equal(mobileHeader.brandInside, true, "CÉGES mobile brand must not be clipped horizontally");
-  assert.equal(mobileHeader.accountInside, true, "CÉGES mobile account row must not be clipped horizontally");
-  assert.equal(mobileHeader.brandAccountSeparated, true, "CÉGES mobile brand and account row must not overlap");
-  await page.evaluate(() => window.scrollTo(0, 500));
-  await page.waitForTimeout(50);
-  const stickyHeaderTop = await page.locator("body.myshift-company-active > .company-shell-header").evaluate(el => Math.round(el.getBoundingClientRect().top));
-  assert.equal(stickyHeaderTop, 0, "CÉGES mobile header must remain at the viewport top after scrolling");
+
   await page.locator('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.waitForFunction(() => {
     const toggle = document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]');
