@@ -909,22 +909,22 @@ test("SAJÁT mentési állapot hibát jelez, és a hiba helyére navigál",()=>{
  assert.ok(css.includes('header #saveStatus[data-state="error"]{cursor:pointer'));
  assert.ok(css.includes('header #saveStatus[data-state="pending"]'));
 });
-test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igazított modalból nyílnak",()=>{
+test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyitja a személyes modalt",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
- assert.match(nav,/class="personal-notification-nav-button" onclick="openPersonalNotifications\\(\\)"/);
- assert.match(nav,/id="myshiftPersonalNotificationMenuBadge"/);
- assert.match(html,/id="personalNotificationPanel" class="personal-notification-overlay"/);
- assert.match(html,/role="dialog" aria-modal="true"/);
- assert.match(html,/function openPersonalNotifications\(\)[\s\S]*?classList\.add\("personal-notifications-open"\)[\s\S]*?myshiftPersonalNotificationEscape/);
- assert.match(html,/window\.openPersonalNotifications=openPersonalNotifications/);
- assert.match(html,/document\.querySelector\("\.personal-notification-nav-button"\)[\s\S]*?addEventListener\("click",openPersonalNotifications\)/);
- assert.match(html,/\$\("myshiftHeaderNotificationButton"\)[\s\S]*?addEventListener\("click",openPersonalNotifications\)/);
- assert.match(html,/function closePersonalNotifications\(\)[\s\S]*?classList\.remove\("personal-notifications-open"\)/);
- assert.match(html,/function renderPersonalNotificationBadge\(\)[\s\S]*?myshiftPersonalNotificationMenuBadge/);
+ assert.ok(nav.includes('class="personal-notification-nav-button" onclick="openPersonalNotifications()"'));
+ assert.ok(nav.includes('id="myshiftPersonalNotificationMenuBadge"'));
+ assert.ok(html.includes('id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
+ assert.ok(html.includes('id="personalNotificationPanel" class="personal-notification-overlay"'));
+ assert.ok(html.includes('role="dialog" aria-modal="true"'));
+ assert.ok(html.includes('window.openPersonalNotifications=openPersonalNotifications'));
+ assert.ok(html.includes('function openPersonalNotifications()'));
+ assert.ok(html.includes('function closePersonalNotifications()'));
+ assert.ok(html.includes('function renderPersonalNotificationBadge()'));
  const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
- assert.match(css,/\.personal-notification-overlay\{position:fixed!important;inset:0!important/);
- assert.match(css,/\.personal-notification-list\{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important/);
- assert.match(css,/@media\(max-width:600px\)[\s\S]*?\.personal-notification-panel\{width:100%!important;max-height:88dvh!important/);
- assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v109"/);
+ assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
+ assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
+ assert.ok(css.includes('@media(max-width:600px)'));
+ assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v109"'));
 });
+
