@@ -897,16 +897,16 @@ test("GPS drive completion keeps its owner-bound session until the drive snapsho
 test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igazított modalból nyílnak",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
- assert.match(nav,/class="personal-notification-nav-button" onclick="openPersonalNotifications\\(\\)"/);
+ assert.match(nav,/class="personal-notification-nav-button" onclick="openPersonalNotifications\(\)"/);
  assert.match(nav,/id="myshiftPersonalNotificationMenuBadge"/);
  assert.match(html,/id="personalNotificationPanel" class="personal-notification-overlay"/);
  assert.match(html,/role="dialog" aria-modal="true"/);
- assert.match(html,/function openPersonalNotifications\\(\\)[\\s\\S]*?classList\\.add\\("personal-notifications-open"\\)[\\s\\S]*?myshiftPersonalNotificationEscape/);
- assert.match(html,/function closePersonalNotifications\\(\\)[\\s\\S]*?classList\\.remove\\("personal-notifications-open"\\)/);
- assert.match(html,/function renderPersonalNotificationBadge\\(\\)[\\s\\S]*?myshiftPersonalNotificationMenuBadge/);
+ assert.match(html,/function openPersonalNotifications\(\)[\s\S]*?classList\.add\("personal-notifications-open"\)[\s\S]*?myshiftPersonalNotificationEscape/);
+ assert.match(html,/function closePersonalNotifications\(\)[\s\S]*?classList\.remove\("personal-notifications-open"\)/);
+ assert.match(html,/function renderPersonalNotificationBadge\(\)[\s\S]*?myshiftPersonalNotificationMenuBadge/);
  const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
- assert.match(css,/\\.personal-notification-overlay\\{position:fixed!important;inset:0!important/);
- assert.match(css,/\\.personal-notification-list\\{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important/);
- assert.match(css,/@media\\(max-width:600px\\)[\\s\\S]*?\\.personal-notification-panel\\{width:100%!important;max-height:88dvh!important/);
+ assert.match(css,/\.personal-notification-overlay\{position:fixed!important;inset:0!important/);
+ assert.match(css,/\.personal-notification-list\{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important/);
+ assert.match(css,/@media\(max-width:600px\)[\s\S]*?\.personal-notification-panel\{width:100%!important;max-height:88dvh!important/);
  assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v108"/);
 });
