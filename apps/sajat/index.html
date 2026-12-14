@@ -5439,7 +5439,7 @@ header .connection-status-group>#saveStatus{
 <script src="./personal-data-utils.js"></script>
 <script src="../shared/date.js"></script>
 <script src="../shared/work-entry-utils.js"></script>
-<script src="./personal-time-utils.js"></script>
+<script src="./personal-time-utils.js"></script>\n<script src="./wage-history.js"></script>
 <script src="./personal-calendar-utils.js"></script>
 <script src="./personal-file-utils.js"></script>
 <script src="./personal-work-utils.js"></script>
@@ -5738,9 +5738,21 @@ header .connection-status-group>#saveStatus{
 <h3>Dolgozó adatai</h3>
 <label>Dolgozó neve</label><input id="employeeName" value="Felhasználó">
 </div>
+<div class="panel" id="personalWagePanel">
+<h3>Saját bérem</h3>
+<div id="personalWageCurrent" class="muted" aria-live="polite"></div>
+<div id="personalWageHistory" class="muted"></div>
+<button class="secondary" type="button" id="personalWageOpenForm" onclick="togglePersonalWageForm(true)">Új bérem megadása</button>
+<div id="personalWageForm" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
+<label for="personalWageAmount">Új nettó órabér (Ft/óra)</label><input type="number" id="personalWageAmount" min="1" max="10000000" step="1" inputmode="numeric" placeholder="Pl. 3500">
+<label for="personalWageDate">Mikortól érvényes?</label><input type="date" id="personalWageDate">
+<p class="muted">A megadott dátum előtti munkanapok a korábbi órabérrel, ettől a naptól az új órabérrel számolódnak. Utólagos kezdődátumnál az érintett napok elszámolása is változhat.</p>
+<div class="grid"><button class="primary" type="button" onclick="savePersonalWageChange()">Tovább</button><button class="secondary" type="button" onclick="togglePersonalWageForm(false)">Mégse</button></div>
+</div>
+</div>
 <div class="panel">
-<h3>Munkabér</h3>
-<label>Nettó órabér (Ft)</label><input type="number" id="hourlyRate" value="3000">
+<h3>Munkabér pótlékai</h3>
+<input type="number" id="hourlyRate" value="3000" hidden aria-hidden="true" tabindex="-1">
 <label>Túlóra díjazása (%)</label><input type="number" id="overtimePercent" value="150">
 <label>Betegszabadság díjazása (%)</label><input type="number" id="sickPercent" value="70">
 <label>Ünnepnapi munkavégzés pótléka (%)</label><input type="number" id="holidayPercent" value="100" min="0" step="1">
@@ -7436,7 +7448,7 @@ async function myshiftRestoreWorkspace(){
  if(p==="calendar")renderProjectOptions();
  if(p==="home"){renderHome();renderWatchdog();}
  if(p==="statistics")renderStatistics();
- if(p==="settings")renderAchievementsPreview();
+ if(p==="settings"){renderAchievementsPreview();renderPersonalWage();}
  if(p==="projects")renderProjects();
  if(p==="job-file")renderJobFile();
  if(p==="project-map"){renderProjectMap();setTimeout(()=>{if(projectOverviewMap)projectOverviewMap.invalidateSize();},120);}
@@ -7555,9 +7567,39 @@ setupMobileGroupNavigation();
    a nav eseménydelegálásától vagy az ikonokra érkező kattintástól. */
 
   
-function loadSettings(){
+function renderPersonalWage(){
+ const current=document.getElementById("personalWageCurrent"),historyHost=document.getElementById("personalWageHistory");
+ if(!current||!historyHost||!window.MYSHIFT_WAGE_HISTORY)return;
+ const rows=window.MYSHIFT_WAGE_HISTORY.normalize(settings.wageHistory,settings.rate??3000);
+ settings.wageHistory=rows;
+ const todayDate=today(),currentRate=window.MYSHIFT_WAGE_HISTORY.rateAt(rows,todayDate,settings.rate??3000);
+ const currentRow=[...rows].reverse().find(row=>row.effectiveFrom<=todayDate);
+ current.innerHTML='<div style="padding:14px;border:1px solid rgba(255,48,79,.24);border-radius:14px;background:rgba(255,48,79,.06);margin:10px 0 14px"><small class="muted">Jelenlegi nettó órabér</small><div style="font-size:28px;font-weight:850;margin-top:4px">'+money(currentRate)+' / óra</div><small class="muted">Érvényes ettől: '+(currentRow?.effectiveFrom||"—")+'</small></div>';
+ historyHost.innerHTML='<h4 style="margin:12px 0 8px">Korábbi bérváltozások</h4>'+rows.slice().reverse().map(row=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span>'+ (row.effectiveFrom==="0001-01-01"?"Kezdő órabér":row.effectiveFrom) +'</span><strong>'+money(row.rate)+' / óra</strong></div>').join("");
+ const dateInput=document.getElementById("personalWageDate");if(dateInput&&!dateInput.value)dateInput.value=todayDate;
+}
+function togglePersonalWageForm(open){
+ const form=document.getElementById("personalWageForm");if(!form)return;form.hidden=!open;
+ if(open){const date=document.getElementById("personalWageDate");if(date&&!date.value)date.value=today();document.getElementById("personalWageAmount")?.focus();}
+}
+function savePersonalWageChange(){
+ if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const amount=document.getElementById("personalWageAmount"),date=document.getElementById("personalWageDate");
+ let nextHistory;
+ try{nextHistory=window.MYSHIFT_WAGE_HISTORY.add(settings.wageHistory,settings.rate??3000,amount?.value,date?.value);}
+ catch(error){alert(error.message||"A bérváltozás nem menthető.");return;}
+ const oldSettings=settings;settings={...settings,wageHistory:nextHistory,rate:Number(settings.rate??3000)};
+ const effectiveDate=date.value,rate=Number(amount.value),todayDate=today();
+ const past=effectiveDate<todayDate;
+ const confirmText="Új nettó órabér: "+money(rate)+" / óra\\nHatálybalépés: "+effectiveDate+"\\n\\n"+(past?"Ez visszamenőleges módosítás. Az érintett korábbi munkanapok bérét a rendszer az új dátum szerinti szabály alapján újraszámolja. A változás naplózva lesz.":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.")+"\\n\\nBiztosan mented?";
+ if(!confirm(confirmText)){settings=oldSettings;return;}
+ const saved=persist();
+ if(!saved||saved.ok!==true){settings=oldSettings;alert("A bérváltozás mentése nem sikerült. Az eredeti béradatok maradtak érvényben.");return;}
+ amount.value="";togglePersonalWageForm(false);renderPersonalWage();renderAll();showSaveFeedback("Bérváltozás elmentve");
+}
+\nfunction loadSettings(){
  $("employeeName").value=settings.name||"Felhasználó";
- $("hourlyRate").value=settings.rate??3000;
+ $("hourlyRate").value=settings.rate??3000;\n renderPersonalWage();
  $("overtimePercent").value=settings.overtime??150;
  $("sickPercent").value=settings.sick??70;
  $("holidayPercent").value=settings.holiday??100;
@@ -7735,7 +7777,7 @@ function saveSettings(){
  let values;
  try{
   values={
-   rate:readValidatedNumber("hourlyRate","Órabér",0,10000000),
+   rate:Number(settings.rate??3000),
    overtime:readValidatedNumber("overtimePercent","Túlóra százaléka",0,1000),
    sick:readValidatedNumber("sickPercent","Betegszabadság százaléka",0,1000),
    holiday:readValidatedNumber("holidayPercent","Ünnepnapi pótlék",0,1000),
@@ -8100,16 +8142,26 @@ function renderWeek(){
  $("weekVacation").textContent=fmt(vacation);
  $("weekTotal").textContent=fmt(total+vacation);
 }
+function personalWageRateAt(date){return window.MYSHIFT_WAGE_HISTORY.rateAt(settings.wageHistory,date,settings.rate??3000);}
 function calculate(es){
  let normal=0,extra=0,vac=0,sick=0,bonus=0,holidayHours=0;
- let rate=Number(settings.rate??3000);
+ let normalPay=0,extraPay=0,vacationPay=0,sickPay=0,bonusPay=0,holidayPremium=0;
+ const overtimeRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70),holidayRate=Number(settings.holiday??100);
  es.forEach(e=>{
- if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday")holidayHours+=h;bonus+=h*(Number(e.bonus)||0)/100*rate}
- if(e.category==="Szabadság")vac+=Number(e.leaveHours)||0;
- if(e.category==="Betegszabadság")sick+=Number(e.leaveHours)||0;
+  const rate=personalWageRateAt(e.date);
+  if(e.category==="Munka"){
+   let h=hours(e),o=overtime(e),base=h-o;
+   normal+=base;extra+=o;
+   normalPay+=base*rate;extraPay+=o*rate*overtimeRate/100;
+   if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday"){holidayHours+=h;holidayPremium+=h*rate*holidayRate/100;}
+   bonusPay+=h*(Number(e.bonus)||0)/100*rate;
+  }
+  if(e.category==="Szabadság"){const h=Number(e.leaveHours)||0;vac+=h;vacationPay+=h*rate;}
+  if(e.category==="Betegszabadság"){const h=Number(e.leaveHours)||0;sick+=h;sickPay+=h*rate*sickRate/100;}
  });
- let holidayPremium=holidayHours*rate*(Number(settings.holiday??100)/100),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus+holidayPremium;
- return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,total};
+ bonus=bonusPay;
+ const total=normalPay+extraPay+vacationPay+sickPay+bonusPay+holidayPremium;
+ return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,normalPay,extraPay,vacationPay,sickPay,bonusPay,total};
 }
   function duration(a,b){
  if(!a || !b)return 0;
