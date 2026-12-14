@@ -301,3 +301,15 @@ header .brand-user .myshift-header-notification-button{
  header .brand-user h1{font-size:15px!important}
  header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
 }
+
+/* Olvasatlan értesítések száma: látható számbadge, nem puszta piros pont. */
+header .brand-user .myshift-header-notification-button{position:relative!important;overflow:visible!important}
+header .brand-user .myshift-personal-notification-badge{
+ display:inline-flex!important;position:absolute!important;top:-7px!important;right:-7px!important;
+ z-index:20!important;align-items:center!important;justify-content:center!important;
+ min-width:19px!important;width:auto!important;height:19px!important;padding:0 5px!important;
+ border:1px solid #fff!important;border-radius:999px!important;background:#ed3448!important;
+ color:#fff!important;font-family:inherit!important;font-size:11px!important;font-weight:900!important;
+ line-height:17px!important;text-align:center!important;text-indent:0!important;opacity:1!important;visibility:visible!important;
+}
+header .brand-user .myshift-personal-notification-badge[hidden]{display:none!important}
