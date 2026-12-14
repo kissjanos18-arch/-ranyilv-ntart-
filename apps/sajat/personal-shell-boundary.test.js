@@ -845,7 +845,7 @@ test("SAJÁT fejléc a MYSHIFT emblémát, wordmarkot, névsort és mellette ér
 
 test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül marad",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- assert.match(html,/<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications\\(\\)"/);
+ assert.ok(html.includes('<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
  assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"\/>/);
  assert.doesNotMatch(html,/myshiftCompanyOpenNotifications|companyNotificationBadge/);
  const boundary=fs.readFileSync(path.join(__dirname,"personal-app-boundary.css"),"utf8");
