@@ -71,7 +71,7 @@ test("SAJÁT app boundary stylesheet is loaded and precached",()=>{
  assert.match(css,/body\.myshift-app-sajat/);
  assert.match(css,/\.workspace-switch-row/);
  assert.match(css,/#workspaceSwitcherDialog/);
- assert.match(css,/#myshiftHeaderNotificationButton/);
+ assert.doesNotMatch(css,/#myshiftHeaderNotificationButton|\.myshift-header-notification-button/);
  assert.match(css,/\[id\^="company"\]/);
  assert.match(css,/\[id\^="platform"\]/);
 });
