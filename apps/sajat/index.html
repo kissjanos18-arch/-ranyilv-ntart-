@@ -6009,7 +6009,11 @@ function myshiftCloudCanWriteLocalState(){
  try{return localStorage.getItem(myshiftCloudOwnerKey)===route.ownerId&&route.isCurrent();}catch(_){return false;}
 }
 function myshiftCloudBlockUnownedLocalWrite(){
- myshiftCloudStatus("A helyi mentés szünetel: előbb igazolni kell a bejelentkezett fiók tulajdonosi hozzáférését.",true);
+ const message="A helyi mentés szünetel: előbb igazolni kell a bejelentkezett fiók tulajdonosi hozzáférését.";
+ myshiftSetSaveIssue("local",message,myshiftSaveStatusTarget());
+ const el=$("cloudSyncStatus");if(el)el.textContent=message;
+ const badge=$("cloudConnectionStatus"),label=$("cloudConnectionStatusText");
+ if(badge&&label){label.textContent="Felhőszinkron: "+message;badge.title=label.textContent;badge.setAttribute("aria-label",label.textContent);badge.classList.remove("is-synced","is-pending","is-idle");badge.classList.add("is-error");}
  return false;
 }
 function myshiftCloudClearInMemoryPersonalData(){
@@ -6977,7 +6981,7 @@ function myshiftOpenSaveIssue(){
  if(issue.targetPage&&typeof showPage==="function")showPage(issue.targetPage);
  requestAnimationFrame(()=>{
   const target=issue.targetId?$(issue.targetId):null;
-  if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.focus?.({preventScroll:true});}
+  if(target){target.setAttribute("tabindex","-1");target.scrollIntoView({behavior:"smooth",block:"center"});target.focus?.({preventScroll:true});}
   else{
    const page=$(issue.targetPage);
    const focus=page?.querySelector("[aria-invalid='true'],:invalid,h2,h3");
