@@ -8627,6 +8627,16 @@ async function garageRetrySharedVehicleOdometerSync(localOrSharedId){
  for(const entry of pending)await garageSyncDriveToSharedVehicle(entry);
 }
 async function retrySharedVehicleOdometerSync(localOrSharedId){await garageRetrySharedVehicleOdometerSync(localOrSharedId);sharedGarageSetStatus("A függő közös kilométeróra-szinkronok ellenőrzése befejeződött.");}
+if(!window.__myshiftSharedGarageRefreshBound){
+ window.__myshiftSharedGarageRefreshBound=true;
+ const refreshSharedGarageOnReturn=()=>{
+  const page=$("garage");
+  if(!document.hidden&&page&&!page.classList.contains("hidden"))void loadSharedGarageData(true);
+ };
+ document.addEventListener("visibilitychange",refreshSharedGarageOnReturn);
+ window.addEventListener("focus",refreshSharedGarageOnReturn);
+ window.setInterval(refreshSharedGarageOnReturn,60000);
+}
 
 function resetGarageForm(){["garageName","garagePlate","garageMake","garageModel","garageOdometer","garageServiceKm","garageServiceDate","garageInspectionDate","garageNotes","garageEditId"].forEach(id=>{const el=$(id);if(el)el.value="";});const button=$("garageSaveButton");if(button)button.textContent="+ Jármű mentése";}
 function editGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;const values={garageName:v.name||"",garagePlate:v.plate||"",garageMake:v.make||"",garageModel:v.model||"",garageOdometer:Number(v.initialKm)||0,garageServiceKm:Number(v.serviceKm)||"",garageServiceDate:v.serviceDate||"",garageInspectionDate:v.inspectionDate||"",garageNotes:v.notes||"",garageEditId:v.id};Object.entries(values).forEach(([key,value])=>{const el=$(key);if(el)el.value=value;});const button=$("garageSaveButton");if(button)button.textContent="Jármű adatainak mentése";$("garageName")?.focus();document.querySelector("#garage .garage-form-panel")?.scrollIntoView({behavior:"smooth",block:"start"});}
