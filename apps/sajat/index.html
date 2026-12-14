@@ -8424,7 +8424,7 @@ function garageRefreshAutomaticNotifications(){
  const previous=personalNotifications.slice();let changed=false;
  for(const v of garageVehicles){
   const name=v.name||v.plate||"Jármű",left=garageServiceRemainingKm(v),serviceId=String(v.id)+":"+String(v.serviceKm);
-  if(left!==null&&left<=2000&&left>1000)changed=garageNotifyOnce("service-km-2000:"+serviceId,"Szerviz közeleg – 2000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
+  if(left!==null&&left<=2000&&left>0)changed=garageNotifyOnce("service-km-2000:"+serviceId,"Szerviz közeleg – 2000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
   if(left!==null&&left<=1000&&left>0)changed=garageNotifyOnce("service-km-1000:"+serviceId,"Szerviz közeleg – 1000 km",name+" következő szervizéig "+Math.max(0,Math.round(left)).toLocaleString("hu-HU")+" km van hátra.")||changed;
   if(left!==null&&left<=0)changed=garageNotifyOnce("service-km-due:"+serviceId,"Szerviz esedékes",name+" elérte vagy túllépte a megadott "+Number(v.serviceKm).toLocaleString("hu-HU")+" km-es szervizértéket.")||changed;
   if(v.inspectionDate){
