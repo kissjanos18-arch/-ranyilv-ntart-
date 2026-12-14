@@ -7,8 +7,8 @@ function findClosure(closures,month){return (Array.isArray(closures)?closures:[]
 function createClosure(month,workEntries,driveEntries,payroll,drivingPay,createdAt){
  if(!validMonth(month))throw new TypeError("Érvényes elszámolási hónap szükséges.");
  return {id:"wage-month-"+month,month,closedAt:createdAt||new Date().toISOString(),
-  workEntries:clone(Array.isArray(workEntries)?workEntries:[]),
-  driveEntries:clone(Array.isArray(driveEntries)?driveEntries:[]),
+  workEntries:clone(Array.isArray(workEntries)?workEntries:[]),lateEntries:[],latePayroll:{},
+  driveEntries:clone(Array.isArray(driveEntries)?driveEntries:[]),lateDriveEntries:[],lateDrivingPay:0,
   payroll:clone(payroll||{}),drivingPay:Number(drivingPay)||0};
 }
 function appendClosure(closures,closure){
