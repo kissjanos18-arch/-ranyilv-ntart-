@@ -7584,6 +7584,58 @@ function togglePersonalWageForm(open){
  const form=document.getElementById("personalWageForm");if(!form)return;form.hidden=!open;
  if(open){const date=document.getElementById("personalWageDate");if(date&&!date.value)date.value=today();document.getElementById("personalWageAmount")?.focus();}
 }
+function personalWageEntryEstimate(entry,rate){
+ const overtimeRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70),holidayRate=Number(settings.holiday??100);
+ if(entry.category==="Munka"){
+  const totalHours=hours(entry),extraHours=overtime(entry),normalHours=Math.max(0,totalHours-extraHours);
+  let total=normalHours*rate+extraHours*rate*overtimeRate/100+totalHours*(Number(entry.bonus)||0)/100*rate;
+  if(getHungarianCalendarDayInfo(entry.date)?.className==="public-holiday")total+=totalHours*rate*holidayRate/100;
+  return total;
+ }
+ if(entry.category==="Szabadság")return (Number(entry.leaveHours)||0)*rate;
+ if(entry.category==="Betegszabadság")return (Number(entry.leaveHours)||0)*rate*sickRate/100;
+ return 0;
+}
+function personalWageDriveKey(entry){return [entry.date,entry.departure,entry.arrival,entry.km??entry.endKm??""].join("|");}
+function personalWageMonthView(month,entries){
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+ if(!closure)return {payroll:calculate(entries),drivingPay:drives.filter(e=>e.date.startsWith(month)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),closure:null,correctionAmount:0};
+ const frozenDates=new Set((closure.workEntries||[]).map(e=>e.date));
+ const lateEntries=entries.filter(e=>!frozenDates.has(e.date));
+ const corrections=(settings.wageCorrections||[]).filter(x=>x.month===month);
+ const workDelta=corrections.reduce((sum,x)=>sum+(Number(x.workDelta)||0),0);
+ const drivingDelta=corrections.reduce((sum,x)=>sum+(Number(x.drivingDelta)||0),0);
+ const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.payroll,calculate(lateEntries),workDelta);
+ const frozenDriveKeys=new Set((closure.driveEntries||[]).map(personalWageDriveKey));
+ const lateDrives=drives.filter(e=>e.date.startsWith(month)&&!frozenDriveKeys.has(personalWageDriveKey(e)));
+ const drivingPay=(Number(closure.drivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
+ return {payroll,drivingPay,closure,correctionAmount:workDelta+drivingDelta,lateEntries,lateDrives};
+}
+function renderWageMonthClosure(month){
+ const host=$("wageMonthClosureControl");if(!host||!window.MYSHIFT_WAGE_ACCOUNTING)return;
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+ if(closure){
+  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Az eredeti bérösszeg megőrizve. A késői bejegyzések és bé korrekciók külön soron jelennek meg.</div>';
+ }else{
+  host.innerHTML='<button type="button" class="secondary" onclick="closePersonalWageMonth()">Havi elszámolás lezárása</button><small class="muted" style="display:block;margin-top:6px">Lezárás után a hónap meglévő napi bejegyzései nem írhatók át; későn rögzített, új nap külön korrekcióként számolódik.</small>';
+ }
+}
+function closePersonalWageMonth(){
+ if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const month=$("reportMonth")?.value||currentMonth();
+ if(month>today().slice(0,7)){alert("Jövőbeli hónap nem zárható le.");return;}
+ if(window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month)){alert("Ez a hónap már le van zárva.");return;}
+ const entries=monthEntries(month),monthDrives=drives.filter(e=>e.date.startsWith(month));
+ const payroll=calculate(entries);
+ const drivingPay=monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0);
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.createClosure(month,entries,monthDrives,payroll,drivingPay);
+ if(!confirm(month+" havi elszámolás lezárása?\n\nA rögzített bérösszeg és napi bejegyzések változatlan alapként megmaradnak. Késői napok és visszamenőleges béremelések külön korrekcióként jelennek meg."))return;
+ const previous=settings;
+ try{settings={...settings,wageMonthClosures:window.MYSHIFT_WAGE_ACCOUNTING.appendClosure(settings.wageMonthClosures,closure)};}
+ catch(error){settings=previous;alert(error.message);return;}
+ const saved=persist();if(!saved?.ok){settings=previous;alert("A hónap lezárása nem sikerült; az eredeti adatok változatlanok.");return;}
+ renderMonthly();showSaveFeedback("Havi elszámolás lezárva");
+}
 function savePersonalWageChange(){
  if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
  const amount=document.getElementById("personalWageAmount"),date=document.getElementById("personalWageDate");
