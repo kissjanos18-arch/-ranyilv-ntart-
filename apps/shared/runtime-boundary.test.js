@@ -143,6 +143,21 @@ test("company and central applications delegate auth operations to the shared ru
   assert.match(central, /MYSHIFT_RUNTIME\.initialize/);
 });
 
+test("all three PWAs use explicit persistent and isolated Auth storage keys", () => {
+  for (const [appClass, expectedKey] of [
+    ["myshift-app-sajat", "sb-xhyhubjhpcnhnolbeguj-auth-token"],
+    ["myshift-app-ceges", "myshift-company-auth-token"],
+    ["myshift-app-kozponti", "myshift-central-auth-token"]
+  ]) {
+    const harness = createRuntimeHarness({}, appClass);
+    harness.runtime.getClient();
+    assert.equal(harness.clientOptions.auth.storageKey, expectedKey);
+    assert.equal(harness.clientOptions.auth.persistSession, true);
+    assert.equal(harness.clientOptions.auth.autoRefreshToken, true);
+    assert.equal(harness.clientOptions.auth.detectSessionInUrl, true);
+  }
+});
+
 test("shared runtime owns the only Supabase client construction", () => {
   assert.equal((runtime.match(/createClient\s*\(/g) || []).length, 1);
   assert.match(runtime, /createClient\(config\.supabaseUrl,config\.supabasePublishableKey,clientOptions\)/);
