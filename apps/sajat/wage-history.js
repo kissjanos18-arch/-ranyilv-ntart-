@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-function validDate(value){return typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00"))&&new Date(value+"T12:00:00").toISOString().slice(0,10)===value;}
+function validDate(value){return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00"))&&new Date(value+"T12:00:00").toISOString().slice(0,10)===value;}
 function normalize(history,legacyRate){
  const rows=Array.isArray(history)?history.filter(x=>x&&validDate(x.effectiveFrom)&&Number.isFinite(Number(x.rate))&&Number(x.rate)>0).map(x=>({...x,rate:Number(x.rate)})):[];
  if(!rows.some(x=>x.effectiveFrom==="0001-01-01"))rows.push({id:"legacy-initial",effectiveFrom:"0001-01-01",rate:Number(legacyRate)>0?Number(legacyRate):3000,createdAt:null,source:"legacy"});
