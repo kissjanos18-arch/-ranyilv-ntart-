@@ -5106,11 +5106,49 @@ header #saveStatus{
 .shared-garage-active-badge i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#48d58d;box-shadow:0 0 7px rgba(72,213,141,.65)}
 </style>
 <style>
-@media (min-width: 769px){
-.shared-garage-search-row{display:flex;align-items:stretch;gap:10px}
-.shared-garage-search-row input#sharedGaragePlateSearch{background:#fff!important;color:#171b22!important;border:2px solid #aeb8c5!important;border-radius:10px!important;min-height:46px;padding:11px 14px!important;font-size:16px!important;font-weight:700!important;letter-spacing:.06em;caret-color:#c62828;box-shadow:inset 0 1px 2px rgba(0,0,0,.07)!important;opacity:1!important}
-.shared-garage-search-row input#sharedGaragePlateSearch::placeholder{color:#667085!important;opacity:1!important;font-weight:500!important;letter-spacing:normal}
-.shared-garage-search-row input#sharedGaragePlateSearch:focus{outline:3px solid rgba(198,40,40,.22)!important;border-color:#c62828!important;box-shadow:0 0 0 2px rgba(198,40,40,.12)!important}
+/* Közös jármű rendszámkereső – minden képernyőn jól látható, széles beviteli mező */
+#sharedGaragePanel .shared-garage-search{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:100%!important;box-sizing:border-box!important;margin:18px 0 22px!important;
+ padding:20px!important;border:1px solid rgba(255,255,255,.16)!important;
+ border-left:4px solid #ed304d!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#252b37,#171c26)!important;
+}
+#sharedGaragePanel .shared-garage-search label{
+ display:block!important;margin:0 0 11px!important;color:#fff!important;
+ font-size:15px!important;font-weight:800!important;line-height:1.4!important;
+}
+#sharedGaragePanel .shared-garage-search-row{
+ display:flex!important;align-items:stretch!important;gap:10px!important;
+ width:100%!important;min-width:0!important;
+}
+#sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ flex:1 1 420px!important;width:100%!important;min-width:0!important;max-width:none!important;
+ box-sizing:border-box!important;min-height:54px!important;padding:13px 16px!important;
+ background:#fff!important;background-color:#fff!important;color:#171b22!important;
+ -webkit-text-fill-color:#171b22!important;border:2px solid #aeb8c5!important;
+ border-radius:9px!important;font-size:18px!important;font-weight:750!important;
+ line-height:1.4!important;letter-spacing:.06em!important;caret-color:#c62828!important;
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.07)!important;
+}
+#sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch::placeholder{
+ color:#667085!important;-webkit-text-fill-color:#667085!important;opacity:1!important;
+ font-size:15px!important;font-weight:500!important;letter-spacing:normal!important;
+}
+#sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch:focus{
+ outline:3px solid rgba(198,40,40,.25)!important;border-color:#c62828!important;
+ box-shadow:0 0 0 2px rgba(198,40,40,.14)!important;
+}
+#sharedGaragePanel .shared-garage-search-row button{
+ flex:0 0 auto!important;min-width:116px!important;min-height:54px!important;
+}
+#sharedGaragePanel #sharedGarageSearchResults{display:block!important;width:100%!important;margin-top:12px!important}
+@media(max-width:600px){
+ #sharedGaragePanel .shared-garage-search{padding:15px!important}
+ #sharedGaragePanel .shared-garage-search-row{flex-direction:column!important}
+ #sharedGaragePanel .shared-garage-search-row input#sharedGaragePlateSearch{flex:1 1 auto!important;min-height:52px!important;font-size:17px!important}
+ #sharedGaragePanel .shared-garage-search-row button{width:100%!important}
 }
 </style>
 </head>
