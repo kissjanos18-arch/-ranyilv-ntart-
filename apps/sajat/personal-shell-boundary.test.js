@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v110"/);
+ assert.match(worker,/const CACHE_VERSION = "v111"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v110"/);
+ assert.match(worker,/CACHE_VERSION = "v111"/);
 });
 
 
@@ -842,7 +842,7 @@ test("SAJÁT fejléc a MYSHIFT emblémát, kétszínű wordmarkot, logó alatti 
  assert.match(headerCss, /header \.brand-name span\{color:#f2f4f8!important\}/);
  assert.match(headerCss, /header \.brand-name strong\{color:#ff3658!important/);
  assert.match(headerCss, /grid-template-columns:max-content 40px/);
- assert.match(serviceWorker, /const CACHE_VERSION = "v110"/);
+ assert.match(serviceWorker, /const CACHE_VERSION = "v111"/);
  assert.match(serviceWorker, /"\.\/myshift-icon\.svg"/);
 });
 
@@ -930,7 +930,7 @@ test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyit
  assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
  assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
  assert.ok(css.includes('@media(max-width:600px)'));
- assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v110"'));
+ assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v111"'));
 });
 
 
