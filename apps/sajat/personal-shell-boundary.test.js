@@ -515,7 +515,9 @@ test("SAJÁT active GPS session is restored and cleared only through the authent
  assert.match(restore,/route\.storage\.getItem\("drive_active_session_v1"\)/);
  assert.doesNotMatch(restore,/localStorage\.getItem\(driveGpsStoreKey\)/);
  const stop=html.slice(html.indexOf("function stopDriveTracking("),html.indexOf("function restoreDriveGpsSession("));
- assert.match(stop,/if\(canPersistSession\)driveGpsSaveSession\(\)/);
+ assert.match(stop,/if\(!canPersistSession\)\{driveGpsSession=null;myshiftCloudBlockUnownedLocalWrite\(\);renderDriveGps\(\);return;\}/);
+ assert.match(stop,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
+ assert.ok(stop.indexOf("if(!persist())")<stop.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
 });
 
 test("SAJÁT reminder and milestone preferences are read and written in the owner namespace",()=>{
@@ -871,4 +873,23 @@ test("garage writes and notification actions fail closed without the current aut
  assert.match(entry,/function markPersonalNotificationRead\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
  assert.match(entry,/function deletePersonalNotification\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
  assert.match(entry,/garageVehicles=previousVehicles/);
+});
+
+test("manual driving records require the current owner and roll back failed save or delete",()=>{
+ const saveStart=entry.indexOf("function saveDrive(){"),saveEnd=entry.indexOf("\nfunction garageSafe",saveStart),save=entry.slice(saveStart,saveEnd);
+ const removeStart=entry.indexOf("function removeDrive(i){"),removeEnd=entry.indexOf("\n  function saveDrive",removeStart),remove=entry.slice(removeStart,removeEnd);
+ assert.match(save,/if\(!myshiftCloudCanWriteLocalState\(\)\)\{myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
+ assert.match(save,/drives\.push\(entry\);\s*if\(!persist\(\)\)\{drives\.pop\(\)/);
+ assert.match(save,/showSaveFeedback\("Vezetési bejegyzés elmentve"\)/);
+ assert.match(remove,/if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(remove,/const removed=drives\.splice\(i,1\)\[0\];\s*if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
+});
+test("GPS drive completion keeps its owner-bound session until the drive snapshot is saved and avoids duplicate completion",()=>{
+ const start=entry.indexOf("function startDriveTracking(){"),startEnd=entry.indexOf("\nfunction stopDriveTracking",start),startBody=entry.slice(start,startEnd);
+ const stop=entry.indexOf("function stopDriveTracking("),stopEnd=entry.indexOf("\nfunction restoreDriveGpsSession",stop),stopBody=entry.slice(stop,stopEnd);
+ assert.match(startBody,/driveId:"drive_gps_"/);
+ assert.match(stopBody,/const driveId=session\.driveId\|\|\("drive_gps_"/);
+ assert.match(stopBody,/drives\.some\(entry=>entry&&entry\.id===driveId\)/);
+ assert.match(stopBody,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
+ assert.ok(stopBody.indexOf("if(!persist())")<stopBody.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
 });
