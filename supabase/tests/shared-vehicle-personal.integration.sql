@@ -26,6 +26,12 @@ begin
   if (select current_odometer_km from public.shared_vehicles where id=v_vehicle_one) <> 87500 then
     raise exception 'A regisztráció egy régebbi helyi kilométeróra-állással felülírta a közös értéket.';
   end if;
+  if not exists(
+    select 1 from public.shared_vehicle_odometer_events
+    where vehicle_id=v_vehicle_one and odometer_km=87500 and previous_odometer_km=0
+  ) then
+    raise exception 'A SAJÁT GARAGE kezdeti kilométeróra-állása nem került eseményként rögzítésre.';
+  end if;
 
   -- Azonos rendszámú második jármű külön rekord marad.
   v_vehicle_two := public.myshift_register_personal_shared_vehicle(
