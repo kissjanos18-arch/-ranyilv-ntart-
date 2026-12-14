@@ -5177,6 +5177,37 @@ header #saveStatus{
 @media(max-width:760px){.system-health-trigger{margin-top:8px;padding:7px 11px;font-size:11px}.system-health-backdrop{padding:10px;align-items:end}.system-health-panel{max-height:86vh;border-radius:20px 20px 14px 14px;padding:18px}.system-health-foot{align-items:flex-start}}
 </style>
 
+
+<style id="myshift-header-status-stack">
+/* Header status stack: connection icons, system health, save status. */
+header{min-height:108px!important;padding-right:160px!important}
+header .brand-lockup{max-width:calc(100% - 145px)!important}
+header .connection-status-group{
+ position:absolute!important;top:12px!important;right:18px!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-end!important;
+ justify-content:flex-start!important;gap:7px!important;margin:0!important;
+ z-index:4!important;width:max-content!important;max-width:145px!important;
+}
+header .connection-icons-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;min-height:25px!important}
+header .system-health-trigger{display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;min-height:25px!important;margin:0!important;padding:2px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;font-size:10px!important;line-height:1.2!important;gap:7px!important;touch-action:manipulation!important;cursor:pointer!important;pointer-events:auto!important;position:relative!important;z-index:5!important}
+header .system-health-trigger[data-state="ok"]{color:#8ce4b5!important;background:transparent!important;border:0!important}
+header .system-health-trigger[data-state="warn"]{color:#ffd078!important;background:transparent!important;border:0!important}
+header .system-health-trigger[data-state="error"]{color:#ff8795!important;background:transparent!important;border:0!important}
+header #saveStatus{position:static!important;display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;margin:0!important;padding:0!important;background:transparent!important;font-size:9px!important;line-height:1.2!important;white-space:nowrap!important;cursor:pointer!important;touch-action:manipulation!important}
+header .connection-status,header .cloud-connection-status{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important}
+header .connection-status-icon{width:18px!important;height:18px!important;flex:0 0 18px!important}
+@media(max-width:760px){
+ header{min-height:108px!important;padding:10px 13px 10px!important;padding-right:145px!important}
+ header .brand-lockup{max-width:calc(100% - 125px)!important}
+ header .brand-lockup img{max-width:100%!important}
+ header .connection-status-group{top:max(9px,env(safe-area-inset-top))!important;right:11px!important;gap:5px!important;max-width:128px!important}
+ header .connection-icons-row{gap:10px!important;min-height:22px!important}
+ header .connection-status,header .cloud-connection-status{width:22px!important;height:22px!important;min-width:22px!important;flex:0 0 22px!important}
+ header .connection-status-icon{width:16px!important;height:16px!important;flex:0 0 16px!important}
+ header .system-health-trigger{min-height:24px!important;font-size:9px!important;gap:6px!important}
+ header #saveStatus{font-size:8px!important}
+}
+</style>
 </head>
 <body class="myshift-app-sajat">
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -5195,12 +5226,14 @@ header #saveStatus{
 <header>
 <div class="brand-lockup"><picture class="brand-mark"><img src="myshift-logo.svg" alt="MYSHIFT" width="640" height="190"></picture><div class="brand-copy"><div class="brand-user"><h1 id="heading">Felhasználó</h1><button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()" aria-label="Értesítések" title="Személyes értesítések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="myshiftPersonalNotificationBadge" class="myshift-personal-notification-badge" hidden>0</span></button><span>SAJÁT MUNKANAPLÓ</span></div></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
-  <div id="saveStatus" role="button" tabindex="0" aria-live="polite" aria-label="Mentési állapot" onclick="myshiftOpenSaveIssue()" onkeydown="if((event.key==='Enter'||event.key===' ')&&window.MYSHIFT_SAVE_ISSUE){event.preventDefault();myshiftOpenSaveIssue()}">● Adatok mentve</div>
-  <div class="connection-status-group" aria-label="Kapcsolati állapotok">
-  <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
-  <button type="button" class="system-health-trigger" data-state="pending" onclick="myshiftOpenSystemHealth()" aria-haspopup="dialog" aria-controls="myshiftSystemHealthPanel"><span class="system-health-trigger-dot" aria-hidden="true"></span><span>Rendszerállapot</span></button>
-  <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
-</div>
+  <div class="connection-status-group" aria-label="Kapcsolati és rendszerállapotok">
+   <div class="connection-icons-row">
+    <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
+    <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
+   </div>
+   <button type="button" class="system-health-trigger" data-state="pending" onclick="myshiftOpenSystemHealth()" aria-haspopup="dialog" aria-controls="myshiftSystemHealthPanel"><span class="system-health-trigger-dot" aria-hidden="true"></span><span>Rendszerállapot</span></button>
+   <div id="saveStatus" role="button" tabindex="0" aria-live="polite" aria-label="Mentési állapot" onclick="myshiftOpenSaveIssue()" onkeydown="if((event.key==='Enter'||event.key===' ')&&window.MYSHIFT_SAVE_ISSUE){event.preventDefault();myshiftOpenSaveIssue()}">● Adatok mentve</div>
+  </div>
 
 </header>
 <div id="myshiftSystemHealthPanel" class="system-health-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="systemHealthTitle" onclick="if(event.target===this)myshiftCloseSystemHealth()">
