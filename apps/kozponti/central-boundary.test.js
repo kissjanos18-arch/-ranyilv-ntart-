@@ -463,3 +463,25 @@ test("KÖZPONTI startup does not treat a transient getSession failure as sign-ou
   assert.match(startup,/if \(!window\.MYSHIFT_RUNTIME\.ready\)/);
   assert.doesNotMatch(startup,/showSignedOut\("A biztonságos kapcsolat nem érhető el\."/);
 });
+
+
+test("KÖZPONTI kézi belépés aktív marad a háttérben futó session- és jogosultságellenőrzés alatt",()=>{
+  const start=app.indexOf("async function applySession(state)");
+  const end=app.indexOf('queryAll("[data-central-tab]").forEach',start);
+  const handler=app.slice(start,end);
+  assert.doesNotMatch(handler,/central-login-button"\)\.disabled = true/);
+  assert.match(app,/function syncLoginButton\(\)/);
+  assert.match(app,/button\.disabled = loginInFlight \|\| !form\.checkValidity\(\)/);
+  assert.match(app,/\$\("central-email"\)\.addEventListener\("input", syncLoginButton\)/);
+  assert.match(app,/\$\("central-password"\)\.addEventListener\("input", syncLoginButton\)/);
+  assert.match(app,/loginInFlight = true;[\s\S]*?await window\.MYSHIFT_RUNTIME\.signIn\(email, password\)[\s\S]*?finally \{[\s\S]*?loginInFlight = false/);
+});
+
+test("KÖZPONTI Belépés gomb csak hiányos űrlapnál vagy aktív belépési kérés közben tiltott",()=>{
+  assert.match(html,/id="central-login-button" type="submit"/);
+  assert.match(html,/id="central-email" type="email"[^>]*required/);
+  assert.match(html,/id="central-password" type="password"[^>]*required/);
+  const css=fs.readFileSync(path.join(root,"central.css"),"utf8");
+  assert.match(css,/\.central-primary:not\(:disabled\)/);
+  assert.match(css,/\.central-primary:disabled/);
+});
