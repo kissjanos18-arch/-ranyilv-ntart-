@@ -31,20 +31,18 @@ jobs:
           --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - name: Set up PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
       - name: Apply minimal Supabase fixture and shared vehicle migration
         env:
           PGPASSWORD: postgres
         run: |
-          psql -h 127.0.0.1 -U postgres -d myshift_test -v ON_ERROR_STOP=1 \
-            -f supabase/tests/shared-vehicle-postgres-fixture.sql \
-            -f supabase/migrations/20261214100000_myshift_212_shared_vehicle_governance_foundation.sql
+          docker run --rm --network host -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -e PGPASSWORD=postgres postgres:16 \
+            psql -h 127.0.0.1 -U postgres -d myshift_test -v ON_ERROR_STOP=1 \
+            -f /workspace/supabase/tests/shared-vehicle-postgres-fixture.sql \
+            -f /workspace/supabase/migrations/20261214100000_myshift_212_shared_vehicle_governance_foundation.sql
       - name: Verify RLS, approvals, revocation and idempotent odometer behavior
-        env:
-          PGPASSWORD: postgres
         run: |
-          psql -h 127.0.0.1 -U postgres -d myshift_test -v ON_ERROR_STOP=1 \
-            -f supabase/tests/shared-vehicle-postgres.integration.sql
+          docker run --rm --network host -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -e PGPASSWORD=postgres postgres:16 \
+            psql -h 127.0.0.1 -U postgres -d myshift_test -v ON_ERROR_STOP=1 \
+            -f /workspace/supabase/tests/shared-vehicle-postgres.integration.sql
