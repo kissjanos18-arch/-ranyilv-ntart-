@@ -79,7 +79,7 @@ create table if not exists public.shared_vehicle_requests (
   vehicle_id uuid not null references public.shared_vehicles(id) on delete restrict,
   requester_user_id uuid references auth.users(id) on delete set null,
   requester_organization_id uuid references public.organizations(id) on delete restrict,
-  owner_user_id uuid references auth.users(id) on delete restrict,
+  owner_user_id uuid, -- retained as an ownership reference; account deletion must not be blocked
   owner_organization_id uuid references public.organizations(id) on delete restrict,
   requested_scope text not null check (requested_scope in ('user','organization')),
   requested_role text not null default 'driver'
