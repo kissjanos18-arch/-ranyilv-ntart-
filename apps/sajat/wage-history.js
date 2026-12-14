@@ -18,7 +18,8 @@ function add(history,legacyRate,rate,effectiveFrom,createdAt){
  const rows=normalize(history,legacyRate);if(rows.some(x=>x.effectiveFrom===effectiveFrom))throw new Error("Erre a dátumra már van bérváltozás. Módosítás helyett válassz másik kezdődátumot.");
  const previousRate=rateAt(rows,effectiveFrom,legacyRate);
  const entry={id:"wage-"+effectiveFrom+"-"+String(createdAt||new Date().toISOString()),effectiveFrom,rate:amount,previousRate,createdAt:createdAt||new Date().toISOString(),source:"user"};
- const sorted=[...rows,entry].sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));\n return sorted.map((row,index)=>index===0?row:{...row,previousRate:sorted[index-1].rate});
+ const sorted=[...rows,entry].sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+ return sorted.map((row,index)=>index===0?row:{...row,previousRate:sorted[index-1].rate});
 }
 root.MYSHIFT_WAGE_HISTORY=Object.freeze({validDate,normalize,rateAt,add});
 })(typeof window!=="undefined"?window:globalThis);
