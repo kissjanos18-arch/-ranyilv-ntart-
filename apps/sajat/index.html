@@ -8554,7 +8554,10 @@ async function sharePersonalGarageVehicle(localId){
  if(myshiftCloudUser?.id!==ownerId)return;
  if(error){sharedGarageSetStatus("A jármű megosztása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
  v.sharedVehicleId=data;if(!persist()){v.sharedVehicleId=oldId;sharedGarageSetStatus("A közös jármű létrejött, de a helyi kapcsolat mentése nem sikerült. Ismételd meg a megosztást; a szerveroldali művelet idempotens.",true);return;}
- sharedGarageSetStatus("A jármű megosztása aktív. Más felhasználó csak jóváhagyás után férhet hozzá.");renderGarage();await loadSharedGarageData(true);
+ const {error:odometerError}=await myshiftSupabase.rpc("myshift_sync_personal_shared_vehicle_odometer",{p_source_local_vehicle_id:String(v.id),p_current_odometer_km:garageCurrentKm(v)});
+ if(myshiftCloudUser?.id!==ownerId)return;
+ if(odometerError){sharedGarageSetStatus("A jármű megosztása aktív, de a közös kilométeróra frissítése nem sikerült: "+(odometerError.message||"adatbázishiba"),true);renderGarage();await loadSharedGarageData(true);return;}
+ sharedGarageSetStatus("A jármű megosztása aktív, a közös kilométeróra naprakész. Más felhasználó csak jóváhagyás után férhet hozzá.");renderGarage();await loadSharedGarageData(true);
 }
 async function searchSharedVehiclesByPlate(){
  const ownerId=myshiftCloudUser?.id,plate=$("sharedGaragePlateSearch")?.value?.trim()||"",host=$("sharedGarageSearchResults");
