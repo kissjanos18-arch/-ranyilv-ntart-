@@ -11,6 +11,7 @@ declare
   v_repeat uuid;
   v_count integer;
   v_request uuid;
+  v_access uuid;
 begin
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   v_vehicle_one := public.myshift_register_personal_shared_vehicle(
@@ -51,6 +52,16 @@ begin
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   if not public.myshift_review_shared_vehicle_request(v_request,'approved','SAJÁT GARAGE teszt jóváhagyás') then
     raise exception 'A tulajdonosi jóváhagyás nem működik a keresésből indított kérelemnél.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_owner::text,true);
+  select id into v_access from public.shared_vehicle_access
+  where vehicle_id=v_vehicle_one and user_id=v_driver and status='active';
+  if not public.myshift_revoke_shared_vehicle_access(v_access,'teszt visszavonás') then
+    raise exception 'A megosztott járműhozzáférés visszavonása sikertelen.';
+  end if;
+  if not exists(select 1 from public.shared_vehicle_requests where id=v_request and status='cancelled') then
+    raise exception 'A visszavont hozzáférés kérelme nem vált cancelled állapotúvá.';
   end if;
 
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
