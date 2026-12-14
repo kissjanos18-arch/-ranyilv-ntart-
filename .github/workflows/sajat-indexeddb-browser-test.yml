@@ -11,6 +11,7 @@ on:
       - "apps/sajat/personal-file-utils.test.js"
       - "apps/sajat/indexeddb-migration.js"
       - "apps/sajat/indexeddb-browser.integration.test.js"
+      - "apps/sajat/garage-notifications-browser.e2e.test.js"
       - "apps/pwa-browser-smoke.integration.test.js"
       - "apps/root-service-worker-boundary.test.js"
       - "service-worker.js"
@@ -47,6 +48,24 @@ jobs:
           MYSHIFT_BROWSER: webkit
         timeout-minutes: 5
         run: node --test --test-reporter=spec --test-timeout=60000 --test-force-exit apps/pwa-browser-smoke.integration.test.js
+
+  garage-notifications-chromium:
+    name: SAJÁT GARAGE notification browser E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        timeout-minutes: 4
+        run: npx playwright install chromium
+      - name: Run GARAGE notification end-to-end browser tests
+        run: node --test --test-reporter=spec --test-timeout=60000 --test-force-exit apps/sajat/garage-notifications-browser.e2e.test.js
 
   webkit-indexeddb:
     name: WebKit native IndexedDB integration
