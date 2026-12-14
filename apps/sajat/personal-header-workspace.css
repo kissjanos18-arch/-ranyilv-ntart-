@@ -174,3 +174,41 @@ header #saveStatus[data-state="saved"]{background:rgba(46,157,80,.15);color:#55d
 header #saveStatus[data-state="pending"]{background:rgba(210,145,45,.16);color:#f2bd67!important;border:1px solid rgba(242,189,103,.38)}
 header #saveStatus[data-state="error"]{cursor:pointer;background:rgba(190,35,62,.22);color:#ff7187!important;border:1px solid rgba(255,87,115,.72);box-shadow:0 0 16px rgba(255,48,79,.16)}
 header #saveStatus[data-state="error"]:hover,header #saveStatus[data-state="error"]:focus-visible{outline:2px solid rgba(255,113,135,.55);outline-offset:3px}
+
+/* Kért fejléc-elrendezés: logó + kétszínű wordmark felül, név és harang alatta. */
+header .brand-lockup{
+ display:flex!important;align-items:flex-start!important;flex-wrap:nowrap!important;
+ gap:12px!important;
+}
+header .brand-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important;min-width:0!important}
+header .brand-name{
+ font-size:clamp(28px,3.2vw,38px)!important;
+ line-height:1!important;letter-spacing:1.5px!important;font-weight:900!important;
+ color:#f2f4f8!important;
+}
+header .brand-name::first-letter{color:#f2f4f8!important}
+header .brand-user{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 40px!important;
+ grid-template-rows:auto auto!important;align-items:center!important;
+ gap:2px 9px!important;margin:0!important;min-width:0!important;
+}
+header .brand-user h1{grid-column:1!important;grid-row:1!important;margin:0!important}
+header .brand-user .myshift-header-notification-button{
+ grid-column:2!important;grid-row:1 / span 2!important;
+ width:40px!important;height:40px!important;min-width:40px!important;
+}
+@media(max-width:760px){
+ header .brand-lockup{align-items:flex-start!important;gap:9px!important}
+ header .brand-copy{gap:7px!important}
+ header .brand-name{font-size:clamp(25px,7vw,32px)!important;letter-spacing:1px!important}
+ header .brand-user{grid-template-columns:minmax(0,1fr) 36px!important;gap:2px 7px!important}
+ header .brand-user h1{font-size:clamp(16px,4.7vw,20px)!important}
+ header .brand-user .myshift-header-notification-button{width:36px!important;height:36px!important;min-width:36px!important}
+}
+@media(max-width:380px){
+ header .brand-name{font-size:24px!important}
+ header .brand-user{grid-template-columns:minmax(0,1fr) 32px!important}
+ header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
+}
+/* A wordmark két színe megbízhatóan, a szöveg szerkezetének módosítása nélkül. */
+header .brand-name{background:linear-gradient(90deg,#f2f4f8 0 34%,#ff3658 34% 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
