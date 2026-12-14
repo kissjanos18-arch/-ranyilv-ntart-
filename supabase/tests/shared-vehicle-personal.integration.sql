@@ -11,6 +11,7 @@ declare
   v_repeat uuid;
   v_count integer;
   v_request uuid;
+  v_request_repeat uuid;
   v_access uuid;
 begin
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
@@ -55,10 +56,21 @@ begin
   end if;
 
   v_request := public.myshift_request_shared_vehicle_access(v_vehicle_one,'user',null,'driver');
+  v_request_repeat := public.myshift_request_shared_vehicle_access(v_vehicle_one,'user',null,'driver');
+  if v_request_repeat <> v_request then
+    raise exception 'Az ismételt függő kérelem duplikált rekordot hozott létre.';
+  end if;
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   if not public.myshift_review_shared_vehicle_request(v_request,'approved','SAJÁT GARAGE teszt jóváhagyás') then
     raise exception 'A tulajdonosi jóváhagyás nem működik a keresésből indított kérelemnél.';
   end if;
+  perform set_config('request.jwt.claim.sub',v_driver::text,true);
+  begin
+    perform public.myshift_request_shared_vehicle_access(v_vehicle_one,'user',null,'driver');
+    raise exception 'Már aktív hozzáférés mellett új kérelmet engedélyezett a rendszer.';
+  exception when unique_violation then
+    null;
+  end;
 
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   select id into v_access from public.shared_vehicle_access
