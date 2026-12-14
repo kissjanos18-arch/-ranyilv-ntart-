@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/shared-vehicle-postgres-*.sql"
+      - "supabase/tests/shared-vehicle-personal.integration.sql"
       - ".github/workflows/shared-vehicle-postgres-test.yml"
   workflow_dispatch:
 
@@ -39,10 +40,12 @@ jobs:
             -e PGPASSWORD=postgres postgres:16 \
             psql -h 127.0.0.1 -U postgres -d myshift_test -v ON_ERROR_STOP=1 \
             -f /workspace/supabase/tests/shared-vehicle-postgres-fixture.sql \
-            -f /workspace/supabase/migrations/20261214100000_myshift_212_shared_vehicle_governance_foundation.sql
+            -f /workspace/supabase/migrations/20261214100000_myshift_212_shared_vehicle_governance_foundation.sql \
+            -f /workspace/supabase/migrations/20261214103000_myshift_213_sajat_shared_vehicle_lookup.sql
       - name: Verify RLS, approvals, revocation and idempotent odometer behavior
         run: |
           docker run --rm --network host -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -e PGPASSWORD=postgres postgres:16 \
             psql -h 127.0.0.1 -U postgres -d myshift_test -v ON_ERROR_STOP=1 \
-            -f /workspace/supabase/tests/shared-vehicle-postgres.integration.sql
+            -f /workspace/supabase/tests/shared-vehicle-postgres.integration.sql \
+            -f /workspace/supabase/tests/shared-vehicle-personal.integration.sql

@@ -398,3 +398,22 @@ header .brand-lockup .brand-user .myshift-personal-notification-badge[hidden]{di
  header .brand-lockup .brand-user h1{font-size:14px!important}
  header .brand-lockup .brand-user .myshift-header-notification-button{width:29px!important;height:29px!important;min-width:29px!important}
 }
+
+/* SAJÁT GARAGE – közös járművek */
+.shared-garage-panel{margin-top:18px!important;border:1px solid rgba(255,255,255,.09)!important;background:linear-gradient(145deg,#171c26,#10141c)!important}
+.shared-garage-status{margin:12px 0;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.045);color:#cbd2de;font-size:13px}
+.shared-garage-status.is-error{color:#ff8795;border:1px solid rgba(237,52,79,.35)}
+.shared-garage-status.is-success{color:#a8e0bd}
+.shared-garage-search{margin:14px 0 18px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.14)}
+.shared-garage-search-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.shared-garage-search-row input{flex:1;min-width:0}
+.shared-garage-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.shared-garage-columns>section{min-width:0;padding:13px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.12)}
+.shared-garage-columns h4{margin:0 0 10px;color:#f0f2f6;font-size:14px}
+.shared-garage-item{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:11px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.035);color:#dce1ea;font-size:13px;overflow-wrap:anywhere}
+.shared-garage-item strong{color:#fff;font-size:14px}
+.shared-garage-item small,.shared-garage-empty{color:#9ba5b5;font-size:12px}
+.shared-garage-access-row,.shared-garage-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.shared-garage-empty{margin:8px 0}
+.shared-garage-item button{align-self:flex-start}
+@media(max-width:760px){.shared-garage-columns{grid-template-columns:minmax(0,1fr)}.shared-garage-search-row{align-items:stretch;flex-direction:column}.shared-garage-search-row button{width:100%}}

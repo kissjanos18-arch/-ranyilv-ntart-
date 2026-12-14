@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v112"/);
+ assert.match(worker,/const CACHE_VERSION = "v113"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v112"/);
+ assert.match(worker,/const CACHE_VERSION = "v113"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v112"/);
+ assert.match(worker,/CACHE_VERSION = "v113"/);
 });
 
 
@@ -845,7 +845,7 @@ test("SAJÁT fejléc a KÖZPONTI azonos MYSHIFT wordmarkját, alatta a névsort 
  assert.ok(css.includes("grid-template-columns:max-content 38px"));
  assert.ok(css.includes("grid-column:2!important"));
  const sw=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
- assert.ok(sw.includes('const CACHE_VERSION = "v112"'));
+ assert.ok(sw.includes('const CACHE_VERSION = "v113"'));
  assert.ok(sw.includes('"./myshift-logo.svg"'));
 });
 
@@ -888,7 +888,7 @@ test("manual driving records require the current owner and roll back failed save
  const saveStart=entry.indexOf("function saveDrive(){"),saveEnd=entry.indexOf("\nfunction garageSafe",saveStart),save=entry.slice(saveStart,saveEnd);
  const removeStart=entry.indexOf("function removeDrive(i){"),removeEnd=entry.indexOf("\n  function saveDrive",removeStart),remove=entry.slice(removeStart,removeEnd);
  assert.match(save,/if\(!myshiftCloudCanWriteLocalState\(\)\)\{myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
- assert.match(save,/drives\.push\(entry\);\s*if\(!persist\(\)\)\{drives\.pop\(\)/);
+ assert.match(save,/drives\.push\(entry\);[\s\S]*?if\(!persist\(\)\)\{drives\.pop\(\)/);
  assert.match(save,/showSaveFeedback\("Vezetési bejegyzés elmentve"\)/);
  assert.match(remove,/if\(!myshiftCloudCanWriteLocalState\(\)\)/);
  assert.match(remove,/const removed=drives\.splice\(i,1\)\[0\];\s*if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
@@ -933,7 +933,7 @@ test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyit
  assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
  assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
  assert.ok(css.includes('@media(max-width:600px)'));
- assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v112"'));
+ assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v113"'));
 });
 
 
@@ -952,4 +952,36 @@ test("GARAGE kilométer- és műszaki értesítései vezetési mentés után is 
  assert.ok(gps.includes("garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();"));
  assert.ok(entry.includes('document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")'));
  assert.ok(entry.includes('window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")'));
+});
+
+test("SAJÁT GARAGE közös járműkezelése elkülöníti a naplót és használja a jóváhagyási RPC-kat",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('id="sharedGaragePanel"'));
+ assert.ok(html.includes('function sharePersonalGarageVehicle(localId)'));
+ assert.ok(html.includes('function searchSharedVehiclesByPlate()'));
+ assert.ok(html.includes('myshift_find_shared_vehicles_by_plate'));
+ assert.ok(html.includes('myshift_request_shared_vehicle_access'));
+ assert.ok(html.includes('myshift_review_shared_vehicle_request'));
+ assert.ok(html.includes('myshift_revoke_shared_vehicle_access'));
+ assert.ok(html.includes('myshift_add_shared_vehicle_trip_distance'));
+ assert.ok(html.includes('sharedOdometerIdempotencyKey'));
+ assert.ok(html.includes('p_distance_km:km'));
+ assert.ok(html.includes('value="shared:'));
+ assert.ok(html.includes('sharedGarageCache?.vehicles'));
+ assert.ok(html.includes('function sharedGarageResolveVehicleId(entry)'));
+ assert.ok(html.includes('function sharedGarageClearPanel()'));
+ assert.ok(html.includes('myshiftCloudUser?.id!==uid||sequence!==sharedGarageLoadSequence'));
+
+ assert.ok(html.includes('p_distance_km:km'));
+ assert.ok(html.includes('function stopDriveTracking(cancelled=false)'));
+ assert.ok(html.includes('savedDriveEntry.sharedVehicleId=sharedVehicleId'));
+
+ assert.ok(html.includes('A személyes vezetési naplód nem lesz megosztva'));
+ const migration=fs.readFileSync(path.join(__dirname,"../../supabase/migrations/20261214103000_myshift_213_sajat_shared_vehicle_lookup.sql"),"utf8");
+ assert.ok(migration.includes("myshift_register_personal_shared_vehicle"));
+ assert.ok(migration.includes("myshift_find_shared_vehicles_by_plate"));
+ assert.ok(migration.includes("limit 10"));
+ assert.ok(migration.includes("revoke all on function public.myshift_find_shared_vehicles_by_plate(text)"));
+ assert.doesNotMatch(migration,/unique\s*\(\s*normalized_plate/i);
+ assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v113"'));
 });
