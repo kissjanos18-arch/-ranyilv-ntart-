@@ -212,3 +212,92 @@ header .brand-user .myshift-header-notification-button{
 }
 /* A wordmark két színe megbízhatóan, a szöveg szerkezetének módosítása nélkül. */
 header .brand-name{background:linear-gradient(90deg,#f2f4f8 0 34%,#ff3658 34% 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
+
+
+/* Végleges SAJÁT fejléc-rács: a név a logó alatt, nem a wordmark alatt. */
+header .brand-lockup{
+ display:grid!important;
+ grid-template-columns:58px minmax(0,1fr)!important;
+ grid-template-rows:auto auto!important;
+ align-items:center!important;
+ justify-content:start!important;
+ column-gap:12px!important;
+ row-gap:7px!important;
+ position:relative!important;
+ width:100%!important;
+ min-width:0!important;
+ padding-right:92px!important;
+}
+header .brand-lockup picture.brand-mark{
+ grid-column:1!important;grid-row:1!important;
+ display:block!important;flex:0 0 58px!important;
+ width:58px!important;height:58px!important;min-width:58px!important;
+}
+header .brand-lockup picture.brand-mark img{
+ display:block!important;width:58px!important;height:58px!important;
+ max-width:58px!important;max-height:58px!important;object-fit:contain!important;
+}
+header .brand-copy{display:contents!important}
+header .brand-name{
+ grid-column:2!important;grid-row:1!important;
+ align-self:center!important;justify-self:start!important;
+ display:flex!important;align-items:baseline!important;gap:0!important;
+ white-space:nowrap!important;
+ font-size:clamp(28px,3.2vw,36px)!important;
+ line-height:1!important;letter-spacing:1.5px!important;font-weight:900!important;
+ background:none!important;-webkit-background-clip:border-box!important;
+ -webkit-text-fill-color:initial!important;color:inherit!important;
+}
+header .brand-name span{color:#f2f4f8!important}
+header .brand-name strong{color:#ff3658!important;font-weight:900!important}
+header .brand-user{
+ grid-column:1 / -1!important;grid-row:2!important;
+ display:grid!important;grid-template-columns:max-content 40px!important;
+ grid-template-rows:auto auto!important;align-items:center!important;
+ justify-content:start!important;gap:2px 9px!important;
+ width:max-content!important;max-width:100%!important;min-width:0!important;
+ margin:0!important;position:relative!important;
+}
+header .brand-user h1{
+ grid-column:1!important;grid-row:1!important;
+ margin:0!important;white-space:nowrap!important;
+ color:#d9b99b!important;font-size:clamp(17px,2vw,22px)!important;line-height:1.15!important;
+}
+header .brand-user>span{
+ grid-column:1!important;grid-row:2!important;
+ color:#aeb5c5!important;font-size:8px!important;
+ font-weight:800!important;letter-spacing:2px!important;line-height:1.2!important;
+}
+header .brand-user .myshift-header-notification-button{
+ grid-column:2!important;grid-row:1 / span 2!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:40px!important;height:40px!important;min-width:40px!important;
+ margin:0!important;
+}
+@media(max-width:760px){
+ header .brand-lockup{
+  grid-template-columns:58px minmax(0,1fr)!important;
+  column-gap:10px!important;row-gap:7px!important;
+  padding-right:72px!important;
+ }
+ header .brand-lockup picture.brand-mark,
+ header .brand-lockup picture.brand-mark img{
+  width:58px!important;height:58px!important;max-width:58px!important;max-height:58px!important;
+ }
+ header .brand-lockup picture.brand-mark{flex-basis:58px!important;min-width:58px!important}
+ header .brand-name{font-size:clamp(27px,7vw,34px)!important;letter-spacing:1px!important}
+ header .brand-user{grid-template-columns:max-content 36px!important;column-gap:7px!important}
+ header .brand-user h1{font-size:clamp(16px,4.7vw,20px)!important}
+ header .brand-user>span{font-size:7px!important;letter-spacing:1.5px!important}
+ header .brand-user .myshift-header-notification-button{width:36px!important;height:36px!important;min-width:36px!important}
+}
+@media(max-width:380px){
+ header .brand-lockup{grid-template-columns:50px minmax(0,1fr)!important;column-gap:8px!important;padding-right:64px!important}
+ header .brand-lockup picture.brand-mark,
+ header .brand-lockup picture.brand-mark img{width:50px!important;height:50px!important;max-width:50px!important;max-height:50px!important}
+ header .brand-lockup picture.brand-mark{flex-basis:50px!important;min-width:50px!important}
+ header .brand-name{font-size:25px!important}
+ header .brand-user{grid-template-columns:max-content 32px!important;column-gap:5px!important}
+ header .brand-user h1{font-size:15px!important}
+ header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
+}
