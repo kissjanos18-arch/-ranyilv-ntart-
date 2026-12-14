@@ -8592,7 +8592,7 @@ async function garageSyncDriveToSharedVehicleNow(entry,sharedVehicleId){
    if(result.error)throw result.error;
   }
   entry.sharedOdometerSyncStatus="synced";persist();sharedGarageSetStatus("A közös kilométeróra frissült.");
-  if(sharedGarageCache.loaded){const refreshed=await readCurrent();if(!refreshed.error){const row=sharedGarageCache.vehicles.find(v=>v.id===sharedVehicleId);if(row)row.current_odometer_km=refreshed.data?.current_odometer_km;renderSharedGaragePanel();renderGarage();}}
+  if(typeof sharedGarageCache!=="undefined"&&sharedGarageCache.loaded){const refreshed=await readCurrent();if(!refreshed.error){const row=sharedGarageCache.vehicles.find(v=>v.id===sharedVehicleId);if(row)row.current_odometer_km=refreshed.data?.current_odometer_km;renderSharedGaragePanel();renderGarage();}}
  }catch(e){entry.sharedOdometerSyncStatus="error";persist();sharedGarageSetStatus("A személyes vezetési bejegyzés elmentve maradt, de a közös kilométeróra szinkronja nem sikerült. A GARAGE-ban újrapróbálható. "+(e.message||""),true);}
 }
 function garageSyncDriveToSharedVehicle(entry){
