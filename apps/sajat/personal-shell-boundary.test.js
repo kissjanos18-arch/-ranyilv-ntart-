@@ -71,7 +71,7 @@ test("SAJÁT app boundary stylesheet is loaded and precached",()=>{
  assert.match(css,/body\.myshift-app-sajat/);
  assert.match(css,/\.workspace-switch-row/);
  assert.match(css,/#workspaceSwitcherDialog/);
- assert.match(css,/#myshiftHeaderNotificationButton/);
+ assert.doesNotMatch(css,/#myshiftHeaderNotificationButton|\.myshift-header-notification-button/);
  assert.match(css,/\[id\^="company"\]/);
  assert.match(css,/\[id\^="platform"\]/);
 });
@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v104"/);
+ assert.match(worker,/const CACHE_VERSION = "v106"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v104"/);
+ assert.match(worker,/const CACHE_VERSION = "v106"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v104"/);
+ assert.match(worker,/CACHE_VERSION = "v106"/);
 });
 
 
@@ -825,4 +825,27 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
  assert.ok(guard<beginCopy,"the target guard must run before entering the copy phase");
  assert.ok(guard<merge,"the target guard must run before existing-target merge");
  assert.ok(guard<copyEngine,"the target guard must run before database copying");
+});
+
+
+test("SAJÁT mobilfejléc megtartja a saját MYSHIFT emblémát a felhasználónév mellett",()=>{
+ assert.match(entry,/<picture class="brand-mark">[\s\S]*?<source media="\(max-width:760px\)" srcset="\.\/myshift-icon\.svg">[\s\S]*?<img src="myshift-logo\.svg"/);
+ const headerCss=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
+ assert.doesNotMatch(headerCss,/header \.brand-lockup img\{display:none!important\}/);
+ assert.match(headerCss,/header \.brand-lockup picture\.brand-mark img\{display:block!important\}/);
+ assert.match(headerCss,/width:38px!important;height:38px!important/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v106"/);
+ assert.match(serviceWorker,/"\.\/myshift-icon\.svg"/);
+});
+
+
+test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül marad",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.match(html,/<span class="myshift-header-notification-button" role="img" aria-label="Értesítések hamarosan"/);
+ assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"\/>/);
+ assert.doesNotMatch(html,/myshiftCompanyOpenNotifications|companyNotificationBadge/);
+ const boundary=fs.readFileSync(path.join(__dirname,"personal-app-boundary.css"),"utf8");
+ assert.doesNotMatch(boundary,/#myshiftHeaderNotificationButton/);
+ assert.match(boundary,/#workspaceSwitcherDialog/);
+ assert.match(boundary,/\.workspace-switch-row/);
 });
