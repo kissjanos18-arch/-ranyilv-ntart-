@@ -3,8 +3,63 @@
     let myshiftCompanyLastAuthRevision=-1;
     const myshiftCurrentWorkspace=()=> "company";
     function myshiftCloudStatus(message,isError=false){const el=document.getElementById("companyCloudStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b99":"";}}
-    function syncMobileActiveGroup(page){document.querySelectorAll(".company-shell-nav button[data-page]").forEach(button=>{const active=button.dataset.page===page;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});}
-    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);}
+    function syncMobileActiveGroup(page){
+      const nav=document.querySelector("nav.glass-nav");if(!nav)return;
+      const pageGroups={home:"",calendar:"MUNKAVÉGZÉS",timeline:"MUNKAVÉGZÉS",employees:"MUNKAVÉGZÉS",schedule:"MUNKAVÉGZÉS","daily-report":"MUNKAVÉGZÉS",driving:"MUNKAVÉGZÉS",garage:"JÁRMŰVEK","inspection-expiries":"JÁRMŰVEK",monthly:"PÉNZÜGYEK","my-payroll":"PÉNZÜGYEK",statistics:"ELEMZÉSEK",yearly:"ELEMZÉSEK",projects:"PROJEKTEK","project-map":"PROJEKTEK","job-file":"PROJEKTEK",vault:"RENDSZER",notifications:"RENDSZER",settings:"RENDSZER"};
+      const activeLabel=pageGroups[page]||"";
+      nav.querySelectorAll(".nav-group").forEach(group=>{
+        const label=(group.querySelector(".nav-group-label")?.textContent||"").trim().toUpperCase();
+        const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")?group.previousElementSibling:null;
+        const active=!!activeLabel&&label===activeLabel;
+        if(toggle){toggle.classList.toggle("active",active);toggle.setAttribute("aria-current",active?"location":"false");}
+      });
+      nav.querySelectorAll("button[data-page]").forEach(button=>{
+        const active=button.dataset.page===page;
+        button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");
+      });
+    }
+    function setupMobileGroupNavigation(){
+      const nav=document.querySelector("nav.glass-nav");if(!nav||nav.dataset.mobileGroupsReady==="true")return;
+      nav.dataset.mobileGroupsReady="true";
+      const configs={"MUNKAVÉGZÉS":["Munkavégzés","▣"],"JÁRMŰVEK":["Járművek","◈"],"PÉNZÜGYEK":["Pénzügyek","₣"],"ELEMZÉSEK":["Elemzések","▥"],"PROJEKTEK":["Projektek","▱"],"RENDSZER":["Rendszer","⚙"]};
+      const groups=[...nav.querySelectorAll(".nav-group")];
+      groups.forEach(group=>{
+        const label=(group.querySelector(".nav-group-label")?.textContent||"").trim().toUpperCase();
+        const config=configs[label];if(!config)return;
+        const toggle=document.createElement("button");toggle.type="button";toggle.className="mobile-group-toggle";
+        toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label",config[0]+" menü");
+        toggle.innerHTML='<span class="nav-icon" aria-hidden="true">'+config[1]+'</span><span>'+config[0]+'</span>';
+        toggle.addEventListener("click",event=>{
+          event.stopPropagation();const willOpen=!group.classList.contains("mobile-open");
+          groups.forEach(other=>{
+            other.classList.toggle("mobile-open",other===group&&willOpen);
+            const otherToggle=other.previousElementSibling?.classList.contains("mobile-group-toggle")?other.previousElementSibling:null;
+            if(otherToggle)otherToggle.setAttribute("aria-expanded",String(other===group&&willOpen));
+          });
+          syncMobileActiveGroup(nav.querySelector("button[data-page][aria-current='page']")?.dataset.page||"home");
+        });
+        nav.insertBefore(toggle,group);
+      });
+      nav.addEventListener("click",event=>{
+        const pageButton=event.target.closest("button[data-page]");if(!pageButton)return;
+        groups.forEach(group=>{
+          group.classList.remove("mobile-open");
+          const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")?group.previousElementSibling:null;
+          if(toggle)toggle.setAttribute("aria-expanded","false");
+        });
+        syncMobileActiveGroup(pageButton.dataset.page);
+      });
+      document.addEventListener("click",event=>{
+        if(nav.contains(event.target))return;
+        groups.forEach(group=>{
+          group.classList.remove("mobile-open");
+          const toggle=group.previousElementSibling?.classList.contains("mobile-group-toggle")?group.previousElementSibling:null;
+          if(toggle)toggle.setAttribute("aria-expanded","false");
+        });
+      });
+      syncMobileActiveGroup("home");
+    }
+    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);syncMobileActiveGroup(page);}
     async function myshiftCompanySignIn(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}
@@ -66,4 +121,5 @@
         document.body.appendChild(script);
       }catch(error){myshiftCloudStatus(error?.message||"A céges alkalmazás indítása nem sikerült.",true);}
     }
+    setupMobileGroupNavigation();
     window.addEventListener("DOMContentLoaded",myshiftCompanyStart);
