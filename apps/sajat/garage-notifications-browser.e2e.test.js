@@ -348,3 +348,72 @@ test("SAJÁT shared GARAGE browser E2E: új kérelem, jóváhagyás, elutasítá
     assert.equal(result.badgeRenders, 1);
   } finally { await h.close(); }
 });
+
+async function createSharedVehiclePanelHarness() {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end("<!doctype html><html lang='hu'><body><div id='sharedGarageOwnList'></div><div id='sharedGarageIncomingRequests'></div><div id='sharedGarageOutgoingRequests'></div><div id='sharedGarageAccessibleList'></div></body></html>");
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port);
+  await page.evaluate((source) => {
+    const state = {
+      garageVehicles: [{ id: "local-own", sharedVehicleId: "own-shared" }],
+      cache: {
+        vehicles: [
+          { id: "own-shared", owner_user_id: "owner-1", plate: "ABC-123", make: "Toyota", current_odometer_km: 123000 },
+          { id: "other-shared", owner_user_id: "owner-2", plate: "DEF-456", make: "Ford", current_odometer_km: 45600 }
+        ],
+        requests: [
+          { id: "incoming-1", vehicle_id: "own-shared", owner_user_id: "owner-1", requester_user_id: "user-2", status: "pending" },
+          { id: "outgoing-1", vehicle_id: "other-shared", requester_user_id: "owner-1", status: "approved" }
+        ],
+        access: [
+          { id: "grant-own", vehicle_id: "own-shared", user_id: "user-2", status: "active" },
+          { id: "grant-other", vehicle_id: "other-shared", user_id: "owner-1", status: "active" }
+        ]
+      }
+    };
+    const run = new Function(
+      "state",
+      "const window=globalThis; const $=id=>document.getElementById(id); " +
+      "let garageVehicles=state.garageVehicles,drives=[]; " +
+      "const myshiftCloudUser={id:'owner-1'},garageSafe=value=>String(value); " +
+      "const myshiftSupabase={}; const persist=()=>true,personalNotifications=[]; " +
+      "const myshiftCloudCanWriteLocalState=()=>true,renderPersonalNotificationBadge=()=>{}; " +
+      source +
+      "return {renderSharedGaragePanel,setCache:value=>{sharedGarageCache=value;}};"
+    )(state);
+    run.setCache(state.cache);
+    run.renderSharedGaragePanel();
+  }, sharedVehicleSource);
+  return {
+    page,
+    close: async () => { await browser.close(); await new Promise(resolve => server.close(resolve)); }
+  };
+}
+
+test("SAJÁT shared GARAGE browser E2E: tulajdonosi kérelem, megosztott jármű és hozzáférés-kezelés megjelenik", async () => {
+  const h = await createSharedVehiclePanelHarness();
+  try {
+    const result = await h.page.evaluate(() => ({
+      own: document.getElementById("sharedGarageOwnList").innerHTML,
+      incoming: document.getElementById("sharedGarageIncomingRequests").innerHTML,
+      outgoing: document.getElementById("sharedGarageOutgoingRequests").innerHTML,
+      accessible: document.getElementById("sharedGarageAccessibleList").innerHTML
+    }));
+    assert.match(result.own, /ABC-123/);
+    assert.match(result.own, /Kilométer-szinkron újrapróbálása/);
+    assert.match(result.own, /Visszavonás/);
+    assert.match(result.incoming, /Jóváhagyás/);
+    assert.match(result.incoming, /Elutasítás/);
+    assert.match(result.outgoing, /Jóváhagyva/);
+    assert.match(result.accessible, /DEF-456/);
+    assert.match(result.accessible, /Kilépés a megosztásból/);
+  } finally { await h.close(); }
+});
