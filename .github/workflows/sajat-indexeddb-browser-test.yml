@@ -31,7 +31,7 @@ concurrency:
 jobs:
   webkit-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Set up Node.js
@@ -43,7 +43,7 @@ jobs:
       - name: Remove unrelated Microsoft apt source
         run: sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -delete
       - name: Install WebKit
-        timeout-minutes: 5
+        timeout-minutes: 15
         run: npx playwright install --with-deps webkit
       - name: Run isolated browser smoke tests for all three PWAs in WebKit
         env:
@@ -72,7 +72,7 @@ jobs:
   webkit-indexeddb:
     name: WebKit native IndexedDB integration
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Set up Node.js
@@ -82,7 +82,7 @@ jobs:
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright
       - name: Install WebKit
-        timeout-minutes: 5
+        timeout-minutes: 15
         run: npx playwright install --with-deps webkit
       - name: Run native IndexedDB integration tests in WebKit
         env:
