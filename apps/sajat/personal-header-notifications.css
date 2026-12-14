@@ -56,3 +56,41 @@ header .brand-user .myshift-header-notification-button{border:1px solid rgba(255
 .personal-notification-item.unread{border-left:3px solid #ed3448;padding-left:12px}
 .personal-notification-item>div:last-child{display:flex;gap:7px;flex-wrap:wrap}
 @media(max-width:600px){.garage-history-row{grid-template-columns:1fr auto}.personal-notification-item{flex-direction:column}.personal-notification-item>div:last-child{width:100%}.personal-notification-item button{flex:1}}
+
+
+/* SAJÁT értesítési központ: középre igazított, önállóan görgethető MYSHIFT modal. */
+body.personal-notifications-open{overflow:hidden!important}
+.personal-notification-overlay{position:fixed!important;inset:0!important;z-index:10050!important;display:grid!important;place-items:center!important;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))!important;background:rgba(3,6,12,.82)!important;backdrop-filter:blur(9px)!important;-webkit-backdrop-filter:blur(9px)!important;overscroll-behavior:contain!important}
+.personal-notification-overlay[hidden]{display:none!important}
+.personal-notification-panel{display:flex!important;flex-direction:column!important;gap:0!important;width:min(760px,100%)!important;max-width:760px!important;max-height:min(820px,86dvh)!important;min-height:220px!important;margin:0!important;padding:clamp(16px,3vw,26px)!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.15)!important;border-top:2px solid #ed3448!important;border-radius:20px!important;background:linear-gradient(145deg,#191e29 0%,#111620 100%)!important;color:#f2f4f8!important;box-shadow:0 24px 80px rgba(0,0,0,.62),0 0 35px rgba(237,52,72,.12)!important}
+.personal-notification-heading{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:16px!important;flex:0 0 auto!important;padding-bottom:15px!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
+.personal-notification-heading h2{margin:5px 0 4px!important;color:#fff!important;font-size:clamp(21px,3vw,27px)!important;line-height:1.15!important}
+.personal-notification-heading p{margin:0!important;color:#9da7b7!important;font-size:12px!important}
+.personal-notification-close{width:38px!important;height:38px!important;min-width:38px!important;padding:0!important;font-size:18px!important}
+.personal-notification-controls{display:flex!important;align-items:center!important;gap:10px!important;flex:0 0 auto!important;padding:14px 0!important;margin:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+.personal-notification-controls label{margin:0!important;color:#aeb8c8!important;font-size:12px!important}
+.personal-notification-controls select{min-width:130px!important;min-height:38px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:9px!important;background:#171e2b!important;color:#f2f4f8!important}
+.personal-notification-controls button{margin-left:auto!important;min-height:38px!important}
+.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:4px 5px 4px 0!important;scrollbar-width:thin!important;scrollbar-color:#586174 transparent!important}
+.personal-notification-item{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:16px!important;padding:16px 10px!important;border-top:1px solid rgba(255,255,255,.08)!important}
+.personal-notification-item:first-child{border-top:0!important}
+.personal-notification-item>div:first-child{min-width:0!important;flex:1 1 auto!important}
+.personal-notification-item strong{display:block!important;color:#f5f6fa!important;font-size:14px!important;line-height:1.4!important}
+.personal-notification-item p{margin:6px 0!important;color:#c4ccda!important;font-size:13px!important;line-height:1.55!important;overflow-wrap:anywhere!important}
+.personal-notification-item small{color:#8f9aac!important;font-size:11px!important}
+.personal-notification-item.unread{border-left:3px solid #ed3448!important;padding-left:13px!important;background:linear-gradient(90deg,rgba(237,52,72,.09),transparent 75%)!important}
+.personal-notification-item>div:last-child{display:flex!important;flex:0 0 auto!important;gap:7px!important;flex-wrap:wrap!important}
+.personal-notification-item button{min-height:34px!important;padding:7px 10px!important;font-size:11px!important}
+.myshift-personal-notification-menu-badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:19px!important;height:19px!important;margin-left:auto!important;padding:0 5px!important;border-radius:10px!important;background:#ed3448!important;color:#fff!important;font-size:10px!important;font-weight:800!important;line-height:19px!important}
+.myshift-personal-notification-menu-badge[hidden]{display:none!important}
+@media(max-width:600px){
+ .personal-notification-overlay{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))!important}
+ .personal-notification-panel{width:100%!important;max-height:88dvh!important;min-height:180px!important;padding:15px!important;border-radius:16px!important}
+ .personal-notification-controls{align-items:flex-start!important;flex-wrap:wrap!important;gap:8px!important}
+ .personal-notification-controls label{width:100%!important}
+ .personal-notification-controls select{flex:1 1 115px!important;min-width:0!important}
+ .personal-notification-controls button{flex:1 1 155px!important;margin-left:0!important;padding:7px 8px!important;font-size:11px!important}
+ .personal-notification-item{flex-direction:column!important;gap:10px!important;padding:13px 8px!important}
+ .personal-notification-item>div:last-child{width:100%!important}
+ .personal-notification-item button{flex:1 1 120px!important}
+}

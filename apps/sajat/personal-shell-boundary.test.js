@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v107"/);
+ assert.match(worker,/const CACHE_VERSION = "v108"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v107"/);
+ assert.match(worker,/const CACHE_VERSION = "v108"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v107"/);
+ assert.match(worker,/CACHE_VERSION = "v108"/);
 });
 
 
@@ -836,7 +836,7 @@ test("SAJÁT mobilfejléc megtartja a saját MYSHIFT emblémát a felhasználón
  assert.doesNotMatch(headerCss,/header \.brand-lockup img\{display:none!important\}/);
  assert.match(headerCss,/header \.brand-lockup picture\.brand-mark img\{display:block!important\}/);
  assert.match(headerCss,/width:38px!important;height:38px!important/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v107"/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v108"/);
  assert.match(serviceWorker,/"\.\/myshift-icon\.svg"/);
 });
 
@@ -892,4 +892,21 @@ test("GPS drive completion keeps its owner-bound session until the drive snapsho
  assert.match(stopBody,/drives\.some\(entry=>entry&&entry\.id===driveId\)/);
  assert.match(stopBody,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
  assert.ok(stopBody.indexOf("if(!persist())")<stopBody.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
+});
+
+test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igazított modalból nyílnak",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
+ assert.match(nav,/class="personal-notification-nav-button" onclick="openPersonalNotifications\\(\\)"/);
+ assert.match(nav,/id="myshiftPersonalNotificationMenuBadge"/);
+ assert.match(html,/id="personalNotificationPanel" class="personal-notification-overlay"/);
+ assert.match(html,/role="dialog" aria-modal="true"/);
+ assert.match(html,/function openPersonalNotifications\\(\\)[\\s\\S]*?classList\\.add\\("personal-notifications-open"\\)[\\s\\S]*?myshiftPersonalNotificationEscape/);
+ assert.match(html,/function closePersonalNotifications\\(\\)[\\s\\S]*?classList\\.remove\\("personal-notifications-open"\\)/);
+ assert.match(html,/function renderPersonalNotificationBadge\\(\\)[\\s\\S]*?myshiftPersonalNotificationMenuBadge/);
+ const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
+ assert.match(css,/\\.personal-notification-overlay\\{position:fixed!important;inset:0!important/);
+ assert.match(css,/\\.personal-notification-list\\{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important/);
+ assert.match(css,/@media\\(max-width:600px\\)[\\s\\S]*?\\.personal-notification-panel\\{width:100%!important;max-height:88dvh!important/);
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v108"/);
 });
