@@ -8490,6 +8490,9 @@ function sharedGarageCreateUuid(){
 function sharedGarageSetStatus(message,isError=false){
  const el=$("sharedGarageStatus");if(el){el.textContent=message;el.classList.toggle("is-error",!!isError);el.classList.toggle("is-success",!isError);}
 }
+function sharedGarageClearPanel(){
+ for(const id of ["sharedGarageOwnList","sharedGarageIncomingRequests","sharedGarageOutgoingRequests","sharedGarageAccessibleList","sharedGarageSearchResults"]){const el=$(id);if(el)el.innerHTML="";}
+}
 function sharedGarageVehicleLabel(v){return [v?.display_name||v?.make||"Közös jármű",v?.plate||""].filter(Boolean).join(" · ");}
 function sharedGarageNotifyRequests(requests,userId){
  if(!myshiftCloudCanWriteLocalState())return;
@@ -8518,10 +8521,10 @@ async function loadSharedGarageData(force=false){
  const uid=myshiftCloudUser?.id;
  if(!uid||!myshiftSupabase){
   sharedGarageLoadSequence++;sharedGarageLoadPromise=null;sharedGarageLoadingForUser=null;sharedGarageLoadedForUser=null;
-  sharedGarageCache={vehicles:[],requests:[],access:[]};renderDriveVehicleOptions();
+  sharedGarageCache={vehicles:[],requests:[],access:[]};sharedGarageClearPanel();renderDriveVehicleOptions();
   sharedGarageSetStatus("A közös járművek megtekintéséhez jelentkezz be.",true);return;
  }
- if(sharedGarageLoadedForUser!==uid){sharedGarageLoadedForUser=uid;sharedGarageCache={vehicles:[],requests:[],access:[]};renderDriveVehicleOptions();}
+ if(sharedGarageLoadedForUser!==uid){sharedGarageLoadedForUser=uid;sharedGarageCache={vehicles:[],requests:[],access:[]};sharedGarageClearPanel();renderDriveVehicleOptions();}
  if(sharedGarageLoadPromise&&sharedGarageLoadingForUser===uid)return sharedGarageLoadPromise;
  if(sharedGarageCache.loaded&&!force){renderSharedGaragePanel();return;}
  const sequence=++sharedGarageLoadSequence;sharedGarageLoadingForUser=uid;
