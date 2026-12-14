@@ -507,9 +507,6 @@ header .connection-status-group #saveStatus{
  header .brand-lockup{padding-right:132px!important}
 }
 
-
-/
-
 /* FINAL POSITION: vertically center the status panel on the header's right side. */
 header{position:relative!important}
 header .connection-status-group{
