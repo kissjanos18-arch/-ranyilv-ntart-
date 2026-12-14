@@ -5220,6 +5220,72 @@ header .system-health-trigger,
 header #saveStatus{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
 header:before,header:after{pointer-events:none!important}
 </style>
+
+<style id="myshift-header-status-explicit-grid-fix">
+/* Enforce the agreed three-row stack at the right side of the header. */
+header .connection-status-group{
+ position:absolute!important;
+ top:12px!important;
+ right:18px!important;
+ display:grid!important;
+ grid-template-columns:max-content!important;
+ grid-template-rows:repeat(3,max-content)!important;
+ justify-items:end!important;
+ align-items:center!important;
+ justify-content:end!important;
+ align-content:start!important;
+ gap:6px!important;
+ width:max-content!important;
+ max-width:145px!important;
+ margin:0!important;
+ z-index:30!important;
+}
+header .connection-status-group > .connection-icons-row{
+ grid-column:1!important;
+ grid-row:1!important;
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ gap:10px!important;
+ min-height:24px!important;
+}
+header .connection-status-group > .system-health-trigger{
+ grid-column:1!important;
+ grid-row:2!important;
+ justify-self:end!important;
+ align-self:center!important;
+}
+header .connection-status-group > #saveStatus{
+ grid-column:1!important;
+ grid-row:3!important;
+ justify-self:end!important;
+ align-self:center!important;
+ position:relative!important;
+ margin:0!important;
+}
+header .connection-status-group .connection-status-label{
+ position:absolute!important;
+ width:1px!important;
+ height:1px!important;
+ padding:0!important;
+ margin:-1px!important;
+ overflow:hidden!important;
+ clip:rect(0,0,0,0)!important;
+ white-space:nowrap!important;
+ border:0!important;
+}
+@media(max-width:760px){
+ header .connection-status-group{
+  top:max(9px,env(safe-area-inset-top))!important;
+  right:11px!important;
+  gap:5px!important;
+  max-width:128px!important;
+ }
+ header .connection-status-group > .connection-icons-row{gap:9px!important;min-height:22px!important}
+}
+</style>
+
 </head>
 <body class="myshift-app-sajat">
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
