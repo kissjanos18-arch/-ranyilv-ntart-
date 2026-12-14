@@ -7601,15 +7601,16 @@ function personalWageDriveKey(entry){return [entry.date,entry.departure,entry.ar
 function personalWageMonthView(month,entries){
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
  if(!closure)return {payroll:calculate(entries),drivingPay:drives.filter(e=>e.date.startsWith(month)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),closure:null,correctionAmount:0};
- const frozenDates=new Set((closure.workEntries||[]).map(e=>e.date));
+ const frozenDates=new Set([...(closure.workEntries||[]),...(closure.lateEntries||[])].map(e=>e.date));
  const lateEntries=entries.filter(e=>!frozenDates.has(e.date));
  const corrections=(settings.wageCorrections||[]).filter(x=>x.month===month);
  const workDelta=corrections.reduce((sum,x)=>sum+(Number(x.workDelta)||0),0);
  const drivingDelta=corrections.reduce((sum,x)=>sum+(Number(x.drivingDelta)||0),0);
- const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.payroll,calculate(lateEntries),workDelta);
- const frozenDriveKeys=new Set((closure.driveEntries||[]).map(personalWageDriveKey));
+ const frozenPayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.payroll,closure.latePayroll||{},workDelta);
+ const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(frozenPayroll,calculate(lateEntries),0);
+ const frozenDriveKeys=new Set([...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].map(personalWageDriveKey));
  const lateDrives=drives.filter(e=>e.date.startsWith(month)&&!frozenDriveKeys.has(personalWageDriveKey(e)));
- const drivingPay=(Number(closure.drivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
+ const drivingPay=(Number(closure.drivingPay)||0)+(Number(closure.lateDrivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
  return {payroll,drivingPay,closure,correctionAmount:workDelta+drivingDelta,lateEntries,lateDrives};
 }
 function personalWageAwareCalculate(entries){
@@ -7660,7 +7661,7 @@ function savePersonalWageChange(){
   for(const closure of (settings.wageMonthClosures||[])){
    const correctionEntries=[];
    let workDelta=0,drivingDelta=0;
-   for(const frozen of (closure.workEntries||[])){
+   for(const frozen of [...(closure.workEntries||[]),...(closure.lateEntries||[])]){
     if(frozen.date<effectiveDate)continue;
     const entry=works.find(x=>x.date===frozen.date);
     if(!entry)continue;
@@ -7671,7 +7672,7 @@ function savePersonalWageChange(){
     workDelta+=delta;
     correctionEntries.push({kind:"work",date:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta});
    }
-   for(const frozen of (closure.driveEntries||[])){
+   for(const frozen of [...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])]){
     if(frozen.date<effectiveDate)continue;
     const previousRate=window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,frozen.date,settings.rate??3000);
     const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,frozen.date,settings.rate??3000);
@@ -8206,13 +8207,20 @@ async function saveWork(){
  if(myshiftCalendarSaveInProgress)return;
  myshiftCalendarSaveInProgress=true;
  try{
-  const previousWorks=works;
+  const previousWorks=works,previousSettings=settings;
   works=works.filter(x=>x.date!==date);
   works.push(e);
+  if(closedMonth){
+   const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
+   const lateEntries=[...(closure.lateEntries||[]),e];
+   const latePayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.latePayroll||{},calculate([e]),0);
+   const nextClosure={...closure,lateEntries,latePayroll};
+   settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closure.month?nextClosure:item)};
+  }
   selectedDate=date;
   const currentTotal=getTotalWorkedHours(works);
   const saveResult=persist();
-  if(!saveResult?.ok){works=previousWorks;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
+  if(!saveResult?.ok){works=previousWorks;settings=previousSettings;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
   renderAll();renderDriveGps();
   showSaveFeedback("Napi bejegyzés elmentve");
   checkMilestoneCrossing(previousTotal,currentTotal);
@@ -8791,7 +8799,10 @@ function changeDriveMonth(amount){
 function removeDrive(i){
  if(!myshiftCloudCanWriteLocalState()){myshiftCloudBlockUnownedLocalWrite();return;}
  if(!Number.isInteger(i)||i<0||i>=drives.length)return;
- const removed=drives.splice(i,1)[0];
+ const removed=drives[i];
+ const closed=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,removed.date?.slice(0,7));
+ if(closed){alert("Ez a vezetési bejegyzés lezárt havi elszámolás része, ezért nem törölhető.");return;}
+ drives.splice(i,1)[0];
  if(!persist()){drives.splice(i,0,removed);renderDrives();myshiftCloudStatus("A vezetési bejegyzés törlése nem menthető; az eredeti adat megmaradt.",true);return;}
  renderDrives();
 }
@@ -8817,10 +8828,16 @@ function saveDrive(){
   departure,arrival,note,projectName
  };
  drives.push(entry);
+ const closedDriveMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,entry.date.slice(0,7));
+ const previousDriveSettings=settings;
+ if(closedDriveMonth){
+  const nextClosure={...closedDriveMonth,lateDriveEntries:[...(closedDriveMonth.lateDriveEntries||[]),entry],lateDrivingPay:(Number(closedDriveMonth.lateDrivingPay)||0)+duration(entry.departure,entry.arrival)*personalWageRateAt(entry.date)};
+  settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closedDriveMonth.month?nextClosure:item)};
+ }
  const linkedSharedVehicle=garageVehicles.find(v=>v.id===entry.vehicleId&&v.sharedVehicleId);
  const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(entry.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
  if(sharedVehicleId){entry.sharedVehicleId=sharedVehicleId;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();entry.sharedOdometerSyncStatus="pending";}
- if(!persist()){drives.pop();renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
+ if(!persist()){drives.pop();settings=previousDriveSettings;renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
  if(sharedVehicleId)void garageSyncDriveToSharedVehicle(entry);
  garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();
  renderDrives();
