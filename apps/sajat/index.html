@@ -7624,7 +7624,9 @@ function renderWageMonthClosure(month){
  const host=$("wageMonthClosureControl");if(!host||!window.MYSHIFT_WAGE_ACCOUNTING)return;
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
  if(closure){
-  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Az eredeti bérösszeg megőrizve. A késői bejegyzések és bérkorrekciók külön soron jelennek meg.</div>';
+  const correction=window.MYSHIFT_WAGE_ACCOUNTING.correctionsForMonth(settings.wageCorrections,month);
+  const latePay=(Number(closure.latePayroll?.total)||0)+(Number(closure.lateDrivingPay)||0);
+  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Eredeti munkabér: '+money(closure.payroll?.total||0)+' · Utólag rögzített napok és utak: '+money(latePay)+' · Bérkorrekció: '+money(correction)+'. Az eredeti összeg változatlan.</div>';
  }else{
   host.innerHTML='<button type="button" class="secondary" onclick="closePersonalWageMonth()">Havi elszámolás lezárása</button><small class="muted" style="display:block;margin-top:6px">Lezárás után a hónap meglévő napi bejegyzései nem írhatók át; későn rögzített, új nap külön korrekcióként számolódik.</small>';
  }
