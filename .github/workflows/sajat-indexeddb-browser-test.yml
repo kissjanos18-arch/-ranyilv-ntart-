@@ -40,6 +40,8 @@ jobs:
           node-version: 22
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright
+      - name: Remove unrelated Microsoft apt source
+        run: sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -delete
       - name: Install WebKit
         timeout-minutes: 5
         run: npx playwright install --with-deps webkit
