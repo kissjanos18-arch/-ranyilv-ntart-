@@ -423,7 +423,7 @@ test("SAJÁT startup does not read personal legacy data before owner verificatio
 test("SAJÁT auth identity changes clear prior-owner data from memory without deleting local archives",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  assert.match(html,/function myshiftCloudClearInMemoryPersonalData\(\)/);
- assert.match(html,/works=\[\];drives=\[\];projects=\[\];garageVehicles=\[\];settings=\{commuteDistance:0,commuteRate:30,kmRate:7\}/);
+ assert.match(html,/works=\[\];drives=\[\];projects=\[\];garageVehicles=\[\];personalNotifications=\[\];settings=\{commuteDistance:0,commuteRate:30,kmRate:7\}/);
  assert.match(html,/if\(identityChanged\)\{myshiftCloudReady=false;myshiftCloudCancelPending\(\);myshiftCloudPending=null;myshiftCloudLastRemoteUpdatedAt=null;myshiftCloudBaseline=null;myshiftCloudBaselineOwnerId=null;myshiftCloudClearInMemoryPersonalData\(\);\}/);
  assert.match(html,/navigator\.geolocation\.clearWatch\(driveGpsWatch\)/);
  assert.doesNotMatch(html,/function myshiftCloudClearInMemoryPersonalData\(\)\{[^}]*localStorage\.removeItem/s);
