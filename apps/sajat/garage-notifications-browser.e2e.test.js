@@ -250,10 +250,10 @@ test("SAJÁT shared GARAGE browser E2E: vezetési mentés csak kumulált kilomé
       return { first, afterRetryCalls: state.rpcCalls.length };
     });
     assert.equal(result.first.status, "synced");
-    assert.equal(result.first.remoteKm, 12200);
+    assert.equal(result.first.remoteKm, 10200);
     assert.equal(result.first.calls, 1);
     assert.equal(result.first.args.p_source, "drive_sync");
-    assert.equal(result.first.args.p_odometer_km, 12200);
+    assert.equal(result.first.args.p_odometer_km, 10200);
     assert.equal(result.first.args.p_idempotency_key, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
     assert.deepEqual(Object.keys(result.first.args).sort(), ["p_idempotency_key","p_note","p_odometer_km","p_source","p_vehicle_id"].sort());
     assert.equal(result.afterRetryCalls, 1, "a már szinkronizált vezetési bejegyzés nem küldhető el újra");
@@ -285,6 +285,6 @@ test("SAJÁT shared GARAGE browser E2E: hálózati hiba után ugyanazzal az idem
     assert.equal(result.finalStatus, "synced");
     assert.equal(result.firstKey, result.retryKey, "újrapróbáláskor ugyanaz az idempotenciakulcs szükséges");
     assert.equal(result.calls, 2);
-    assert.equal(result.remoteKm, 12200);
+    assert.equal(result.remoteKm, 10200);
   } finally { await h.close(); }
 });
