@@ -1181,13 +1181,22 @@ test("CÉGES Service Worker precaches only company and shared runtime assets",()
 });
 
 
-test("CÉGES navigation provides a desktop sidebar and a responsive mobile group menu", () => {
+test("CÉGES navigation uses a desktop sidebar and a fixed SAJÁT-style mobile bottom bar", () => {
   const shellCss = fs.readFileSync(path.join(root, "company-shell.css"), "utf8");
+  assert.match(entry, /<head>[\s\S]*<link rel="stylesheet" href="\.\/company-shell\.css">[\s\S]*<\/head>/);
   assert.match(entry, /<nav class="glass-nav"/);
   assert.match(shellCss, /@media\(min-width:761px\)/);
-  assert.match(shellCss, /position:fixed!important/);
   assert.match(shellCss, /@media\(max-width:760px\)/);
-  assert.match(shellCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(shellCss, /position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important/);
+  assert.match(shellCss, /nav\.glass-nav>\.nav-group\.mobile-open\{display:flex!important\}/);
+  assert.match(shellCss, /padding:12px 12px calc\(104px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.doesNotMatch(shellCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test("CÉGES service worker cache version advances when shell navigation assets change", () => {
+  const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
+  assert.match(serviceWorker, /const CACHE_VERSION = "v33"/);
+  assert.ok(serviceWorker.includes("./company-shell.css"));
 });
 
 
