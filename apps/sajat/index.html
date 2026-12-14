@@ -7607,7 +7607,8 @@ function personalWageMonthView(month,entries){
  const workDelta=corrections.reduce((sum,x)=>sum+(Number(x.workDelta)||0),0);
  const drivingDelta=corrections.reduce((sum,x)=>sum+(Number(x.drivingDelta)||0),0);
  const frozenPayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.payroll,closure.latePayroll||{},workDelta);
- const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(frozenPayroll,calculate(lateEntries),0);\n payroll.correctionAmount=workDelta;
+ const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(frozenPayroll,calculate(lateEntries),0);
+ payroll.correctionAmount=workDelta;
  const frozenDriveKeys=new Set([...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].map(personalWageDriveKey));
  const lateDrives=drives.filter(e=>e.date.startsWith(month)&&!frozenDriveKeys.has(personalWageDriveKey(e)));
  const drivingPay=(Number(closure.drivingPay)||0)+(Number(closure.lateDrivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
