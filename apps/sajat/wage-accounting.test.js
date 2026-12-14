@@ -8,10 +8,10 @@ const source=fs.readFileSync(path.join(__dirname,"wage-accounting.js"),"utf8");
 const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 function api(){const window={};vm.runInNewContext(source,{window,JSON,Number,String,Object,Array,TypeError,Error,Date},{filename:"wage-accounting.js"});return window.MYSHIFT_WAGE_ACCOUNTING;}
 test("monthly closure freezes a detached payroll and entry snapshot",()=>{
- const a=api(),entries=[{date:"2026-11-02",category:"Munka",estimatedPay:24000}],payroll={normal:8,total:24000};
+ const a=api(),entries=[{date:"2026-11-02",category:"Munka",wageRate:3000,wageAmount:24000}],payroll={normal:8,total:24000};
  const closure=a.createClosure("2026-11",entries,[],payroll,0,"2026-12-01T10:00:00Z");
  entries[0].estimatedPay=999;payroll.total=999;
- assert.equal(closure.workEntries[0].estimatedPay,24000);assert.equal(closure.payroll.total,24000);
+ assert.equal(closure.workEntries[0].wageRate,3000);assert.equal(closure.workEntries[0].wageAmount,24000);assert.equal(closure.payroll.total,24000);
 });
 test("duplicate month closures are rejected and months are sorted",()=>{
  const a=api(),one=a.createClosure("2026-11",[],[],{},0),two=a.createClosure("2026-10",[],[],{},0);
@@ -46,6 +46,8 @@ test("closed work dates cannot be overwritten or deleted",()=>{
 test("backdated wage changes append before-and-after correction records",()=>{
  assert.match(html,/previousPay,newPay,delta/);
  assert.match(html,/appendCorrection\(corrections,correction\)/);
+ assert.match(html,/snapshotEntries=entries\.map/);
+ assert.match(html,/typeof frozen\.wageAmount==="number"\?frozen\.wageAmount/);
  assert.match(html,/wageMonthClosures/);
 });
 test("a late entry in an unrecorded day of a closed month is calculated separately",()=>{
