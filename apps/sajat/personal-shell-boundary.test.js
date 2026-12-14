@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v111"/);
+ assert.match(worker,/const CACHE_VERSION = "v112"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v111"/);
+ assert.match(worker,/const CACHE_VERSION = "v112"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v111"/);
+ assert.match(worker,/CACHE_VERSION = "v112"/);
 });
 
 
@@ -845,6 +845,111 @@ test("SAJÁT fejléc a KÖZPONTI azonos MYSHIFT wordmarkját, alatta a névsort 
  assert.ok(css.includes("grid-template-columns:max-content 38px"));
  assert.ok(css.includes("grid-column:2!important"));
  const sw=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
- assert.ok(sw.includes('const CACHE_VERSION = "v111"'));
+ assert.ok(sw.includes('const CACHE_VERSION = "v112"'));
  assert.ok(sw.includes('"./myshift-logo.svg"'));
+});
+
+
+test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül marad",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
+ assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"\/>/);
+ assert.doesNotMatch(html,/myshiftCompanyOpenNotifications|companyNotificationBadge/);
+ const boundary=fs.readFileSync(path.join(__dirname,"personal-app-boundary.css"),"utf8");
+ assert.doesNotMatch(boundary,/#myshiftHeaderNotificationButton/);
+ assert.match(boundary,/#workspaceSwitcherDialog/);
+ assert.match(boundary,/\.workspace-switch-row/);
+});
+
+test("SAJÁT GARAGE edits preserve vehicle IDs and filter history to the selected vehicle",()=>{
+ assert.match(entry,/function editGarageVehicle\(id\)/);
+ assert.match(entry,/garageVehicles\[index\]=\{\.\.\.garageVehicles\[index\],\.\.\.values\}/);
+ assert.match(entry,/drives\.filter\(d=>d\.vehicleId===id\)/);
+});
+test("SAJÁT vehicle alerts and notifications use the authenticated personal owner route",()=>{
+ assert.match(entry,/garageInspectionState/);
+ assert.match(entry,/garageRefreshAutomaticNotifications/);
+ assert.match(entry,/route\.ownerId!==myshiftCloudUser\?\.id/);
+ assert.match(entry,/personalNotifications=Array\.isArray\(data\.personalNotifications\)\?data\.personalNotifications:\[\]/);
+ assert.match(entry,/personalNotifications=\[\]/);
+ assert.match(entry,/myshiftPersonalNotificationBadge/);
+ assert.doesNotMatch(entry,/myshiftCompanyOpenNotifications/);
+});
+
+test("garage writes and notification actions fail closed without the current authenticated owner route",()=>{
+ assert.match(entry,/function saveGarageVehicle\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function removeGarageVehicle\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function markPersonalNotificationRead\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function deletePersonalNotification\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/garageVehicles=previousVehicles/);
+});
+
+test("manual driving records require the current owner and roll back failed save or delete",()=>{
+ const saveStart=entry.indexOf("function saveDrive(){"),saveEnd=entry.indexOf("\nfunction garageSafe",saveStart),save=entry.slice(saveStart,saveEnd);
+ const removeStart=entry.indexOf("function removeDrive(i){"),removeEnd=entry.indexOf("\n  function saveDrive",removeStart),remove=entry.slice(removeStart,removeEnd);
+ assert.match(save,/if\(!myshiftCloudCanWriteLocalState\(\)\)\{myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
+ assert.match(save,/drives\.push\(entry\);\s*if\(!persist\(\)\)\{drives\.pop\(\)/);
+ assert.match(save,/showSaveFeedback\("Vezetési bejegyzés elmentve"\)/);
+ assert.match(remove,/if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(remove,/const removed=drives\.splice\(i,1\)\[0\];\s*if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
+});
+test("GPS drive completion keeps its owner-bound session until the drive snapshot is saved and avoids duplicate completion",()=>{
+ const start=entry.indexOf("function startDriveTracking(){"),startEnd=entry.indexOf("\nfunction stopDriveTracking",start),startBody=entry.slice(start,startEnd);
+ const stop=entry.indexOf("function stopDriveTracking("),stopEnd=entry.indexOf("\nfunction restoreDriveGpsSession",stop),stopBody=entry.slice(stop,stopEnd);
+ assert.match(startBody,/driveId:"drive_gps_"/);
+ assert.match(stopBody,/const driveId=session\.driveId\|\|\("drive_gps_"/);
+ assert.match(stopBody,/drives\.some\(entry=>entry&&entry\.id===driveId\)/);
+ assert.match(stopBody,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
+ assert.ok(stopBody.indexOf("if(!persist())")<stopBody.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
+});
+
+test("SAJÁT mentési állapot hibát jelez, és a hiba helyére navigál",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('id="saveStatus" role="button" tabindex="0"'));
+ assert.ok(html.includes('function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null)'));
+ assert.ok(html.includes('status.textContent="● MENTÉSI HIBA"'));
+ assert.ok(html.includes('function myshiftOpenSaveIssue()'));
+ assert.ok(html.includes('showPage(issue.targetPage)'));
+ assert.ok(html.includes('target.scrollIntoView'));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
+ assert.ok(html.includes('myshiftSetSaveIssue("cloud",message,"settings","cloudSyncStatus")'));
+ const css=fs.readFileSync(path.join(__dirname,"personal-header-workspace.css"),"utf8");
+ assert.ok(css.includes('header #saveStatus[data-state="error"]{cursor:pointer'));
+ assert.ok(css.includes('header #saveStatus[data-state="pending"]'));
+});
+test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyitja a személyes modalt",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
+ assert.ok(nav.includes('class="personal-notification-nav-button" onclick="openPersonalNotifications()"'));
+ assert.ok(nav.includes('id="myshiftPersonalNotificationMenuBadge"'));
+ assert.ok(html.includes('id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
+ assert.ok(html.includes('id="personalNotificationPanel" class="personal-notification-overlay"'));
+ assert.ok(html.includes('role="dialog" aria-modal="true"'));
+ assert.ok(html.includes('window.openPersonalNotifications=openPersonalNotifications'));
+ assert.ok(html.includes('function openPersonalNotifications()'));
+ assert.ok(html.includes('function closePersonalNotifications()'));
+ assert.ok(html.includes('function renderPersonalNotificationBadge()'));
+ const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
+ assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
+ assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
+ assert.ok(css.includes('@media(max-width:600px)'));
+ assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v112"'));
+});
+
+
+
+test("GARAGE kilométer- és műszaki értesítései vezetési mentés után is frissülnek",()=>{
+ assert.ok(entry.includes("left!==null&&left<=2000"));
+ assert.ok(entry.includes("left!==null&&left<=1000"));
+ assert.ok(entry.includes("left!==null&&left<=0"));
+ const manualStart=entry.indexOf("function saveDrive(){");
+ const manualEnd=entry.indexOf("\nfunction garageSafe",manualStart);
+ const manual=entry.slice(manualStart,manualEnd);
+ assert.ok(manual.includes("garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();"));
+ const gpsStart=entry.indexOf("function stopDriveTracking(cancelled=false){");
+ const gpsEnd=entry.indexOf("function restoreDriveGpsSession",gpsStart);
+ const gps=entry.slice(gpsStart,gpsEnd);
+ assert.ok(gps.includes("garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();"));
+ assert.ok(entry.includes('document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")'));
+ assert.ok(entry.includes('window.addEventListener("focus",()=>{if(!myshiftPasswordRecovery){if(typeof garageRefreshAutomaticNotifications==="function")'));
 });
