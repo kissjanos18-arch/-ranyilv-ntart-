@@ -1389,6 +1389,7 @@ test("CÉGES owner can open and close the project-location dialog from project c
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Projekt-helyszín teszt");
+  await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() => document.querySelector("#companyProjectCreatePanel")?.classList.contains("hidden") === false);
   await page.locator('#companyProjectCreateForm button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
@@ -1490,6 +1491,7 @@ test("CÉGES owner can update an existing project's saved map location", async (
   );
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() => {
     const text = document.querySelector("#companyProjectsList")?.textContent || "";
@@ -1600,6 +1602,7 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
   });
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() => document.querySelector("#companyProjectCreatePanel")?.classList.contains("hidden") === false);
   await page.locator('#companyProjectCreateForm button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
