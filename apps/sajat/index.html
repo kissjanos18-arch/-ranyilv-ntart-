@@ -5119,7 +5119,7 @@ header #saveStatus{
 <header>
 <div class="brand-lockup"><picture class="brand-mark"><img src="myshift-icon.svg" alt="MYSHIFT embléma" width="58" height="58"></picture><div class="brand-copy"><div class="brand-name">MYSHIFT</div><div class="brand-user"><h1 id="heading">Felhasználó</h1><button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()" aria-label="Értesítések" title="Személyes értesítések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="myshiftPersonalNotificationBadge" class="myshift-personal-notification-badge" hidden>0</span></button><span>SAJÁT MUNKANAPLÓ</span></div></div></div>
 <p id="subheading">Munkaidő · projektek · vezetési napló</p>
-  <div id="saveStatus" role="button" tabindex="0" aria-live="polite" aria-label="Mentési állapot">● Adatok mentve</div>
+  <div id="saveStatus" role="button" tabindex="0" aria-live="polite" aria-label="Mentési állapot" onclick="myshiftOpenSaveIssue()" onkeydown="if((event.key==='Enter'||event.key===' ')&&window.MYSHIFT_SAVE_ISSUE){event.preventDefault();myshiftOpenSaveIssue()}">● Adatok mentve</div>
   <div class="connection-status-group" aria-label="Kapcsolati állapotok">
   <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
   <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
@@ -6959,8 +6959,9 @@ function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null){
  status.setAttribute("aria-label","Mentési hiba. "+window.MYSHIFT_SAVE_ISSUE.message+". Kattints a hiba helyének megnyitásához.");
 }
 function myshiftClearSaveIssue(kind){
- const issue=window.MYSHIFT_SAVE_ISSUE;if(!issue||(kind&&issue.kind!==kind))return;
- window.MYSHIFT_SAVE_ISSUE=null;
+ const issue=window.MYSHIFT_SAVE_ISSUE;
+ if(issue&&(kind&&issue.kind!==kind))return;
+ if(issue)window.MYSHIFT_SAVE_ISSUE=null;
  const status=$("saveStatus");if(!status)return;
  status.textContent="● Adatok mentve";status.style.color="#55d982";status.dataset.state="saved";
  status.title="A helyi adatok mentése sikeres.";
@@ -6985,11 +6986,7 @@ function myshiftOpenSaveIssue(){
   }
  });
 }
-document.addEventListener("DOMContentLoaded",()=>{
- const status=$("saveStatus");if(!status)return;
- status.addEventListener("click",myshiftOpenSaveIssue);
- status.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&window.MYSHIFT_SAVE_ISSUE){event.preventDefault();myshiftOpenSaveIssue();}});
-});
+
 function monthEntries(m){return window.MYSHIFT_PERSONAL_WORK_UTILS.monthEntriesFor(works,m)}
 function currentMonth(){return selectedDate.slice(0,7)}
 function changeTimelineDate(delta){
