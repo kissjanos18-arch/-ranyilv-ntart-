@@ -933,3 +933,16 @@ test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyit
  assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v110"'));
 });
 
+
+test("SAJÁT garage notifications use 2000/1000 km and 7/1 day thresholds",()=>{
+ const source=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ assert.match(source,/service-km-2000:/);
+ assert.match(source,/service-km-1000:/);
+ assert.match(source,/inspection-7day:/);
+ assert.match(source,/inspection-1day:/);
+});
+test("SAJÁT notification badge visibly renders unread count",()=>{
+ const css=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
+ assert.match(css,/\.myshift-personal-notification-badge[\s\S]*?font-size:11px!important/);
+ assert.match(css,/min-width:19px!important/);
+});
