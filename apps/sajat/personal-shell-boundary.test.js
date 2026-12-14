@@ -890,7 +890,7 @@ test("manual driving records require the current owner and roll back failed save
  assert.match(save,/if\(!myshiftCloudCanWriteLocalState\(\)\)\{myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
  assert.match(save,/drives\.push\(entry\);[\s\S]*?if\(!persist\(\)\)\{drives\.pop\(\)/);
  assert.match(save,/showSaveFeedback\("Vezetési bejegyzés elmentve"\)/);
- assert.match(remove,/if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(remove,/const removed=drives\[i\];[\s\S]*?if\(closed\)[\s\S]*?drives\.splice\(i,1\)\[0\];[\s\S]*?if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
  assert.match(remove,/const removed=drives\.splice\(i,1\)\[0\];\s*if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
 });
 test("GPS drive completion keeps its owner-bound session until the drive snapshot is saved and avoids duplicate completion",()=>{
