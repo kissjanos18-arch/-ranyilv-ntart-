@@ -309,13 +309,13 @@ test("SAJÁT shared GARAGE browser E2E: másik felhasználó által növelt köz
       return {
         status: drive.sharedOdometerSyncStatus,
         remoteKm: state.remoteKm,
-        target: state.rpcCalls[0]?.args.p_odometer_km,
+        distance: state.rpcCalls[0]?.args.p_distance_km,
         vehicleId: state.rpcCalls[0]?.args.p_vehicle_id
       };
     });
     assert.equal(result.status, "synced");
     assert.equal(result.remoteKm, 10800);
-    assert.equal(result.target, 10800);
+    assert.equal(result.distance, 300);
     assert.equal(result.vehicleId, "shared-vehicle-1");
   } finally { await h.close(); }
 });
