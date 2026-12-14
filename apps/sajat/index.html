@@ -8562,7 +8562,7 @@ async function searchSharedVehiclesByPlate(){
  if(myshiftCloudUser?.id!==ownerId)return;
  if(error){if(host)host.innerHTML='<p class="shared-garage-empty">A rendszámkeresés nem sikerült: '+garageSafe(error.message||"adatbázishiba")+'</p>';return;}
  if(!data?.length){if(host)host.innerHTML='<p class="shared-garage-empty">Nem található megosztható jármű ezzel a rendszámmal.</p>';return;}
- if(host)host.innerHTML=data.map(v=>'<article class="shared-garage-item"><strong>'+garageSafe([v.display_name||v.make,v.plate].filter(Boolean).join(" · "))+'</strong><small>'+garageSafe([v.make,v.model,v.owner_type].filter(Boolean).join(" · "))+'</small><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><button type="button" class="primary" onclick="requestSharedVehicleAccess(\''+garageSafe(v.vehicle_id)+'\')">Hozzáférés kérése</button></article>').join("");
+ if(host)host.innerHTML=data.map(v=>'<article class="shared-garage-item"><strong>'+garageSafe([v.display_name||v.make,v.plate].filter(Boolean).join(" · "))+'</strong><small>'+garageSafe([v.make,v.model,v.owner_type].filter(Boolean).join(" · "))+'</small><small>Járműazonosító: #'+garageSafe(String(v.vehicle_id).slice(0,8))+'</small><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><button type="button" class="primary" onclick="requestSharedVehicleAccess(\''+garageSafe(v.vehicle_id)+'\')">Hozzáférés kérése</button></article>').join("");
 }
 async function requestSharedVehicleAccess(vehicleId){
  const ownerId=myshiftCloudUser?.id;if(!myshiftSupabase||!ownerId)return;
