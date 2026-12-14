@@ -8207,7 +8207,8 @@ function startDriveTracking(){
  if(!navigator.geolocation){alert("Ez a böngésző nem támogatja a helymeghatározást.");return;}
  if(!window.isSecureContext){alert("A GPS használatához biztonságos HTTPS-kapcsolat szükséges. Nyisd meg a MYSHIFT GitHub Pages címét.");return;}
  if(driveGpsSession)return;
- driveGpsSession={startedAt:Date.now(),date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:"",projectName:$("driveGpsProject")?$("driveGpsProject").value:""};
+ const startedAt=Date.now();
+ driveGpsSession={driveId:"drive_gps_"+startedAt.toString(36)+"_"+Math.random().toString(36).slice(2,8),startedAt,date:today(),km:0,route:[],lastPoint:null,vehicleId:$("driveGpsVehicle")?$("driveGpsVehicle").value:"",projectName:$("driveGpsProject")?$("driveGpsProject").value:""};
  driveGpsSaveSession();renderDriveGps();
  driveGpsWatch=navigator.geolocation.watchPosition(pos=>{
   const point={lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now(),accuracy:pos.coords.accuracy||0};
@@ -8235,13 +8236,27 @@ function stopDriveTracking(cancelled=false){
  if(driveGpsWatch!==null){navigator.geolocation.clearWatch(driveGpsWatch);driveGpsWatch=null;}
  if(driveGpsElapsedTimer){clearInterval(driveGpsElapsedTimer);driveGpsElapsedTimer=null;}
  if(!driveGpsSession){renderDriveGps();return;}
- const session=driveGpsSession;driveGpsSession=null;const canPersistSession=myshiftCloudCanWriteLocalState();if(canPersistSession)driveGpsSaveSession();
- if(!cancelled&&session.route.length>=2&&canPersistSession){
+ const session=driveGpsSession,canPersistSession=myshiftCloudCanWriteLocalState();
+ if(!canPersistSession){driveGpsSession=null;myshiftCloudBlockUnownedLocalWrite();renderDriveGps();return;}
+ if(!cancelled&&session.route.length>=2){
   const start=new Date(session.startedAt),end=new Date();
   const hh=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  drives.push({id:"drive_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
-  persist();renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
- }else if(!cancelled&&canPersistSession){alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");}else if(!cancelled){myshiftCloudBlockUnownedLocalWrite();}
+  const driveId=session.driveId||("drive_gps_"+Number(session.startedAt).toString(36));
+  session.driveId=driveId;
+  const alreadySaved=drives.some(entry=>entry&&entry.id===driveId);
+  if(!alreadySaved)drives.push({id:driveId,date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
+  if(!persist()){
+   if(!alreadySaved){const index=drives.findIndex(entry=>entry&&entry.id===driveId);if(index>=0)drives.splice(index,1);}
+   driveGpsSession=session;driveGpsSaveSession();renderDriveGps();
+   myshiftCloudStatus("A GPS-útvonal mentése nem sikerült; a rögzített útvonalat megőriztem.",true);
+   return;
+  }
+  driveGpsSession=null;driveGpsSaveSession();
+  renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
+ }else{
+  driveGpsSession=null;driveGpsSaveSession();
+  if(!cancelled)alert("Az útvonal nem menthető: legalább két GPS-helyzet szükséges.");
+ }
  if(driveGpsLine)driveGpsLine.setLatLngs([]);
  if(driveGpsMarker){driveGpsMap.removeLayer(driveGpsMarker);driveGpsMarker=null;}
  renderDriveGps();
@@ -8302,9 +8317,16 @@ function changeDriveMonth(amount){
 
  renderDrives();
 }
-function removeDrive(i){drives.splice(i,1);persist();renderDrives()}
+function removeDrive(i){
+ if(!myshiftCloudCanWriteLocalState()){myshiftCloudBlockUnownedLocalWrite();return;}
+ if(!Number.isInteger(i)||i<0||i>=drives.length)return;
+ const removed=drives.splice(i,1)[0];
+ if(!persist()){drives.splice(i,0,removed);renderDrives();myshiftCloudStatus("A vezetési bejegyzés törlése nem menthető; az eredeti adat megmaradt.",true);return;}
+ renderDrives();
+}
   
 function saveDrive(){
+ if(!myshiftCloudCanWriteLocalState()){myshiftCloudBlockUnownedLocalWrite();return;}
  const kmRaw=$("km").value;
  const km=Number(kmRaw);
  const departure=$("departure").value;
@@ -8316,14 +8338,15 @@ function saveDrive(){
  if(!isValidMyshiftTime(departure)||!isValidMyshiftTime(arrival)){alert("Érvényes indulási és érkezési időpontot adj meg.");return;}
  const duration=myshiftDurationMinutes(departure,arrival);
  if(!Number.isFinite(duration)||duration<=0||duration>1440){alert("Az út időtartama 0 óránál hosszabb és legfeljebb 24 óra lehet.");return;}
- drives.push({
+ const entry={
   id:"drive_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8),
   date:selectedDriveDate,
   km,
   vehicleId:$("driveVehicle")?$("driveVehicle").value:"",
   departure,arrival,note,projectName
- });
- persist();
+ };
+ drives.push(entry);
+ if(!persist()){drives.pop();renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
  renderDrives();
  renderMonthly();
  $("km").value="";
