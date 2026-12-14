@@ -384,3 +384,93 @@ revoke all on function public.myshift_request_shared_vehicle_access(uuid,text,uu
   from public, anon;
 grant execute on function public.myshift_request_shared_vehicle_access(uuid,text,uuid,text)
   to authenticated;
+
+
+-- Atomikus kilométer-növelés: több felhasználó egyidejű útjai sem írhatják felül egymást.
+create or replace function public.myshift_add_shared_vehicle_trip_distance(
+  p_vehicle_id uuid,
+  p_distance_km numeric,
+  p_idempotency_key uuid,
+  p_note text default null
+)
+returns table (
+  event_id uuid,
+  current_odometer_km numeric,
+  duplicate boolean
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_vehicle public.shared_vehicles%rowtype;
+  v_existing public.shared_vehicle_odometer_events%rowtype;
+  v_event_id uuid;
+  v_next_odometer numeric(12,1);
+begin
+  if auth.uid() is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+  if p_vehicle_id is null
+     or p_distance_km is null
+     or p_distance_km <= 0
+     or p_distance_km > 1000000
+     or p_idempotency_key is null then
+    raise exception 'Érvénytelen közös kilométeróra-növekmény.' using errcode = '22023';
+  end if;
+
+  select * into v_vehicle
+  from public.shared_vehicles
+  where id=p_vehicle_id and status='active'
+  for update;
+  if not found then
+    raise exception 'A közös jármű nem található vagy nem aktív.';
+  end if;
+  if not public.myshift_can_write_shared_vehicle(p_vehicle_id) then
+    raise exception 'Nincs írási jogosultságod ehhez a közös járműhöz.'
+      using errcode = '42501';
+  end if;
+
+  select * into v_existing
+  from public.shared_vehicle_odometer_events
+  where vehicle_id=p_vehicle_id and idempotency_key=p_idempotency_key;
+  if found then
+    return query select v_existing.id,v_vehicle.current_odometer_km,true;
+    return;
+  end if;
+
+  v_next_odometer := round(v_vehicle.current_odometer_km+p_distance_km,1);
+  insert into public.shared_vehicle_odometer_events(
+    vehicle_id,idempotency_key,odometer_km,previous_odometer_km,
+    source,note,recorded_by
+  ) values (
+    p_vehicle_id,p_idempotency_key,v_next_odometer,v_vehicle.current_odometer_km,
+    'drive_sync',nullif(left(coalesce(p_note,''),1000),''),auth.uid()
+  )
+  returning id into v_event_id;
+
+  update public.shared_vehicles
+  set current_odometer_km=v_next_odometer,
+      updated_at=pg_catalog.now()
+  where id=p_vehicle_id;
+
+  insert into public.shared_vehicle_audit_log(
+    vehicle_id,actor_user_id,operation,details
+  ) values (
+    p_vehicle_id,auth.uid(),'odometer_trip_incremented',
+    pg_catalog.jsonb_build_object(
+      'event_id',v_event_id,
+      'distance_km',round(p_distance_km,1),
+      'previous_odometer_km',v_vehicle.current_odometer_km,
+      'current_odometer_km',v_next_odometer
+    )
+  );
+
+  return query select v_event_id,v_next_odometer,false;
+end;
+$function$;
+
+revoke all on function public.myshift_add_shared_vehicle_trip_distance(uuid,numeric,uuid,text)
+  from public, anon;
+grant execute on function public.myshift_add_shared_vehicle_trip_distance(uuid,numeric,uuid,text)
+  to authenticated;
