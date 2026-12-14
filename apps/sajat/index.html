@@ -8176,7 +8176,7 @@ async function saveWork(){
  const date=$("workDate").value,category=$("category").value;
  if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
  const closedMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
- if(closedMonth&&works.some(entry=>entry.date===date)){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
+ if(closedMonth&&(works.some(entry=>entry.date===date)||[...(closedMonth.workEntries||[]),...(closedMonth.lateEntries||[])].some(entry=>entry.date===date))){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
  if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
  let start="",end="",breakMinutes=0,planned=0,bonus=0,leaveHours=0;
  if(category==="Munka"){
@@ -8719,10 +8719,17 @@ function stopDriveTracking(cancelled=false){
   const alreadySaved=drives.some(entry=>entry&&entry.id===driveId);
   if(!alreadySaved)drives.push({id:driveId,date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
   const savedDriveEntry=drives.find(entry=>entry&&entry.id===driveId);
+  const previousGpsSettings=settings;
+  const closedGpsMonth=!alreadySaved?window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,session.date.slice(0,7)):null;
+  if(closedGpsMonth){
+   const nextClosure={...closedGpsMonth,lateDriveEntries:[...(closedGpsMonth.lateDriveEntries||[]),savedDriveEntry],lateDrivingPay:(Number(closedGpsMonth.lateDrivingPay)||0)+duration(savedDriveEntry.departure,savedDriveEntry.arrival)*personalWageRateAt(savedDriveEntry.date)};
+   settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closedGpsMonth.month?nextClosure:item)};
+  }
   const linkedSharedVehicle=garageVehicles.find(v=>v.id===savedDriveEntry?.vehicleId&&v.sharedVehicleId);
   const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(savedDriveEntry?.vehicleId||"").startsWith("shared:")?String(savedDriveEntry.vehicleId).slice(7):"");
   if(sharedVehicleId){savedDriveEntry.sharedVehicleId=sharedVehicleId;savedDriveEntry.sharedOdometerIdempotencyKey=savedDriveEntry.sharedOdometerIdempotencyKey||sharedGarageCreateUuid();savedDriveEntry.sharedOdometerSyncStatus=savedDriveEntry.sharedOdometerSyncStatus||"pending";}
   if(!persist()){
+   settings=previousGpsSettings;
    if(!alreadySaved){const index=drives.findIndex(entry=>entry&&entry.id===driveId);if(index>=0)drives.splice(index,1);}
    driveGpsSession=session;driveGpsSaveSession();renderDriveGps();
    myshiftCloudStatus("A GPS-útvonal mentése nem sikerült; a rögzített útvonalat megőriztem.",true);
