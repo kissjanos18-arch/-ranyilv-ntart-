@@ -69,3 +69,10 @@ test("successive retroactive changes use the latest audited amount instead of do
  assert.match(html,/previousCorrection\?\.newPay/);
  assert.match(html,/entryId:personalWageDriveKey\(frozen\)/);
 });
+
+test("retroactive changes keep an audit record for open months and apply deltas only to closed snapshots",()=>{
+ assert.match(html,/appliedToClosedSnapshot:!!closure/);
+ assert.match(html,/if\(closure\)bucket\.workDelta\+=delta/);
+ assert.match(html,/if\(closure\)bucket\.drivingDelta\+=delta/);
+ assert.match(html,/previousPay,newPay,delta/);
+});
