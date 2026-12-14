@@ -627,6 +627,7 @@ declare
   v_vehicle public.shared_vehicles%rowtype;
   v_existing public.shared_vehicle_odometer_events%rowtype;
   v_event_id uuid;
+  v_odometer_km numeric(12,1);
 begin
   if auth.uid() is null then
     raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
@@ -640,6 +641,7 @@ begin
     raise exception 'Importált óraállást csak a platform-főadmin rögzíthet.'
       using errcode = '42501';
   end if;
+  v_odometer_km := round(p_odometer_km, 1);
   if not public.myshift_can_write_shared_vehicle(p_vehicle_id) then
     raise exception 'Nincs írási jogosultságod ehhez a közös járműhöz.'
       using errcode = '42501';
@@ -664,7 +666,7 @@ begin
     return;
   end if;
 
-  if p_odometer_km < v_vehicle.current_odometer_km then
+  if v_odometer_km < v_vehicle.current_odometer_km then
     raise exception 'Az új kilométeróra-állás nem lehet kisebb a jelenlegi közös értéknél (% km).',
       v_vehicle.current_odometer_km
       using errcode = '23514';
@@ -674,14 +676,14 @@ begin
     vehicle_id, idempotency_key, odometer_km, previous_odometer_km,
     source, note, recorded_by
   ) values (
-    p_vehicle_id, p_idempotency_key, p_odometer_km,
+    p_vehicle_id, p_idempotency_key, v_odometer_km,
     v_vehicle.current_odometer_km, p_source,
     nullif(left(coalesce(p_note,''),1000),''), auth.uid()
   )
   returning id into v_event_id;
 
   update public.shared_vehicles
-  set current_odometer_km = p_odometer_km,
+  set current_odometer_km = v_odometer_km,
       updated_at = pg_catalog.now()
   where id = p_vehicle_id;
 
@@ -692,12 +694,12 @@ begin
     pg_catalog.jsonb_build_object(
       'event_id', v_event_id,
       'previous_odometer_km', v_vehicle.current_odometer_km,
-      'odometer_km', p_odometer_km,
+      'odometer_km', v_odometer_km,
       'source', p_source
     )
   );
 
-  return query select v_event_id, p_odometer_km, false;
+  return query select v_event_id, v_odometer_km, false;
 end;
 $function$;
 
