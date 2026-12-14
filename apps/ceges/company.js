@@ -153,7 +153,7 @@ async function myshiftCompanyBootstrap(preferredOrganizationId=""){
   const setup=$("companyOrganizationSetup");if(setup)setup.hidden=false;
   if(empty)empty.textContent="A céges adatok betöltése nem sikerült. Frissítsd az oldalt, vagy jelentkezz ki és be újra.";
  }finally{
-  if(sessionGeneration===myshiftCompanySessionGeneration)myshiftCompanyBootstrapRunning=false;
+  if(sessionGeneration===myshiftCompanySessionGeneration){myshiftCompanyBootstrapRunning=false;document.getElementById("companyShellBootstrapLoading")?.remove();}
  }
 }
 
