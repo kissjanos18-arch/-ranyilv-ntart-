@@ -849,3 +849,18 @@ test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül ma
  assert.match(boundary,/#workspaceSwitcherDialog/);
  assert.match(boundary,/\.workspace-switch-row/);
 });
+
+test("SAJÁT GARAGE edits preserve vehicle IDs and filter history to the selected vehicle",()=>{
+ assert.match(entry,/function editGarageVehicle\(id\)/);
+ assert.match(entry,/garageVehicles\[index\]=\{\.\.\.garageVehicles\[index\],\.\.\.values\}/);
+ assert.match(entry,/drives\.filter\(d=>d\.vehicleId===id\)/);
+});
+test("SAJÁT vehicle alerts and notifications use the authenticated personal owner route",()=>{
+ assert.match(entry,/garageInspectionState/);
+ assert.match(entry,/garageRefreshAutomaticNotifications/);
+ assert.match(entry,/route\.ownerId!==myshiftCloudUser\?\.id/);
+ assert.match(entry,/personalNotifications=Array\.isArray\(data\.personalNotifications\)\?data\.personalNotifications:\[\]/);
+ assert.match(entry,/personalNotifications=\[\]/);
+ assert.match(entry,/myshiftPersonalNotificationBadge/);
+ assert.doesNotMatch(entry,/myshiftCompanyOpenNotifications/);
+});

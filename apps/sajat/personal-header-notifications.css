@@ -38,3 +38,21 @@ header .connection-status,header .cloud-connection-status{display:inline-flex!im
  header .connection-status-group{top:max(10px,env(safe-area-inset-top))!important;right:10px!important;gap:6px!important}
  header .connection-status,header .cloud-connection-status{width:27px!important;height:27px!important;min-width:27px!important;flex:0 0 27px!important}
 }
+
+/* Személyes értesítési központ és GARAGE-adatlap kiegészítések. */
+header .brand-user .myshift-header-notification-button{border:1px solid rgba(255,255,255,.13)!important;background:rgba(255,255,255,.055)!important;color:#f2f4f8!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.myshift-personal-notification-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#ed3448;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;border:1px solid #11151e}
+.myshift-personal-notification-badge[hidden]{display:none!important}
+.garage-vehicle-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.garage-history{margin-top:14px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.15)}
+.garage-history h4{margin:0 0 8px}.garage-history-row{display:grid;grid-template-columns:1fr auto auto 1fr;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12px}
+.personal-notification-panel{margin:18px auto;padding:18px;max-width:1100px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:linear-gradient(145deg,#191e29,#121720);color:#f2f4f8}
+.personal-notification-panel[hidden]{display:none!important}
+.personal-notification-heading,.personal-notification-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.personal-notification-heading h2{margin:4px 0 14px}.personal-notification-controls{margin-bottom:14px}
+.personal-notification-controls select{min-height:38px;border-radius:9px;padding:7px 10px}
+.personal-notification-item{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px 0;border-top:1px solid rgba(255,255,255,.09)}
+.personal-notification-item p{margin:5px 0;color:#c3c9d4}.personal-notification-item small{color:#929aaa}
+.personal-notification-item.unread{border-left:3px solid #ed3448;padding-left:12px}
+.personal-notification-item>div:last-child{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:600px){.garage-history-row{grid-template-columns:1fr auto}.personal-notification-item{flex-direction:column}.personal-notification-item>div:last-child{width:100%}.personal-notification-item button{flex:1}}

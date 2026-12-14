@@ -13,13 +13,14 @@ const engine=window.MYSHIFT_SYNC_ENGINE;
 const plain=value=>JSON.parse(JSON.stringify(value));
 
 test("cloud snapshots are explicitly personal MYSHIFT data and preserve supported collections",()=>{
- const snapshot=engine.createSnapshot({works:[{id:"w1"}],drives:[{id:"d1"}],projects:[{name:"Műhely"}],settings:{rate:3000},garageVehicles:[{id:"v1"}]});
+ const snapshot=engine.createSnapshot({works:[{id:"w1"}],drives:[{id:"d1"}],projects:[{name:"Műhely"}],settings:{rate:3000},garageVehicles:[{id:"v1"}],personalNotifications:[{id:"n1",read:false}]});
  assert.equal(snapshot.app,"MYSHIFT");
  assert.equal(snapshot.version,1);
  assert.deepEqual(plain(snapshot.works),[{id:"w1"}]);
  assert.deepEqual(plain(snapshot.drives),[{id:"d1"}]);
  assert.deepEqual(plain(snapshot.projects),[{name:"Műhely"}]);
  assert.deepEqual(plain(snapshot.garageVehicles),[{id:"v1"}]);
+ assert.deepEqual(plain(snapshot.personalNotifications),[{id:"n1",read:false}]);
  assert.ok(Number.isFinite(Date.parse(snapshot.updatedAt)));
 });
 
@@ -33,7 +34,8 @@ test("snapshot validation rejects wrong app identity, missing arrays and malform
   {...valid,projects:""},
   {...valid,settings:null},
   {...valid,settings:[]},
-  {...valid,garageVehicles:{}}
+  {...valid,garageVehicles:{}},
+  {...valid,personalNotifications:{}}
  ]) assert.equal(engine.validateSnapshot(invalid).ok,false);
 });
 
@@ -170,4 +172,17 @@ test("polling timer helpers replace and stop an existing timer",()=>{
  const stopped=engine.stopPolling(second);
  assert.equal(stopped,null);
  assert.equal(activeTimers.has(second),false);
+});
+
+test("personal notification snapshots default safely for older users and reject malformed collections",()=>{
+ const old=engine.createSnapshot({works:[],drives:[],projects:[],settings:{},garageVehicles:[]});
+ assert.deepEqual(plain(old.personalNotifications),[]);
+ assert.equal(engine.validateSnapshot(old).ok,true);
+ assert.equal(engine.validateSnapshot({...old,personalNotifications:{user:"other"}}).ok,false);
+});
+test("personal notification arrays merge independent additions and a read-state change",()=>{
+ const base={personalNotifications:[{id:"n1",read:false}]},local={personalNotifications:[{id:"n1",read:true},{id:"n2",read:false}]},remote={personalNotifications:[{id:"n1",read:false},{id:"n3",read:false}]};
+ const merged=engine.merge3(base,local,remote);
+ assert.deepEqual(plain(merged.conflicts),[]);
+ assert.deepEqual(plain(merged.value.personalNotifications),[{id:"n1",read:true},{id:"n2",read:false},{id:"n3",read:false}]);
 });
