@@ -47,7 +47,7 @@ test("backdated wage changes append before-and-after correction records",()=>{
  assert.match(html,/previousPay,newPay,delta/);
  assert.match(html,/appendCorrection\(corrections,correction\)/);
  assert.match(html,/snapshotEntries=entries\.map/);
- assert.match(html,/typeof frozen\?\.wageAmount==="number"\?frozen\?\.wageAmount/);
+ assert.ok(html.includes('typeof frozen?.wageAmount==="number"?frozen.wageAmount'));
  assert.match(html,/wageMonthClosures/);
 });
 test("a late entry in an unrecorded day of a closed month is calculated separately",()=>{
