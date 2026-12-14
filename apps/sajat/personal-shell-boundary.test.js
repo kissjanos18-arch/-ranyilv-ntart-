@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v108"/);
+ assert.match(worker,/const CACHE_VERSION = "v109"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v108"/);
+ assert.match(worker,/const CACHE_VERSION = "v109"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v108"/);
+ assert.match(worker,/CACHE_VERSION = "v109"/);
 });
 
 
@@ -830,14 +830,15 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
 });
 
 
-test("SAJÁT mobilfejléc megtartja a saját MYSHIFT emblémát a felhasználónév mellett",()=>{
- assert.match(entry,/<picture class="brand-mark">[\s\S]*?<source media="\(max-width:760px\)" srcset="\.\/myshift-icon\.svg">[\s\S]*?<img src="myshift-logo\.svg"/);
+test("SAJÁT fejléc a MYSHIFT emblémát, wordmarkot, névsort és mellette értesítési harangot mutat",()=>{
+ assert.match(entry,/<picture class="brand-mark"><img src="myshift-icon\\.svg"/);
+ assert.match(entry,/<div class="brand-name">MYSHIFT<\\/div>/);
+ assert.match(entry,/<div class="brand-user"><h1 id="heading">[\\s\\S]*?myshift-header-notification-button[\\s\\S]*?SAJÁT MUNKANAPLÓ/);
  const headerCss=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
- assert.doesNotMatch(headerCss,/header \.brand-lockup img\{display:none!important\}/);
- assert.match(headerCss,/header \.brand-lockup picture\.brand-mark img\{display:block!important\}/);
- assert.match(headerCss,/width:38px!important;height:38px!important/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v108"/);
- assert.match(serviceWorker,/"\.\/myshift-icon\.svg"/);
+ assert.match(headerCss,/header \\.brand-lockup picture\\.brand-mark/);
+ assert.match(headerCss,/grid-template-columns:minmax\\(0,1fr\\) 40px/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v109"/);
+ assert.match(serviceWorker,/".\\/myshift-icon\\.svg"/);
 });
 
 
@@ -908,5 +909,5 @@ test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igaz�
  assert.match(css,/\.personal-notification-overlay\{position:fixed!important;inset:0!important/);
  assert.match(css,/\.personal-notification-list\{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important/);
  assert.match(css,/@media\(max-width:600px\)[\s\S]*?\.personal-notification-panel\{width:100%!important;max-height:88dvh!important/);
- assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v108"/);
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v109"/);
 });
