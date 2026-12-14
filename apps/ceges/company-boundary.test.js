@@ -1193,14 +1193,14 @@ test("CÉGES navigation provides a desktop sidebar and a responsive mobile group
 
 test("company shell hides inactive panels and the authentication card after sign-in", () => {
   const shellCss = fs.readFileSync(path.join(root, "company-shell.css"), "utf8");
-  assert.match(shellCss, /\\.hidden\\s*\\{\\s*display\\s*:\\s*none\\s*!important\\s*;?\\s*\\}/);
-  assert.match(bootstrap, /auth\\?\\.classList\\.add\\("hidden"\\)/);
-  assert.match(moduleSource, /section=>\\{\\s*section\\.classList\\.add\\("hidden"\\)/);
-  assert.match(moduleSource, /myshiftCompanyShowPage\\("home"\\)/);
+  assert.ok(shellCss.includes(".hidden{display:none!important}") || (shellCss.includes(".hidden") && shellCss.includes("display:none!important")));
+  assert.ok(bootstrap.includes('auth?.classList.add("hidden")'));
+  assert.ok(moduleSource.includes('section=>{section.classList.add("hidden")'));
+  assert.ok(moduleSource.includes('myshiftCompanyShowPage("home")'));
 });
 
 test("company navigation permission selectors target the actual glass navigation", () => {
-  assert.match(moduleSource, /querySelector\\("nav\\.glass-nav \\.garage-nav-group"\\)/);
-  assert.match(moduleSource, /querySelector\\('nav\\.glass-nav button\\[data-page="inspection-expiries"\\]'\\)/);
-  assert.doesNotMatch(moduleSource, /\\.company-shell-nav/);
+  assert.ok(moduleSource.includes('querySelector("nav.glass-nav .garage-nav-group")'));
+  assert.ok(moduleSource.includes('querySelector(\'nav.glass-nav button[data-page="inspection-expiries"]\')'));
+  assert.ok(!moduleSource.includes(".company-shell-nav"));
 });
