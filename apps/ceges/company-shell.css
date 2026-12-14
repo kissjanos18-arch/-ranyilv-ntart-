@@ -161,3 +161,7 @@ body.myshift-company-active>.company-shell-header{
   gap:14px;color:#aeb6c5;font-size:13px;font-weight:650;text-align:center;
 }
 .company-shell-loading img{display:block;width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 16px rgba(255,48,79,.24));}
+
+/* A betöltési réteg a workspace HTML cseréje után is látható marad a bootstrap végéig. */
+.company-shell-bootstrap-loading{position:relative;z-index:2;min-height:220px;width:100%;background:var(--bg);}
+body.myshift-company-active>.company-shell-header{display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;clip-path:none!important;}
