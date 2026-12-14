@@ -903,6 +903,7 @@ test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igaz�
  assert.match(html,/id="personalNotificationPanel" class="personal-notification-overlay"/);
  assert.match(html,/role="dialog" aria-modal="true"/);
  assert.match(html,/function openPersonalNotifications\(\)[\s\S]*?classList\.add\("personal-notifications-open"\)[\s\S]*?myshiftPersonalNotificationEscape/);
+ assert.match(html,/window\.openPersonalNotifications=openPersonalNotifications/);
  assert.match(html,/function closePersonalNotifications\(\)[\s\S]*?classList\.remove\("personal-notifications-open"\)/);
  assert.match(html,/function renderPersonalNotificationBadge\(\)[\s\S]*?myshiftPersonalNotificationMenuBadge/);
  const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
