@@ -82,12 +82,11 @@ begin
     model = excluded.model,
     display_name = excluded.display_name,
     note = excluded.note,
-    current_odometer_km = greatest(public.shared_vehicles.current_odometer_km, excluded.current_odometer_km),
     status = 'active',
     updated_at = pg_catalog.now()
   returning id into v_vehicle_id;
 
-  if v_odometer > coalesce(v_previous_odometer,0) then
+  if v_existing_vehicle_id is null and v_odometer > 0 then
     v_idempotency_key := md5(v_user_id::text||':'||p_source_local_vehicle_id||':'||v_odometer::text)::uuid;
     insert into public.shared_vehicle_odometer_events(
       vehicle_id,idempotency_key,odometer_km,previous_odometer_km,
