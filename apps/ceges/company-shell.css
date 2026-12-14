@@ -198,3 +198,11 @@ body.myshift-company-active>.company-shell-header{display:flex!important;visibil
   overflow-wrap:anywhere!important;word-break:break-word!important;
  }
 }
+
+
+/* viewport-fit=cover: keep the mobile header below the device's top safe area. */
+@media(max-width:760px){
+ body.myshift-company-active>.company-shell-header{
+  padding-top:calc(15px + env(safe-area-inset-top, 0px))!important;
+ }
+}
