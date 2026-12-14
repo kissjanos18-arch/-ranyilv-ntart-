@@ -53,6 +53,19 @@ test("access requests use server-side approval and cross-company approval requir
   assert.ok(lower.includes("owner_user_id <> auth.uid()"));
 });
 
+test("vehicle creation and metadata changes are automatically audit logged", () => {
+  assert.ok(lower.includes("function public.myshift_audit_shared_vehicle_change"));
+  assert.ok(lower.includes("'vehicle_created'"));
+  assert.ok(lower.includes("'vehicle_updated'"));
+  assert.ok(lower.includes("after insert or update on public.shared_vehicles"));
+});
+
+test("pending access requests can be cancelled by their requester or organization manager", () => {
+  assert.ok(lower.includes("function public.myshift_cancel_shared_vehicle_request"));
+  assert.ok(lower.includes("access_request_cancelled"));
+  assert.ok(lower.includes("kérelmező vagy a kérelmező cég vezetője"));
+});
+
 test("access revocation is server-authorized and audit logged", () => {
   assert.ok(lower.includes("function public.myshift_revoke_shared_vehicle_access"));
   assert.ok(lower.includes("set status = 'revoked'"));
