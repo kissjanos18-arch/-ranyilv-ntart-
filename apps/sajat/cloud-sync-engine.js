@@ -50,7 +50,7 @@ function arrayDiff(localList,remoteList){
  return {localOnly,remoteOnly};
 }
 function createSnapshot(data){return {app:"MYSHIFT",version:1,updatedAt:new Date().toISOString(),works:data.works,drives:data.drives,projects:data.projects,settings:data.settings,garageVehicles:data.garageVehicles,personalNotifications:Array.isArray(data.personalNotifications)?data.personalNotifications:[]};}
-function hasLocalData(data){return data.works.length>0||data.drives.length>0||data.projects.length>0||data.garageVehicles.length>0||data.storedKeys.length>0;}
+function hasLocalData(data){return data.works.length>0||data.drives.length>0||data.projects.length>0||data.garageVehicles.length>0||(Array.isArray(data.personalNotifications)&&data.personalNotifications.length>0)||data.storedKeys.length>0;}
 function validateSnapshot(data){if(!data||typeof data!=="object"||Array.isArray(data)||data.app!=="MYSHIFT"||!Array.isArray(data.works)||!Array.isArray(data.drives)||!Array.isArray(data.projects)||!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)||(data.garageVehicles!==undefined&&!Array.isArray(data.garageVehicles))||(data.personalNotifications!==undefined&&!Array.isArray(data.personalNotifications)))return {ok:false,error:"A felhőben tárolt adatok formátuma nem érvényes."};return {ok:true,error:null};}
 function normalizeProjects(projects){return projects.map(project=>typeof project==="string"?{name:project,hours:8}:project);}
 async function readRemote(client,userId){return client.from("myshift_user_data").select("data,updated_at").eq("user_id",userId).maybeSingle();}

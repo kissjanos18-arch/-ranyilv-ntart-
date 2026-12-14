@@ -78,7 +78,8 @@ test("array diff accounts for duplicate values without losing multiplicity",()=>
 });
 
 test("local-data detection recognizes all personal data sources and empty state",()=>{
- assert.equal(engine.hasLocalData({works:[],drives:[],projects:[],garageVehicles:[],storedKeys:[]}),false);
+ assert.equal(engine.hasLocalData({works:[],drives:[],projects:[],garageVehicles:[],personalNotifications:[],storedKeys:[]}),false);
+ assert.equal(engine.hasLocalData({works:[],drives:[],projects:[],garageVehicles:[],personalNotifications:[{id:"n1"}],storedKeys:[]}),true);
  assert.equal(engine.hasLocalData({works:[{}],drives:[],projects:[],garageVehicles:[],storedKeys:[]}),true);
  assert.equal(engine.hasLocalData({works:[],drives:[],projects:[],garageVehicles:[{}],storedKeys:[]}),true);
  assert.equal(engine.hasLocalData({works:[],drives:[],projects:[],garageVehicles:[],storedKeys:["legacy"]}),true);
