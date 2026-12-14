@@ -709,7 +709,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
       access_token: "smoke-test-company-mobile-navigation-access-token",
       refresh_token: "smoke-test-company-mobile-navigation-refresh-token",
       token_type: "bearer",
-      user: { id: "smoke-company-mobile-navigation-user", email: "mobile-nav@example.invalid" }
+      user: { id: "smoke-company-mobile-navigation-user", email: "very.long.mobile.account.address.with.many.parts.that.must.wrap.correctly@example.invalid" }
     },
     platformAdmin: false,
     companyMemberships: [{
@@ -731,6 +731,37 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   );
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+
+  for (const width of [320, 360, 390, 430, 600, 760]) {
+    await page.setViewportSize({ width, height: 844 });
+    const headerLayout = await page.evaluate(() => {
+      const header = document.querySelector("body.myshift-company-active>.company-shell-header");
+      const brand = header?.querySelector(".company-shell-brand");
+      const account = header?.querySelector(".company-shell-account");
+      const email = header?.querySelector("#companySignedInEmail");
+      const rect = element => {
+        const value = element?.getBoundingClientRect();
+        return value ? { left: value.left, right: value.right, top: value.top, bottom: value.bottom, width: value.width, height: value.height } : null;
+      };
+      return {
+        viewportWidth: innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        header: rect(header),
+        brand: rect(brand),
+        account: rect(account),
+        email: rect(email)
+      };
+    });
+    for (const part of ["header", "brand", "account", "email"]) {
+      assert.ok(headerLayout[part], `CÉGES mobile header ${part} must exist at ${width}px`);
+      assert.ok(headerLayout[part].left >= -1, `CÉGES mobile header ${part} must not extend past the left edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+      assert.ok(headerLayout[part].right <= width + 1, `CÉGES mobile header ${part} must not extend past the right edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+      assert.ok(headerLayout[part].top >= -1, `CÉGES mobile header ${part} must not extend past the top edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+      assert.ok(headerLayout[part].bottom <= 844 + 1, `CÉGES mobile header ${part} must not extend past the bottom edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+    }
+    assert.ok(headerLayout.documentWidth <= width + 1, `CÉGES mobile page must not overflow horizontally at ${width}px: ${JSON.stringify(headerLayout)}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   const initial = await page.evaluate(() => {
     const nav = document.querySelector("nav.glass-nav");
     const rect = nav?.getBoundingClientRect();
