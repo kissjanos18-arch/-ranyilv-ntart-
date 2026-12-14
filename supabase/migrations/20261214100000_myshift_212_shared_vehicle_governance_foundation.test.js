@@ -62,7 +62,7 @@ test("access revocation is server-authorized and audit logged", () => {
 test("deleted users do not leave stale direct grants, while historical actor ids remain auditable", () => {
   assert.ok(lower.includes("user_id uuid references auth.users(id) on delete cascade"));
   assert.ok(lower.includes("requester_user_id uuid references auth.users(id) on delete set null"));
-  assert.ok(lower.includes("requester fiókja már nem aktív"));
+  assert.ok(lower.includes("kérelmező fiókja már nem aktív"));
   assert.ok(lower.includes("owner_user_id uuid references auth.users(id) on delete restrict"));
 });
 
