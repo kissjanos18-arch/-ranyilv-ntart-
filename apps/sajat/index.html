@@ -7591,7 +7591,7 @@ function savePersonalWageChange(){
  const oldSettings=settings;settings={...settings,wageHistory:nextHistory,rate:Number(settings.rate??3000)};
  const effectiveDate=date.value,rate=Number(amount.value),todayDate=today();
  const past=effectiveDate<todayDate;
- const confirmText="Új nettó órabér: "+money(rate)+" / óra\\nHatálybalépés: "+effectiveDate+"\\n\\n"+(past?"Ez visszamenőleges módosítás. Az érintett korábbi munkanapok bérét a rendszer az új dátum szerinti szabály alapján újraszámolja. A változás naplózva lesz.":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.")+"\\n\\nBiztosan mented?";
+ const confirmText="Új nettó órabér: "+money(rate)+" / óra\nHatálybalépés: "+effectiveDate+"\n\n"+(past?"Ez visszamenőleges módosítás. Az érintett korábbi munkanapok bérét a rendszer az új dátum szerinti szabály alapján újraszámolja. A változás naplózva lesz.":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.")+"\n\nBiztosan mented?";
  if(!confirm(confirmText)){settings=oldSettings;return;}
  const saved=persist();
  if(!saved||saved.ok!==true){settings=oldSettings;alert("A bérváltozás mentése nem sikerült. Az eredeti béradatok maradtak érvényben.");return;}
@@ -7715,8 +7715,8 @@ function importBackup(event){
    const hasGarage=Array.isArray(data.garageVehicles);
    const confirmation="A visszaállítás lecseréli a jelenlegi munkaidő-, vezetési, projekt- és beállításadatokat."+
     (hasGarage?" A GARAGE járműveit is lecseréli.":" A régi mentés nem tartalmaz GARAGE-adatokat, ezért a jelenlegi járműveid megmaradnak.")+
-    "\\n\\nFONTOS – FELHŐSZINKRON: ha be vagy jelentkezve a MYSHIFT-fiókodba, a visszaállított helyi adatok a következő szinkron során a felhőbe is feltöltődhetnek, és lecserélhetik az ottani adatokat. Ha közben másik eszközön újabb módosítás történt, a MYSHIFT ütközést jelezhet; ilyenkor ne válassz automatikusan felülírást, előbb ellenőrizd, melyik adatverziót szeretnéd megtartani."+
-    "\\n\\nA folytatás előtt a jelenlegi állapotról külön biztonsági mentést is letöltünk. Folytatod?";
+    "\n\nFONTOS – FELHŐSZINKRON: ha be vagy jelentkezve a MYSHIFT-fiókodba, a visszaállított helyi adatok a következő szinkron során a felhőbe is feltöltődhetnek, és lecserélhetik az ottani adatokat. Ha közben másik eszközön újabb módosítás történt, a MYSHIFT ütközést jelezhet; ilyenkor ne válassz automatikusan felülírást, előbb ellenőrizd, melyik adatverziót szeretnéd megtartani."+
+    "\n\nA folytatás előtt a jelenlegi állapotról külön biztonsági mentést is letöltünk. Folytatod?";
    if(!confirm(confirmation)){
     input.value="";
     return;
@@ -9854,7 +9854,7 @@ function exportPayHTML(){
  </table>
  <h2>Bér és díjazások részletezése</h2>
  <table>
- <tr><td>Nettó órabér</td><td class="right">${money(rate)}</td></tr>
+ <tr><td>Órabér szabálya</td><td class="right">A munkanap dátuma szerint</td></tr>
  <tr><td>Normál munkabér (${fmt(r.c.normal)} óra × ${money(rate)})</td><td class="right">${money(normalPay)}</td></tr>
  <tr><td>Túlóra (${fmt(r.c.extra)} óra, ${overtimeRate}%)</td><td class="right">${money(overtimePay)}</td></tr>
  <tr><td>Ünnepnapi pótlék (${fmt(r.c.holidayHours)} óra, ${Number(settings.holiday??100)}%)</td><td class="right">${money(r.c.holidayPremium)}</td></tr>
