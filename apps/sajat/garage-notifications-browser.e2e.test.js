@@ -288,3 +288,32 @@ test("SAJÁT shared GARAGE browser E2E: hálózati hiba után ugyanazzal az idem
     assert.equal(result.remoteKm, 10200);
   } finally { await h.close(); }
 });
+
+test("SAJÁT shared GARAGE browser E2E: másik felhasználó által növelt közös óraállásra is ráadja az új utat", async () => {
+  const h = await createSharedVehicleBrowserHarness();
+  try {
+    const result = await h.page.evaluate(async () => {
+      const state = window.__sharedGarageState;
+      state.remoteKm = 10500;
+      const drive = {
+        vehicleId: "shared:shared-vehicle-1",
+        sharedVehicleId: "shared-vehicle-1",
+        km: 300,
+        sharedOdometerIdempotencyKey: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        sharedOdometerSyncStatus: "pending"
+      };
+      state.drives.push(drive);
+      await window.__sharedGarageRun.garageSyncDriveToSharedVehicle(drive);
+      return {
+        status: drive.sharedOdometerSyncStatus,
+        remoteKm: state.remoteKm,
+        target: state.rpcCalls[0]?.args.p_odometer_km,
+        vehicleId: state.rpcCalls[0]?.args.p_vehicle_id
+      };
+    });
+    assert.equal(result.status, "synced");
+    assert.equal(result.remoteKm, 10800);
+    assert.equal(result.target, 10800);
+    assert.equal(result.vehicleId, "shared-vehicle-1");
+  } finally { await h.close(); }
+});
