@@ -766,7 +766,8 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     activeRoute: document.querySelector('nav.glass-nav button[data-page="job-file"]')?.getAttribute("aria-current"),
     projectsGroupActive: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]')?.classList.contains("active"),
     projectsGroupExpanded: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]')?.getAttribute("aria-expanded") === "true",
-    expandedGroupCount: [...document.querySelectorAll("nav.glass-nav > .nav-group")].filter(group => group.classList.contains("mobile-open")).length
+    expandedGroupCount: [...document.querySelectorAll("nav.glass-nav > .nav-group")].filter(group => group.classList.contains("mobile-open")).length,
+    visibleRootPanels: [...document.querySelectorAll("#company-workspace > .panel, #company-workspace > .company-route-panel, #company-workspace > .company-calendar-page")].filter(panel => !panel.classList.contains("hidden")).map(panel => panel.id)
   }));
   assert.deepEqual(selected, {
     jobFileVisible: true,
@@ -774,7 +775,8 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     activeRoute: "page",
     projectsGroupActive: true,
     projectsGroupExpanded: true,
-    expandedGroupCount: 1
+    expandedGroupCount: 1,
+    visibleRootPanels: ["companyJobFilePanel"]
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   const desktop = await page.evaluate(() => {

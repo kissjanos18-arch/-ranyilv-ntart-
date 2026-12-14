@@ -2995,6 +2995,12 @@ async function myshiftCompanyVaultDownload(fileId){
   popup.location.href=data.signedUrl;
  }catch(error){if(!isCurrent())return;try{popup.close();}catch(_){}if($("companyVaultStatus"))$("companyVaultStatus").textContent="A letöltés nem sikerült: "+(error?.message||"Ismeretlen hiba");}
 }
+function myshiftCompanyHideInactiveRoutePanels(){
+ const workspace=$("company-workspace");if(!workspace)return;
+ // A céges workspace minden főoldala közvetlen route-panel. Egyetlen
+ // központi reset akadályozza meg, hogy egy kimaradt panel a hosszú oldalon maradjon.
+ workspace.querySelectorAll(":scope > .panel, :scope > .company-route-panel, :scope > .company-calendar-page").forEach(panel=>panel.classList.add("hidden"));
+}
 function myshiftCompanyShowPage(page){
  if(window.MYSHIFT_APP_KIND==="sajat")return;
  void myshiftCompanyRefreshNotificationBadge();
@@ -3030,6 +3036,7 @@ function myshiftCompanyShowPage(page){
  });
  const workspace=$("company-workspace");
  if(workspace){
+  myshiftCompanyHideInactiveRoutePanels();
   workspace.classList.remove("hidden");
   workspace.style.removeProperty("display");
   workspace.setAttribute("aria-hidden","false");
