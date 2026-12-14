@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- A régi, gyökérből telepített MYSHIFT ikon a különálló SAJÁT alkalmazást nyissa meg. -->
+<meta http-equiv="refresh" content="0;url=./apps/sajat/">
+<script>
+  (function () {
+    const target = new URL("./apps/sajat/", window.location.href);
+    target.search = window.location.search;
+    target.hash = window.location.hash;
+    window.location.replace(target.href);
+  })();
+</script>
 <meta name="theme-color" content="#090b12">
 <script>
 // A korábban kiválasztott céges/központi munkaterületet még az első kirajzolás előtt jelezzük.
