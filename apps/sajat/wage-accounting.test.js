@@ -52,7 +52,7 @@ test("backdated wage changes append before-and-after correction records",()=>{
 });
 test("a late entry in an unrecorded day of a closed month is calculated separately",()=>{
  assert.match(html,/lateEntries=entries\.filter\(e=>!frozenDates\.has\(e\.date\)\)/);
- assert.match(html,/lateDrives=drives\.filter/);
+ assert.match(html,/lateDrives=drives\.filter/);\n assert.match(html,/payroll\.correctionAmount=workDelta/);
 });
 
 test("closed months start with separate empty late-entry ledgers",()=>{
