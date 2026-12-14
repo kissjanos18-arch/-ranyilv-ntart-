@@ -454,7 +454,19 @@ test("SAJÁT értesítési harang és RENDSZER almenü ténylegesen megnyitja a 
   await page.locator("nav .personal-notification-nav-button").click();
   await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === false);
   assert.equal(await panel.isVisible(), true, "RENDESZER notification menu item must open the same modal");
-  assert.deepEqual(pageErrors, [], "notification open/close interactions must not produce browser errors");
+  await page.evaluate(() => {
+    window.myshiftSetSaveIssue("cloud", "Smoke teszt: felhőmentési hiba", "settings", "cloudSyncStatus");
+  });
+  assert.match(await page.locator("#saveStatus").textContent(), /MENTÉSI HIBA/);
+  await page.locator("#saveStatus").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#settings")?.classList.contains("hidden") === false
+  );
+  await page.waitForFunction(() => {
+    const target = document.querySelector("#cloudSyncStatus");
+    return target && target.textContent.includes("Smoke teszt");
+  });
+  assert.deepEqual(pageErrors, [], "notification and save-error navigation interactions must not produce browser errors");
   await context.close();
 });
 
