@@ -507,32 +507,53 @@ header .connection-status-group #saveStatus{
  header .brand-lockup{padding-right:132px!important}
 }
 
-
-/* FINAL POSITION: keep the complete status stack in the header's bottom-right corner. */
+/* FINAL POSITION: vertically center the status panel on the header's right side. */
 header{position:relative!important}
 header .connection-status-group{
   position:absolute!important;
-  top:auto!important;
-  bottom:12px!important;
-  right:12px!important;
+  top:50%!important;
+  bottom:auto!important;
+  right:14px!important;
   left:auto!important;
-  transform:none!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:max-content!important;
+  padding:10px 12px!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(30,34,45,.88),rgba(12,15,22,.92))!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+  z-index:40!important;
+}
+header .connection-status-group .connection-icons-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:9px!important;
 }
 @media(max-width:760px){
   header .connection-status-group{
-    top:auto!important;
-    bottom:8px!important;
-    right:8px!important;
-    left:auto!important;
-    transform:none!important;
+    top:50%!important;
+    bottom:auto!important;
+    right:9px!important;
+    transform:translateY(-50%)!important;
+    gap:4px!important;
+    padding:7px 8px!important;
+    border-radius:13px!important;
   }
+  header .brand-lockup{padding-right:122px!important}
 }
 @media(max-width:380px){
   header .connection-status-group{
-    top:auto!important;
-    bottom:7px!important;
     right:7px!important;
-    left:auto!important;
-    transform:none!important;
+    padding:6px 7px!important;
   }
+  header .brand-lockup{padding-right:112px!important}
 }

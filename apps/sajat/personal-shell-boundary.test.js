@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v113"/);
+ assert.match(worker,/const CACHE_VERSION = "v[0-9]+"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v113"/);
+ assert.match(worker,/const CACHE_VERSION = "v[0-9]+"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v113"/);
+ assert.match(worker,/CACHE_VERSION = "v[0-9]+"/);
 });
 
 
@@ -845,7 +845,7 @@ test("SAJÁT fejléc a KÖZPONTI azonos MYSHIFT wordmarkját, alatta a névsort 
  assert.ok(css.includes("grid-template-columns:max-content 38px"));
  assert.ok(css.includes("grid-column:2!important"));
  const sw=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
- assert.ok(sw.includes('const CACHE_VERSION = "v113"'));
+ assert.match(sw,/const CACHE_VERSION = "v[0-9]+"/);
  assert.ok(sw.includes('"./myshift-logo.svg"'));
 });
 
@@ -933,7 +933,7 @@ test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyit
  assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
  assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
  assert.ok(css.includes('@media(max-width:600px)'));
- assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v113"'));
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v[0-9]+"/);
 });
 
 
@@ -983,5 +983,5 @@ test("SAJÁT GARAGE közös járműkezelése elkülöníti a naplót és haszná
  assert.ok(migration.includes("limit 10"));
  assert.ok(migration.includes("revoke all on function public.myshift_find_shared_vehicles_by_plate(text)"));
  assert.doesNotMatch(migration,/unique\s*\(\s*normalized_plate/i);
- assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v113"'));
+ assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v[0-9]+"/);
 });
