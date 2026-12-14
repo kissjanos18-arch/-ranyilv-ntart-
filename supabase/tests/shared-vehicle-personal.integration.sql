@@ -79,6 +79,38 @@ begin
   if v_count <> 1 then
     raise exception 'A kereső nem szűrte ki a már aktív hozzáféréssel rendelkező járművet.';
   end if;
+
+  select event_id,current_odometer_km,duplicate
+    into v_event,v_current,v_duplicate
+  from public.myshift_add_shared_vehicle_trip_distance(
+    v_vehicle_one,100,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vezetői út'
+  );
+  if v_current <> 87600 or v_duplicate then
+    raise exception 'Az első felhasználói kilométer-növekmény nem atomikusan frissült.';
+  end if;
+  select event_id,current_odometer_km,duplicate
+    into v_event,v_current,v_duplicate
+  from public.myshift_add_shared_vehicle_trip_distance(
+    v_vehicle_one,100,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vezetői út ismétlése'
+  );
+  if v_current <> 87600 or not v_duplicate then
+    raise exception 'Az azonos idempotenciakulcsú út kétszer növelte a kilométerórát.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_owner::text,true);
+  select event_id,current_odometer_km,duplicate
+    into v_event,v_current,v_duplicate
+  from public.myshift_add_shared_vehicle_trip_distance(
+    v_vehicle_one,200,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','tulajdonosi út'
+  );
+  if v_current <> 87800 or v_duplicate then
+    raise exception 'A második felhasználó útja nem adódott hozzá az előző növekményhez.';
+  end if;
+  if (select current_odometer_km from public.shared_vehicles where id=v_vehicle_one) <> 87800 then
+    raise exception 'A közös kilométeróra nem tartalmazza mindkét felhasználó útját.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_driver::text,true);
   begin
     perform public.myshift_request_shared_vehicle_access(v_vehicle_one,'user',null,'driver');
     raise exception 'Már aktív hozzáférés mellett új kérelmet engedélyezett a rendszer.';
