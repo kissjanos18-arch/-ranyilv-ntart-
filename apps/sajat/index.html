@@ -5289,8 +5289,10 @@ header .connection-status-group .connection-status-label{
 
 <style id="myshift-header-status-stack-actual-app">
 /* A SAJÁT alkalmazás tényleges fejlécében a három státuszsor mindig egymás alatt legyen. */
+header{position:relative!important}
 header .connection-status-group{
- position:absolute!important;top:auto!important;bottom:8px!important;right:18px!important;
+ position:absolute!important;top:auto!important;bottom:8px!important;
+ right:12px!important;left:auto!important;transform:none!important;
  display:grid!important;grid-template-columns:max-content!important;
  grid-template-rows:repeat(3,min-content)!important;grid-auto-flow:row!important;
  flex-direction:initial!important;justify-items:end!important;align-items:center!important;
@@ -5316,8 +5318,8 @@ header .connection-status-group>#saveStatus{
 }
 @media(max-width:760px){
  header .connection-status-group{
-  top:auto!important;bottom:7px!important;right:10px!important;
-  gap:4px!important;max-width:128px!important;
+  top:auto!important;bottom:7px!important;right:8px!important;left:auto!important;
+  transform:none!important;gap:4px!important;max-width:128px!important;
  }
  header .connection-status-group>.connection-icons-row{gap:8px!important;min-height:22px!important}
  header .connection-status-group .connection-status{
@@ -9990,6 +9992,20 @@ function myshiftObserveSystemHealthInputs(){
 }
 if(document.readyState==="complete")myshiftObserveSystemHealthInputs();
 else window.addEventListener("load",myshiftObserveSystemHealthInputs,{once:true});
+
+// iOS/iPadOS PWA: visszatéréskor és látható állapotban is frissítsük a jelzést,
+// mert a háttérben a böngésző felfüggesztheti az időzítőket.
+window.addEventListener("pageshow",myshiftScheduleSystemHealthRefresh);
+window.addEventListener("focus",myshiftScheduleSystemHealthRefresh);
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")myshiftScheduleSystemHealthRefresh();
+});
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("controllerchange",myshiftScheduleSystemHealthRefresh);
+}
+setInterval(()=>{
+ if(document.visibilityState==="visible")myshiftRefreshSystemHealth();
+},15000);
 
 function updateConnectionStatus(restored=false){
  const badge=document.getElementById("connectionStatus");
