@@ -452,3 +452,14 @@ test("central access reset re-enables controls after stale requests are invalida
   assert.match(body,/userListGeneration\+\+/);
   assert.match(body,/invitationListGeneration\+\+/);
 });
+
+test("KÖZPONTI startup does not treat a transient getSession failure as sign-out and retries when the app returns online",()=>{
+  const retryStart=app.indexOf("let initializationRetryInFlight = false;");
+  assert.ok(retryStart>=0,"central startup retry handler must exist");
+  const startup=app.slice(retryStart);
+  assert.match(startup,/window\.addEventListener\("online", retryCentralInitialization\)/);
+  assert.match(startup,/window\.addEventListener\("pageshow", retryCentralInitialization\)/);
+  assert.match(startup,/document\.addEventListener\("visibilitychange"/);
+  assert.match(startup,/if \(!window\.MYSHIFT_RUNTIME\.ready\)/);
+  assert.doesNotMatch(startup,/showSignedOut\("A biztonságos kapcsolat nem érhető el\."/);
+});
