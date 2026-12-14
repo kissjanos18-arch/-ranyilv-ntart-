@@ -509,22 +509,30 @@ header .connection-status-group #saveStatus{
 
 
 /* FINAL POSITION: keep the complete status stack in the header's bottom-right corner. */
+header{position:relative!important}
 header .connection-status-group{
+  position:absolute!important;
   top:auto!important;
   bottom:12px!important;
-  right:16px!important;
+  right:12px!important;
+  left:auto!important;
+  transform:none!important;
 }
 @media(max-width:760px){
   header .connection-status-group{
     top:auto!important;
-    bottom:10px!important;
-    right:10px!important;
+    bottom:8px!important;
+    right:8px!important;
+    left:auto!important;
+    transform:none!important;
   }
 }
 @media(max-width:380px){
   header .connection-status-group{
     top:auto!important;
-    bottom:9px!important;
-    right:8px!important;
+    bottom:7px!important;
+    right:7px!important;
+    left:auto!important;
+    transform:none!important;
   }
 }
