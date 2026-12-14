@@ -172,7 +172,9 @@ test("central login errors cannot overwrite a newer shared Auth session", () => 
   const end = app.indexOf('$("central-signout-button").addEventListener', start);
   const body = app.slice(start, end);
   assert.match(body, /const authRevision = window\.MYSHIFT_RUNTIME\.revision/);
-  assert.match(body, /if \(window\.MYSHIFT_RUNTIME\.revision !== authRevision\) return;/);
+  assert.match(body, /if \(window\.MYSHIFT_RUNTIME\.revision === authRevision\)/);
+  assert.match(body, /status\(error\?\.message \|\| "A bejelentkezés nem sikerült\.", true\)/);
+  assert.match(body, /finally \{[\s\S]*?loginInFlight = false/);
 });
 
 test("central sign-out cannot close a different account session after a delayed response", () => {
@@ -445,7 +447,8 @@ test("central access reset re-enables controls after stale requests are invalida
   assert.notEqual(start,-1,"signed-out reset function must exist");
   assert.notEqual(end,-1,"signed-out reset function boundary must exist");
   const body=app.slice(start,end);
-  for(const id of ["central-login-button","central-refresh","central-user-refresh","central-invitation-refresh","central-signout-button"]){
+  assert.match(body,/syncLoginButton\(\)/,"login button readiness must be recalculated after access reset");
+  for(const id of ["central-refresh","central-user-refresh","central-invitation-refresh","central-signout-button"]){
     assert.match(body,new RegExp(id+"[\\s\\S]*?disabled = false|"+id+"[\\s\\S]*?disabled=false"),id+" must be re-enabled");
   }
   assert.match(body,/adminDataGeneration\+\+/);
