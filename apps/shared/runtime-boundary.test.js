@@ -346,3 +346,8 @@ test("CÉGES and KÖZPONTI invalidate old Service Worker caches when shared Auth
  assert.match(centralWorker,/const CACHE_VERSION = "v22"/);
  for(const worker of [companyWorker,centralWorker]) assert.match(worker,/\.\.\/shared\/runtime\.js/);
 });
+
+
+test("CÉGES responsive navigation stylesheet remains in the offline app shell",()=>{
+ assert.ok(companyWorker.includes("./company-shell.css"));
+});
