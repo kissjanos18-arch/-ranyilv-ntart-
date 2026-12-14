@@ -7612,6 +7612,13 @@ function personalWageMonthView(month,entries){
  const drivingPay=(Number(closure.drivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
  return {payroll,drivingPay,closure,correctionAmount:workDelta+drivingDelta,lateEntries,lateDrives};
 }
+function personalWageAwareCalculate(entries){
+ const groups=new Map();
+ (Array.isArray(entries)?entries:[]).forEach(entry=>{const month=String(entry?.date||"").slice(0,7);if(!month)return;if(!groups.has(month))groups.set(month,[]);groups.get(month).push(entry);});
+ const result={};
+ for(const [month,rows] of groups){const payroll=personalWageMonthView(month,rows).payroll;for(const [key,value] of Object.entries(payroll)){if(typeof value==="number"&&Number.isFinite(value))result[key]=(result[key]||0)+value;}}
+ return result;
+}
 function renderWageMonthClosure(month){
  const host=$("wageMonthClosureControl");if(!host||!window.MYSHIFT_WAGE_ACCOUNTING)return;
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
@@ -9074,7 +9081,7 @@ function renderYearly(){
  const year=Number($("reportYear").value)||new Date().getFullYear();
  $("reportYear").value=year;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(
-  year,works,{calculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
+  year,works,{calculate:personalWageAwareCalculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
  );
  $("yearlyResults").innerHTML=view.html;
 }
@@ -9983,7 +9990,7 @@ function exportPayHTML(){
 let lastReminderDate="";
 function renderHome(){
  renderGarageServiceReminder();
- const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
+ const now=today(),m=now.slice(0,7),es=monthEntries(m),c=personalWageMonthView(m,es).payroll;
  const homeView=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildHomeDashboardView(
   now,es,works,drives,projects,{hours,duration,fmt,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
@@ -10044,7 +10051,7 @@ function renderStatistics(){
  const input=$("statsMonth");if(!input.value)input.value=today().slice(0,7);
  const month=input.value;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildStatisticsDashboardView(
-  month,monthEntries,works,drives,{calculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+  month,monthEntries,works,drives,{calculate:personalWageAwareCalculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
  $("statisticsResults").innerHTML=view.html;
 }
@@ -10059,7 +10066,7 @@ function exportStatisticsReport(){
  const month=$("statsMonth")?.value||today().slice(0,7);
  const report=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildMonthlyReportView(
   month,settings.name||"",monthEntries(month),drives,
-  {calculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+  {calculate:personalWageAwareCalculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
  showMyshiftReportViewer(report.markup,report.css);
 }
