@@ -166,3 +166,11 @@ header .brand-user .myshift-header-notification-button svg{
  header .brand-user h1{font-size:15px!important}
  header .brand-user .myshift-header-notification-button{width:32px!important;height:32px!important;min-width:32px!important}
 }
+
+
+/* Kattintható, állapotvezérelt mentési visszajelzés. */
+header #saveStatus{cursor:default;user-select:none;transition:background .18s ease,color .18s ease,border-color .18s ease}
+header #saveStatus[data-state="saved"]{background:rgba(46,157,80,.15);color:#55d982!important;border:1px solid rgba(85,217,130,.22)}
+header #saveStatus[data-state="pending"]{background:rgba(210,145,45,.16);color:#f2bd67!important;border:1px solid rgba(242,189,103,.38)}
+header #saveStatus[data-state="error"]{cursor:pointer;background:rgba(190,35,62,.22);color:#ff7187!important;border:1px solid rgba(255,87,115,.72);box-shadow:0 0 16px rgba(255,48,79,.16)}
+header #saveStatus[data-state="error"]:hover,header #saveStatus[data-state="error"]:focus-visible{outline:2px solid rgba(255,113,135,.55);outline-offset:3px}
