@@ -6984,7 +6984,7 @@ function myshiftOpenSaveIssue(){
  if(issue.targetPage&&typeof showPage==="function")showPage(issue.targetPage);
  requestAnimationFrame(()=>{
   const target=issue.targetId?$(issue.targetId):null;
-  if(target){target.setAttribute("tabindex","-1");target.scrollIntoView({behavior:"smooth",block:"center"});target.focus?.({preventScroll:true});}
+  if(target){target.textContent=issue.message;target.setAttribute("tabindex","-1");target.scrollIntoView({behavior:"smooth",block:"center"});target.focus?.({preventScroll:true});}
   else{
    const page=$(issue.targetPage);
    const focus=page?.querySelector("[aria-invalid='true'],:invalid,h2,h3");
