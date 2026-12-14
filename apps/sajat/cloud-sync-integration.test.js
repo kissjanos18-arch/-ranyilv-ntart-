@@ -630,7 +630,7 @@ test("cloud first sync treats an existing owner-scoped snapshot as local data",(
  assert.ok(start>=0&&end>start);
  assert.match(body,/route\.storage\.getItem\("personal_snapshot_v1"\)!==null/);
  assert.match(body,/storedKeys\.push\("personal_snapshot_v1"\)/);
- assert.match(body,/hasLocalData\(\{works,drives,projects,garageVehicles,storedKeys\}\)/);
+ assert.match(body,/hasLocalData\(\{works,drives,projects,garageVehicles,personalNotifications,storedKeys\}\)/);
 });
 
 test("SAJÁT owner data path readiness is bound to the active authenticated storage route",()=>{
