@@ -99,3 +99,7 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 
 .central-logo{display:block;width:min(250px,60vw);height:auto;margin-bottom:8px}
 .central-header .central-kicker{margin-top:4px}
+
+/* A Belépés gomb azonnal jelezze, ha az űrlap teljes és indítható. */
+.central-primary:not(:disabled){background:linear-gradient(135deg,#bd1f3b,#ff304f);color:#fff;opacity:1;box-shadow:0 7px 20px rgba(255,48,79,.24)}
+.central-primary:disabled{background:#353b49;color:#9299a8;opacity:.72;box-shadow:none;cursor:not-allowed}
