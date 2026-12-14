@@ -753,6 +753,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   assert.equal(initial.groupCount, 6, "CÉGES mobile navigation must expose all six menu groups");
   assert.ok(initial.pageButtonCount >= 17, "CÉGES mobile navigation must retain all workspace routes");
   assert.ok(initial.documentWidth <= 391, "CÉGES mobile workspace must not overflow horizontally");
+
   await page.locator('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.waitForFunction(() => {
     const toggle = document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]');
@@ -782,11 +783,19 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   const desktop = await page.evaluate(() => {
     const nav = document.querySelector("nav.glass-nav");
     const navRect = nav?.getBoundingClientRect();
-    const mainRect = document.querySelector(".company-shell-main")?.getBoundingClientRect();
+    const header = document.querySelector("body.myshift-company-active>.company-shell-header");
+    const headerRect = header?.getBoundingClientRect();
+    const mainRect = document.querySelector("body.myshift-company-active>.company-shell-main")?.getBoundingClientRect();
     return {
       navPosition: nav ? getComputedStyle(nav).position : "",
       navLeft: navRect?.left ?? null,
       navWidth: navRect?.width ?? null,
+      headerPosition: header ? getComputedStyle(header).position : "",
+      headerTop: headerRect?.top ?? null,
+      headerLeft: headerRect?.left ?? null,
+      headerRight: headerRect?.right ?? null,
+      headerBottom: headerRect?.bottom ?? null,
+      mainTop: mainRect?.top ?? null,
       mainLeft: mainRect?.left ?? null,
       projectsExpanded: nav?.querySelector(".nav-group.mobile-open .nav-group-label")?.textContent?.trim() === "PROJEKTEK",
       horizontalOverflow: document.documentElement.scrollWidth > innerWidth
@@ -795,9 +804,24 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   assert.equal(desktop.navPosition, "fixed", "CÉGES desktop navigation must be a fixed sidebar");
   assert.ok(Math.abs(desktop.navLeft) <= 1, "CÉGES desktop sidebar must start at the left edge");
   assert.ok(desktop.navWidth >= 170 && desktop.navWidth <= 178, "CÉGES desktop sidebar must keep its compact width");
+  assert.equal(desktop.headerPosition, "fixed", "CÉGES desktop header must be fixed to the viewport, not merely styled as sticky");
+  assert.ok(Math.abs(desktop.headerTop) <= 1, "CÉGES desktop header must start at the top of the viewport");
+  assert.ok(Math.abs(desktop.headerLeft - 174) <= 1, "CÉGES desktop header must start beside the sidebar");
+  assert.ok(Math.abs(desktop.headerRight - 1440) <= 1, "CÉGES desktop header must end at the right viewport edge");
+  assert.ok(desktop.headerBottom <= desktop.mainTop + 1, "CÉGES desktop header must not overlap the main content");
   assert.ok(desktop.mainLeft >= 170, "CÉGES desktop content must sit beside the sidebar");
   assert.equal(desktop.projectsExpanded, true, "Selected desktop menu group must stay expanded");
   assert.equal(desktop.horizontalOverflow, false, "CÉGES desktop layout must not overflow horizontally");
+  await page.evaluate(async () => {
+    window.scrollTo(0, 650);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  const scrolledHeader = await page.locator("body.myshift-company-active>.company-shell-header").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top, left: rect.left, right: rect.right };
+  });
+  assert.ok(Math.abs(scrolledHeader.top) <= 1, "CÉGES desktop header must remain at viewport top after page scrolling");
+  assert.ok(Math.abs(scrolledHeader.left - 174) <= 1, "CÉGES desktop header must remain aligned beside the sidebar after scrolling");
   assert.deepEqual(pageErrors, [], "CÉGES navigation must not produce uncaught browser errors");
   await context.close();
 });
