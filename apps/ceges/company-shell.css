@@ -1,3 +1,6 @@
+/* A .hidden osztályt a bejelentkezési és munkaterületi állapotváltás is használja. */
+.hidden{display:none!important}
+[hidden]{display:none!important}
 :root{color-scheme:dark;--bg:#090b12;--surface:#171d28;--surface2:#111722;--border:rgba(255,255,255,.09);--red:#ff304f;--red-glow:rgba(255,48,79,.25);--text:#f4f5fa;--muted:#9da3b5}
     *{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 15% 0%,rgba(150,15,45,.2),transparent 38%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .company-shell-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px clamp(16px,4vw,36px);border-bottom:1px solid var(--border);background:linear-gradient(125deg,#170b16,#251321 60%,#391326)}
