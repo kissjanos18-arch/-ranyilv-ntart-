@@ -454,6 +454,8 @@ test("SAJÁT értesítési harang és RENDSZER almenü ténylegesen megnyitja a 
   await page.locator("nav .personal-notification-nav-button").click();
   await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === false);
   assert.equal(await panel.isVisible(), true, "RENDESZER notification menu item must open the same modal");
+  await page.locator(".personal-notification-close").click();
+  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === true);
   await page.evaluate(() => {
     window.myshiftSetSaveIssue("cloud", "Smoke teszt: felhőmentési hiba", "settings", "cloudSyncStatus");
   });
