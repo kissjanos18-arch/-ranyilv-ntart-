@@ -435,6 +435,59 @@ test("CÉGES PWA mounts its standalone workspace and keeps its own Service Worke
   await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace");
 });
 
+test("CÉGES hides login after authentication and displays only the selected workspace page", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => { window.__MYSHIFT_SUPABASE_SMOKE__ = value; }, {
+    session: {
+      access_token: "smoke-test-company-page-switch-access-token",
+      refresh_token: "smoke-test-company-page-switch-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-page-switch-user", email: "pages@example.invalid" }
+    },
+    platformAdmin: false,
+    functionResponse: { status: "complete" },
+    companyMemberships: [
+      { organization_id: "org-pages", user_id: "smoke-company-page-switch-user", role: "worker", status: "active", permissions: {}, work_group_id: null }
+    ],
+    companyOrganizations: [
+      { id: "org-pages", name: "Oldalváltás tesztvállalat", work_approval_required: true }
+    ]
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.route("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "window.L={};" })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Oldalváltás tesztvállalat");
+  const homeState = await page.evaluate(() => ({
+    authDisplay: getComputedStyle(document.querySelector("#companyAuthPanel")).display,
+    appHidden: document.querySelector("#companyAppShell")?.hidden,
+    workspaceHidden: document.querySelector("#company-workspace")?.classList.contains("hidden"),
+    homeDisplay: getComputedStyle(document.querySelector("#companyHomePanel")).display,
+    scheduleDisplay: getComputedStyle(document.querySelector("#companySchedulePanel")).display
+  }));
+  assert.deepEqual(homeState, {
+    authDisplay: "none", appHidden: false, workspaceHidden: false,
+    homeDisplay: "block", scheduleDisplay: "none"
+  }, "authenticated CÉGES session must hide login and show only the home page");
+  await page.evaluate(() => window.showPage("calendar"));
+  const calendarState = await page.evaluate(() => ({
+    homeDisplay: getComputedStyle(document.querySelector("#companyHomePanel")).display,
+    calendarDisplay: getComputedStyle(document.querySelector("#companyCalendarPanel")).display,
+    scheduleDisplay: getComputedStyle(document.querySelector("#companySchedulePanel")).display
+  }));
+  assert.deepEqual(calendarState, {
+    homeDisplay: "none", calendarDisplay: "block", scheduleDisplay: "none"
+  }, "selecting a CÉGES route must hide other panels and display only the selected page");
+  assert.deepEqual(pageErrors, [], "CÉGES page switching must not produce browser errors");
+  await context.close();
+});
+
 test("CÉGES keeps the newest selected organization when an older membership response arrives late", async () => {
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
