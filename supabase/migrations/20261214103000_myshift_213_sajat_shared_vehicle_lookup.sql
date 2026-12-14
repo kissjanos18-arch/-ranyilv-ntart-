@@ -28,6 +28,11 @@ as $function$
 declare
   v_user_id uuid;
   v_vehicle_id uuid;
+  v_existing_vehicle_id uuid;
+  v_previous_odometer numeric(12,1) := 0;
+  v_odometer numeric(12,1);
+  v_idempotency_key uuid;
+  v_inserted integer := 0;
   v_plate text;
   v_make text;
 begin
@@ -47,6 +52,14 @@ begin
     raise exception 'A közös jármű adatai hiányosak vagy érvénytelenek.' using errcode = '22023';
   end if;
 
+  select id,current_odometer_km
+    into v_existing_vehicle_id,v_previous_odometer
+  from public.shared_vehicles
+  where owner_user_id=v_user_id
+    and source_local_vehicle_id=p_source_local_vehicle_id
+  for update;
+
+  v_odometer := round(p_current_odometer_km,1);
   insert into public.shared_vehicles(
     plate, make, model, display_name, note, owner_user_id,
     owner_organization_id, current_odometer_km, created_by, source_local_vehicle_id
@@ -54,11 +67,11 @@ begin
     v_plate, v_make, nullif(left(btrim(coalesce(p_model,'')),80),''),
     nullif(left(btrim(coalesce(p_display_name,'')),120),''),
     nullif(left(coalesce(p_note,''),1000),''),
-    v_user_id, null, round(p_current_odometer_km,1), v_user_id,
+    v_user_id, null, v_odometer, v_user_id,
     p_source_local_vehicle_id
   )
   on conflict (owner_user_id, source_local_vehicle_id)
-    where source_local_vehicle_id is not null
+    where owner_user_id is not null and source_local_vehicle_id is not null
   do update set
     plate = excluded.plate,
     make = excluded.make,
@@ -69,6 +82,31 @@ begin
     status = 'active',
     updated_at = pg_catalog.now()
   returning id into v_vehicle_id;
+
+  if v_odometer > coalesce(v_previous_odometer,0) then
+    v_idempotency_key := md5(v_user_id::text||':'||p_source_local_vehicle_id||':'||v_odometer::text)::uuid;
+    insert into public.shared_vehicle_odometer_events(
+      vehicle_id,idempotency_key,odometer_km,previous_odometer_km,
+      source,note,recorded_by
+    ) values (
+      v_vehicle_id,v_idempotency_key,v_odometer,coalesce(v_previous_odometer,0),
+      'manual','Óraállás átvétele a SAJÁT GARAGE megosztásakor.',v_user_id
+    )
+    on conflict (vehicle_id,idempotency_key) do nothing;
+    get diagnostics v_inserted = row_count;
+    if v_inserted > 0 then
+      insert into public.shared_vehicle_audit_log(
+        vehicle_id,actor_user_id,operation,details
+      ) values (
+        v_vehicle_id,v_user_id,'odometer_seeded_from_personal_garage',
+        pg_catalog.jsonb_build_object(
+          'previous_odometer_km',coalesce(v_previous_odometer,0),
+          'odometer_km',v_odometer,
+          'source_local_vehicle_id',p_source_local_vehicle_id
+        )
+      );
+    end if;
+  end if;
 
   return v_vehicle_id;
 end;
