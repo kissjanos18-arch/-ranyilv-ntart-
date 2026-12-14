@@ -86,7 +86,7 @@
       if(previousUserId!==nextUserId&&typeof myshiftCompanyResetSessionState==="function")myshiftCompanyResetSessionState();
       myshiftSupabase=state.client;myshiftCloudUser=state.user;
       const auth=document.getElementById("companyAuthPanel"),app=document.getElementById("companyAppShell"),setup=document.getElementById("companyOrganizationSetup"),out=document.getElementById("companySignOutButton"),email=document.getElementById("companySignedInEmail");
-      if(!state.user){auth?.classList.remove("hidden");if(app)app.hidden=true;if(setup)setup.hidden=true;if(out)out.hidden=true;if(email)email.textContent="Nincs bejelentkezve";return;}
+      if(!state.user){document.getElementById("companyShellBootstrapLoading")?.remove();auth?.classList.remove("hidden");if(app)app.hidden=true;if(setup)setup.hidden=true;if(out)out.hidden=true;if(email)email.textContent="Nincs bejelentkezve";return;}
       if(auth)auth.classList.add("hidden");if(setup)setup.hidden=true;if(out)out.hidden=false;if(email)email.textContent=state.user.email||"Bejelentkezve";
       if(app)app.hidden=false;
       if(typeof myshiftCompanyBootstrap==="function")void myshiftCompanyBootstrap();
@@ -104,6 +104,7 @@
         let fragment=await response.text();
         fragment=fragment.replace(/<select id="companyOrganizationSelect"[^>]*><\/select>/,'');
         mount.innerHTML=fragment;
+        mount.insertAdjacentHTML("afterbegin",'<div id="companyShellBootstrapLoading" class="company-shell-loading company-shell-bootstrap-loading" role="status"><img src="./myshift-loading.svg" alt="" width="58" height="58"><span>A céges munkaterület előkészítése…</span></div>');
         const script=document.createElement("script");script.src="./company.js";script.async=false;
         script.onload=async()=>{
           window.MYSHIFT_RUNTIME.subscribe(myshiftCompanyApplySession);
