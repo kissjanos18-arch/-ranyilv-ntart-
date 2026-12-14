@@ -167,12 +167,8 @@
   width:174px!important;min-width:174px!important;max-width:174px!important;
   padding:12px 11px!important;gap:7px!important;overflow-y:auto!important;overflow-x:hidden!important;
  }
- body.myshift-company-active header{
-  left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important;
- }
- body.myshift-company-active main{
-  left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important;
- }
+ 
+ 
  body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
   display:flex!important;position:relative!important;box-sizing:border-box!important;
   width:100%!important;min-height:56px!important;flex:0 0 56px!important;
@@ -1265,8 +1261,8 @@ body.myshift-company-active nav.glass-nav .nav-group>button[aria-current="page"]
   width:174px!important;min-width:174px!important;max-width:174px!important;padding-left:11px!important;padding-right:11px!important;
   gap:6px!important;overflow-y:auto!important;overflow-x:hidden!important;
  }
- body.myshift-company-active header{left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important}
- body.myshift-company-active main{left:174px!important;width:calc(100vw - 174px)!important;max-width:calc(100vw - 174px)!important;margin-left:0!important}
+ 
+ 
  body.myshift-company-active nav.glass-nav .mobile-group-toggle{
   flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;
   padding:0 12px!important;text-align:left!important;white-space:normal!important;font-size:12px!important;
