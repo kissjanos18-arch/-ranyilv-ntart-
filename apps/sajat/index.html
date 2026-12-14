@@ -5157,6 +5157,18 @@ header #saveStatus{
  #sharedGaragePanel .shared-garage-search-row button{grid-column:1!important;width:100%!important}
 }
 </style>
+
+<style>
+.system-health-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;padding:8px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(0,0,0,.2);color:#fff;font-size:12px;font-weight:750;cursor:pointer}
+.system-health-trigger-dot{width:8px;height:8px;border-radius:50%;background:#aeb6c4;box-shadow:0 0 8px currentColor}
+.system-health-backdrop{position:fixed;inset:0;z-index:100000;background:rgba(3,5,10,.72);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.system-health-backdrop[hidden]{display:none!important}
+.system-health-panel{width:min(520px,100%);max-height:min(82vh,720px);overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#151923;color:#f5f6fa;box-shadow:0 24px 80px rgba(0,0,0,.48);padding:22px}
+.system-health-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.system-health-eyebrow{font-size:10px;letter-spacing:1.5px;color:#ff8796;font-weight:800}.system-health-head h2{margin:5px 0;font-size:23px}.system-health-head p{margin:0;color:#aeb6c4;font-size:13px}.system-health-close{width:34px;height:34px;border:1px solid #3a4150;border-radius:50%;background:#202634;color:#fff;font-size:22px;cursor:pointer}
+.system-health-items{display:grid;gap:9px;margin:20px 0}.system-health-item{display:grid;grid-template-columns:12px minmax(0,1fr);gap:11px;align-items:start;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035)}.system-health-item-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;background:#9aa3b2}.system-health-item[data-state=ok] .system-health-item-dot{background:#55d995;box-shadow:0 0 9px #55d99588}.system-health-item[data-state=warn] .system-health-item-dot{background:#ffc45c}.system-health-item[data-state=error] .system-health-item-dot{background:#ff6577}.system-health-item strong{display:block;font-size:13px}.system-health-item small{display:block;margin-top:3px;color:#aeb6c4;font-size:12px;line-height:1.45}.system-health-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#929baa;font-size:11px}.system-health-foot button{border:0;border-radius:9px;background:#b92337;color:#fff;padding:9px 13px;font-weight:750;cursor:pointer}
+@media(max-width:760px){.system-health-trigger{margin-top:8px;padding:7px 11px;font-size:11px}.system-health-backdrop{padding:10px;align-items:end}.system-health-panel{max-height:86vh;border-radius:20px 20px 14px 14px;padding:18px}.system-health-foot{align-items:flex-start}}
+</style>
+
 </head>
 <body class="myshift-app-sajat">
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -5180,7 +5192,17 @@ header #saveStatus{
   <div id="connectionStatus" class="connection-status is-online" role="status" aria-live="polite" title="Kapcsolat ellenőrzése…" aria-label="Kapcsolat ellenőrzése…"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a14.2 14.2 0 0 1 19 0M5.8 12.1a9.3 9.3 0 0 1 12.4 0M9.1 15.4a4.5 4.5 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><span id="connectionStatusText" class="connection-status-label">Kapcsolat ellenőrzése…</span></div>
   <div id="cloudConnectionStatus" class="connection-status cloud-connection-status is-idle" role="status" aria-live="polite" title="Felhőszinkron: bejelentkezés szükséges" aria-label="Felhőszinkron: bejelentkezés szükséges"><svg class="connection-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 18.5h11.2a4.1 4.1 0 0 0 .4-8.2A6.1 6.1 0 0 0 6.2 9a4.8 4.8 0 0 0 0 9.5Z"/></svg><span id="cloudConnectionStatusText" class="connection-status-label">Felhőszinkron: bejelentkezés szükséges</span></div>
 </div>
+
+  <button type="button" class="system-health-trigger" onclick="myshiftOpenSystemHealth()" aria-haspopup="dialog" aria-controls="myshiftSystemHealthPanel"><span class="system-health-trigger-dot" aria-hidden="true"></span><span>Rendszerállapot</span></button>
 </header>
+<div id="myshiftSystemHealthPanel" class="system-health-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="systemHealthTitle" onclick="if(event.target===this)myshiftCloseSystemHealth()">
+ <section class="system-health-panel">
+  <div class="system-health-head"><div><span class="system-health-eyebrow">MYSHIFT · SAJÁT</span><h2 id="systemHealthTitle">Rendszerállapot</h2><p id="systemHealthSummary">Ellenőrzés folyamatban…</p></div><button type="button" class="system-health-close" onclick="myshiftCloseSystemHealth()" aria-label="Bezárás">×</button></div>
+  <div id="systemHealthItems" class="system-health-items" aria-live="polite"></div>
+  <div class="system-health-foot"><span>Az állapotok megnyitáskor frissülnek.</span><button type="button" onclick="myshiftRefreshSystemHealth()">Frissítés</button></div>
+ </section>
+</div>
+
 
 <nav class="glass-nav">
   <button class="active" data-page="home" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
@@ -9765,6 +9787,30 @@ selectedDriveDate=today();
 $("driveDate").value=today();localStorage.removeItem("mp_timer");loadSettings();loadWork(works.find(e=>e&&e.date===selectedDate)||null);renderAll();showPage("home");initializeMyshiftCloud().finally(()=>{
   document.documentElement.classList.remove("myshift-workspace-booting");
 });
+
+
+function myshiftHealthRow(name,state,detail){return '<div class="system-health-item" data-state="'+state+'"><span class="system-health-item-dot" aria-hidden="true"></span><div><strong>'+name+'</strong><small>'+detail+'</small></div></div>';}
+function myshiftRefreshSystemHealth(){
+ const list=document.getElementById("systemHealthItems"),summary=document.getElementById("systemHealthSummary"),trigger=document.querySelector(".system-health-trigger-dot");if(!list)return;
+ const online=navigator.onLine;
+ const save=document.getElementById("saveStatus"),saveState=save?.dataset.state||(save?"unknown":"missing"),saveText=(save?.textContent||"Mentési állapot nem érhető el").replace(/^●\s*/, "");
+ const cloud=document.getElementById("cloudConnectionStatus"),cloudText=document.getElementById("cloudConnectionStatusText")?.textContent||"Felhőszinkron állapota nem érhető el";
+ const cloudState=cloud?.classList.contains("is-error")?"error":cloud?.classList.contains("is-pending")?"warn":cloud?.classList.contains("is-synced")?"ok":"warn";
+ const rows=[];
+ rows.push(myshiftHealthRow("Internetkapcsolat",online?"ok":"error",online?"A böngésző online állapotot jelez.":"Nincs internetkapcsolat. A helyi funkciók ettől még elérhetők lehetnek."));
+ rows.push(myshiftHealthRow("Helyi mentés",saveState==="error"?"error":saveState==="pending"||saveState==="unknown"||saveState==="missing"?"warn":"ok",saveText));
+ rows.push(myshiftHealthRow("Felhőszinkron",cloudState,cloudText));
+ let storageState=("indexedDB" in window)?"ok":"error";rows.push(myshiftHealthRow("Helyi adatbázis API",storageState,storageState==="ok"?"A böngésző IndexedDB felülete elérhető. Ez önmagában nem igazolja az adatok mentését.":"Az IndexedDB nem érhető el ebben a böngészőben."));
+ const swPromise=("serviceWorker" in navigator)?navigator.serviceWorker.getRegistration().then(reg=>{if(reg?.active)return {state:"ok",detail:"Az offline alkalmazás aktív."};if(reg?.installing||reg?.waiting)return {state:"warn",detail:"Az offline alkalmazás frissítése vagy aktiválása folyamatban van."};return {state:"warn",detail:"Nincs aktív service worker regisztráció."};}).catch(()=>({state:"error",detail:"Az offline szolgáltatás állapota nem olvasható."})):Promise.resolve({state:"warn",detail:"A böngésző nem támogatja a service workert."});
+ list.innerHTML=rows.join("")+myshiftHealthRow("Offline alkalmazás","warn","Állapot ellenőrzése…");
+ swPromise.then(sw=>{const current=document.getElementById("systemHealthItems");if(!current)return;const last=current.lastElementChild;if(last){last.outerHTML=myshiftHealthRow("Offline alkalmazás",sw.state,sw.detail);}const states=[...current.querySelectorAll(".system-health-item")].map(x=>x.dataset.state);const errors=states.filter(x=>x==="error").length,warnings=states.filter(x=>x==="warn").length;const overall=errors?"error":warnings?"warn":"ok";if(summary)summary.textContent=errors?errors+" hiba · "+warnings+" figyelmeztetés":warnings?warnings+" figyelmeztetés · nincs igazolt rendszerhiba":"Az ellenőrzött elemek rendben vannak.";if(trigger)trigger.style.background=overall==="error"?"#7d1726":overall==="warn"?"#72501a":"#155b39";});
+ const initialErrors=rows.filter(x=>x.includes('data-state="error"')).length;if(summary)summary.textContent=initialErrors?initialErrors+" hiba észlelve · további ellenőrzés folyamatban":"Állapotok ellenőrzése…";
+}
+function myshiftOpenSystemHealth(){const panel=document.getElementById("myshiftSystemHealthPanel");if(!panel)return;panel.hidden=false;myshiftRefreshSystemHealth();panel.querySelector(".system-health-close")?.focus();}
+function myshiftCloseSystemHealth(){const panel=document.getElementById("myshiftSystemHealthPanel");if(panel)panel.hidden=true;document.querySelector(".system-health-trigger")?.focus();}
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftCloseSystemHealth();});
+window.addEventListener("online",()=>{if(!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftRefreshSystemHealth();});
+window.addEventListener("offline",()=>{if(!document.getElementById("myshiftSystemHealthPanel")?.hidden)myshiftRefreshSystemHealth();});
 
 function updateConnectionStatus(restored=false){
  const badge=document.getElementById("connectionStatus");
