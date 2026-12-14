@@ -46,6 +46,14 @@ create table if not exists public.myshift_platform_admins (
   user_id uuid primary key references auth.users(id) on delete cascade
 );
 
+-- Match the production membership read boundary used by shared-vehicle RLS.
+alter table public.organization_members enable row level security;
+drop policy if exists fixture_membership_self_read on public.organization_members;
+create policy fixture_membership_self_read
+on public.organization_members for select to authenticated
+using (user_id = auth.uid());
+grant select on public.organization_members to authenticated;
+
 create or replace function public.myshift_is_platform_admin()
 returns boolean
 language sql
