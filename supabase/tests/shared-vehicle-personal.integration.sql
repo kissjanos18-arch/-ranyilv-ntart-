@@ -42,6 +42,15 @@ begin
     raise exception 'Az azonos rendszámú külön járművek automatikusan összeolvadtak.';
   end if;
 
+  -- A SAJÁT rendszámkereső személyes járművekre korlátozott; céges autót a CÉGES felület kezel.
+  perform set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',true);
+  insert into public.shared_vehicles(
+    plate,make,model,owner_user_id,owner_organization_id,current_odometer_km,created_by
+  ) values (
+    'ZX999','Company','Van',null,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',12000,
+    '44444444-4444-4444-8444-444444444444'
+  );
+
   perform set_config('request.jwt.claim.sub',v_driver::text,true);
   select count(*) into v_count
   from public.myshift_find_shared_vehicles_by_plate('zx 999');
