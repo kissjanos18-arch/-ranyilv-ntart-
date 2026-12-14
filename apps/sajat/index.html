@@ -7616,7 +7616,7 @@ function renderWageMonthClosure(month){
  const host=$("wageMonthClosureControl");if(!host||!window.MYSHIFT_WAGE_ACCOUNTING)return;
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
  if(closure){
-  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Az eredeti bérösszeg megőrizve. A késői bejegyzések és bé korrekciók külön soron jelennek meg.</div>';
+  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Az eredeti bérösszeg megőrizve. A késői bejegyzések és bérkorrekciók külön soron jelennek meg.</div>';
  }else{
   host.innerHTML='<button type="button" class="secondary" onclick="closePersonalWageMonth()">Havi elszámolás lezárása</button><small class="muted" style="display:block;margin-top:6px">Lezárás után a hónap meglévő napi bejegyzései nem írhatók át; későn rögzített, új nap külön korrekcióként számolódik.</small>';
  }
@@ -8168,7 +8168,7 @@ async function saveWork(){
  const date=$("workDate").value,category=$("category").value;
  if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
  const closedMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
- if(closedMonth&&(closedMonth.workEntries||[]).some(entry=>entry.date===date)){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
+ if(closedMonth&&works.some(entry=>entry.date===date)){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
  if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
  let start="",end="",breakMinutes=0,planned=0,bonus=0,leaveHours=0;
  if(category==="Munka"){
@@ -8217,7 +8217,7 @@ async function saveWork(){
 function deleteWork(){
  if(!editDate)return;
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,editDate.slice(0,7));
- if(closure&&(closure.workEntries||[]).some(entry=>entry.date===editDate)){alert("Ez a nap egy lezárt havi elszámolás része. A lezárt nap nem törölhető, mert az eredeti elszámolást változatlanul kell megőrizni.");return;}
+ if(closure&&works.some(entry=>entry.date===editDate)){alert("Ez a nap egy lezárt havi elszámolás része. A lezárt nap nem törölhető, mert az eredeti elszámolást változatlanul kell megőrizni.");return;}
  works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll();
 }
 function renderWeek(){
@@ -9958,13 +9958,13 @@ function exportPayHTML(){
  <h2>Bér és díjazások részletezése</h2>
  <table>
  <tr><td>Órabér szabálya</td><td class="right">A munkanap dátuma szerint</td></tr>
- <tr><td>Normál munkabér (${fmt(r.c.normal)} óra × ${money(rate)})</td><td class="right">${money(normalPay)}</td></tr>
+ <tr><td>Normál munkabér (${fmt(r.c.normal)} óra · munkanaponként érvényes órabér)</td><td class="right">${money(normalPay)}</td></tr>
  <tr><td>Túlóra (${fmt(r.c.extra)} óra, ${overtimeRate}%)</td><td class="right">${money(overtimePay)}</td></tr>
  <tr><td>Ünnepnapi pótlék (${fmt(r.c.holidayHours)} óra, ${Number(settings.holiday??100)}%)</td><td class="right">${money(r.c.holidayPremium)}</td></tr>
  <tr><td>Szabadság (${r.vacationDays} nap, ${fmt(r.c.vac)} óra)</td><td class="right">${money(vacationPay)}</td></tr>
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
- <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
+ <tr><td>Visszamenőleges bérkorrekció</td><td class="right">${money(r.c.correctionAmount||0)}</td></tr>\n <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
  <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
  <tr class="total"><td>Összes várható kifizetés</td><td class="right">${money(total)}</td></tr>
  </table>
