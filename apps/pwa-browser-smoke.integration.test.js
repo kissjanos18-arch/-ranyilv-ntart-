@@ -746,6 +746,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
       return {
         viewportWidth: innerWidth,
         documentWidth: document.documentElement.scrollWidth,
+        headerPaddingTop: header ? parseFloat(getComputedStyle(header).paddingTop) : null,
         header: rect(header),
         brand: rect(brand),
         account: rect(account),
@@ -757,6 +758,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
       assert.ok(headerLayout[part].left >= -1, `CÉGES mobile header ${part} must not extend past the left edge at ${width}px: ${JSON.stringify(headerLayout)}`);
       assert.ok(headerLayout[part].right <= width + 1, `CÉGES mobile header ${part} must not extend past the right edge at ${width}px: ${JSON.stringify(headerLayout)}`);
       assert.ok(headerLayout[part].top >= -1, `CÉGES mobile header ${part} must not extend past the top edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+      assert.ok(headerLayout.headerPaddingTop >= 15, `CÉGES mobile header must retain top safe-area padding at ${width}px: ${JSON.stringify(headerLayout)}`);
       assert.ok(headerLayout[part].bottom <= 844 + 1, `CÉGES mobile header ${part} must not extend past the bottom edge at ${width}px: ${JSON.stringify(headerLayout)}`);
     }
     assert.ok(headerLayout.documentWidth <= width + 1, `CÉGES mobile page must not overflow horizontally at ${width}px: ${JSON.stringify(headerLayout)}`);
