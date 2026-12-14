@@ -5996,6 +5996,7 @@ function myshiftCloudApplySnapshotInMemory(data){
  works=data.works;drives=data.drives;projects=window.MYSHIFT_SYNC_ENGINE.normalizeProjects(data.projects);settings=data.settings;
  if(Array.isArray(data.garageVehicles))garageVehicles=data.garageVehicles;
  personalNotifications=Array.isArray(data.personalNotifications)?data.personalNotifications:[];
+ renderPersonalNotificationBadge();
  loadSettings();loadWork(works.find(entry=>entry&&entry.date===selectedDate)||null);renderAll();
  if(typeof restoreDriveGpsSession==="function")restoreDriveGpsSession();
 }
@@ -6022,7 +6023,7 @@ function myshiftCloudClearInMemoryPersonalData(){
  if(typeof closeJobFilePreview==="function")closeJobFilePreview();
  if(typeof jobFileSelectedProject!=="undefined")jobFileSelectedProject="";
  if(typeof jobFileSelectedFolder!=="undefined")jobFileSelectedFolder="__all__";
- loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();if(typeof renderJobFile==="function")renderJobFile();
+ loadSettings();loadWork(null);renderAll();if(typeof renderDriveGps==="function")renderDriveGps();if(typeof renderJobFile==="function")renderJobFile();if(typeof renderPersonalNotificationBadge==="function")renderPersonalNotificationBadge();
 }
 function myshiftCloudHasOwnerSnapshot(userId){
  const route=myshiftCloudResolveOwnerRoute(userId);if(!route||!route.isCurrent())return false;
@@ -8338,7 +8339,7 @@ function garageNotifyOnce(id,title,message){
  if(!Array.isArray(personalNotifications))personalNotifications=[];
  if(personalNotifications.some(n=>n.id===id))return false;
  const route=myshiftCloudResolveOwnerRoute();
- if(!route||!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id)return false;
+ if(!route||!route.isCurrent()||route.ownerId!==myshiftCloudUser?.id||!myshiftCloudCanWriteLocalState())return false;
  personalNotifications.unshift({id,title,message,category:"vehicle",createdAt:new Date().toISOString(),read:false});
  return true;
 }
@@ -8370,24 +8371,26 @@ function renderGarage(){
 function resetGarageForm(){["garageName","garagePlate","garageMake","garageModel","garageOdometer","garageServiceKm","garageServiceDate","garageInspectionDate","garageNotes","garageEditId"].forEach(id=>{const el=$(id);if(el)el.value="";});const button=$("garageSaveButton");if(button)button.textContent="+ Jármű mentése";}
 function editGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;const values={garageName:v.name||"",garagePlate:v.plate||"",garageMake:v.make||"",garageModel:v.model||"",garageOdometer:Number(v.initialKm)||0,garageServiceKm:Number(v.serviceKm)||"",garageServiceDate:v.serviceDate||"",garageInspectionDate:v.inspectionDate||"",garageNotes:v.notes||"",garageEditId:v.id};Object.entries(values).forEach(([key,value])=>{const el=$(key);if(el)el.value=value;});const button=$("garageSaveButton");if(button)button.textContent="Jármű adatainak mentése";$("garageName")?.focus();document.querySelector("#garage .garage-form-panel")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function saveGarageVehicle(){
+ if(!myshiftCloudCanWriteLocalState()){alert("A járműadatok módosításához érvényes, saját fiókos bejelentkezés szükséges.");return;}
+ const previousVehicles=garageVehicles.map(v=>({...v}));
  const name=$("garageName").value.trim(),plate=$("garagePlate").value.trim().toUpperCase(),odo=$("garageOdometer").value,id=$("garageEditId")?.value||"";
  if(!name||!plate||odo===""){alert("Add meg a jármű megnevezését, rendszámát és jelenlegi kilométeróra-állását.");return;}
  if(garageVehicles.some(v=>String(v.plate||"").toUpperCase()===plate&&v.id!==id)){alert("Ezzel a rendszámmal már szerepel jármű a GARAGE-ban.");return;}
  const initialKm=Number(odo),serviceKm=Number($("garageServiceKm").value||0);if(!Number.isSafeInteger(initialKm)||initialKm<0||!Number.isSafeInteger(serviceKm)||serviceKm<0){alert("Ellenőrizd a kilométeróra-értékeket.");return;}
  const values={name,plate,make:$("garageMake").value.trim(),model:$("garageModel").value.trim(),initialKm,serviceKm,serviceDate:$("garageServiceDate").value||"",inspectionDate:$("garageInspectionDate").value||"",notes:$("garageNotes").value.trim()};
  if(id){const index=garageVehicles.findIndex(v=>v.id===id);if(index<0){alert("A módosítandó jármű már nem található.");return;}garageVehicles[index]={...garageVehicles[index],...values};}else garageVehicles.push({id:"veh_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),...values});
- if(!persist()){alert("A mentés nem sikerült. Ellenőrizd a bejelentkezést és próbáld újra.");return;}resetGarageForm();renderGarage();renderDriveVehicleOptions();showSaveFeedback(id?"Járműadatok frissítve":"Jármű elmentve a GARAGE-ba");
+ if(!persist()){garageVehicles=previousVehicles;alert("A mentés nem sikerült. Az eredeti járműadatok változatlanok maradtak.");return;}resetGarageForm();renderGarage();renderDriveVehicleOptions();showSaveFeedback(id?"Járműadatok frissítve":"Jármű elmentve a GARAGE-ba");
 }
 function addGarageVehicle(){return saveGarageVehicle();}
 function showGarageHistory(id){const v=garageVehicles.find(x=>x.id===id),host=$("garageHistory_"+id);if(!v||!host)return;const entries=drives.filter(d=>d.vehicleId===id).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));host.hidden=false;host.innerHTML='<h4>Vezetési előzmények · '+garageSafe(v.name||v.plate)+'</h4>'+(entries.length?'<p>Összes út: '+entries.length+' · Összesen: '+entries.reduce((sum,d)=>sum+Math.max(0,Number(d.km)||0),0).toLocaleString("hu-HU")+' km</p>'+entries.map(d=>'<div class="garage-history-row"><strong>'+garageSafe(d.date||"")+'</strong><span>'+Math.max(0,Number(d.km)||0).toLocaleString("hu-HU")+' km</span><span>'+garageSafe(d.departure||"—")+' – '+garageSafe(d.arrival||"—")+'</span><span>'+garageSafe(d.projectName||d.note||"")+'</span></div>').join(""):'<p>Ehhez a járműhöz még nincs vezetési bejegyzés.</p>');}
-function removeGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;if(!confirm("Törlöd a(z) "+(v.name||v.plate)+" járművet? A korábbi vezetési bejegyzések megmaradnak, de jármű nélküliek lesznek."))return;garageVehicles=garageVehicles.filter(x=>x.id!==id);if(!persist()){alert("A törlés nem menthető; a műveletet megszakítottuk.");return;}renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();}
+function removeGarageVehicle(id){if(!myshiftCloudCanWriteLocalState()){alert("A jármű törléséhez érvényes, saját fiókos bejelentkezés szükséges.");return;}const previousVehicles=garageVehicles.map(v=>({...v}));const v=garageVehicles.find(x=>x.id===id);if(!v)return;if(!confirm("Törlöd a(z) "+(v.name||v.plate)+" járművet? A korábbi vezetési bejegyzések megmaradnak, de jármű nélküliek lesznek."))return;garageVehicles=garageVehicles.filter(x=>x.id!==id);if(!persist()){garageVehicles=previousVehicles;alert("A törlés nem menthető; az eredeti járműlista változatlan maradt.");return;}renderGarage();renderDriveVehicleOptions();renderGarageServiceReminder();}
 function renderPersonalNotificationBadge(){const button=$("myshiftHeaderNotificationButton"),badge=$("myshiftPersonalNotificationBadge");if(!button||!badge)return;const count=(personalNotifications||[]).filter(n=>!n.read).length;badge.textContent=count>99?"99+":String(count);badge.hidden=count===0;button.setAttribute("aria-label",count?"Értesítések, "+count+" olvasatlan":"Értesítések");}
 function openPersonalNotifications(){const panel=$("personalNotificationPanel");if(!panel)return;panel.hidden=false;renderPersonalNotifications();panel.scrollIntoView({behavior:"smooth",block:"start"});}
 function closePersonalNotifications(){const panel=$("personalNotificationPanel");if(panel)panel.hidden=true;}
 function renderPersonalNotifications(){const host=$("personalNotificationList");if(!host)return;const filter=$("personalNotificationFilter")?.value||"all",items=(personalNotifications||[]).filter(n=>filter==="all"||(filter==="unread"&&!n.read)||(filter==="vehicle"&&n.category==="vehicle"));host.innerHTML=items.length?items.map(n=>'<article class="personal-notification-item '+(n.read?"read":"unread")+'"><div><strong>'+garageSafe(n.title)+'</strong><p>'+garageSafe(n.message)+'</p><small>'+garageSafe(new Date(n.createdAt).toLocaleString("hu-HU"))+'</small></div><div><button type="button" class="secondary" onclick="markPersonalNotificationRead(\''+garageSafe(n.id)+'\')">'+(n.read?"Olvasatlan":"Olvasottnak jelölés")+'</button><button type="button" class="danger" onclick="deletePersonalNotification(\''+garageSafe(n.id)+'\')">Törlés</button></div></article>').join(""):'<p class="muted">Nincs megjeleníthető értesítés.</p>';renderPersonalNotificationBadge();}
-function markPersonalNotificationRead(id){const n=personalNotifications.find(x=>x.id===id);if(!n)return;n.read=true;if(persist())renderPersonalNotifications();}
-function markAllPersonalNotificationsRead(){personalNotifications.forEach(n=>n.read=true);if(persist())renderPersonalNotifications();}
-function deletePersonalNotification(id){personalNotifications=personalNotifications.filter(n=>n.id!==id);if(persist())renderPersonalNotifications();}
+function markPersonalNotificationRead(id){if(!myshiftCloudCanWriteLocalState())return;const previous=personalNotifications.map(n=>({...n}));const n=personalNotifications.find(x=>x.id===id);if(!n)return;n.read=true;if(persist())renderPersonalNotifications();else personalNotifications=previous;}
+function markAllPersonalNotificationsRead(){if(!myshiftCloudCanWriteLocalState())return;const previous=personalNotifications.map(n=>({...n}));personalNotifications.forEach(n=>n.read=true);if(persist())renderPersonalNotifications();else personalNotifications=previous;}
+function deletePersonalNotification(id){if(!myshiftCloudCanWriteLocalState())return;const previous=personalNotifications.slice();personalNotifications=personalNotifications.filter(n=>n.id!==id);if(persist())renderPersonalNotifications();else personalNotifications=previous;}
 
 function renderYearly(){
  const year=Number($("reportYear").value)||new Date().getFullYear();

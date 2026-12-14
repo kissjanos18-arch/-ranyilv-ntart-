@@ -864,3 +864,11 @@ test("SAJÁT vehicle alerts and notifications use the authenticated personal own
  assert.match(entry,/myshiftPersonalNotificationBadge/);
  assert.doesNotMatch(entry,/myshiftCompanyOpenNotifications/);
 });
+
+test("garage writes and notification actions fail closed without the current authenticated owner route",()=>{
+ assert.match(entry,/function saveGarageVehicle\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function removeGarageVehicle\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function markPersonalNotificationRead\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/function deletePersonalNotification\(id\)\{if\(!myshiftCloudCanWriteLocalState\(\)\)/);
+ assert.match(entry,/garageVehicles=previousVehicles/);
+});
