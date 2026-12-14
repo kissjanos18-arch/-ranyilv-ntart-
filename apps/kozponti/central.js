@@ -263,6 +263,15 @@
         node.textContent = message;
         node.style.color = error ? "#ff8b99" : "";
       }
+      let loginInFlight = false;
+      function syncLoginButton() {
+        const button = $("central-login-button");
+        const form = $("central-login-form");
+        if (!button || !form) return;
+        // A háttérben futó session/jogosultság-ellenőrzés nem tilthatja le
+        // a kézi belépést. Csak hiányos űrlap vagy folyamatban lévő belépés tilt.
+        button.disabled = loginInFlight || !form.checkValidity();
+      }
       function showSignedOut(message, error = false) {
         checkGeneration++;
         adminDataGeneration++;
@@ -278,7 +287,7 @@
         activeUserId = "";
         $("central-admin-panel").hidden = true;
         $("central-auth-panel").hidden = false;
-        $("central-login-button").disabled = false;
+        syncLoginButton();
         // Elavult kérések finally ágai már nem állíthatják vissza ezeket a
         // vezérlőket az új Auth-revízióban, ezért a lezárás állítsa alaphelyzetbe.
         ["central-refresh","central-user-refresh","central-invitation-refresh","central-signout-button"].forEach(id => {
@@ -317,7 +326,6 @@
         if (!preserveAdminPanel) {
           $("central-admin-panel").hidden = true;
           $("central-auth-panel").hidden = false;
-          $("central-login-button").disabled = true;
           status("Platform-főadmin jogosultság ellenőrzése…");
         } else {
           const notice = $("central-global-status");
@@ -396,20 +404,27 @@
         const button = event.target.closest(".central-account-action");
         if (button) changeUserAccount(button);
       });
+      $("central-email").addEventListener("input", syncLoginButton);
+      $("central-password").addEventListener("input", syncLoginButton);
+      $("central-login-form").addEventListener("input", syncLoginButton);
       $("central-login-form").addEventListener("submit", async event => {
         event.preventDefault();
         const email = $("central-email").value.trim();
         const password = $("central-password").value;
-        if (!email || !password) return;
+        if (!email || !password || loginInFlight) return;
         const authRevision = window.MYSHIFT_RUNTIME.revision;
-        $("central-login-button").disabled = true;
+        loginInFlight = true;
+        syncLoginButton();
         status("Bejelentkezés…");
         try {
           await window.MYSHIFT_RUNTIME.signIn(email, password);
         } catch (error) {
-          if (window.MYSHIFT_RUNTIME.revision !== authRevision) return;
-          $("central-login-button").disabled = false;
-          status(error?.message || "A bejelentkezés nem sikerült.", true);
+          if (window.MYSHIFT_RUNTIME.revision === authRevision) {
+            status(error?.message || "A bejelentkezés nem sikerült.", true);
+          }
+        } finally {
+          loginInFlight = false;
+          syncLoginButton();
         }
       });
       $("central-signout-button").addEventListener("click", async () => {
@@ -453,6 +468,7 @@
           initializationRetryInFlight = false;
         }
       }
+      syncLoginButton();
       window.MYSHIFT_RUNTIME.subscribe(applySession);
       window.addEventListener("online", retryCentralInitialization);
       window.addEventListener("pageshow", retryCentralInitialization);
