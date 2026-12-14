@@ -171,3 +171,120 @@ test("GARAGE browser E2E: owner guard blocks writes and failed persistence rolls
     assert.equal(result.rolledBack.writes, 1);
   } finally { await h.close(); }
 });
+
+
+const sharedVehicleSource = sourceBetween("// --- SAJÁT GARAGE közös járműkezelés ---", "\nfunction resetGarageForm()");
+
+async function createSharedVehicleBrowserHarness() {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end("<!doctype html><html lang='hu'><body></body></html>");
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port);
+  await page.evaluate((source) => {
+    const state = {
+      remoteKm: 10000,
+      rpcCalls: [],
+      rpcError: false,
+      writes: 0,
+      persistResult: true,
+      garageVehicles: [{ id: "local-vehicle-1", sharedVehicleId: "shared-vehicle-1", initialKm: 12000 }],
+      drives: [{ vehicleId: "local-vehicle-1", km: 200, sharedOdometerIdempotencyKey: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", sharedOdometerSyncStatus: "pending" }]
+    };
+    state.supabase = {
+      from() {
+        const builder = {
+          select() { return this; },
+          eq() { return this; },
+          async maybeSingle() { return { data: { current_odometer_km: state.remoteKm }, error: null }; }
+        };
+        return builder;
+      },
+      async rpc(name, args) {
+        state.rpcCalls.push({ name, args });
+        if (state.rpcError) return { data: null, error: { message: "mock network error" } };
+        state.remoteKm = Math.max(state.remoteKm, Number(args.p_odometer_km));
+        return { data: [{ event_id: "event-1", current_odometer_km: state.remoteKm, duplicate: false }], error: null };
+      }
+    };
+    const run = new Function(
+      "state",
+      "const window=globalThis; const $=()=>null; " +
+      "let garageVehicles=state.garageVehicles,drives=state.drives; " +
+      "const myshiftSupabase=state.supabase,myshiftCloudUser={id:'owner-1'}; " +
+      "const persist=()=>{state.writes++;return state.persistResult;}; " +
+      "const garageCurrentKm=v=>Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((sum,d)=>sum+Math.max(0,Number(d.km)||0),0); " +
+      "const garageSafe=v=>String(v); " +
+      source +
+      "return {garageSyncDriveToSharedVehicle,garageRetrySharedVehicleOdometerSync};"
+    )(state);
+    window.__sharedGarageState = state;
+    window.__sharedGarageRun = run;
+  }, sharedVehicleSource);
+  return {
+    page,
+    close: async () => { await browser.close(); await new Promise(resolve => server.close(resolve)); }
+  };
+}
+
+test("SAJÁT shared GARAGE browser E2E: vezetési mentés csak kumulált kilométert szinkronizál idempotensen", async () => {
+  const h = await createSharedVehicleBrowserHarness();
+  try {
+    const result = await h.page.evaluate(async () => {
+      const state = window.__sharedGarageState;
+      const drive = state.drives[0];
+      await window.__sharedGarageRun.garageSyncDriveToSharedVehicle(drive);
+      const first = {
+        status: drive.sharedOdometerSyncStatus,
+        remoteKm: state.remoteKm,
+        calls: state.rpcCalls.length,
+        args: state.rpcCalls[0]?.args
+      };
+      await window.__sharedGarageRun.garageSyncDriveToSharedVehicle(drive);
+      return { first, afterRetryCalls: state.rpcCalls.length };
+    });
+    assert.equal(result.first.status, "synced");
+    assert.equal(result.first.remoteKm, 12200);
+    assert.equal(result.first.calls, 1);
+    assert.equal(result.first.args.p_source, "drive_sync");
+    assert.equal(result.first.args.p_odometer_km, 12200);
+    assert.equal(result.first.args.p_idempotency_key, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+    assert.deepEqual(Object.keys(result.first.args).sort(), ["p_idempotency_key","p_note","p_odometer_km","p_source","p_vehicle_id"].sort());
+    assert.equal(result.afterRetryCalls, 1, "a már szinkronizált vezetési bejegyzés nem küldhető el újra");
+  } finally { await h.close(); }
+});
+
+test("SAJÁT shared GARAGE browser E2E: hálózati hiba után ugyanazzal az idempotenciakulccsal újrapróbálható", async () => {
+  const h = await createSharedVehicleBrowserHarness();
+  try {
+    const result = await h.page.evaluate(async () => {
+      const state = window.__sharedGarageState;
+      const drive = state.drives[0];
+      state.rpcError = true;
+      await window.__sharedGarageRun.garageSyncDriveToSharedVehicle(drive);
+      const failedStatus = drive.sharedOdometerSyncStatus;
+      const firstKey = drive.sharedOdometerIdempotencyKey;
+      state.rpcError = false;
+      await window.__sharedGarageRun.garageSyncDriveToSharedVehicle(drive);
+      return {
+        failedStatus,
+        finalStatus: drive.sharedOdometerSyncStatus,
+        firstKey,
+        retryKey: state.rpcCalls[1]?.args.p_idempotency_key,
+        calls: state.rpcCalls.length,
+        remoteKm: state.remoteKm
+      };
+    });
+    assert.equal(result.failedStatus, "error");
+    assert.equal(result.finalStatus, "synced");
+    assert.equal(result.firstKey, result.retryKey, "újrapróbáláskor ugyanaz az idempotenciakulcs szükséges");
+    assert.equal(result.calls, 2);
+    assert.equal(result.remoteKm, 12200);
+  } finally { await h.close(); }
+});
