@@ -5,6 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const test=require("node:test");
 const source=fs.readFileSync(path.join(__dirname,"wage-accounting.js"),"utf8");
+const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 function api(){const window={};vm.runInNewContext(source,{window,JSON,Number,String,Object,Array,TypeError,Error,Date},{filename:"wage-accounting.js"});return window.MYSHIFT_WAGE_ACCOUNTING;}
 test("monthly closure freezes a detached payroll and entry snapshot",()=>{
  const a=api(),entries=[{date:"2026-11-02",category:"Munka",estimatedPay:24000}],payroll={normal:8,total:24000};
@@ -31,4 +32,23 @@ test("a closed payroll keeps its original values and exposes correction as a sep
 });
 test("invalid months cannot be closed",()=>{
  const a=api();assert.throws(()=>a.createClosure("2026-13",[],[],{},0),/hónap/i);
+});
+
+test("SAJÁT monthly reports use the immutable closure view",()=>{
+ assert.match(html,/personalWageMonthView\(m,es\)/);
+ assert.match(html,/renderWageMonthClosure\(m\)/);
+ assert.match(html,/personalWageAwareCalculate/);
+});
+test("closed work dates cannot be overwritten or deleted",()=>{
+ assert.match(html,/closedMonth&&works\.some\(entry=>entry\.date===date\)/);
+ assert.match(html,/closure&&works\.some\(entry=>entry\.date===editDate\)/);
+});
+test("backdated wage changes append before-and-after correction records",()=>{
+ assert.match(html,/previousPay,newPay,delta/);
+ assert.match(html,/appendCorrection\(corrections,correction\)/);
+ assert.match(html,/wageMonthClosures/);
+});
+test("a late entry in an unrecorded day of a closed month is calculated separately",()=>{
+ assert.match(html,/lateEntries=entries\.filter\(e=>!frozenDates\.has\(e\.date\)\)/);
+ assert.match(html,/lateDrives=drives\.filter/);
 });
