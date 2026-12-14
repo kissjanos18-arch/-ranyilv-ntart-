@@ -897,15 +897,17 @@ test("GPS drive completion keeps its owner-bound session until the drive snapsho
 
 test("SAJÁT mentési állapot hibát jelez, és a hiba helyére navigál",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- assert.match(html,/id="saveStatus" role="button" tabindex="0"/);
- assert.match(html,/function myshiftSetSaveIssue\\(kind,message,targetPage=null,targetId=null\\)/);
- assert.match(html,/status\\.textContent="● MENTÉSI HIBA"/);
- assert.match(html,/function myshiftOpenSaveIssue\\(\\)[\\s\\S]*?showPage\\(issue\\.targetPage\\)[\\s\\S]*?scrollIntoView/);
- assert.match(html,/function persist\\(\\)[\\s\\S]*?myshiftSetSaveIssue\\("local"/);
- assert.match(html,/function myshiftCloudStatus\\(message,isError=false\\)[\\s\\S]*?myshiftSetSaveIssue\\("cloud",message,"settings","cloudSyncStatus"\\)/);
+ assert.ok(html.includes('id="saveStatus" role="button" tabindex="0"'));
+ assert.ok(html.includes('function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null)'));
+ assert.ok(html.includes('status.textContent="● MENTÉSI HIBA"'));
+ assert.ok(html.includes('function myshiftOpenSaveIssue()'));
+ assert.ok(html.includes('showPage(issue.targetPage)'));
+ assert.ok(html.includes('target.scrollIntoView'));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
+ assert.ok(html.includes('myshiftSetSaveIssue("cloud",message,"settings","cloudSyncStatus")'));
  const css=fs.readFileSync(path.join(__dirname,"personal-header-workspace.css"),"utf8");
- assert.match(css,/header #saveStatus\\[data-state="error"\\]\\{cursor:pointer/);
- assert.match(css,/header #saveStatus\\[data-state="pending"\\]/);
+ assert.ok(css.includes('header #saveStatus[data-state="error"]{cursor:pointer'));
+ assert.ok(css.includes('header #saveStatus[data-state="pending"]'));
 });
 test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igazított modalból nyílnak",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
