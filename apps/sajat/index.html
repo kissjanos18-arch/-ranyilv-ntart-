@@ -8625,7 +8625,7 @@ async function garageRetrySharedVehicleOdometerSync(localOrSharedId){
  const sharedId=local?.sharedVehicleId||(String(localOrSharedId||"").startsWith("shared:")?String(localOrSharedId).slice(7):"");
  const pending=drives.filter(d=>["pending","error"].includes(d.sharedOdometerSyncStatus)&&sharedGarageResolveVehicleId(d)===sharedId);
  for(const entry of pending)await garageSyncDriveToSharedVehicle(entry);
- return {attempted:pending.length,failed:pending.filter(entry=>entry.sharedOdometerSyncStatus==="error").length};
+ return {attempted:pending.length,failed:pending.filter(entry=>entry.sharedOdometerSyncStatus!=="synced").length};
 }
 async function retrySharedVehicleOdometerSync(localOrSharedId){
  const result=await garageRetrySharedVehicleOdometerSync(localOrSharedId);
