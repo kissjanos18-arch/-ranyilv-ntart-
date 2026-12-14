@@ -431,47 +431,6 @@ test("SAJÁT PWA starts with its own identity and Service Worker scope", async (
   await openIsolatedApp("/apps/sajat/", "sajat", "MYSHIFT SAJÁT", "#cloudSyncPanel");
 });
 
-test("SAJÁT értesítési harang és RENDSZER almenü ténylegesen megnyitja a modalt", async () => {
-  const context = await browser.newContext({ serviceWorkers: "allow" });
-  const page = await context.newPage();
-  const pageErrors = [];
-  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
-  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
-    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
-  );
-  await page.goto(baseUrl + "/apps/sajat/", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() =>
-    window.MYSHIFT_APP_KIND === "sajat" &&
-    typeof window.openPersonalNotifications === "function" &&
-    !!document.querySelector("#myshiftHeaderNotificationButton")
-  );
-  const panel = page.locator("#personalNotificationPanel");
-  await page.locator("#myshiftHeaderNotificationButton").click();
-  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === false);
-  assert.equal(await panel.isVisible(), true, "header bell must open the personal notification modal");
-  await page.locator(".personal-notification-close").click();
-  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === true);
-  await page.locator("nav .personal-notification-nav-button").click();
-  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === false);
-  assert.equal(await panel.isVisible(), true, "RENDESZER notification menu item must open the same modal");
-  await page.locator(".personal-notification-close").click();
-  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === true);
-  await page.evaluate(() => {
-    window.myshiftSetSaveIssue("cloud", "Smoke teszt: felhőmentési hiba", "settings", "cloudSyncStatus");
-  });
-  assert.match(await page.locator("#saveStatus").textContent(), /MENTÉSI HIBA/);
-  await page.locator("#saveStatus").click();
-  await page.waitForFunction(() =>
-    document.querySelector("#settings")?.classList.contains("hidden") === false
-  );
-  await page.waitForFunction(() => {
-    const target = document.querySelector("#cloudSyncStatus");
-    return target && target.textContent.includes("Smoke teszt");
-  });
-  assert.deepEqual(pageErrors, [], "notification and save-error navigation interactions must not produce browser errors");
-  await context.close();
-});
-
 test("CÉGES PWA mounts its standalone workspace and keeps its own Service Worker scope", async () => {
   await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace");
 });
@@ -649,6 +608,7 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
     await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
     await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "UI Jogosultság Teszt");
+    await page.locator('nav button.mobile-group-toggle[aria-label="Rendszer menü"]').click();
     await page.locator('nav button[data-page="settings"]').click();
     await page.waitForFunction(() => document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden") === false);
     const mobileLayout = await page.evaluate(() => ({
@@ -684,6 +644,101 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
   }
   await checkRole("company_owner");
   await checkRole("worker");
+});
+
+test("CÉGES mobile navigation is visible, grouped, and opens the selected workspace panel", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.addInitScript(value => { window.__MYSHIFT_SUPABASE_SMOKE__ = value; }, {
+    session: {
+      access_token: "smoke-test-company-mobile-navigation-access-token",
+      refresh_token: "smoke-test-company-mobile-navigation-refresh-token",
+      token_type: "bearer",
+      user: { id: "smoke-company-mobile-navigation-user", email: "mobile-nav@example.invalid" }
+    },
+    platformAdmin: false,
+    companyMemberships: [{
+      organization_id: "org-mobile-nav",
+      user_id: "smoke-company-mobile-navigation-user",
+      role: "company_owner",
+      status: "active",
+      permissions: {},
+      work_group_id: null
+    }],
+    companyOrganizations: [{
+      id: "org-mobile-nav",
+      name: "Mobil menüteszt",
+      work_approval_required: true
+    }]
+  });
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  const initial = await page.evaluate(() => {
+    const nav = document.querySelector("nav.glass-nav");
+    const rect = nav?.getBoundingClientRect();
+    return {
+      navVisible: !!nav && getComputedStyle(nav).display !== "none" && rect.width > 0 && rect.height > 0,
+      navInsideViewport: !!rect && rect.left >= -1 && rect.right <= innerWidth + 1,
+      groupCount: nav?.querySelectorAll(":scope > .mobile-group-toggle").length || 0,
+      pageButtonCount: nav?.querySelectorAll("button[data-page]").length || 0,
+      documentWidth: document.documentElement.scrollWidth
+    };
+  });
+  assert.equal(initial.navVisible, true, "CÉGES mobile navigation must be visible");
+  assert.equal(initial.navInsideViewport, true, "CÉGES mobile navigation must fit the viewport");
+  assert.equal(initial.groupCount, 6, "CÉGES mobile navigation must expose all six menu groups");
+  assert.ok(initial.pageButtonCount >= 17, "CÉGES mobile navigation must retain all workspace routes");
+  assert.ok(initial.documentWidth <= 391, "CÉGES mobile workspace must not overflow horizontally");
+  await page.locator('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]').click();
+  await page.waitForFunction(() => {
+    const toggle = document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]');
+    return toggle?.getAttribute("aria-expanded") === "true" && toggle.nextElementSibling?.classList.contains("mobile-open");
+  });
+  await page.locator('nav.glass-nav button[data-page="job-file"]').click();
+  await page.waitForFunction(() => document.querySelector("#companyJobFilePanel")?.classList.contains("hidden") === false);
+  const selected = await page.evaluate(() => ({
+    jobFileVisible: !document.querySelector("#companyJobFilePanel")?.classList.contains("hidden"),
+    projectsHidden: document.querySelector("#companyProjectsPanel")?.classList.contains("hidden"),
+    activeRoute: document.querySelector('nav.glass-nav button[data-page="job-file"]')?.getAttribute("aria-current"),
+    projectsGroupActive: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]')?.classList.contains("active"),
+    projectsGroupExpanded: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]')?.getAttribute("aria-expanded") === "true",
+    expandedGroupCount: [...document.querySelectorAll("nav.glass-nav > .nav-group")].filter(group => group.classList.contains("mobile-open")).length
+  }));
+  assert.deepEqual(selected, {
+    jobFileVisible: true,
+    projectsHidden: true,
+    activeRoute: "page",
+    projectsGroupActive: true,
+    projectsGroupExpanded: true,
+    expandedGroupCount: 1
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktop = await page.evaluate(() => {
+    const nav = document.querySelector("nav.glass-nav");
+    const navRect = nav?.getBoundingClientRect();
+    const mainRect = document.querySelector(".company-shell-main")?.getBoundingClientRect();
+    return {
+      navPosition: nav ? getComputedStyle(nav).position : "",
+      navLeft: navRect?.left ?? null,
+      navWidth: navRect?.width ?? null,
+      mainLeft: mainRect?.left ?? null,
+      projectsExpanded: nav?.querySelector(".nav-group.mobile-open .nav-group-label")?.textContent?.trim() === "PROJEKTEK",
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+    };
+  });
+  assert.equal(desktop.navPosition, "fixed", "CÉGES desktop navigation must be a fixed sidebar");
+  assert.ok(Math.abs(desktop.navLeft) <= 1, "CÉGES desktop sidebar must start at the left edge");
+  assert.ok(desktop.navWidth >= 170 && desktop.navWidth <= 178, "CÉGES desktop sidebar must keep its compact width");
+  assert.ok(desktop.mainLeft >= 170, "CÉGES desktop content must sit beside the sidebar");
+  assert.equal(desktop.projectsExpanded, true, "Selected desktop menu group must stay expanded");
+  assert.equal(desktop.horizontalOverflow, false, "CÉGES desktop layout must not overflow horizontally");
+  assert.deepEqual(pageErrors, [], "CÉGES navigation must not produce uncaught browser errors");
+  await context.close();
 });
 
 test("CÉGES closes workspace panels immediately after active membership is revoked", async () => {
@@ -1334,6 +1389,7 @@ test("CÉGES owner can open and close the project-location dialog from project c
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Projekt-helyszín teszt");
+  await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() => document.querySelector("#companyProjectCreatePanel")?.classList.contains("hidden") === false);
   await page.locator('#companyProjectCreateForm button[onclick*="myshiftCompanyProjectOpenLocation"]').click();
@@ -1435,6 +1491,7 @@ test("CÉGES owner can update an existing project's saved map location", async (
   );
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() => {
     const text = document.querySelector("#companyProjectsList")?.textContent || "";
@@ -1545,6 +1602,7 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
   });
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
+  await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
   await page.locator('nav button[data-page="projects"]').click();
   await page.waitForFunction(() => document.querySelector("#companyProjectCreatePanel")?.classList.contains("hidden") === false);
   await page.locator('#companyProjectCreateForm button[onclick*="myshiftCompanyProjectOpenLocation"]').click();

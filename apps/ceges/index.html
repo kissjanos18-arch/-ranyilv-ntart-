@@ -36,28 +36,38 @@
     </section>
     <div id="companyAppShell" hidden>
       <div class="company-shell-toolbar"><label for="companyOrganizationSelect">Aktív céges munkaterület</label><select id="companyOrganizationSelect" aria-label="Céges munkaterület kiválasztása" onchange="return myshiftCompanySelectOrganization(this.value)"></select></div>
-      <nav class="company-shell-nav" aria-label="Céges navigáció">
-        <button type="button" data-page="home" onclick="showPage('home')">Kezdőlap</button>
-        <button type="button" data-page="calendar" onclick="showPage('calendar')">Naptár</button>
-        <button type="button" data-page="schedule" onclick="showPage('schedule')">Műszakok</button>
-        <button type="button" data-page="timeline" onclick="showPage('timeline')">Napi idővonal</button>
-        <button type="button" data-page="employees" onclick="showPage('employees')">Munkatársak</button>
-        <button type="button" data-page="daily-report" onclick="showPage('daily-report')">Napi jelentés</button>
-        <button type="button" data-page="monthly" onclick="showPage('monthly')">Havi kimutatás</button>
-        <button type="button" data-page="my-payroll" onclick="showPage('my-payroll')">Saját bérem</button>
-        <button type="button" data-page="statistics" onclick="showPage('statistics')">Statisztikák</button>
-        <button type="button" data-page="yearly" onclick="showPage('yearly')">Éves kimutatás</button>
-        <button type="button" data-page="projects" onclick="showPage('projects')">Projektek</button>
-        <button type="button" data-page="project-map" onclick="showPage('project-map')">Projekt-térkép</button>
-        <button type="button" data-page="job-file" onclick="showPage('job-file')">JOB FILE</button>
-        <button type="button" data-page="driving" onclick="showPage('driving')">Vezetés</button>
-        <div class="garage-nav-group">
-          <button type="button" data-page="garage" onclick="showPage('garage')">Céges járművek</button>
-          <button type="button" data-page="inspection-expiries" onclick="showPage('inspection-expiries')">Műszaki lejáratok</button>
+      <nav class="glass-nav" aria-label="Céges navigáció">
+        <button type="button" class="active" data-page="home" aria-current="page" onclick="showPage('home')"><span class="nav-icon">⌂</span><span>Kezdőlap</span></button>
+        <div class="nav-group"><div class="nav-group-label">MUNKAVÉGZÉS</div>
+          <button type="button" data-page="calendar" onclick="showPage('calendar')"><span class="nav-icon">▦</span><span>Naptár</span></button>
+          <button type="button" data-page="timeline" onclick="showPage('timeline')"><span class="nav-icon">◷</span><span>Napi idővonal</span></button>
+          <button type="button" data-page="employees" onclick="showPage('employees')"><span class="nav-icon">♙</span><span>Munkatársak</span></button>
+          <button type="button" data-page="schedule" onclick="showPage('schedule')"><span class="nav-icon">▣</span><span>Műszakbeosztás</span></button>
+          <button type="button" data-page="daily-report" onclick="showPage('daily-report')"><span class="nav-icon">▤</span><span>Napi jelentés</span></button>
+          <button type="button" data-page="driving" onclick="showPage('driving')"><span class="nav-icon">▱</span><span>Vezetés</span></button>
         </div>
-        <button type="button" data-page="vault" onclick="showPage('vault')">Céges Vault</button>
-        <button type="button" data-page="notifications" onclick="showPage('notifications')">Értesítések</button>
-        <button type="button" data-page="settings" onclick="showPage('settings')">Beállítások</button>
+        <div class="nav-group garage-nav-group"><div class="nav-group-label">JÁRMŰVEK</div>
+          <button type="button" data-page="garage" onclick="showPage('garage')"><span class="nav-icon">◈</span><span>GARAGE</span></button>
+          <button type="button" data-page="inspection-expiries" onclick="showPage('inspection-expiries')"><span class="nav-icon">◉</span><span>Műszaki lejáratok</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-group-label">PÉNZÜGYEK</div>
+          <button type="button" data-page="monthly" onclick="showPage('monthly')"><span class="nav-icon">▣</span><span>Havi kimutatás</span></button>
+          <button type="button" data-page="my-payroll" onclick="showPage('my-payroll')"><span class="nav-icon">₣</span><span>Saját béradataim</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-group-label">ELEMZÉSEK</div>
+          <button type="button" data-page="statistics" onclick="showPage('statistics')"><span class="nav-icon">▥</span><span>Statisztika</span></button>
+          <button type="button" data-page="yearly" onclick="showPage('yearly')"><span class="nav-icon">▦</span><span>Éves kimutatás</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-group-label">PROJEKTEK</div>
+          <button type="button" data-page="projects" onclick="showPage('projects')"><span class="nav-icon">▱</span><span>Projektkezelés</span></button>
+          <button type="button" data-page="project-map" onclick="showPage('project-map')"><span class="nav-icon">⌖</span><span>Projektek térképe</span></button>
+          <button type="button" data-page="job-file" onclick="showPage('job-file')"><span class="nav-icon">▤</span><span>JOB FILE</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-group-label">RENDSZER</div>
+          <button type="button" data-page="vault" onclick="showPage('vault')"><span class="nav-icon">▣</span><span>Vault</span></button>
+          <button type="button" data-page="notifications" onclick="showPage('notifications')"><span class="nav-icon">♢</span><span>Értesítések</span></button>
+          <button type="button" data-page="settings" onclick="showPage('settings')"><span class="nav-icon">⚙</span><span>Beállítások</span></button>
+        </div>
       </nav>
       <div id="companyWorkspaceMount"><p class="company-shell-status">Céges felület betöltése…</p></div>
     </div>
