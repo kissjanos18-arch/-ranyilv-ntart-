@@ -156,6 +156,26 @@ begin
   where v.normalized_plate = v_normalized_plate
     and v.status = 'active'
     and v.owner_user_id is distinct from v_user_id
+    and not (
+      v.owner_organization_id is not null
+      and public.myshift_is_org_manager(v.owner_organization_id)
+    )
+    and not exists (
+      select 1
+      from public.shared_vehicle_access a
+      where a.vehicle_id=v.id and a.status='active'
+        and (
+          a.user_id=v_user_id
+          or (
+            a.organization_id is not null
+            and exists (
+              select 1 from public.organization_members m
+              where m.organization_id=a.organization_id
+                and m.user_id=v_user_id and m.status='active'
+            )
+          )
+        )
+    )
   order by v.created_at asc
   limit 10;
 end;
@@ -238,4 +258,111 @@ $function$;
 revoke all on function public.myshift_revoke_shared_vehicle_access(uuid,text)
   from public, anon;
 grant execute on function public.myshift_revoke_shared_vehicle_access(uuid,text)
+  to authenticated;
+
+
+-- A már aktív hozzáférés nem kérhető újra; az ismételt függő kérelem idempotens.
+create or replace function public.myshift_request_shared_vehicle_access(
+  p_vehicle_id uuid,
+  p_request_scope text default 'user',
+  p_requester_organization_id uuid default null,
+  p_requested_role text default 'driver'
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_vehicle public.shared_vehicles%rowtype;
+  v_request_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+  if p_request_scope not in ('user','organization')
+     or p_requested_role not in ('viewer','driver') then
+    raise exception 'Érvénytelen hozzáférési kérelem.' using errcode = '22023';
+  end if;
+  if (p_request_scope='user' and p_requester_organization_id is not null)
+     or (p_request_scope='organization' and p_requester_organization_id is null) then
+    raise exception 'A kérelem célja és a szervezeti azonosító nem egyezik.' using errcode = '22023';
+  end if;
+
+  select * into v_vehicle
+  from public.shared_vehicles
+  where id=p_vehicle_id and status='active'
+  for update;
+  if not found then
+    raise exception 'A közös jármű nem található vagy nem aktív.';
+  end if;
+  if v_vehicle.owner_user_id=auth.uid()
+     or (v_vehicle.owner_organization_id is not null
+         and p_requester_organization_id=v_vehicle.owner_organization_id) then
+    raise exception 'A saját járműhöz nem szükséges hozzáférési kérelem.';
+  end if;
+  if p_request_scope='organization'
+     and not public.myshift_is_org_manager(p_requester_organization_id) then
+    raise exception 'Szervezeti hozzáférést csak a saját cég jogosult vezetője kérhet.'
+      using errcode='42501';
+  end if;
+
+  if p_request_scope='user' and exists(
+    select 1 from public.shared_vehicle_access a
+    where a.vehicle_id=v_vehicle.id and a.user_id=auth.uid() and a.status='active'
+  ) then
+    raise exception 'Ehhez a járműhöz már van aktív hozzáférésed.' using errcode='23505';
+  elsif p_request_scope='organization' and exists(
+    select 1 from public.shared_vehicle_access a
+    where a.vehicle_id=v_vehicle.id
+      and a.organization_id=p_requester_organization_id and a.status='active'
+  ) then
+    raise exception 'A szervezetnek már van aktív hozzáférése ehhez a járműhöz.' using errcode='23505';
+  end if;
+
+  if p_request_scope='user' then
+    select id into v_request_id
+    from public.shared_vehicle_requests
+    where vehicle_id=v_vehicle.id and requester_user_id=auth.uid()
+      and requested_scope='user' and status='pending'
+    for update;
+  else
+    select id into v_request_id
+    from public.shared_vehicle_requests
+    where vehicle_id=v_vehicle.id
+      and requester_organization_id=p_requester_organization_id
+      and requested_scope='organization' and status='pending'
+    for update;
+  end if;
+  if v_request_id is not null then
+    return v_request_id;
+  end if;
+
+  insert into public.shared_vehicle_requests(
+    vehicle_id,requester_user_id,requester_organization_id,
+    owner_user_id,owner_organization_id,requested_scope,requested_role
+  ) values (
+    v_vehicle.id,auth.uid(),p_requester_organization_id,
+    v_vehicle.owner_user_id,v_vehicle.owner_organization_id,
+    p_request_scope,p_requested_role
+  )
+  returning id into v_request_id;
+
+  insert into public.shared_vehicle_audit_log(
+    vehicle_id,request_id,actor_user_id,operation,details
+  ) values (
+    v_vehicle.id,v_request_id,auth.uid(),'access_requested',
+    pg_catalog.jsonb_build_object(
+      'scope',p_request_scope,
+      'requester_organization_id',p_requester_organization_id,
+      'requested_role',p_requested_role
+    )
+  );
+  return v_request_id;
+end;
+$function$;
+
+revoke all on function public.myshift_request_shared_vehicle_access(uuid,text,uuid,text)
+  from public, anon;
+grant execute on function public.myshift_request_shared_vehicle_access(uuid,text,uuid,text)
   to authenticated;
