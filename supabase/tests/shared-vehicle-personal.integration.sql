@@ -65,6 +65,11 @@ begin
     raise exception 'A tulajdonosi jóváhagyás nem működik a keresésből indított kérelemnél.';
   end if;
   perform set_config('request.jwt.claim.sub',v_driver::text,true);
+  select count(*) into v_count
+  from public.myshift_find_shared_vehicles_by_plate('ZX999');
+  if v_count <> 1 then
+    raise exception 'A kereső nem szűrte ki a már aktív hozzáféréssel rendelkező járművet.';
+  end if;
   begin
     perform public.myshift_request_shared_vehicle_access(v_vehicle_one,'user',null,'driver');
     raise exception 'Már aktív hozzáférés mellett új kérelmet engedélyezett a rendszer.';
