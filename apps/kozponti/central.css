@@ -103,3 +103,21 @@ body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 85% 0%,rgba
 /* A Belépés gomb azonnal jelezze, ha az űrlap teljes és indítható. */
 .central-primary:not(:disabled){background:linear-gradient(135deg,#bd1f3b,#ff304f);color:#fff;opacity:1;box-shadow:0 7px 20px rgba(255,48,79,.24)}
 .central-primary:disabled{background:#353b49;color:#9299a8;opacity:.72;box-shadow:none;cursor:not-allowed}
+
+.central-garage-section{margin-top:24px;padding-top:18px;border-top:1px solid var(--border)}
+.central-garage-section h3{margin:0;font-size:14px}
+.central-garage-section .central-pane-heading{align-items:center}
+.central-garage-list{display:grid;gap:10px;margin-top:12px}
+.central-garage-card{padding:14px;border:1px solid var(--border);border-radius:13px;background:#ffffff05}
+.central-garage-card h4{margin:0 0 5px;font-size:13px}
+.central-garage-card p{margin:4px 0;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.central-garage-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.central-garage-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);color:var(--muted);font-size:10px}
+.central-garage-meta strong{display:block;margin-top:4px;color:var(--text);font-size:11px;overflow-wrap:anywhere}
+.central-garage-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.central-garage-audit{padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:#ffffff04;display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.central-garage-audit strong{font-size:11px;color:#ff9baa}
+.central-garage-audit span{font-size:10px;color:var(--muted)}
+.central-garage-audit p,.central-garage-audit pre{grid-column:1/-1;margin:0;font-size:10px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.central-garage-audit pre{max-height:120px;overflow:auto}
+@media(max-width:640px){.central-garage-card-head{flex-direction:column}.central-garage-meta{display:grid;gap:9px}.central-garage-audit{grid-template-columns:1fr}.central-garage-audit span{grid-row:2}.central-garage-audit p,.central-garage-audit pre{grid-column:1}}
