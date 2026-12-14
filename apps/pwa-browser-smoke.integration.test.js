@@ -694,8 +694,10 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   assert.ok(initial.pageButtonCount >= 17, "CÉGES mobile navigation must retain all workspace routes");
   assert.ok(initial.documentWidth <= 391, "CÉGES mobile workspace must not overflow horizontally");
   await page.locator('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]').click();
-  await page.waitForFunction(() => document.querySelector('nav.glass-nav .nav-group .nav-group-label')?.textContent === "PROJEKTEK" &&
-    document.querySelector('nav.glass-nav .nav-group .nav-group-label')?.parentElement?.classList.contains("mobile-open"));
+  await page.waitForFunction(() => {
+    const toggle = document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Projektek menü"]');
+    return toggle?.getAttribute("aria-expanded") === "true" && toggle.nextElementSibling?.classList.contains("mobile-open");
+  });
   await page.locator('nav.glass-nav button[data-page="job-file"]').click();
   await page.waitForFunction(() => document.querySelector("#companyJobFilePanel")?.classList.contains("hidden") === false);
   const selected = await page.evaluate(() => ({
