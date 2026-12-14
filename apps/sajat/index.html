@@ -8479,7 +8479,7 @@ function renderGarage(){
 }
 
 // --- SAJÁT GARAGE közös járműkezelés ---
-let sharedGarageLoadPromise=null,sharedGarageLoadedForUser=null,sharedGarageSyncQueues=new Map();
+let sharedGarageLoadPromise=null,sharedGarageLoadedForUser=null,sharedGarageLoadingForUser=null,sharedGarageLoadSequence=0,sharedGarageSyncQueues=new Map();
 let sharedGarageCache={vehicles:[],requests:[],access:[]};
 function sharedGarageCreateUuid(){
  if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();
@@ -8515,24 +8515,32 @@ function renderSharedGaragePanel(){
  if(otherHost)otherHost.innerHTML=accessible.length?accessible.map(v=>{const grant=access.find(a=>a.vehicle_id===v.id&&a.user_id===uid&&a.status==="active");return '<article class="shared-garage-item"><strong>'+garageSafe(sharedGarageVehicleLabel(v))+'</strong><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><small>'+garageSafe(v.owner_user_id?'Személyes megosztás':'Céges megosztás')+'</small>'+(grant?'<button type="button" class="secondary" onclick="retrySharedVehicleOdometerSync(\'shared:'+garageSafe(v.id)+'\')">Kilométer-szinkron újrapróbálása</button><button type="button" class="danger" onclick="revokeSharedVehicleAccess(\''+garageSafe(grant.id)+'\')">Kilépés a megosztásból</button>':"")+'</article>';}).join(""):'<p class="shared-garage-empty">Jelenleg nincs más által megosztott járműved.</p>';
 }
 async function loadSharedGarageData(force=false){
- const uid=myshiftCloudUser?.id;if(!uid||!myshiftSupabase){sharedGarageSetStatus("A közös járművek megtekintéséhez jelentkezz be.",true);return;}
- if(sharedGarageLoadedForUser!==uid){sharedGarageLoadedForUser=uid;sharedGarageCache={vehicles:[],requests:[],access:[]};}
- if(sharedGarageLoadPromise)return sharedGarageLoadPromise;
+ const uid=myshiftCloudUser?.id;
+ if(!uid||!myshiftSupabase){
+  sharedGarageLoadSequence++;sharedGarageLoadPromise=null;sharedGarageLoadingForUser=null;sharedGarageLoadedForUser=null;
+  sharedGarageCache={vehicles:[],requests:[],access:[]};renderDriveVehicleOptions();
+  sharedGarageSetStatus("A közös járművek megtekintéséhez jelentkezz be.",true);return;
+ }
+ if(sharedGarageLoadedForUser!==uid){sharedGarageLoadedForUser=uid;sharedGarageCache={vehicles:[],requests:[],access:[]};renderDriveVehicleOptions();}
+ if(sharedGarageLoadPromise&&sharedGarageLoadingForUser===uid)return sharedGarageLoadPromise;
  if(sharedGarageCache.loaded&&!force){renderSharedGaragePanel();return;}
- sharedGarageLoadPromise=(async()=>{
+ const sequence=++sharedGarageLoadSequence;sharedGarageLoadingForUser=uid;
+ const promise=(async()=>{
   sharedGarageSetStatus("Közös járműadatok betöltése…");
   const [vr,rr,ar]=await Promise.all([
    myshiftSupabase.from("shared_vehicles").select("id,plate,make,model,display_name,current_odometer_km,owner_user_id,owner_organization_id,status").eq("status","active").order("updated_at",{ascending:false}),
    myshiftSupabase.from("shared_vehicle_requests").select("id,vehicle_id,requester_user_id,requester_organization_id,owner_user_id,owner_organization_id,requested_scope,requested_role,status,decision_note,created_at,decided_at").order("created_at",{ascending:false}),
    myshiftSupabase.from("shared_vehicle_access").select("id,vehicle_id,user_id,organization_id,access_role,status,granted_at").eq("status","active")
   ]);
+  if(myshiftCloudUser?.id!==uid||sequence!==sharedGarageLoadSequence)return;
   const failure=vr.error||rr.error||ar.error;
   if(failure){sharedGarageCache.loaded=false;sharedGarageSetStatus("A közös jármű adatbázis-funkció még nem érhető el vagy a betöltés sikertelen. A meglévő személyes GARAGE-adatok változatlanok. "+(failure.message||""),true);return;}
   sharedGarageCache={vehicles:vr.data||[],requests:rr.data||[],access:ar.data||[],loaded:true};
-  sharedGarageNotifyRequests(sharedGarageCache.requests,uid);renderSharedGaragePanel();sharedGarageSetStatus("Közös járműadatok naprakészek.");renderDriveVehicleOptions();renderGarage();
+  sharedGarageNotifyRequests(sharedGarageCache.requests,uid);renderSharedGaragePanel();sharedGarageSetStatus("Közös járműadatok naprakészek.");
+  renderDriveVehicleOptions();renderGarage();
   for(const entry of drives.filter(d=>["pending","error"].includes(d.sharedOdometerSyncStatus))){const sharedId=sharedGarageResolveVehicleId(entry);if(sharedId&&sharedGarageCache.vehicles.some(v=>v.id===sharedId))void garageSyncDriveToSharedVehicle(entry);}
- })().catch(e=>sharedGarageSetStatus("A közös járműadatok betöltése sikertelen: "+(e.message||"ismeretlen hiba"),true)).finally(()=>{sharedGarageLoadPromise=null;});
- return sharedGarageLoadPromise;
+ })().catch(e=>{if(myshiftCloudUser?.id===uid&&sequence===sharedGarageLoadSequence)sharedGarageSetStatus("A közös járműadatok betöltése sikertelen: "+(e.message||"ismeretlen hiba"),true);}).finally(()=>{if(sequence===sharedGarageLoadSequence){sharedGarageLoadPromise=null;sharedGarageLoadingForUser=null;}});
+ sharedGarageLoadPromise=promise;return promise;
 }
 async function sharePersonalGarageVehicle(localId){
  const v=garageVehicles.find(x=>x.id===localId);if(!v)return;
@@ -8576,29 +8584,32 @@ function sharedGarageResolveVehicleId(entry){
  const local=garageVehicles.find(v=>v.id===entry?.vehicleId&&v.sharedVehicleId);
  return entry?.sharedVehicleId||local?.sharedVehicleId||(String(entry?.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
 }
-async function garageSyncDriveToSharedVehicleNow(entry,sharedVehicleId){
- if(!entry||!myshiftSupabase||!myshiftCloudUser?.id||entry.sharedOdometerSyncStatus==="synced")return;
+async function garageSyncDriveToSharedVehicleNow(entry,sharedVehicleId,ownerId){
+ if(!entry||!ownerId||myshiftCloudUser?.id!==ownerId||!myshiftSupabase||entry.sharedOdometerSyncStatus==="synced")return;
  if(!entry.sharedOdometerIdempotencyKey){const old=entry.sharedOdometerIdempotencyKey;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();if(!persist()){entry.sharedOdometerIdempotencyKey=old;sharedGarageSetStatus("A közös kilométeróra-szinkron várakozik: az ismétlésbiztos kulcsot nem sikerült helyben menteni.",true);return;}}
  const oldStatus=entry.sharedOdometerSyncStatus;entry.sharedOdometerSyncStatus="pending";if(!persist()){entry.sharedOdometerSyncStatus=oldStatus;sharedGarageSetStatus("A közös kilométeróra-szinkron nem indult el, mert a helyi mentés nem sikerült.",true);return;}
  const km=Math.max(0,Number(entry.km)||0),key=entry.sharedOdometerIdempotencyKey;
  const readCurrent=()=>myshiftSupabase.from("shared_vehicles").select("current_odometer_km").eq("id",sharedVehicleId).maybeSingle();
  const record=(target)=>myshiftSupabase.rpc("myshift_record_shared_vehicle_odometer",{p_vehicle_id:sharedVehicleId,p_odometer_km:target,p_idempotency_key:key,p_source:"drive_sync",p_note:"Automatikus kilométeróra-frissítés a SAJÁT vezetési bejegyzésből."});
  try{
-  const current=await readCurrent();if(current.error)throw current.error;
+  const current=await readCurrent();if(myshiftCloudUser?.id!==ownerId)return;if(current.error)throw current.error;
   let result=await record((Number(current.data?.current_odometer_km)||0)+km);
+  if(myshiftCloudUser?.id!==ownerId)return;
   if(result.error){
-   const latest=await readCurrent();if(latest.error)throw latest.error;
+   const latest=await readCurrent();if(myshiftCloudUser?.id!==ownerId)return;if(latest.error)throw latest.error;
    result=await record((Number(latest.data?.current_odometer_km)||0)+km);
+   if(myshiftCloudUser?.id!==ownerId)return;
    if(result.error)throw result.error;
   }
+  if(myshiftCloudUser?.id!==ownerId)return;
   entry.sharedOdometerSyncStatus="synced";persist();sharedGarageSetStatus("A közös kilométeróra frissült.");
-  if(typeof sharedGarageCache!=="undefined"&&sharedGarageCache.loaded){const refreshed=await readCurrent();if(!refreshed.error){const row=sharedGarageCache.vehicles.find(v=>v.id===sharedVehicleId);if(row)row.current_odometer_km=refreshed.data?.current_odometer_km;renderSharedGaragePanel();renderGarage();}}
- }catch(e){entry.sharedOdometerSyncStatus="error";persist();sharedGarageSetStatus("A személyes vezetési bejegyzés elmentve maradt, de a közös kilométeróra szinkronja nem sikerült. A GARAGE-ban újrapróbálható. "+(e.message||""),true);}
+  if(typeof sharedGarageCache!=="undefined"&&sharedGarageCache.loaded){const refreshed=await readCurrent();if(myshiftCloudUser?.id!==ownerId)return;if(!refreshed.error){const row=sharedGarageCache.vehicles.find(v=>v.id===sharedVehicleId);if(row)row.current_odometer_km=refreshed.data?.current_odometer_km;renderSharedGaragePanel();renderGarage();}}
+ }catch(e){if(myshiftCloudUser?.id!==ownerId)return;entry.sharedOdometerSyncStatus="error";persist();sharedGarageSetStatus("A személyes vezetési bejegyzés elmentve maradt, de a közös kilométeróra szinkronja nem sikerült. A GARAGE-ban újrapróbálható. "+(e.message||""),true);}
 }
 function garageSyncDriveToSharedVehicle(entry){
- const sharedId=sharedGarageResolveVehicleId(entry);if(!sharedId)return Promise.resolve();
+ const ownerId=myshiftCloudUser?.id,sharedId=sharedGarageResolveVehicleId(entry);if(!sharedId||!ownerId)return Promise.resolve();
  const previous=sharedGarageSyncQueues.get(sharedId)||Promise.resolve();
- const task=previous.then(()=>garageSyncDriveToSharedVehicleNow(entry,sharedId),()=>garageSyncDriveToSharedVehicleNow(entry,sharedId));
+ const task=previous.then(()=>garageSyncDriveToSharedVehicleNow(entry,sharedId,ownerId),()=>garageSyncDriveToSharedVehicleNow(entry,sharedId,ownerId));
  const settled=task.catch(()=>{});sharedGarageSyncQueues.set(sharedId,settled);
  return task.finally(()=>{if(sharedGarageSyncQueues.get(sharedId)===settled)sharedGarageSyncQueues.delete(sharedId);});
 }
