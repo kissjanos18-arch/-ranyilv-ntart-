@@ -8543,39 +8543,46 @@ async function loadSharedGarageData(force=false){
  sharedGarageLoadPromise=promise;return promise;
 }
 async function sharePersonalGarageVehicle(localId){
- const v=garageVehicles.find(x=>x.id===localId);if(!v)return;
- if(!myshiftCloudUser?.id||!myshiftSupabase||!myshiftCloudCanWriteLocalState()){sharedGarageSetStatus("A megosztáshoz bejelentkezett, saját fiókos hozzáférés szükséges.",true);return;}
+ const ownerId=myshiftCloudUser?.id,v=garageVehicles.find(x=>x.id===localId);if(!v)return;
+ if(!ownerId||!myshiftSupabase||!myshiftCloudCanWriteLocalState()){sharedGarageSetStatus("A megosztáshoz bejelentkezett, saját fiókos hozzáférés szükséges.",true);return;}
  if(!v.plate||String(v.plate).replace(/[^a-z0-9]/gi,"").length<2){sharedGarageSetStatus("A megosztáshoz érvényes rendszám szükséges.",true);return;}
  const oldId=v.sharedVehicleId||null;sharedGarageSetStatus("A jármű biztonságos megosztási rekordjának mentése…");
- const {data,error}=await myshiftSupabase.rpc("myshift_register_personal_shared_vehicle",{p_source_local_vehicle_id:String(v.id),p_plate:v.plate,p_make:v.make||v.name||"Egyéb",p_model:v.model||null,p_display_name:v.name||null,p_note:v.notes||null,p_current_odometer_km:garageCurrentKm(v)});
+ const {data,error}=await myshiftSupabase.rpc("myshift_register_personal_shared_vehicle",{p_source_local_vehicle_id:String(v.id),p_plate:v.plate,p_make:v.make||"Egyéb",p_model:v.model||null,p_display_name:v.name||null,p_note:v.notes||null,p_current_odometer_km:garageCurrentKm(v)});
+ if(myshiftCloudUser?.id!==ownerId)return;
  if(error){sharedGarageSetStatus("A jármű megosztása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
  v.sharedVehicleId=data;if(!persist()){v.sharedVehicleId=oldId;sharedGarageSetStatus("A közös jármű létrejött, de a helyi kapcsolat mentése nem sikerült. Ismételd meg a megosztást; a szerveroldali művelet idempotens.",true);return;}
  sharedGarageSetStatus("A jármű megosztása aktív. Más felhasználó csak jóváhagyás után férhet hozzá.");renderGarage();await loadSharedGarageData(true);
 }
 async function searchSharedVehiclesByPlate(){
- const plate=$("sharedGaragePlateSearch")?.value?.trim()||"",host=$("sharedGarageSearchResults");
- if(!myshiftSupabase||!myshiftCloudUser?.id){sharedGarageSetStatus("A kereséshez jelentkezz be.",true);return;}
+ const ownerId=myshiftCloudUser?.id,plate=$("sharedGaragePlateSearch")?.value?.trim()||"",host=$("sharedGarageSearchResults");
+ if(!myshiftSupabase||!ownerId){sharedGarageSetStatus("A kereséshez jelentkezz be.",true);return;}
  if(plate.replace(/[^a-z0-9]/gi,"").length<2){if(host)host.innerHTML='<p class="shared-garage-empty">Adj meg legalább két rendszámkaraktert.</p>';return;}
  if(host)host.innerHTML='<p class="shared-garage-empty">Keresés…</p>';
  const {data,error}=await myshiftSupabase.rpc("myshift_find_shared_vehicles_by_plate",{p_plate:plate});
+ if(myshiftCloudUser?.id!==ownerId)return;
  if(error){if(host)host.innerHTML='<p class="shared-garage-empty">A rendszámkeresés nem sikerült: '+garageSafe(error.message||"adatbázishiba")+'</p>';return;}
  if(!data?.length){if(host)host.innerHTML='<p class="shared-garage-empty">Nem található megosztható jármű ezzel a rendszámmal.</p>';return;}
  if(host)host.innerHTML=data.map(v=>'<article class="shared-garage-item"><strong>'+garageSafe([v.display_name||v.make,v.plate].filter(Boolean).join(" · "))+'</strong><small>'+garageSafe([v.make,v.model,v.owner_type].filter(Boolean).join(" · "))+'</small><span>'+Number(v.current_odometer_km||0).toLocaleString("hu-HU")+' km</span><button type="button" class="primary" onclick="requestSharedVehicleAccess(\''+garageSafe(v.vehicle_id)+'\')">Hozzáférés kérése</button></article>').join("");
 }
 async function requestSharedVehicleAccess(vehicleId){
- if(!myshiftSupabase||!myshiftCloudUser?.id)return;
+ const ownerId=myshiftCloudUser?.id;if(!myshiftSupabase||!ownerId)return;
  const {data,error}=await myshiftSupabase.rpc("myshift_request_shared_vehicle_access",{p_vehicle_id:vehicleId,p_request_scope:"user",p_requester_organization_id:null,p_requested_role:"driver"});
+ if(myshiftCloudUser?.id!==ownerId)return;
  if(error){sharedGarageSetStatus("A hozzáférési kérelem nem menthető: "+(error.message||"adatbázishiba"),true);return;}
  sharedGarageSetStatus("A kérelem elküldve. A jármű tulajdonosának jóváhagyására vár.");await loadSharedGarageData(true);
 }
 async function reviewSharedVehicleRequest(requestId,decision){
+ const ownerId=myshiftCloudUser?.id;
  const {data,error}=await myshiftSupabase.rpc("myshift_review_shared_vehicle_request",{p_request_id:requestId,p_decision:decision,p_decision_note:null});
+ if(myshiftCloudUser?.id!==ownerId)return;
  if(error){sharedGarageSetStatus("A kérelem elbírálása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
  if(data!==true){sharedGarageSetStatus("A kérelem már nem függőben lévő állapotú. Frissítsd a listát.",true);return;}
  sharedGarageSetStatus(decision==="approved"?"A hozzáférést jóváhagytad.":"A kérelmet elutasítottad.");await loadSharedGarageData(true);
 }
 async function revokeSharedVehicleAccess(accessId){
+ const ownerId=myshiftCloudUser?.id;
  const {data,error}=await myshiftSupabase.rpc("myshift_revoke_shared_vehicle_access",{p_access_id:accessId,p_reason:"A jármű tulajdonosa visszavonta a hozzáférést."});
+ if(myshiftCloudUser?.id!==ownerId)return;
  if(error){sharedGarageSetStatus("A hozzáférés visszavonása nem sikerült: "+(error.message||"adatbázishiba"),true);return;}
  if(data!==true){sharedGarageSetStatus("A hozzáférés már nem aktív. Frissítsd a listát.",true);return;}
  sharedGarageSetStatus("A járműhozzáférést visszavontad.");await loadSharedGarageData(true);
