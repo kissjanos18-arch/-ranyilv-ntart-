@@ -200,9 +200,13 @@ body.myshift-company-active>.company-shell-header{display:flex!important;visibil
 }
 
 
-/* viewport-fit=cover: keep the mobile header below the device's top safe area. */
+/* viewport-fit=cover: move the entire mobile page flow below the device's top safe area.
+   Header padding alone only moves its contents; it leaves the header box under the status bar. */
 @media(max-width:760px){
+ body.myshift-company-active{
+  padding-top:env(safe-area-inset-top, 0px)!important;
+ }
  body.myshift-company-active>.company-shell-header{
-  padding-top:calc(15px + env(safe-area-inset-top, 0px))!important;
+  padding-top:15px!important;
  }
 }
