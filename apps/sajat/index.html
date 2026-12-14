@@ -5703,6 +5703,7 @@ header .connection-status-group>#saveStatus{
 <input type="month" id="reportMonth" style="display:none">
 <div id="moneyCenter"></div>
 <div id="monthlyResults"></div>
+<div id="wageMonthClosureControl" style="margin-top:12px"></div>
 </div>
 <div class="panel payroll-export-panel"><h3>Jelentések exportálása</h3><button class="secondary" onclick="exportHTML()">Munkaidő-kimutatás · HTML</button><button class="primary" onclick="exportPayHTML()">Részletes bérkimutatás · HTML</button></div>
 </section>
@@ -8166,6 +8167,8 @@ async function saveWork(){
  }
  const date=$("workDate").value,category=$("category").value;
  if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
+ const closedMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
+ if(closedMonth&&(closedMonth.workEntries||[]).some(entry=>entry.date===date)){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
  if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
  let start="",end="",breakMinutes=0,planned=0,bonus=0,leaveHours=0;
  if(category==="Munka"){
@@ -8211,7 +8214,12 @@ async function saveWork(){
  }
 }
 
-function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
+function deleteWork(){
+ if(!editDate)return;
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,editDate.slice(0,7));
+ if(closure&&(closure.workEntries||[]).some(entry=>entry.date===editDate)){alert("Ez a nap egy lezárt havi elszámolás része. A lezárt nap nem törölhető, mert az eredeti elszámolást változatlanul kell megőrizni.");return;}
+ works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll();
+}
 function renderWeek(){
  let d=new Date(selectedDate+"T12:00:00"),day=(d.getDay()+6)%7;
  d.setDate(d.getDate()-day);
@@ -8285,7 +8293,9 @@ function renderMonthly(){
  $("reportMonth").value=m;
 $("reportMonthLabel").textContent=new Date(m+"-01T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  let es=monthEntries(m);
- let c=calculate(es);
+ let wageMonthView=personalWageMonthView(m,es);
+ let c=wageMonthView.payroll;
+ renderWageMonthClosure(m);
   let rate=Number(settings.rate??3000);
 let normalPay=c.normalPay;
 let overtimePay=c.extraPay;
@@ -8303,7 +8313,7 @@ let holidayPay=c.holidayPremium;
 let driving=drives.filter(e=>e.date.startsWith(m))
  .reduce((s,e)=>s+duration(e.departure,e.arrival),0);
 
-let drivingPay=drives.filter(e=>e.date.startsWith(m)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0);
+let drivingPay=wageMonthView.drivingPay;
 
 let kmPay=km*Number(settings.kmRate??7);
 
@@ -8494,7 +8504,7 @@ placeList.forEach(([name,h],i)=>{
    </div>`
 ).join("");
  const reimbursements=drivingPay+kmPay+commutePay;
- const earnings=[["Alap munkabér",normalPay],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
+ const earnings=[["Alap munkabér",normalPay],["Visszamenőleges bérkorrekció",Number(c.correctionAmount)||0],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
  const positiveMax=Math.max(1,...earnings.map(x=>Math.max(0,x[1])));
  const moneyRows=earnings.map(([label,value],i)=>`<div class="money-break-row"><div class="money-break-top"><span>${label}</span><strong>${money(value)}</strong></div><div class="money-break-track"><i class="money-fill fill-${i}" style="width:${Math.max(0,value)/positiveMax*100}%"></i></div></div>`).join("");
  $("moneyCenter").innerHTML=`
@@ -9781,7 +9791,7 @@ function exportVaultPDF(withPay){
  const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70); const holidayRate=Number(settings.holiday??100);
  const normalPay=r.c.normalPay,extraPay=r.c.extraPay; const holidayPay=r.c.holidayPremium;
  const vacationPay=r.c.vacationPay,sickPay=r.c.sickPay;
- const drivePay=r.monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
+ const drivePay=r.drivingPay,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
  const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Nettó munkabér</td><td class="num">'+money(r.c.total)+'</td></tr><tr><td>Vezetési idő díja</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett kilométer térítése</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás támogatása</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes várható kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table><h2>Külön vezetési összesítés</h2><table><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Vezetett távolság</td><td class="num">'+fmt(r.km)+' km</td></tr></table>':"";
@@ -9869,7 +9879,8 @@ function reportRows(es){
 
 function reportSummary(m){
  let es=monthEntries(m).slice().sort((a,b)=>a.date.localeCompare(b.date));
- let c=calculate(es);
+ const wageMonthView=personalWageMonthView(m,es);
+ let c=wageMonthView.payroll;
  let workEntries=es.filter(e=>e.category==="Munka");
  let totalHours=workEntries.reduce((sum,e)=>sum+hours(e),0);
  let avgHours=workEntries.length?totalHours/workEntries.length:0;
@@ -9893,7 +9904,7 @@ function reportSummary(m){
  let placeRows=Object.entries(places).map(([name,h])=>
   `<tr><td>${reportEscape(name)}</td><td class="right">${fmt(h)} óra</td><td class="right">${totalHours?Math.round(h/totalHours*100):0}%</td></tr>`
  ).join("");
- return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,commuteTrips,commuteKm,placeRows};
+ return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,drivingPay:wageMonthView.drivingPay,correctionAmount:wageMonthView.correctionAmount||0,commuteTrips,commuteKm,placeRows};
 }
 
 function exportHTML(){
