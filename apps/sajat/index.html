@@ -7662,41 +7662,50 @@ function savePersonalWageChange(){
  let corrections=Array.isArray(settings.wageCorrections)?settings.wageCorrections.slice():[];
  const affectedMonths=[];
  if(past){
-  for(const closure of (settings.wageMonthClosures||[])){
-   const correctionEntries=[];
-   let workDelta=0,drivingDelta=0;
-   for(const frozen of [...(closure.workEntries||[]),...(closure.lateEntries||[])]){
-    if(frozen.date<effectiveDate)continue;
-    const entry=works.find(x=>x.date===frozen.date);
-    if(!entry)continue;
-    const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="work"&&item.date===entry.date).slice(-1)[0];
-    const previousRate=Number(previousCorrection?.newRate)||Number(frozen.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
-    const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
-    if(previousRate===newRate)continue;
-    const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen.wageAmount==="number"?frozen.wageAmount:personalWageEntryEstimate(entry,previousRate)),newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
-    workDelta+=delta;
-    correctionEntries.push({kind:"work",date:entry.date,entryId:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta});
-   }
-   for(const frozen of [...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])]){
-    if(frozen.date<effectiveDate)continue;
-    const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="driving"&&item.date===frozen.date&&item.entryId===personalWageDriveKey(frozen)).slice(-1)[0];
-    const previousRate=Number(previousCorrection?.newRate)||Number(frozen.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,frozen.date,settings.rate??3000);
-    const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,frozen.date,settings.rate??3000);
-    if(previousRate===newRate)continue;
-    const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen.wageAmount==="number"?frozen.wageAmount:duration(frozen.departure,frozen.arrival)*previousRate),newPay=duration(frozen.departure,frozen.arrival)*newRate,delta=newPay-previousPay;
-    drivingDelta+=delta;
-    correctionEntries.push({kind:"driving",date:frozen.date,entryId:personalWageDriveKey(frozen),previousRate,newRate,previousPay,newPay,delta});
-   }
-   if(correctionEntries.length){
-    const correction={id:"retro-"+effectiveDate+"-"+Date.now()+"-"+closure.month,month:closure.month,effectiveFrom:effectiveDate,createdAt:new Date().toISOString(),entries:correctionEntries,workDelta,drivingDelta,totalDelta:workDelta+drivingDelta};
-    try{corrections=window.MYSHIFT_WAGE_ACCOUNTING.appendCorrection(corrections,correction);}
-    catch(error){alert(error.message||"A korrekciós napló nem menthető.");return;}
-    affectedMonths.push({month:closure.month,days:correctionEntries.length,delta:correction.totalDelta});
-   }
+  const monthChanges=new Map();
+  const getMonthChange=(month,closure)=>{
+   if(!monthChanges.has(month))monthChanges.set(month,{month,closure,entries:[],workDelta:0,drivingDelta:0,actualWorkDelta:0,actualDrivingDelta:0});
+   return monthChanges.get(month);
+  };
+  for(const entry of works.filter(item=>item&&item.date>=effectiveDate)){
+   const month=entry.date.slice(0,7),closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+   const frozen=closure?[...(closure.workEntries||[]),...(closure.lateEntries||[])].find(item=>item.date===entry.date):null;
+   const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="work"&&item.date===entry.date).slice(-1)[0];
+   const previousRate=Number(previousCorrection?.newRate)||Number(frozen?.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+   const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+   if(previousRate===newRate)continue;
+   const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen?.wageAmount==="number"?frozen.wageAmount:personalWageEntryEstimate(entry,previousRate));
+   const newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
+   const bucket=getMonthChange(month,closure);
+   bucket.actualWorkDelta+=delta;if(closure)bucket.workDelta+=delta;
+   bucket.entries.push({kind:"work",date:entry.date,entryId:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta,appliedToClosedSnapshot:!!closure});
+  }
+  for(const entry of drives.filter(item=>item&&item.date>=effectiveDate)){
+   const month=entry.date.slice(0,7),closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+   const entryKey=personalWageDriveKey(entry);
+   const frozen=closure?[...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].find(item=>personalWageDriveKey(item)===entryKey):null;
+   const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="driving"&&item.date===entry.date&&item.entryId===entryKey).slice(-1)[0];
+   const previousRate=Number(previousCorrection?.newRate)||Number(frozen?.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+   const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+   if(previousRate===newRate)continue;
+   const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen?.wageAmount==="number"?frozen.wageAmount:duration(entry.departure,entry.arrival)*previousRate);
+   const newPay=duration(entry.departure,entry.arrival)*newRate,delta=newPay-previousPay;
+   const bucket=getMonthChange(month,closure);
+   bucket.actualDrivingDelta+=delta;if(closure)bucket.drivingDelta+=delta;
+   bucket.entries.push({kind:"driving",date:entry.date,entryId:entryKey,previousRate,newRate,previousPay,newPay,delta,appliedToClosedSnapshot:!!closure});
+  }
+  for(const bucket of monthChanges.values()){
+   if(!bucket.entries.length)continue;
+   const actualDelta=bucket.actualWorkDelta+bucket.actualDrivingDelta;
+   const correction={id:"retro-"+effectiveDate+"-"+Date.now()+"-"+bucket.month,month:bucket.month,effectiveFrom:effectiveDate,createdAt:new Date().toISOString(),entries:bucket.entries,workDelta:bucket.workDelta,drivingDelta:bucket.drivingDelta,totalDelta:actualDelta,appliedToClosedSnapshot:!!bucket.closure};
+   try{corrections=window.MYSHIFT_WAGE_ACCOUNTING.appendCorrection(corrections,correction);}
+   catch(error){alert(error.message||"A korrekciós napló nem menthető.");return;}
+   affectedMonths.push({month:bucket.month,days:bucket.entries.length,delta:actualDelta,closed:!!bucket.closure});
   }
  }
- const affectedCount=affectedMonths.reduce((sum,x)=>sum+x.days,0),deltaTotal=affectedMonths.reduce((sum,x)=>sum+x.delta,0);
- const correctionText=past?"Visszamenőleges módosítás. Lezárt hónapokban érintett napok: "+affectedCount+". Külön korrekcióként megőrzött hónapok: "+(affectedMonths.map(x=>x.month).join(", ")||"nincs lezárt, érintett hónap")+". A lezárt hónapok eredeti összege nem íródik át; a korrekció összege: "+money(deltaTotal)+". A még nyitott hónapok a dátum szerinti új órabérrel számolódnak.":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.";
+ const closedMonths=affectedMonths.filter(item=>item.closed),openMonths=affectedMonths.filter(item=>!item.closed);
+ const affectedCount=affectedMonths.reduce((sum,item)=>sum+item.days,0),deltaTotal=affectedMonths.reduce((sum,item)=>sum+item.delta,0);
+ const correctionText=past?"Visszamenőleges módosítás. Érintett napok és utak: "+affectedCount+". Lezárt hónap: "+(closedMonths.map(item=>item.month).join(", ")||"nincs")+". Nyitott hónap: "+(openMonths.map(item=>item.month).join(", ")||"nincs")+". A lezárt hónapok eredeti összege megmarad, a különbözet külön korrekcióként jelenik meg; a nyitott hónapok újraszámolódnak. Összes becsült különbözet: "+money(deltaTotal)+".":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.";
  const confirmText="Új nettó órabér: "+money(rate)+" / óra\nHatálybalépés: "+effectiveDate+"\n\n"+correctionText+"\n\nBiztosan mented?";
  if(!confirm(confirmText))return;
  settings={...settings,wageHistory:nextHistory,wageCorrections:corrections,rate:Number(settings.rate??3000)};
