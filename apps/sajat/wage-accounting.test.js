@@ -40,7 +40,7 @@ test("SAJÁT monthly reports use the immutable closure view",()=>{
  assert.match(html,/personalWageAwareCalculate/);
 });
 test("closed work dates cannot be overwritten or deleted",()=>{
- assert.match(html,/closedMonth&&works\.some\(entry=>entry\.date===date\)/);
+ assert.match(html,/closedMonth&&\(works\.some\(entry=>entry\.date===date\)/);
  assert.match(html,/closure&&works\.some\(entry=>entry\.date===editDate\)/);
 });
 test("backdated wage changes append before-and-after correction records",()=>{
