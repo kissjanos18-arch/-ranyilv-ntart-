@@ -6955,7 +6955,10 @@ function myshiftSaveStatusTarget(){
 }
 function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null){
  const status=$("saveStatus");if(!status)return;
- window.MYSHIFT_SAVE_ISSUE={kind,message:String(message||"Ismeretlen mentési hiba"),targetPage:targetPage||myshiftSaveStatusTarget(),targetId:targetId||null};
+ const issueMessage=String(message||"Ismeretlen mentési hiba");
+ window.MYSHIFT_SAVE_ISSUE={kind,message:issueMessage,targetPage:targetPage||myshiftSaveStatusTarget(),targetId:targetId||null};
+ const target=targetId?$(targetId):null;
+ if(target)target.textContent=issueMessage;
  status.textContent="● MENTÉSI HIBA";
  status.style.color="#ff7187";
  status.dataset.state="error";
