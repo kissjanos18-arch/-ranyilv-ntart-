@@ -77,7 +77,8 @@ test("deleted users do not leave stale direct grants, while historical actor ids
   assert.ok(lower.includes("user_id uuid references auth.users(id) on delete cascade"));
   assert.ok(lower.includes("requester_user_id uuid references auth.users(id) on delete set null"));
   assert.ok(lower.includes("kérelmező fiókja már nem aktív"));
-  assert.ok(lower.includes("owner_user_id uuid references auth.users(id) on delete restrict"));
+  assert.ok(lower.includes("owner_user_id uuid, -- retained as an ownership reference; account deletion must not be blocked"));
+  assert.ok(!lower.includes("owner_user_id uuid references auth.users(id) on delete restrict"));
 });
 
 test("odometer writes are serialized, monotonic and idempotent", () => {
