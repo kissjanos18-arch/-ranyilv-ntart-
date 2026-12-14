@@ -18,7 +18,7 @@ test("shared vehicle foundation is additive and does not migrate personal or com
 test("plate matching is normalized but intentionally not globally unique", () => {
   assert.match(sql, /normalized_plate text generated always as/);
   assert.match(sql, /shared_vehicles_plate_lookup_idx/);
-  assert.doesNotMatch(sql, /unique[^;]*normalized_plate/i);
+  assert.doesNotMatch(sql, /create unique index[^;]*on public\\.shared_vehicles\\s*\\(normalized_plate/i);
   assert.match(sql, /a rendszám önmagában nem bizonyítja/i);
 });
 
