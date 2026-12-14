@@ -9,7 +9,7 @@
     .company-shell-card h1,.company-shell-card h2{margin:8px 0;font-size:clamp(21px,3vw,28px)}.company-shell-card p{color:var(--muted);font-size:13px;line-height:1.65}.company-shell-card label,.company-shell-toolbar label{display:block;margin:14px 0 6px;color:#b8bfcc;font-size:12px;font-weight:700}.company-shell-card input,.company-shell-toolbar select{width:100%;padding:12px 13px;border:1px solid #ffffff20;border-radius:11px;background:#0d121c;color:#fff;font-size:15px}
     .company-shell-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.company-shell-primary,.company-shell-secondary{padding:12px 15px;border-radius:11px;font-weight:800}.company-shell-primary{border:0;background:linear-gradient(135deg,#c51f3b,#ff304f);color:#fff}.company-shell-secondary{border:1px solid #ffffff1a;background:#ffffff0b;color:#e8eaf0}.company-shell-status{min-height:22px;margin:14px 0 0;color:#aab2c0;font-size:12px;line-height:1.5}.company-shell-toolbar{display:grid;grid-template-columns:minmax(0,320px);gap:6px;margin:0 0 14px}.company-shell-toolbar label{margin:0}.company-shell-nav{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:8px 0 14px;margin-bottom:12px;scrollbar-width:thin}.company-shell-nav .garage-nav-group{display:flex;gap:7px;flex:0 0 auto}.company-shell-nav .garage-nav-group.hidden{display:none!important}.company-shell-nav button{flex:0 0 auto;padding:10px 13px;border:1px solid #ffffff12;border-radius:11px;background:#171d28;color:#cbd0da;font-size:12px;font-weight:750;white-space:nowrap}.company-shell-nav button.active{border-color:#ff304f88;background:linear-gradient(135deg,#4b1524,#24151f);color:#fff;box-shadow:0 4px 14px #ff304f18}.company-shell-footer{margin:28px 0 8px;color:#697284;font-size:10px;text-align:center}
     #company-workspace{display:block}#company-workspace.hidden{display:none!important}#company-workspace .company-route-panel,#company-workspace .panel{min-width:0}
-    @media(min-width:761px){body.myshift-company-active>.company-shell-header{left:0!important;width:100%!important;max-width:none!important;margin-left:0!important}body.myshift-company-active>.company-shell-main{left:auto!important;width:min(1440px,100%)!important;max-width:1440px!important;margin:0 auto!important}}
+    @media(min-width:761px){body.myshift-company-active>.company-shell-main{width:100%!important;max-width:none!important;margin:0!important}}
     [hidden]{display:none!important}
     @media(max-width:600px){.company-shell-header{align-items:flex-start;flex-direction:column}.company-shell-brand img{width:135px}.company-shell-account{width:100%;justify-content:space-between}.company-shell-actions{grid-template-columns:1fr}.company-shell-main{padding:12px}.company-shell-card{margin:3vh auto;padding:19px}}
 
@@ -23,14 +23,6 @@
     border-right:1px solid rgba(255,255,255,.1)!important;
     background:linear-gradient(180deg,#111722 0%,#090d15 100%)!important;
     box-shadow:12px 0 30px rgba(0,0,0,.24)!important;
-  }
-  body.myshift-company-active>.company-shell-header{
-    position:relative!important;left:auto!important;margin-left:174px!important;
-    width:calc(100% - 174px)!important;max-width:none!important;
-  }
-  body.myshift-company-active>.company-shell-main{
-    position:relative!important;left:auto!important;margin-left:174px!important;
-    width:calc(100% - 174px)!important;max-width:none!important;
   }
   body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
     display:flex!important;position:relative!important;align-items:center!important;justify-content:flex-start!important;
@@ -166,11 +158,20 @@ body.myshift-company-active>.company-shell-header{
 .company-shell-bootstrap-loading{position:relative;z-index:2;min-height:220px;width:100%;background:var(--bg);}
 body.myshift-company-active>.company-shell-header{display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;clip-path:none!important;}
 
-/* Desktopon a fejléc maradjon a látható munkaterület tetején, ne görgetés után kerüljön elő. */
+/* Egyetlen, determinisztikus desktop shell-elrendezés.
+   A fejléc fixen a tartalmi oszlop tetején marad; a fő tartalom külön
+   76px-es felső hellyel indul, így nincs átfedés és nincs scroll-függés. */
 @media(min-width:761px){
+ body.myshift-company-active{overflow-x:hidden!important}
  body.myshift-company-active>.company-shell-header{
-  position:sticky!important;top:0!important;left:auto!important;right:auto!important;
-  margin-left:174px!important;width:calc(100% - 174px)!important;
-  max-width:none!important;min-height:76px!important;z-index:1101!important;
+  display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;clip-path:none!important;
+  position:fixed!important;top:0!important;left:174px!important;right:0!important;
+  width:auto!important;max-width:none!important;height:76px!important;min-height:76px!important;
+  margin:0!important;box-sizing:border-box!important;z-index:1101!important;
+ }
+ body.myshift-company-active>.company-shell-main{
+  position:relative!important;left:auto!important;right:auto!important;
+  width:auto!important;max-width:none!important;min-width:0!important;
+  margin:76px 0 0 174px!important;
  }
 }
