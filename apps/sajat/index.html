@@ -9942,7 +9942,7 @@ function exportPayHTML(){
  let sickPay=r.c.sickPay;
  let kmPay=r.km*Number(settings.kmRate??7);
  let commutePay=r.commuteKm*Number(settings.commuteRate??30);
- let total=r.c.total+commutePay;
+ let total=r.c.total+r.drivingPay+kmPay+commutePay;
  let body=`
  <h2>Napi munkaidő-bejegyzések</h2>
  <table><tr><th>Dátum</th><th>Hely / nap típusa</th><th>Kezdés</th><th>Befejezés</th><th>Időtartam</th></tr>${reportRows(r.es)}</table>
@@ -9964,7 +9964,7 @@ function exportPayHTML(){
  <tr><td>Szabadság (${r.vacationDays} nap, ${fmt(r.c.vac)} óra)</td><td class="right">${money(vacationPay)}</td></tr>
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
- <tr><td>Visszamenőleges bérkorrekció</td><td class="right">${money(r.c.correctionAmount||0)}</td></tr>\n <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
+ <tr><td>Visszamenőleges bérkorrekció</td><td class="right">${money(r.correctionAmount||0)}</td></tr>\n <tr><td>Vezetési idő díja</td><td class="right">${money(r.drivingPay)}</td></tr>\n <tr><td>Vezetett kilométer térítése</td><td class="right">${money(kmPay)}</td></tr>\n <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
  <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
  <tr class="total"><td>Összes várható kifizetés</td><td class="right">${money(total)}</td></tr>
  </table>
