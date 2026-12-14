@@ -276,7 +276,7 @@ test("SAJÁT shared GARAGE browser E2E: hálózati hiba után ugyanazzal az idem
         failedStatus,
         finalStatus: drive.sharedOdometerSyncStatus,
         firstKey,
-        retryKey: state.rpcCalls[1]?.args.p_idempotency_key,
+        retryKey: state.rpcCalls[2]?.args.p_idempotency_key,
         calls: state.rpcCalls.length,
         remoteKm: state.remoteKm
       };
@@ -284,7 +284,7 @@ test("SAJÁT shared GARAGE browser E2E: hálózati hiba után ugyanazzal az idem
     assert.equal(result.failedStatus, "error");
     assert.equal(result.finalStatus, "synced");
     assert.equal(result.firstKey, result.retryKey, "újrapróbáláskor ugyanaz az idempotenciakulcs szükséges");
-    assert.equal(result.calls, 2);
+    assert.equal(result.calls, 3);
     assert.equal(result.remoteKm, 10200);
   } finally { await h.close(); }
 });
