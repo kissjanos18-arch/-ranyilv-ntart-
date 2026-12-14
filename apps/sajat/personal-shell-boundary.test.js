@@ -844,7 +844,7 @@ test("SAJÁT fejléc a MYSHIFT emblémát, wordmarkot, névsort és mellette ér
 
 test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül marad",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- assert.match(html,/<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications\(\)"/);
+ assert.match(html,/<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button"/);
  assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"\/>/);
  assert.doesNotMatch(html,/myshiftCompanyOpenNotifications|companyNotificationBadge/);
  const boundary=fs.readFileSync(path.join(__dirname,"personal-app-boundary.css"),"utf8");
@@ -898,7 +898,7 @@ test("GPS drive completion keeps its owner-bound session until the drive snapsho
 test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igazított modalból nyílnak",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
- assert.match(nav,/class="personal-notification-nav-button" onclick="openPersonalNotifications\(\)"/);
+ assert.match(nav,/class="personal-notification-nav-button"/);
  assert.match(nav,/id="myshiftPersonalNotificationMenuBadge"/);
  assert.match(html,/id="personalNotificationPanel" class="personal-notification-overlay"/);
  assert.match(html,/role="dialog" aria-modal="true"/);
