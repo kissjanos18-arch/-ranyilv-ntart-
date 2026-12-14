@@ -52,6 +52,10 @@ begin
     raise exception 'A közös jármű adatai hiányosak vagy érvénytelenek.' using errcode = '22023';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_user_id::text||':'||p_source_local_vehicle_id,0)
+  );
+
   select id,current_odometer_km
     into v_existing_vehicle_id,v_previous_odometer
   from public.shared_vehicles
