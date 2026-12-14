@@ -506,3 +506,25 @@ header .connection-status-group #saveStatus{
  header .connection-status-group .system-health-trigger{font-size:8px!important;padding:4px 6px!important}
  header .brand-lockup{padding-right:132px!important}
 }
+
+
+/* FINAL POSITION: keep the complete status stack in the header's bottom-right corner. */
+header .connection-status-group{
+  top:auto!important;
+  bottom:12px!important;
+  right:16px!important;
+}
+@media(max-width:760px){
+  header .connection-status-group{
+    top:auto!important;
+    bottom:10px!important;
+    right:10px!important;
+  }
+}
+@media(max-width:380px){
+  header .connection-status-group{
+    top:auto!important;
+    bottom:9px!important;
+    right:8px!important;
+  }
+}
