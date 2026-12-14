@@ -737,6 +737,9 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     return {
       navVisible: !!nav && getComputedStyle(nav).display !== "none" && rect.width > 0 && rect.height > 0,
       navInsideViewport: !!rect && rect.left >= -1 && rect.right <= innerWidth + 1,
+      navPosition: nav ? getComputedStyle(nav).position : "",
+      navBottom: rect ? Math.round(innerHeight - rect.bottom) : null,
+      authDisplay: getComputedStyle(document.querySelector("#companyAuthPanel")).display,
       groupCount: nav?.querySelectorAll(":scope > .mobile-group-toggle").length || 0,
       pageButtonCount: nav?.querySelectorAll("button[data-page]").length || 0,
       documentWidth: document.documentElement.scrollWidth
@@ -744,6 +747,9 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   });
   assert.equal(initial.navVisible, true, "CÉGES mobile navigation must be visible");
   assert.equal(initial.navInsideViewport, true, "CÉGES mobile navigation must fit the viewport");
+  assert.equal(initial.navPosition, "fixed", "CÉGES mobile navigation must be fixed to the bottom of the viewport");
+  assert.ok(initial.navBottom !== null && initial.navBottom <= 1, "CÉGES mobile navigation must touch the viewport bottom");
+  assert.equal(initial.authDisplay, "none", "authenticated CÉGES session must hide the login card");
   assert.equal(initial.groupCount, 6, "CÉGES mobile navigation must expose all six menu groups");
   assert.ok(initial.pageButtonCount >= 17, "CÉGES mobile navigation must retain all workspace routes");
   assert.ok(initial.documentWidth <= 391, "CÉGES mobile workspace must not overflow horizontally");
