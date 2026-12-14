@@ -70,7 +70,8 @@ test("odometer writes are serialized, monotonic and idempotent", () => {
   assert.ok(lower.includes("function public.myshift_record_shared_vehicle_odometer"));
   assert.ok(lower.includes("for update"));
   assert.ok(lower.includes("unique (vehicle_id, idempotency_key)"));
-  assert.ok(lower.includes("p_odometer_km < v_vehicle.current_odometer_km"));
+  assert.ok(lower.includes("v_odometer_km := round(p_odometer_km, 1)"));
+  assert.ok(lower.includes("v_odometer_km < v_vehicle.current_odometer_km"));
   assert.ok(lower.includes("myshift_can_write_shared_vehicle(p_vehicle_id)"));
   assert.ok(lower.includes("previous_odometer_km"));
 });
