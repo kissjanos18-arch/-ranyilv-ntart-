@@ -5440,6 +5440,8 @@ header .connection-status-group>#saveStatus{
 <script src="../shared/date.js"></script>
 <script src="../shared/work-entry-utils.js"></script>
 <script src="./personal-time-utils.js"></script>
+<script src="./wage-history.js"></script>
+<script src="./wage-accounting.js"></script>
 <script src="./personal-calendar-utils.js"></script>
 <script src="./personal-file-utils.js"></script>
 <script src="./personal-work-utils.js"></script>
@@ -5701,6 +5703,7 @@ header .connection-status-group>#saveStatus{
 <input type="month" id="reportMonth" style="display:none">
 <div id="moneyCenter"></div>
 <div id="monthlyResults"></div>
+<div id="wageMonthClosureControl" style="margin-top:12px"></div>
 </div>
 <div class="panel payroll-export-panel"><h3>Jelentések exportálása</h3><button class="secondary" onclick="exportHTML()">Munkaidő-kimutatás · HTML</button><button class="primary" onclick="exportPayHTML()">Részletes bérkimutatás · HTML</button></div>
 </section>
@@ -5738,9 +5741,21 @@ header .connection-status-group>#saveStatus{
 <h3>Dolgozó adatai</h3>
 <label>Dolgozó neve</label><input id="employeeName" value="Felhasználó">
 </div>
+<div class="panel" id="personalWagePanel">
+<h3>Saját bérem</h3>
+<div id="personalWageCurrent" class="muted" aria-live="polite"></div>
+<div id="personalWageHistory" class="muted"></div>
+<button class="secondary" type="button" id="personalWageOpenForm" onclick="togglePersonalWageForm(true)">Új bérem megadása</button>
+<div id="personalWageForm" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
+<label for="personalWageAmount">Új nettó órabér (Ft/óra)</label><input type="number" id="personalWageAmount" min="1" max="10000000" step="1" inputmode="numeric" placeholder="Pl. 3500">
+<label for="personalWageDate">Mikortól érvényes?</label><input type="date" id="personalWageDate">
+<p class="muted">A megadott dátum előtti munkanapok a korábbi órabérrel, ettől a naptól az új órabérrel számolódnak. Utólagos kezdődátumnál az érintett napok elszámolása is változhat.</p>
+<div class="grid"><button class="primary" type="button" onclick="savePersonalWageChange()">Tovább</button><button class="secondary" type="button" onclick="togglePersonalWageForm(false)">Mégse</button></div>
+</div>
+</div>
 <div class="panel">
-<h3>Munkabér</h3>
-<label>Nettó órabér (Ft)</label><input type="number" id="hourlyRate" value="3000">
+<h3>Munkabér pótlékai</h3>
+<input type="number" id="hourlyRate" value="3000" hidden aria-hidden="true" tabindex="-1">
 <label>Túlóra díjazása (%)</label><input type="number" id="overtimePercent" value="150">
 <label>Betegszabadság díjazása (%)</label><input type="number" id="sickPercent" value="70">
 <label>Ünnepnapi munkavégzés pótléka (%)</label><input type="number" id="holidayPercent" value="100" min="0" step="1">
@@ -7436,7 +7451,7 @@ async function myshiftRestoreWorkspace(){
  if(p==="calendar")renderProjectOptions();
  if(p==="home"){renderHome();renderWatchdog();}
  if(p==="statistics")renderStatistics();
- if(p==="settings")renderAchievementsPreview();
+ if(p==="settings"){renderAchievementsPreview();renderPersonalWage();}
  if(p==="projects")renderProjects();
  if(p==="job-file")renderJobFile();
  if(p==="project-map"){renderProjectMap();setTimeout(()=>{if(projectOverviewMap)projectOverviewMap.invalidateSize();},120);}
@@ -7555,9 +7570,155 @@ setupMobileGroupNavigation();
    a nav eseménydelegálásától vagy az ikonokra érkező kattintástól. */
 
   
+function renderPersonalWage(){
+ const current=document.getElementById("personalWageCurrent"),historyHost=document.getElementById("personalWageHistory");
+ if(!current||!historyHost||!window.MYSHIFT_WAGE_HISTORY)return;
+ const rows=window.MYSHIFT_WAGE_HISTORY.normalize(settings.wageHistory,settings.rate??3000);
+ settings.wageHistory=rows;
+ const todayDate=today(),currentRate=window.MYSHIFT_WAGE_HISTORY.rateAt(rows,todayDate,settings.rate??3000);
+ const currentRow=[...rows].reverse().find(row=>row.effectiveFrom<=todayDate);
+ current.innerHTML='<div style="padding:14px;border:1px solid rgba(255,48,79,.24);border-radius:14px;background:rgba(255,48,79,.06);margin:10px 0 14px"><small class="muted">Jelenlegi nettó órabér</small><div style="font-size:28px;font-weight:850;margin-top:4px">'+money(currentRate)+' / óra</div><small class="muted">Érvényes ettől: '+(currentRow?.effectiveFrom||"—")+'</small></div>';
+ historyHost.innerHTML='<h4 style="margin:12px 0 8px">Korábbi bérváltozások</h4>'+rows.slice().reverse().map(row=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span>'+ (row.effectiveFrom==="0001-01-01"?"Kezdő órabér":row.effectiveFrom) +'</span><strong>'+money(row.rate)+' / óra</strong></div>').join("");
+ const dateInput=document.getElementById("personalWageDate");if(dateInput&&!dateInput.value)dateInput.value=todayDate;
+}
+function togglePersonalWageForm(open){
+ const form=document.getElementById("personalWageForm");if(!form)return;form.hidden=!open;
+ if(open){const date=document.getElementById("personalWageDate");if(date&&!date.value)date.value=today();document.getElementById("personalWageAmount")?.focus();}
+}
+function personalWageEntryEstimate(entry,rate){
+ const overtimeRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70),holidayRate=Number(settings.holiday??100);
+ if(entry.category==="Munka"){
+  const totalHours=hours(entry),extraHours=overtime(entry),normalHours=Math.max(0,totalHours-extraHours);
+  let total=normalHours*rate+extraHours*rate*overtimeRate/100+totalHours*(Number(entry.bonus)||0)/100*rate;
+  if(getHungarianCalendarDayInfo(entry.date)?.className==="public-holiday")total+=totalHours*rate*holidayRate/100;
+  return total;
+ }
+ if(entry.category==="Szabadság")return (Number(entry.leaveHours)||0)*rate;
+ if(entry.category==="Betegszabadság")return (Number(entry.leaveHours)||0)*rate*sickRate/100;
+ return 0;
+}
+function personalWageDriveKey(entry){return entry.id?String(entry.id):[entry.date,entry.departure,entry.arrival,entry.km??entry.endKm??""].join("|");}
+function personalWageMonthView(month,entries){
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+ if(!closure)return {payroll:calculate(entries),drivingPay:drives.filter(e=>e.date.startsWith(month)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),closure:null,correctionAmount:0};
+ const frozenDates=new Set([...(closure.workEntries||[]),...(closure.lateEntries||[])].map(e=>e.date));
+ const lateEntries=entries.filter(e=>!frozenDates.has(e.date));
+ const corrections=(settings.wageCorrections||[]).filter(x=>x.month===month);
+ const workDelta=corrections.reduce((sum,x)=>sum+(Number(x.workDelta)||0),0);
+ const drivingDelta=corrections.reduce((sum,x)=>sum+(Number(x.drivingDelta)||0),0);
+ const frozenPayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.payroll,closure.latePayroll||{},workDelta);
+ const payroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(frozenPayroll,calculate(lateEntries),0);
+ payroll.correctionAmount=workDelta;
+ const frozenDriveKeys=new Set([...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].map(personalWageDriveKey));
+ const lateDrives=drives.filter(e=>e.date.startsWith(month)&&!frozenDriveKeys.has(personalWageDriveKey(e)));
+ const drivingPay=(Number(closure.drivingPay)||0)+(Number(closure.lateDrivingPay)||0)+lateDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0)+drivingDelta;
+ return {payroll,drivingPay,closure,correctionAmount:workDelta+drivingDelta,lateEntries,lateDrives};
+}
+function personalWageAwareCalculate(entries){
+ const groups=new Map();
+ (Array.isArray(entries)?entries:[]).forEach(entry=>{const month=String(entry?.date||"").slice(0,7);if(!month)return;if(!groups.has(month))groups.set(month,[]);groups.get(month).push(entry);});
+ const result={};
+ for(const [month,rows] of groups){const payroll=personalWageMonthView(month,rows).payroll;for(const [key,value] of Object.entries(payroll)){if(typeof value==="number"&&Number.isFinite(value))result[key]=(result[key]||0)+value;}}
+ return result;
+}
+function renderWageMonthClosure(month){
+ const host=$("wageMonthClosureControl");if(!host||!window.MYSHIFT_WAGE_ACCOUNTING)return;
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+ if(closure){
+  const correction=window.MYSHIFT_WAGE_ACCOUNTING.correctionsForMonth(settings.wageCorrections,month);
+  const latePay=(Number(closure.latePayroll?.total)||0)+(Number(closure.lateDrivingPay)||0);
+  host.innerHTML='<div class="muted" style="padding:10px 12px;border:1px solid rgba(46,190,120,.35);border-radius:10px">🔒 Havi elszámolás lezárva · '+closure.closedAt.slice(0,10)+' · Eredeti munkabér: '+money(closure.payroll?.total||0)+' · Utólag rögzített napok és utak: '+money(latePay)+' · Bérkorrekció: '+money(correction)+'. Az eredeti összeg változatlan.</div>';
+ }else{
+  host.innerHTML='<button type="button" class="secondary" onclick="closePersonalWageMonth()">Havi elszámolás lezárása</button><small class="muted" style="display:block;margin-top:6px">Lezárás után a hónap meglévő napi bejegyzései nem írhatók át; későn rögzített, új nap külön korrekcióként számolódik.</small>';
+ }
+}
+function closePersonalWageMonth(){
+ if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const month=$("reportMonth")?.value||currentMonth();
+ if(month>today().slice(0,7)){alert("Jövőbeli hónap nem zárható le.");return;}
+ if(window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month)){alert("Ez a hónap már le van zárva.");return;}
+ const entries=monthEntries(month),monthDrives=drives.filter(e=>e.date.startsWith(month));
+ const snapshotEntries=entries.map(entry=>{const wageRate=personalWageRateAt(entry.date);return {...entry,wageRate,wageAmount:personalWageEntryEstimate(entry,wageRate)};});
+ const snapshotDrives=monthDrives.map(entry=>{const wageRate=personalWageRateAt(entry.date);return {...entry,wageRate,wageAmount:duration(entry.departure,entry.arrival)*wageRate};});
+ const payroll=calculate(entries);
+ const drivingPay=monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0);
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.createClosure(month,snapshotEntries,snapshotDrives,payroll,drivingPay);
+ if(!confirm(month+" havi elszámolás lezárása?\n\nA lezárás nem oldható fel. A rögzített bérösszeg és napi bejegyzések változatlan alapként megmaradnak. Késői napok és visszamenőleges béremelések külön korrekcióként jelennek meg."))return;
+ const previous=settings;
+ try{settings={...settings,wageMonthClosures:window.MYSHIFT_WAGE_ACCOUNTING.appendClosure(settings.wageMonthClosures,closure)};}
+ catch(error){settings=previous;alert(error.message);return;}
+ const saved=persist();if(!saved?.ok){settings=previous;alert("A hónap lezárása nem sikerült; az eredeti adatok változatlanok.");return;}
+ renderMonthly();showSaveFeedback("Havi elszámolás lezárva");
+}
+function savePersonalWageChange(){
+ if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
+ const amount=$("personalWageAmount"),date=$("personalWageDate");
+ const effectiveDate=date?.value,rate=Number(amount?.value),todayDate=today();
+ const oldSettings=settings;
+ const oldHistory=window.MYSHIFT_WAGE_HISTORY.normalize(settings.wageHistory,settings.rate??3000);
+ let nextHistory;
+ try{nextHistory=window.MYSHIFT_WAGE_HISTORY.add(oldHistory,settings.rate??3000,amount?.value,effectiveDate);}
+ catch(error){alert(error.message||"A bérváltozás nem menthető.");return;}
+ const past=effectiveDate<todayDate;
+ let corrections=Array.isArray(settings.wageCorrections)?settings.wageCorrections.slice():[];
+ const affectedMonths=[];
+ if(past){
+  const monthChanges=new Map();
+  const getMonthChange=(month,closure)=>{
+   if(!monthChanges.has(month))monthChanges.set(month,{month,closure,entries:[],workDelta:0,drivingDelta:0,actualWorkDelta:0,actualDrivingDelta:0});
+   return monthChanges.get(month);
+  };
+  for(const entry of works.filter(item=>item&&item.date>=effectiveDate)){
+   const month=entry.date.slice(0,7),closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+   const frozen=closure?[...(closure.workEntries||[]),...(closure.lateEntries||[])].find(item=>item.date===entry.date):null;
+   const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="work"&&item.date===entry.date).slice(-1)[0];
+   const previousRate=Number(previousCorrection?.newRate)||Number(frozen?.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+   const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+   if(previousRate===newRate)continue;
+   const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen?.wageAmount==="number"?frozen.wageAmount:personalWageEntryEstimate(entry,previousRate));
+   const newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
+   const bucket=getMonthChange(month,closure);
+   bucket.actualWorkDelta+=delta;if(closure)bucket.workDelta+=delta;
+   bucket.entries.push({kind:"work",date:entry.date,entryId:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta,appliedToClosedSnapshot:!!closure});
+  }
+  for(const entry of drives.filter(item=>item&&item.date>=effectiveDate)){
+   const month=entry.date.slice(0,7),closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
+   const entryKey=personalWageDriveKey(entry);
+   const frozen=closure?[...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])].find(item=>personalWageDriveKey(item)===entryKey):null;
+   const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="driving"&&item.date===entry.date&&item.entryId===entryKey).slice(-1)[0];
+   const previousRate=Number(previousCorrection?.newRate)||Number(frozen?.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+   const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+   if(previousRate===newRate)continue;
+   const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen?.wageAmount==="number"?frozen.wageAmount:duration(entry.departure,entry.arrival)*previousRate);
+   const newPay=duration(entry.departure,entry.arrival)*newRate,delta=newPay-previousPay;
+   const bucket=getMonthChange(month,closure);
+   bucket.actualDrivingDelta+=delta;if(closure)bucket.drivingDelta+=delta;
+   bucket.entries.push({kind:"driving",date:entry.date,entryId:entryKey,previousRate,newRate,previousPay,newPay,delta,appliedToClosedSnapshot:!!closure});
+  }
+  for(const bucket of monthChanges.values()){
+   if(!bucket.entries.length)continue;
+   const actualDelta=bucket.actualWorkDelta+bucket.actualDrivingDelta;
+   const correction={id:"retro-"+effectiveDate+"-"+Date.now()+"-"+bucket.month,month:bucket.month,effectiveFrom:effectiveDate,createdAt:new Date().toISOString(),entries:bucket.entries,workDelta:bucket.workDelta,drivingDelta:bucket.drivingDelta,totalDelta:actualDelta,appliedToClosedSnapshot:!!bucket.closure};
+   try{corrections=window.MYSHIFT_WAGE_ACCOUNTING.appendCorrection(corrections,correction);}
+   catch(error){alert(error.message||"A korrekciós napló nem menthető.");return;}
+   affectedMonths.push({month:bucket.month,days:bucket.entries.length,delta:actualDelta,closed:!!bucket.closure});
+  }
+ }
+ const closedMonths=affectedMonths.filter(item=>item.closed),openMonths=affectedMonths.filter(item=>!item.closed);
+ const affectedCount=affectedMonths.reduce((sum,item)=>sum+item.days,0),deltaTotal=affectedMonths.reduce((sum,item)=>sum+item.delta,0);
+ const correctionText=past?"Visszamenőleges módosítás. Érintett napok és utak: "+affectedCount+". Lezárt hónap: "+(closedMonths.map(item=>item.month).join(", ")||"nincs")+". Nyitott hónap: "+(openMonths.map(item=>item.month).join(", ")||"nincs")+". A lezárt hónapok eredeti összege megmarad, a különbözet külön korrekcióként jelenik meg; a nyitott hónapok újraszámolódnak. Összes becsült különbözet: "+money(deltaTotal)+".":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.";
+ const confirmText="Új nettó órabér: "+money(rate)+" / óra\nHatálybalépés: "+effectiveDate+"\n\n"+correctionText+"\n\nBiztosan mented?";
+ if(!confirm(confirmText))return;
+ settings={...settings,wageHistory:nextHistory,wageCorrections:corrections,rate:Number(settings.rate??3000)};
+ const saved=persist();
+ if(!saved||saved.ok!==true){settings=oldSettings;alert("A bérváltozás mentése nem sikerült. Az eredeti béradatok maradtak érvényben.");return;}
+ amount.value="";togglePersonalWageForm(false);renderPersonalWage();renderAll();showSaveFeedback("Bérváltozás elmentve");
+}
+
 function loadSettings(){
  $("employeeName").value=settings.name||"Felhasználó";
  $("hourlyRate").value=settings.rate??3000;
+ renderPersonalWage();
  $("overtimePercent").value=settings.overtime??150;
  $("sickPercent").value=settings.sick??70;
  $("holidayPercent").value=settings.holiday??100;
@@ -7735,7 +7896,7 @@ function saveSettings(){
  let values;
  try{
   values={
-   rate:readValidatedNumber("hourlyRate","Órabér",0,10000000),
+   rate:Number(settings.rate??3000),
    overtime:readValidatedNumber("overtimePercent","Túlóra százaléka",0,1000),
    sick:readValidatedNumber("sickPercent","Betegszabadság százaléka",0,1000),
    holiday:readValidatedNumber("holidayPercent","Ünnepnapi pótlék",0,1000),
@@ -8030,6 +8191,8 @@ async function saveWork(){
  }
  const date=$("workDate").value,category=$("category").value;
  if(!isValidMyshiftDate(date)){alert("Válassz érvényes dátumot!");return;}
+ const closedMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
+ if(closedMonth&&(works.some(entry=>entry.date===date)||[...(closedMonth.workEntries||[]),...(closedMonth.lateEntries||[])].some(entry=>entry.date===date))){alert("Ez a nap már szerepel egy lezárt havi elszámolásban. A régi bejegyzést nem lehet átírni; új, korábban még nem rögzített napot külön korrekcióként adhatsz hozzá.");return;}
  if(!["Munka","Szabadság","Betegszabadság","Nem dolgoztam"].includes(category)){alert("Érvénytelen nap-típus. Nem történt mentés.");return;}
  let start="",end="",breakMinutes=0,planned=0,bonus=0,leaveHours=0;
  if(category==="Munka"){
@@ -8060,13 +8223,21 @@ async function saveWork(){
  if(myshiftCalendarSaveInProgress)return;
  myshiftCalendarSaveInProgress=true;
  try{
-  const previousWorks=works;
+  const previousWorks=works,previousSettings=settings;
   works=works.filter(x=>x.date!==date);
   works.push(e);
+  if(closedMonth){
+   const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,date.slice(0,7));
+   const wageRate=personalWageRateAt(e.date),lateEntry={...e,wageRate,wageAmount:personalWageEntryEstimate(e,wageRate)};
+   const lateEntries=[...(closure.lateEntries||[]),lateEntry];
+   const latePayroll=window.MYSHIFT_WAGE_ACCOUNTING.mergePayroll(closure.latePayroll||{},calculate([e]),0);
+   const nextClosure={...closure,lateEntries,latePayroll};
+   settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closure.month?nextClosure:item)};
+  }
   selectedDate=date;
   const currentTotal=getTotalWorkedHours(works);
   const saveResult=persist();
-  if(!saveResult?.ok){works=previousWorks;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
+  if(!saveResult?.ok){works=previousWorks;settings=previousSettings;renderAll();myshiftCloudBlockUnownedLocalWrite();return;}
   renderAll();renderDriveGps();
   showSaveFeedback("Napi bejegyzés elmentve");
   checkMilestoneCrossing(previousTotal,currentTotal);
@@ -8075,7 +8246,12 @@ async function saveWork(){
  }
 }
 
-function deleteWork(){if(!editDate)return;works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll()}
+function deleteWork(){
+ if(!editDate)return;
+ const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,editDate.slice(0,7));
+ if(closure&&works.some(entry=>entry.date===editDate)){alert("Ez a nap egy lezárt havi elszámolás része. A lezárt nap nem törölhető, mert az eredeti elszámolást változatlanul kell megőrizni.");return;}
+ works=works.filter(x=>x.date!==editDate);persist();newWork();renderAll();
+}
 function renderWeek(){
  let d=new Date(selectedDate+"T12:00:00"),day=(d.getDay()+6)%7;
  d.setDate(d.getDate()-day);
@@ -8100,16 +8276,26 @@ function renderWeek(){
  $("weekVacation").textContent=fmt(vacation);
  $("weekTotal").textContent=fmt(total+vacation);
 }
+function personalWageRateAt(date){return window.MYSHIFT_WAGE_HISTORY.rateAt(settings.wageHistory,date,settings.rate??3000);}
 function calculate(es){
  let normal=0,extra=0,vac=0,sick=0,bonus=0,holidayHours=0;
- let rate=Number(settings.rate??3000);
+ let normalPay=0,extraPay=0,vacationPay=0,sickPay=0,bonusPay=0,holidayPremium=0;
+ const overtimeRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70),holidayRate=Number(settings.holiday??100);
  es.forEach(e=>{
- if(e.category==="Munka"){let h=hours(e),o=overtime(e);normal+=h-o;extra+=o;if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday")holidayHours+=h;bonus+=h*(Number(e.bonus)||0)/100*rate}
- if(e.category==="Szabadság")vac+=Number(e.leaveHours)||0;
- if(e.category==="Betegszabadság")sick+=Number(e.leaveHours)||0;
+  const rate=personalWageRateAt(e.date);
+  if(e.category==="Munka"){
+   let h=hours(e),o=overtime(e),base=h-o;
+   normal+=base;extra+=o;
+   normalPay+=base*rate;extraPay+=o*rate*overtimeRate/100;
+   if(getHungarianCalendarDayInfo(e.date)?.className==="public-holiday"){holidayHours+=h;holidayPremium+=h*rate*holidayRate/100;}
+   bonusPay+=h*(Number(e.bonus)||0)/100*rate;
+  }
+  if(e.category==="Szabadság"){const h=Number(e.leaveHours)||0;vac+=h;vacationPay+=h*rate;}
+  if(e.category==="Betegszabadság"){const h=Number(e.leaveHours)||0;sick+=h;sickPay+=h*rate*sickRate/100;}
  });
- let holidayPremium=holidayHours*rate*(Number(settings.holiday??100)/100),total=normal*rate+extra*rate*(Number(settings.overtime??150)/100)+vac*rate+sick*rate*(Number(settings.sick??70)/100)+bonus+holidayPremium;
- return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,total};
+ bonus=bonusPay;
+ const total=normalPay+extraPay+vacationPay+sickPay+bonusPay+holidayPremium;
+ return {normal,extra,vac,sick,bonus,holidayHours,holidayPremium,normalPay,extraPay,vacationPay,sickPay,bonusPay,total};
 }
   function duration(a,b){
  if(!a || !b)return 0;
@@ -8139,13 +8325,15 @@ function renderMonthly(){
  $("reportMonth").value=m;
 $("reportMonthLabel").textContent=new Date(m+"-01T12:00:00").toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
  let es=monthEntries(m);
- let c=calculate(es);
+ let wageMonthView=personalWageMonthView(m,es);
+ let c=wageMonthView.payroll;
+ renderWageMonthClosure(m);
   let rate=Number(settings.rate??3000);
-let normalPay=c.normal*rate;
-let overtimePay=c.extra*rate*(Number(settings.overtime??150)/100);
-let vacationPay=c.vac*rate;
-let sickPay=c.sick*rate*(Number(settings.sick??70)/100);
-let bonusPay=c.bonus;
+let normalPay=c.normalPay;
+let overtimePay=c.extraPay;
+let vacationPay=c.vacationPay;
+let sickPay=c.sickPay;
+let bonusPay=c.bonusPay;
 let holidayPay=c.holidayPremium;
 
  let workEntries=es.filter(e=>e.category==="Munka");
@@ -8157,7 +8345,7 @@ let holidayPay=c.holidayPremium;
 let driving=drives.filter(e=>e.date.startsWith(m))
  .reduce((s,e)=>s+duration(e.departure,e.arrival),0);
 
-let drivingPay=driving*rate;
+let drivingPay=wageMonthView.drivingPay;
 
 let kmPay=km*Number(settings.kmRate??7);
 
@@ -8348,7 +8536,7 @@ placeList.forEach(([name,h],i)=>{
    </div>`
 ).join("");
  const reimbursements=drivingPay+kmPay+commutePay;
- const earnings=[["Alap munkabér",normalPay],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
+ const earnings=[["Alap munkabér",normalPay],["Visszamenőleges bérkorrekció",Number(c.correctionAmount)||0],["Túlóra díjazása",overtimePay],["Ünnepnapi pótlék",holidayPay],["Szabadság",vacationPay],["Betegszabadság",sickPay],["Bónusz",bonusPay],["Vezetési idő díja",drivingPay],["Vezetett km térítése",kmPay],["Munkába járás",commutePay]];
  const positiveMax=Math.max(1,...earnings.map(x=>Math.max(0,x[1])));
  const moneyRows=earnings.map(([label,value],i)=>`<div class="money-break-row"><div class="money-break-top"><span>${label}</span><strong>${money(value)}</strong></div><div class="money-break-track"><i class="money-fill fill-${i}" style="width:${Math.max(0,value)/positiveMax*100}%"></i></div></div>`).join("");
  $("moneyCenter").innerHTML=`
@@ -8548,10 +8736,18 @@ function stopDriveTracking(cancelled=false){
   const alreadySaved=drives.some(entry=>entry&&entry.id===driveId);
   if(!alreadySaved)drives.push({id:driveId,date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
   const savedDriveEntry=drives.find(entry=>entry&&entry.id===driveId);
+  const previousGpsSettings=settings;
+  const closedGpsMonth=!alreadySaved?window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,session.date.slice(0,7)):null;
+  if(closedGpsMonth){
+   const wageRate=personalWageRateAt(savedDriveEntry.date),lateDriveEntry={...savedDriveEntry,wageRate,wageAmount:duration(savedDriveEntry.departure,savedDriveEntry.arrival)*wageRate};
+   const nextClosure={...closedGpsMonth,lateDriveEntries:[...(closedGpsMonth.lateDriveEntries||[]),lateDriveEntry],lateDrivingPay:(Number(closedGpsMonth.lateDrivingPay)||0)+lateDriveEntry.wageAmount};
+   settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closedGpsMonth.month?nextClosure:item)};
+  }
   const linkedSharedVehicle=garageVehicles.find(v=>v.id===savedDriveEntry?.vehicleId&&v.sharedVehicleId);
   const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(savedDriveEntry?.vehicleId||"").startsWith("shared:")?String(savedDriveEntry.vehicleId).slice(7):"");
   if(sharedVehicleId){savedDriveEntry.sharedVehicleId=sharedVehicleId;savedDriveEntry.sharedOdometerIdempotencyKey=savedDriveEntry.sharedOdometerIdempotencyKey||sharedGarageCreateUuid();savedDriveEntry.sharedOdometerSyncStatus=savedDriveEntry.sharedOdometerSyncStatus||"pending";}
   if(!persist()){
+   settings=previousGpsSettings;
    if(!alreadySaved){const index=drives.findIndex(entry=>entry&&entry.id===driveId);if(index>=0)drives.splice(index,1);}
    driveGpsSession=session;driveGpsSaveSession();renderDriveGps();
    myshiftCloudStatus("A GPS-útvonal mentése nem sikerült; a rögzített útvonalat megőriztem.",true);
@@ -8628,7 +8824,10 @@ function changeDriveMonth(amount){
 function removeDrive(i){
  if(!myshiftCloudCanWriteLocalState()){myshiftCloudBlockUnownedLocalWrite();return;}
  if(!Number.isInteger(i)||i<0||i>=drives.length)return;
- const removed=drives.splice(i,1)[0];
+ const removed=drives[i];
+ const closed=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,removed.date?.slice(0,7));
+ if(closed){alert("Ez a vezetési bejegyzés lezárt havi elszámolás része, ezért nem törölhető.");return;}
+ drives.splice(i,1)[0];
  if(!persist()){drives.splice(i,0,removed);renderDrives();myshiftCloudStatus("A vezetési bejegyzés törlése nem menthető; az eredeti adat megmaradt.",true);return;}
  renderDrives();
 }
@@ -8654,10 +8853,17 @@ function saveDrive(){
   departure,arrival,note,projectName
  };
  drives.push(entry);
+ const closedDriveMonth=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,entry.date.slice(0,7));
+ const previousDriveSettings=settings;
+ if(closedDriveMonth){
+  const wageRate=personalWageRateAt(entry.date),lateDriveEntry={...entry,wageRate,wageAmount:duration(entry.departure,entry.arrival)*wageRate};
+  const nextClosure={...closedDriveMonth,lateDriveEntries:[...(closedDriveMonth.lateDriveEntries||[]),lateDriveEntry],lateDrivingPay:(Number(closedDriveMonth.lateDrivingPay)||0)+lateDriveEntry.wageAmount};
+  settings={...settings,wageMonthClosures:settings.wageMonthClosures.map(item=>item.month===closedDriveMonth.month?nextClosure:item)};
+ }
  const linkedSharedVehicle=garageVehicles.find(v=>v.id===entry.vehicleId&&v.sharedVehicleId);
  const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(entry.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
  if(sharedVehicleId){entry.sharedVehicleId=sharedVehicleId;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();entry.sharedOdometerSyncStatus="pending";}
- if(!persist()){drives.pop();renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
+ if(!persist()){drives.pop();settings=previousDriveSettings;renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
  if(sharedVehicleId)void garageSyncDriveToSharedVehicle(entry);
  garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();
  renderDrives();
@@ -8918,7 +9124,7 @@ function renderYearly(){
  const year=Number($("reportYear").value)||new Date().getFullYear();
  $("reportYear").value=year;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildYearlyDashboardView(
-  year,works,{calculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
+  year,works,{calculate:personalWageAwareCalculate,fmt,money,vacationAllowance:Number(settings.vacation??25)}
  );
  $("yearlyResults").innerHTML=view.html;
 }
@@ -9633,9 +9839,9 @@ function exportVaultPDF(withPay){
  const month=$("statsMonth")?.value||$("vaultReportMonth")?.value||currentMonth();
  const r=reportSummary(month);
  const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70); const holidayRate=Number(settings.holiday??100);
- const normalPay=r.c.normal*rate,extraPay=r.c.extra*rate*otRate/100; const holidayPay=r.c.holidayPremium;
- const vacationPay=r.c.vac*rate,sickPay=r.c.sick*rate*sickRate/100;
- const drivePay=r.driving*rate,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
+ const normalPay=r.c.normalPay,extraPay=r.c.extraPay; const holidayPay=r.c.holidayPremium;
+ const vacationPay=r.c.vacationPay,sickPay=r.c.sickPay;
+ const drivePay=r.drivingPay,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
  const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Nettó munkabér</td><td class="num">'+money(r.c.total)+'</td></tr><tr><td>Vezetési idő díja</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett kilométer térítése</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás támogatása</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes várható kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table><h2>Külön vezetési összesítés</h2><table><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Vezetett távolság</td><td class="num">'+fmt(r.km)+' km</td></tr></table>':"";
@@ -9723,7 +9929,8 @@ function reportRows(es){
 
 function reportSummary(m){
  let es=monthEntries(m).slice().sort((a,b)=>a.date.localeCompare(b.date));
- let c=calculate(es);
+ const wageMonthView=personalWageMonthView(m,es);
+ let c=wageMonthView.payroll;
  let workEntries=es.filter(e=>e.category==="Munka");
  let totalHours=workEntries.reduce((sum,e)=>sum+hours(e),0);
  let avgHours=workEntries.length?totalHours/workEntries.length:0;
@@ -9747,7 +9954,7 @@ function reportSummary(m){
  let placeRows=Object.entries(places).map(([name,h])=>
   `<tr><td>${reportEscape(name)}</td><td class="right">${fmt(h)} óra</td><td class="right">${totalHours?Math.round(h/totalHours*100):0}%</td></tr>`
  ).join("");
- return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,commuteTrips,commuteKm,placeRows};
+ return {es,c,workEntries,totalHours,avgHours,vacationDays,sickDays,monthDrives,km,driving,drivingPay:wageMonthView.drivingPay,correctionAmount:wageMonthView.correctionAmount||0,commuteTrips,commuteKm,placeRows};
 }
 
 function exportHTML(){
@@ -9779,10 +9986,10 @@ function exportPayHTML(){
  let rate=Number(settings.rate??3000);
  let overtimeRate=Number(settings.overtime??150);
  let sickRate=Number(settings.sick??70);
- let normalPay=r.c.normal*rate;
- let overtimePay=r.c.extra*rate*(overtimeRate/100);
- let vacationPay=r.c.vac*rate;
- let sickPay=r.c.sick*rate*(sickRate/100);
+ let normalPay=r.c.normalPay;
+ let overtimePay=r.c.extraPay;
+ let vacationPay=r.c.vacationPay;
+ let sickPay=r.c.sickPay;
  let kmPay=r.km*Number(settings.kmRate??7);
  let commutePay=r.commuteKm*Number(settings.commuteRate??30);
  let total=r.c.total+commutePay;
@@ -9800,14 +10007,14 @@ function exportPayHTML(){
  </table>
  <h2>Bér és díjazások részletezése</h2>
  <table>
- <tr><td>Nettó órabér</td><td class="right">${money(rate)}</td></tr>
- <tr><td>Normál munkabér (${fmt(r.c.normal)} óra × ${money(rate)})</td><td class="right">${money(normalPay)}</td></tr>
+ <tr><td>Órabér szabálya</td><td class="right">A munkanap dátuma szerint</td></tr>
+ <tr><td>Normál munkabér (${fmt(r.c.normal)} óra · munkanaponként érvényes órabér)</td><td class="right">${money(normalPay)}</td></tr>
  <tr><td>Túlóra (${fmt(r.c.extra)} óra, ${overtimeRate}%)</td><td class="right">${money(overtimePay)}</td></tr>
  <tr><td>Ünnepnapi pótlék (${fmt(r.c.holidayHours)} óra, ${Number(settings.holiday??100)}%)</td><td class="right">${money(r.c.holidayPremium)}</td></tr>
  <tr><td>Szabadság (${r.vacationDays} nap, ${fmt(r.c.vac)} óra)</td><td class="right">${money(vacationPay)}</td></tr>
  <tr><td>Betegszabadság (${r.sickDays} nap, ${fmt(r.c.sick)} óra, ${sickRate}%)</td><td class="right">${money(sickPay)}</td></tr>
  <tr><td>Bónusz</td><td class="right">${money(r.c.bonus)}</td></tr>
- <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
+ <tr><td>Visszamenőleges bérkorrekció</td><td class="right">${money(r.correctionAmount||0)}</td></tr>\n <tr><td>Nettó munkabér</td><td class="right">${money(r.c.total)}</td></tr>
  <tr><td>Munkába járás támogatása (${fmt(r.commuteKm)} km × ${Number(settings.commuteRate??30)} Ft/km)</td><td class="right">${money(commutePay)}</td></tr>
  <tr class="total"><td>Összes várható kifizetés</td><td class="right">${money(total)}</td></tr>
  </table>
@@ -9826,7 +10033,7 @@ function exportPayHTML(){
 let lastReminderDate="";
 function renderHome(){
  renderGarageServiceReminder();
- const now=today(),m=now.slice(0,7),es=monthEntries(m),c=calculate(es);
+ const now=today(),m=now.slice(0,7),es=monthEntries(m),c=personalWageMonthView(m,es).payroll;
  const homeView=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildHomeDashboardView(
   now,es,works,drives,projects,{hours,duration,fmt,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
@@ -9887,7 +10094,7 @@ function renderStatistics(){
  const input=$("statsMonth");if(!input.value)input.value=today().slice(0,7);
  const month=input.value;
  const view=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildStatisticsDashboardView(
-  month,monthEntries,works,drives,{calculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+  month,monthEntries,works,drives,{calculate:personalWageAwareCalculate,hours,duration,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
  $("statisticsResults").innerHTML=view.html;
 }
@@ -9902,7 +10109,7 @@ function exportStatisticsReport(){
  const month=$("statsMonth")?.value||today().slice(0,7);
  const report=window.MYSHIFT_PERSONAL_DASHBOARD_UTILS.buildMonthlyReportView(
   month,settings.name||"",monthEntries(month),drives,
-  {calculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
+  {calculate:personalWageAwareCalculate,hours,fmt,money,escapeHtml:window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml}
  );
  showMyshiftReportViewer(report.markup,report.css);
 }
