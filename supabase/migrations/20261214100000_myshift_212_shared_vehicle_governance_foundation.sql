@@ -18,13 +18,13 @@ create table if not exists public.shared_vehicles (
   model text,
   display_name text,
   note text,
-  owner_user_id uuid references auth.users(id) on delete restrict,
+  owner_user_id uuid references auth.users(id) on delete cascade,
   owner_organization_id uuid references public.organizations(id) on delete restrict,
   current_odometer_km numeric(12,1) not null default 0
     check (current_odometer_km >= 0),
   status text not null default 'active'
     check (status in ('active','suspended','archived')),
-  created_by uuid not null references auth.users(id) on delete restrict,
+  created_by uuid not null,
   created_at timestamptz not null default pg_catalog.now(),
   updated_at timestamptz not null default pg_catalog.now(),
   constraint shared_vehicles_exactly_one_owner
@@ -53,7 +53,7 @@ create table if not exists public.shared_vehicle_access (
     check (access_role in ('viewer','driver','manager')),
   status text not null default 'active'
     check (status in ('active','revoked','suspended')),
-  granted_by uuid not null references auth.users(id) on delete restrict,
+  granted_by uuid not null,
   granted_at timestamptz not null default pg_catalog.now(),
   revoked_at timestamptz,
   created_at timestamptz not null default pg_catalog.now(),
@@ -77,7 +77,7 @@ create index if not exists shared_vehicle_access_org_status_idx
 create table if not exists public.shared_vehicle_requests (
   id uuid primary key default gen_random_uuid(),
   vehicle_id uuid not null references public.shared_vehicles(id) on delete restrict,
-  requester_user_id uuid not null references auth.users(id) on delete restrict,
+  requester_user_id uuid references auth.users(id) on delete set null,
   requester_organization_id uuid references public.organizations(id) on delete restrict,
   owner_user_id uuid references auth.users(id) on delete restrict,
   owner_organization_id uuid references public.organizations(id) on delete restrict,
@@ -87,7 +87,7 @@ create table if not exists public.shared_vehicle_requests (
   status text not null default 'pending'
     check (status in ('pending','approved','rejected','cancelled')),
   decision_note text,
-  decided_by uuid references auth.users(id) on delete restrict,
+  decided_by uuid,
   decided_at timestamptz,
   created_at timestamptz not null default pg_catalog.now(),
   constraint shared_vehicle_requests_owner_present
@@ -116,7 +116,7 @@ create table if not exists public.shared_vehicle_odometer_events (
   previous_odometer_km numeric(12,1) not null check (previous_odometer_km >= 0),
   source text not null check (source in ('manual','drive_sync','import')),
   note text,
-  recorded_by uuid not null references auth.users(id) on delete restrict,
+  recorded_by uuid not null,
   occurred_at timestamptz not null default pg_catalog.now(),
   created_at timestamptz not null default pg_catalog.now(),
   constraint shared_vehicle_odometer_non_decreasing
@@ -131,7 +131,7 @@ create table if not exists public.shared_vehicle_audit_log (
   id uuid primary key default gen_random_uuid(),
   vehicle_id uuid references public.shared_vehicles(id) on delete restrict,
   request_id uuid references public.shared_vehicle_requests(id) on delete restrict,
-  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_user_id uuid not null,
   operation text not null,
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default pg_catalog.now()
@@ -156,31 +156,33 @@ as $function$
       select 1
       from public.shared_vehicles v
       where v.id = p_vehicle_id
-        and v.status = 'active'
         and (
           v.owner_user_id = auth.uid()
           or (
             v.owner_organization_id is not null
             and public.myshift_is_org_manager(v.owner_organization_id)
           )
-          or exists (
-            select 1
-            from public.shared_vehicle_access a
-            where a.vehicle_id = v.id
-              and a.status = 'active'
-              and (
-                a.user_id = auth.uid()
-                or (
-                  a.organization_id is not null
-                  and exists (
-                    select 1
-                    from public.organization_members m
-                    where m.organization_id = a.organization_id
-                      and m.user_id = auth.uid()
-                      and m.status = 'active'
+          or (
+            v.status = 'active'
+            and exists (
+              select 1
+              from public.shared_vehicle_access a
+              where a.vehicle_id = v.id
+                and a.status = 'active'
+                and (
+                  a.user_id = auth.uid()
+                  or (
+                    a.organization_id is not null
+                    and exists (
+                      select 1
+                      from public.organization_members m
+                      where m.organization_id = a.organization_id
+                        and m.user_id = auth.uid()
+                        and m.status = 'active'
+                    )
                   )
                 )
-              )
+            )
           )
         )
     );
@@ -296,6 +298,10 @@ on public.shared_vehicle_requests for select to authenticated
 using (
   requester_user_id = auth.uid()
   or owner_user_id = auth.uid()
+  or (
+    requester_organization_id is not null
+    and public.myshift_is_org_manager(requester_organization_id)
+  )
   or (
     owner_organization_id is not null
     and public.myshift_is_org_manager(owner_organization_id)
@@ -492,6 +498,10 @@ begin
   end if;
 
   if p_decision = 'approved' then
+    if v_request.requester_user_id is null then
+      raise exception 'A kérelmező fiókja már nem aktív, a hozzáférés nem adható meg.'
+        using errcode = '23514';
+    end if;
     insert into public.shared_vehicle_access (
       vehicle_id, user_id, organization_id, access_role, status, granted_by
     ) values (
@@ -530,6 +540,69 @@ $function$;
 revoke all on function public.myshift_review_shared_vehicle_request(uuid,text,text)
   from public, anon;
 grant execute on function public.myshift_review_shared_vehicle_request(uuid,text,text)
+  to authenticated;
+
+-- Hozzáférés visszavonása: a jármű tulajdonosa, a jogosult céges vezető,
+-- a hozzáférés céljának céges vezetője vagy a platform-főadmin kezdeményezheti.
+create or replace function public.myshift_revoke_shared_vehicle_access(
+  p_access_id uuid,
+  p_reason text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_access public.shared_vehicle_access%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+
+  select * into v_access
+  from public.shared_vehicle_access
+  where id = p_access_id
+  for update;
+
+  if not found or v_access.status <> 'active' then
+    return false;
+  end if;
+
+  if not public.myshift_can_manage_shared_vehicle(v_access.vehicle_id)
+     and v_access.user_id is distinct from auth.uid()
+     and not (
+       v_access.organization_id is not null
+       and public.myshift_is_org_manager(v_access.organization_id)
+     ) then
+    raise exception 'Nincs jogosultságod ennek a jármű-hozzáférésnek a visszavonásához.'
+      using errcode = '42501';
+  end if;
+
+  update public.shared_vehicle_access
+  set status = 'revoked',
+      revoked_at = pg_catalog.now()
+  where id = v_access.id;
+
+  insert into public.shared_vehicle_audit_log (
+    vehicle_id, actor_user_id, operation, details
+  ) values (
+    v_access.vehicle_id, auth.uid(), 'access_revoked',
+    pg_catalog.jsonb_build_object(
+      'access_id', v_access.id,
+      'user_id', v_access.user_id,
+      'organization_id', v_access.organization_id,
+      'reason', nullif(left(coalesce(p_reason,''),1000),'')
+    )
+  );
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.myshift_revoke_shared_vehicle_access(uuid,text)
+  from public, anon;
+grant execute on function public.myshift_revoke_shared_vehicle_access(uuid,text)
   to authenticated;
 
 -- Közös kilométeróra: tranzakciós zárolás + monoton érték + idempotenciakulcs.
