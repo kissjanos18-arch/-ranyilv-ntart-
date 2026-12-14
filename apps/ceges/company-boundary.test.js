@@ -501,6 +501,8 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(shell,/:root\s*\{/);
  assert.match(base,/company-app-header/);
  assert.match(shell,/company-shell-main/);
+ assert.match(shell,/position:sticky!important;top:0!important/);
+ assert.match(shell,/margin-left:174px!important;width:calc\(100% - 174px\)!important/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
  assert.match(worker,/CACHE_VERSION\s*=\s*"v36"/);
