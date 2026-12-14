@@ -8410,9 +8410,10 @@ function saveDrive(){
  };
  drives.push(entry);
  const linkedSharedVehicle=garageVehicles.find(v=>v.id===entry.vehicleId&&v.sharedVehicleId);
- if(linkedSharedVehicle){entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();entry.sharedOdometerSyncStatus="pending";}
+ const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(entry.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
+ if(sharedVehicleId){entry.sharedVehicleId=sharedVehicleId;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();entry.sharedOdometerSyncStatus="pending";}
  if(!persist()){drives.pop();renderDrives();myshiftCloudStatus("A vezetési bejegyzés mentése nem sikerült; az adat nem veszett el.",true);return;}
- if(linkedSharedVehicle)void garageSyncDriveToSharedVehicle(entry);
+ if(sharedVehicleId)void garageSyncDriveToSharedVehicle(entry);
  garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();
  renderDrives();
  renderMonthly();
@@ -8423,7 +8424,7 @@ function saveDrive(){
 }
 
 function garageSafe(v){return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(v);}
-function garageCurrentKm(v){return Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);}
+function garageCurrentKm(v){const local=Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);const shared=v?.sharedVehicleId?sharedGarageCache.vehicles.find(x=>x.id===v.sharedVehicleId):null;return Math.max(local,Number(shared?.current_odometer_km)||0);}
 function garageServiceRemainingKm(v){return Number(v.serviceKm)>0?Number(v.serviceKm)-garageCurrentKm(v):null;}
 function garageServiceState(v){const left=garageServiceRemainingKm(v);return (left!==null&&left<=2000)||(!!v.serviceDate&&v.serviceDate<=today());}
 function garageInspectionDaysLeft(v){if(!v.inspectionDate)return null;return Math.ceil((new Date(v.inspectionDate+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000);}
@@ -8453,7 +8454,11 @@ function garageRefreshAutomaticNotifications(){
  }
  if(changed&&!persist())personalNotifications=previous;
 }
-function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
+function renderDriveVehicleOptions(){
+ const sharedOptions=(sharedGarageCache?.vehicles||[]).filter(v=>v.owner_user_id!==myshiftCloudUser?.id).map(v=>'<option value="shared:'+garageSafe(v.id)+'">'+garageSafe(v.display_name||v.make||"Közös jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+' · KÖZÖS</option>').join("");
+ const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("")+sharedOptions;const localMatch=garageVehicles.some(v=>v.id===prev),sharedMatch=String(prev||"").startsWith("shared:")&&(sharedGarageCache?.vehicles||[]).some(v=>"shared:"+v.id===prev);if(localMatch||sharedMatch)el.value=prev;};
+ fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");
+}
 function renderGarageServiceReminder(){garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v));host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Figyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
 function renderGarage(){
  const list=$("garageVehicleList"),summary=$("garageSummary");if(!list||!summary)return;
