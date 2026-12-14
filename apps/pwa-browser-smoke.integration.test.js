@@ -741,7 +741,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
       const email = header?.querySelector("#companySignedInEmail");
       const rect = element => {
         const value = element?.getBoundingClientRect();
-        return value ? { left: value.left, right: value.right, width: value.width } : null;
+        return value ? { left: value.left, right: value.right, top: value.top, bottom: value.bottom, width: value.width, height: value.height } : null;
       };
       return {
         viewportWidth: innerWidth,
@@ -756,6 +756,8 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
       assert.ok(headerLayout[part], `CÉGES mobile header ${part} must exist at ${width}px`);
       assert.ok(headerLayout[part].left >= -1, `CÉGES mobile header ${part} must not extend past the left edge at ${width}px: ${JSON.stringify(headerLayout)}`);
       assert.ok(headerLayout[part].right <= width + 1, `CÉGES mobile header ${part} must not extend past the right edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+      assert.ok(headerLayout[part].top >= -1, `CÉGES mobile header ${part} must not extend past the top edge at ${width}px: ${JSON.stringify(headerLayout)}`);
+      assert.ok(headerLayout[part].bottom <= 844 + 1, `CÉGES mobile header ${part} must not extend past the bottom edge at ${width}px: ${JSON.stringify(headerLayout)}`);
     }
     assert.ok(headerLayout.documentWidth <= width + 1, `CÉGES mobile page must not overflow horizontally at ${width}px: ${JSON.stringify(headerLayout)}`);
   }
