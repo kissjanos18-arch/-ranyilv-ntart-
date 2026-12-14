@@ -8357,9 +8357,9 @@ function garageRefreshAutomaticNotifications(){
  if(changed&&!persist())personalNotifications=previous;
 }
 function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
-function renderGarageServiceReminder(){const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v));host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Figyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
+function renderGarageServiceReminder(){garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v));host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Figyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
 function renderGarage(){
- garageRefreshAutomaticNotifications();const list=$("garageVehicleList"),summary=$("garageSummary");if(!list||!summary)return;
+ const list=$("garageVehicleList"),summary=$("garageSummary");if(!list||!summary)return;
  const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v)).length,totalKm=garageVehicles.reduce((s,v)=>s+garageCurrentKm(v),0);
  summary.innerHTML='<div><small>NYILVÁNTARTOTT JÁRMŰ</small><strong>'+garageVehicles.length+'</strong></div><div><small>FIGYELMEZTETÉS</small><strong>'+due+'</strong></div><div><small>FLOTTA FUTÁSTELJESÍTMÉNYE</small><strong>'+Math.round(totalKm).toLocaleString("hu-HU")+' km</strong></div>';
  $("garageVehicleCount").textContent=garageVehicles.length+' JÁRMŰ';
