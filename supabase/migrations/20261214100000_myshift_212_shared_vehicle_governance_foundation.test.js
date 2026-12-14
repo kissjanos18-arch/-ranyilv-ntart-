@@ -39,7 +39,8 @@ test("RLS and least-privilege grants protect access, requests, odometer events a
     assert.ok(lower.includes("revoke all on public." + table + " from anon, authenticated"));
     assert.ok(lower.includes("grant select on public." + table + " to authenticated"));
   }
-  assert.ok(lower.includes("myshift_can_access_shared_vehicle(id)"));
+  assert.ok(lower.includes("owner_user_id = auth.uid()"));
+  assert.ok(lower.includes("myshift_can_access_shared_vehicle(vehicle_id)"));
   assert.ok(lower.includes("requester_user_id = auth.uid()"));
   assert.ok(lower.includes("myshift_is_platform_admin()"));
 });
