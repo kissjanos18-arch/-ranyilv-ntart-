@@ -8429,7 +8429,7 @@ function saveDrive(){
 }
 
 function garageSafe(v){return window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml(v);}
-function garageCurrentKm(v){const local=Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);const shared=v?.sharedVehicleId?sharedGarageCache.vehicles.find(x=>x.id===v.sharedVehicleId):null;return Math.max(local,Number(shared?.current_odometer_km)||0);}
+function garageCurrentKm(v){const local=Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((s,d)=>s+Math.max(0,Number(d.km)||0),0);const shared=typeof sharedGarageCache!=="undefined"&&v?.sharedVehicleId?sharedGarageCache.vehicles.find(x=>x.id===v.sharedVehicleId):null;return Math.max(local,Number(shared?.current_odometer_km)||0);}
 function garageServiceRemainingKm(v){return Number(v.serviceKm)>0?Number(v.serviceKm)-garageCurrentKm(v):null;}
 function garageServiceState(v){const left=garageServiceRemainingKm(v);return (left!==null&&left<=2000)||(!!v.serviceDate&&v.serviceDate<=today());}
 function garageInspectionDaysLeft(v){if(!v.inspectionDate)return null;return Math.ceil((new Date(v.inspectionDate+"T12:00:00")-new Date(today()+"T12:00:00"))/86400000);}
