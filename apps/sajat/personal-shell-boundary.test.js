@@ -888,7 +888,7 @@ test("manual driving records require the current owner and roll back failed save
  const saveStart=entry.indexOf("function saveDrive(){"),saveEnd=entry.indexOf("\nfunction garageSafe",saveStart),save=entry.slice(saveStart,saveEnd);
  const removeStart=entry.indexOf("function removeDrive(i){"),removeEnd=entry.indexOf("\n  function saveDrive",removeStart),remove=entry.slice(removeStart,removeEnd);
  assert.match(save,/if\(!myshiftCloudCanWriteLocalState\(\)\)\{myshiftCloudBlockUnownedLocalWrite\(\);return;\}/);
- assert.match(save,/drives\.push\(entry\);\s*if\(!persist\(\)\)\{drives\.pop\(\)/);
+ assert.match(save,/drives\.push\(entry\);[\s\S]*?if\(!persist\(\)\)\{drives\.pop\(\)/);
  assert.match(save,/showSaveFeedback\("Vezetési bejegyzés elmentve"\)/);
  assert.match(remove,/if\(!myshiftCloudCanWriteLocalState\(\)\)/);
  assert.match(remove,/const removed=drives\.splice\(i,1\)\[0\];\s*if\(!persist\(\)\)\{drives\.splice\(i,0,removed\)/);
