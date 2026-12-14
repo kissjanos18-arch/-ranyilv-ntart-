@@ -431,6 +431,47 @@ test("SAJÁT PWA starts with its own identity and Service Worker scope", async (
   await openIsolatedApp("/apps/sajat/", "sajat", "MYSHIFT SAJÁT", "#cloudSyncPanel");
 });
 
+test("SAJÁT értesítési harang és RENDSZER almenü ténylegesen megnyitja a modalt", async () => {
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
+  );
+  await page.goto(baseUrl + "/apps/sajat/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() =>
+    window.MYSHIFT_APP_KIND === "sajat" &&
+    typeof window.openPersonalNotifications === "function" &&
+    !!document.querySelector("#myshiftHeaderNotificationButton")
+  );
+  const panel = page.locator("#personalNotificationPanel");
+  await page.locator("#myshiftHeaderNotificationButton").click();
+  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === false);
+  assert.equal(await panel.isVisible(), true, "header bell must open the personal notification modal");
+  await page.locator(".personal-notification-close").click();
+  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === true);
+  await page.locator("nav .personal-notification-nav-button").click();
+  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === false);
+  assert.equal(await panel.isVisible(), true, "RENDESZER notification menu item must open the same modal");
+  await page.locator(".personal-notification-close").click();
+  await page.waitForFunction(() => document.querySelector("#personalNotificationPanel")?.hidden === true);
+  await page.evaluate(() => {
+    window.myshiftSetSaveIssue("cloud", "Smoke teszt: felhőmentési hiba", "settings", "cloudSyncStatus");
+  });
+  assert.match(await page.locator("#saveStatus").textContent(), /MENTÉSI HIBA/);
+  await page.locator("#saveStatus").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#settings")?.classList.contains("hidden") === false
+  );
+  await page.waitForFunction(() => {
+    const target = document.querySelector("#cloudSyncStatus");
+    return target && target.textContent.includes("Smoke teszt");
+  });
+  assert.deepEqual(pageErrors, [], "notification and save-error navigation interactions must not produce browser errors");
+  await context.close();
+});
+
 test("CÉGES PWA mounts its standalone workspace and keeps its own Service Worker scope", async () => {
   await openIsolatedApp("/apps/ceges/", "company", "MYSHIFT CÉGES", "#company-workspace");
 });

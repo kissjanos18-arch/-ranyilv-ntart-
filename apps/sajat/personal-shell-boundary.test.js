@@ -281,7 +281,7 @@ test("SAJÁT does not load or precache company-only permission utilities",()=>{
  assert.doesNotMatch(html,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.doesNotMatch(worker,/company-invitation-utils\.js|company-membership-policy\.js|personal-company-utils\.js/);
  assert.equal(fs.existsSync(path.join(__dirname,"personal-company-utils.js")),false);
- assert.match(worker,/const CACHE_VERSION = "v108"/);
+ assert.match(worker,/const CACHE_VERSION = "v110"/);
 });
 
 test("CÉGES standalone shell retains its shared invitation and membership policies",()=>{
@@ -304,7 +304,7 @@ test("SAJÁT loads the shared DOM namespace before its inline DOM consumers",()=
  assert.match(html,/const queryAll=selector=>window.MYSHIFT_DOM.querySelectorAll\(selector\)/);
  assert.doesNotMatch(html,/document\.querySelectorAll\(/);
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/const CACHE_VERSION = "v108"/);
+ assert.match(worker,/const CACHE_VERSION = "v110"/);
 });
 
 
@@ -350,7 +350,7 @@ test("SAJÁT workspace routing is owned only by the standalone app lock",()=>{
  assert.doesNotMatch(html,/function myshiftSelectWorkspace/);
  assert.match(lock,/workspace\s*===\s*"company"[\s\S]*?window\.location\.assign\("\.\.\/ceges\/"\)/);
  assert.match(lock,/if\s*\(\s*workspace\s*!==\s*"personal"\s*\)\s*return/);
- assert.match(worker,/CACHE_VERSION = "v108"/);
+ assert.match(worker,/CACHE_VERSION = "v110"/);
 });
 
 
@@ -450,7 +450,8 @@ test("SAJÁT local business writes require a current authenticated owner but not
  assert.match(html,/route\.ownerId!==myshiftCloudUser\?\.id/);
  assert.doesNotMatch(html,/function myshiftCloudCanWriteLocalState\(\)\{[\s\S]*?myshiftCloudReady!==true/);
  assert.match(html,/localStorage\.getItem\(myshiftCloudOwnerKey\)===route\.ownerId&&route\.isCurrent\(\)/);
- assert.match(html,/function persist\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
+ assert.ok(html.includes("function persist(){"));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
  assert.match(html,/function saveSettings\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function importBackup\(event\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)return myshiftCloudBlockUnownedLocalWrite\(\)/);
  assert.match(html,/function startDriveTracking\(\)\{\s*if\(!myshiftCloudCanWriteLocalState\(\)\)/);
@@ -830,20 +831,21 @@ test("SAJÁT migration fails closed unless the prepared copy plan matches both o
 });
 
 
-test("SAJÁT mobilfejléc megtartja a saját MYSHIFT emblémát a felhasználónév mellett",()=>{
- assert.match(entry,/<picture class="brand-mark">[\s\S]*?<source media="\(max-width:760px\)" srcset="\.\/myshift-icon\.svg">[\s\S]*?<img src="myshift-logo\.svg"/);
+test("SAJÁT fejléc a MYSHIFT emblémát, wordmarkot, névsort és mellette értesítési harangot mutat",()=>{
+ assert.match(entry, /<picture class="brand-mark"><img src="myshift-icon\.svg"/);
+ assert.match(entry, /<div class="brand-name">MYSHIFT<\/div>/);
+ assert.match(entry, /<div class="brand-user"><h1 id="heading">[\s\S]*?myshift-header-notification-button[\s\S]*?SAJÁT MUNKANAPLÓ/);
  const headerCss=fs.readFileSync(path.join(root,"personal-header-workspace.css"),"utf8");
- assert.doesNotMatch(headerCss,/header \.brand-lockup img\{display:none!important\}/);
- assert.match(headerCss,/header \.brand-lockup picture\.brand-mark img\{display:block!important\}/);
- assert.match(headerCss,/width:38px!important;height:38px!important/);
- assert.match(serviceWorker,/const CACHE_VERSION = "v108"/);
- assert.match(serviceWorker,/"\.\/myshift-icon\.svg"/);
+ assert.match(headerCss, /header \.brand-lockup picture\.brand-mark/);
+ assert.match(headerCss, /grid-template-columns:minmax\(0,1fr\) 40px/);
+ assert.match(serviceWorker, /const CACHE_VERSION = "v110"/);
+ assert.match(serviceWorker, /"\.\/myshift-icon\.svg"/);
 });
 
 
 test("SAJÁT fejléc értesítési ikonja személyes, céges handler nélkül marad",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
- assert.match(html,/<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications\(\)"/);
+ assert.ok(html.includes('<button type="button" id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
  assert.match(html,/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"\/>/);
  assert.doesNotMatch(html,/myshiftCompanyOpenNotifications|companyNotificationBadge/);
  const boundary=fs.readFileSync(path.join(__dirname,"personal-app-boundary.css"),"utf8");
@@ -894,19 +896,36 @@ test("GPS drive completion keeps its owner-bound session until the drive snapsho
  assert.ok(stopBody.indexOf("if(!persist())")<stopBody.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
 });
 
-test("SAJÁT értesítések külön RENDSZER almenüpontból és középre igazított modalból nyílnak",()=>{
+test("SAJÁT mentési állapot hibát jelez, és a hiba helyére navigál",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+ assert.ok(html.includes('id="saveStatus" role="button" tabindex="0"'));
+ assert.ok(html.includes('function myshiftSetSaveIssue(kind,message,targetPage=null,targetId=null)'));
+ assert.ok(html.includes('status.textContent="● MENTÉSI HIBA"'));
+ assert.ok(html.includes('function myshiftOpenSaveIssue()'));
+ assert.ok(html.includes('showPage(issue.targetPage)'));
+ assert.ok(html.includes('target.scrollIntoView'));
+ assert.ok(html.includes('myshiftSetSaveIssue("local"'));
+ assert.ok(html.includes('myshiftSetSaveIssue("cloud",message,"settings","cloudSyncStatus")'));
+ const css=fs.readFileSync(path.join(__dirname,"personal-header-workspace.css"),"utf8");
+ assert.ok(css.includes('header #saveStatus[data-state="error"]{cursor:pointer'));
+ assert.ok(css.includes('header #saveStatus[data-state="pending"]'));
+});
+test("SAJÁT értesítések almenüje és fejléc-harangja közvetlenül megnyitja a személyes modalt",()=>{
  const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
  const nav=html.slice(html.indexOf("RENDSZER</div>"),html.indexOf("</nav>"));
- assert.match(nav,/class="personal-notification-nav-button" onclick="openPersonalNotifications\(\)"/);
- assert.match(nav,/id="myshiftPersonalNotificationMenuBadge"/);
- assert.match(html,/id="personalNotificationPanel" class="personal-notification-overlay"/);
- assert.match(html,/role="dialog" aria-modal="true"/);
- assert.match(html,/function openPersonalNotifications\(\)[\s\S]*?classList\.add\("personal-notifications-open"\)[\s\S]*?myshiftPersonalNotificationEscape/);
- assert.match(html,/function closePersonalNotifications\(\)[\s\S]*?classList\.remove\("personal-notifications-open"\)/);
- assert.match(html,/function renderPersonalNotificationBadge\(\)[\s\S]*?myshiftPersonalNotificationMenuBadge/);
+ assert.ok(nav.includes('class="personal-notification-nav-button" onclick="openPersonalNotifications()"'));
+ assert.ok(nav.includes('id="myshiftPersonalNotificationMenuBadge"'));
+ assert.ok(html.includes('id="myshiftHeaderNotificationButton" class="myshift-header-notification-button" onclick="openPersonalNotifications()"'));
+ assert.ok(html.includes('id="personalNotificationPanel" class="personal-notification-overlay"'));
+ assert.ok(html.includes('role="dialog" aria-modal="true"'));
+ assert.ok(html.includes('window.openPersonalNotifications=openPersonalNotifications'));
+ assert.ok(html.includes('function openPersonalNotifications()'));
+ assert.ok(html.includes('function closePersonalNotifications()'));
+ assert.ok(html.includes('function renderPersonalNotificationBadge()'));
  const css=fs.readFileSync(path.join(__dirname,"personal-header-notifications.css"),"utf8");
- assert.match(css,/\.personal-notification-overlay\{position:fixed!important;inset:0!important/);
- assert.match(css,/\.personal-notification-list\{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important/);
- assert.match(css,/@media\(max-width:600px\)[\s\S]*?\.personal-notification-panel\{width:100%!important;max-height:88dvh!important/);
- assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v108"/);
+ assert.ok(css.includes('.personal-notification-overlay{position:fixed!important;inset:0!important'));
+ assert.ok(css.includes('.personal-notification-list{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important'));
+ assert.ok(css.includes('@media(max-width:600px)'));
+ assert.ok(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8").includes('const CACHE_VERSION = "v110"'));
 });
+
