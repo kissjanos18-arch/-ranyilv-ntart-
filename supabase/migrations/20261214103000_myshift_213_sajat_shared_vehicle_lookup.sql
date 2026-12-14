@@ -1,0 +1,132 @@
+-- MYSHIFT 213 – SAJÁT GARAGE közös járműkapcsolat és rendszámkereső
+-- Additív bővítés: a régi személyes GARAGE-adatokhoz nem nyúl.
+-- Éles Supabase-re csak külön jóváhagyott migrációval telepíthető.
+
+alter table public.shared_vehicles
+  add column if not exists source_local_vehicle_id text;
+
+create unique index if not exists shared_vehicles_owner_local_source_uidx
+  on public.shared_vehicles(owner_user_id, source_local_vehicle_id)
+  where owner_user_id is not null and source_local_vehicle_id is not null;
+
+-- Saját GARAGE-jármű explicit megosztásának regisztrálása.
+-- A forrásazonosító idempotenssé teszi az ismételt kattintást / hálózati retry-t.
+create or replace function public.myshift_register_personal_shared_vehicle(
+  p_source_local_vehicle_id text,
+  p_plate text,
+  p_make text,
+  p_model text default null,
+  p_display_name text default null,
+  p_note text default null,
+  p_current_odometer_km numeric default 0
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid;
+  v_vehicle_id uuid;
+  v_plate text;
+  v_make text;
+begin
+  v_user_id := auth.uid();
+  if v_user_id is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+
+  v_plate := upper(btrim(coalesce(p_plate,'')));
+  v_make := btrim(coalesce(p_make,''));
+  if length(coalesce(p_source_local_vehicle_id,'')) not between 1 and 120
+     or length(v_plate) not between 2 and 20
+     or length(regexp_replace(v_plate,'[^A-Z0-9]','','g')) not between 2 and 20
+     or length(v_make) not between 1 and 60
+     or p_current_odometer_km is null
+     or p_current_odometer_km < 0 then
+    raise exception 'A közös jármű adatai hiányosak vagy érvénytelenek.' using errcode = '22023';
+  end if;
+
+  insert into public.shared_vehicles(
+    plate, make, model, display_name, note, owner_user_id,
+    owner_organization_id, current_odometer_km, created_by, source_local_vehicle_id
+  ) values (
+    v_plate, v_make, nullif(left(btrim(coalesce(p_model,'')),80),''),
+    nullif(left(btrim(coalesce(p_display_name,'')),120),''),
+    nullif(left(coalesce(p_note,''),1000),''),
+    v_user_id, null, round(p_current_odometer_km,1), v_user_id,
+    p_source_local_vehicle_id
+  )
+  on conflict (owner_user_id, source_local_vehicle_id)
+    where source_local_vehicle_id is not null
+  do update set
+    plate = excluded.plate,
+    make = excluded.make,
+    model = excluded.model,
+    display_name = excluded.display_name,
+    note = excluded.note,
+    current_odometer_km = greatest(public.shared_vehicles.current_odometer_km, excluded.current_odometer_km),
+    status = 'active',
+    updated_at = pg_catalog.now()
+  returning id into v_vehicle_id;
+
+  return v_vehicle_id;
+end;
+$function$;
+
+revoke all on function public.myshift_register_personal_shared_vehicle(text,text,text,text,text,text,numeric)
+  from public, anon;
+grant execute on function public.myshift_register_personal_shared_vehicle(text,text,text,text,text,text,numeric)
+  to authenticated;
+
+-- Pontos, normalizált rendszámkeresés. Nincs wildcard és nincs automatikus összevonás.
+-- Csak minimális járműadatot ad vissza; tulajdonosi UUID-t nem fed fel.
+create or replace function public.myshift_find_shared_vehicles_by_plate(p_plate text)
+returns table (
+  vehicle_id uuid,
+  plate text,
+  make text,
+  model text,
+  display_name text,
+  current_odometer_km numeric,
+  owner_type text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid;
+  v_normalized_plate text;
+begin
+  v_user_id := auth.uid();
+  if v_user_id is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+
+  v_normalized_plate := regexp_replace(upper(btrim(coalesce(p_plate,''))), '[^A-Z0-9]', '', 'g');
+  if length(v_normalized_plate) not between 2 and 20 then
+    raise exception 'Adj meg legalább 2 érvényes rendszámkaraktert.' using errcode = '22023';
+  end if;
+
+  return query
+  select v.id, v.plate, v.make, v.model, v.display_name,
+         v.current_odometer_km,
+         case when v.owner_user_id is not null then 'Személyes' else 'Céges' end
+  from public.shared_vehicles v
+  where v.normalized_plate = v_normalized_plate
+    and v.status = 'active'
+    and v.owner_user_id is distinct from v_user_id
+  order by v.created_at asc
+  limit 10;
+end;
+$function$;
+
+revoke all on function public.myshift_find_shared_vehicles_by_plate(text)
+  from public, anon;
+grant execute on function public.myshift_find_shared_vehicles_by_plate(text)
+  to authenticated;
+
+comment on column public.shared_vehicles.source_local_vehicle_id is
+  'SAJÁT GARAGE helyi járműazonosítója; kizárólag a tulajdonos idempotens megosztási kapcsolatának fenntartására.';
