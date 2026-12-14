@@ -5208,6 +5208,18 @@ header .connection-status-icon{width:18px!important;height:18px!important;flex:0
  header #saveStatus{font-size:8px!important}
 }
 </style>
+
+<style id="myshift-header-status-hit-target-fix">
+/* Keep stacked header status controls above decorative/header hit layers. */
+header{isolation:isolate!important}
+header .connection-status-group{z-index:30!important;pointer-events:auto!important}
+header .connection-icons-row,
+header .system-health-trigger,
+header #saveStatus{position:relative!important;z-index:31!important;pointer-events:auto!important}
+header .system-health-trigger,
+header #saveStatus{touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
+header:before,header:after{pointer-events:none!important}
+</style>
 </head>
 <body class="myshift-app-sajat">
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
