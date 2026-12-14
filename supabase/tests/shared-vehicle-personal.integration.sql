@@ -13,6 +13,9 @@ declare
   v_request uuid;
   v_request_repeat uuid;
   v_access uuid;
+  v_event uuid;
+  v_current numeric;
+  v_duplicate boolean;
 begin
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   v_vehicle_one := public.myshift_register_personal_shared_vehicle(
