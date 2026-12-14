@@ -158,6 +158,7 @@ begin
   from public.shared_vehicles v
   where v.normalized_plate = v_normalized_plate
     and v.status = 'active'
+    and v.owner_user_id is not null
     and v.owner_user_id is distinct from v_user_id
     and not (
       v.owner_organization_id is not null
