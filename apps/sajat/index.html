@@ -7669,21 +7669,23 @@ function savePersonalWageChange(){
     if(frozen.date<effectiveDate)continue;
     const entry=works.find(x=>x.date===frozen.date);
     if(!entry)continue;
-    const previousRate=window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+    const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="work"&&item.date===entry.date).slice(-1)[0];
+    const previousRate=Number(previousCorrection?.newRate)||Number(frozen.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
     const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
     if(previousRate===newRate)continue;
-    const previousPay=typeof frozen.wageAmount==="number"?frozen.wageAmount:personalWageEntryEstimate(entry,previousRate),newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
+    const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen.wageAmount==="number"?frozen.wageAmount:personalWageEntryEstimate(entry,previousRate)),newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
     workDelta+=delta;
-    correctionEntries.push({kind:"work",date:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta});
+    correctionEntries.push({kind:"work",date:entry.date,entryId:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta});
    }
    for(const frozen of [...(closure.driveEntries||[]),...(closure.lateDriveEntries||[])]){
     if(frozen.date<effectiveDate)continue;
-    const previousRate=window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,frozen.date,settings.rate??3000);
+    const previousCorrection=corrections.flatMap(item=>item.entries||[]).filter(item=>item.kind==="driving"&&item.date===frozen.date&&item.entryId===frozen.id).slice(-1)[0];
+    const previousRate=Number(previousCorrection?.newRate)||Number(frozen.wageRate)||window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,frozen.date,settings.rate??3000);
     const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,frozen.date,settings.rate??3000);
     if(previousRate===newRate)continue;
-    const previousPay=typeof frozen.wageAmount==="number"?frozen.wageAmount:duration(frozen.departure,frozen.arrival)*previousRate,newPay=duration(frozen.departure,frozen.arrival)*newRate,delta=newPay-previousPay;
+    const previousPay=typeof previousCorrection?.newPay==="number"?previousCorrection.newPay:(typeof frozen.wageAmount==="number"?frozen.wageAmount:duration(frozen.departure,frozen.arrival)*previousRate),newPay=duration(frozen.departure,frozen.arrival)*newRate,delta=newPay-previousPay;
     drivingDelta+=delta;
-    correctionEntries.push({kind:"driving",date:frozen.date,previousRate,newRate,previousPay,newPay,delta});
+    correctionEntries.push({kind:"driving",date:frozen.date,entryId:frozen.id,previousRate,newRate,previousPay,newPay,delta});
    }
    if(correctionEntries.length){
     const correction={id:"retro-"+effectiveDate+"-"+Date.now()+"-"+closure.month,month:closure.month,effectiveFrom:effectiveDate,createdAt:new Date().toISOString(),entries:correctionEntries,workDelta,drivingDelta,totalDelta:workDelta+drivingDelta};
