@@ -969,6 +969,9 @@ test("SAJÁT GARAGE közös járműkezelése elkülöníti a naplót és haszná
  assert.ok(html.includes('value="shared:'));
  assert.ok(html.includes('sharedGarageCache?.vehicles'));
  assert.ok(html.includes('function sharedGarageResolveVehicleId(entry)'));
+ assert.ok(html.includes('function sharedGarageClearPanel()'));
+ assert.ok(html.includes('myshiftCloudUser?.id!==uid||sequence!==sharedGarageLoadSequence'));
+
  assert.ok(html.includes('(Number(current.data?.current_odometer_km)||0)+km'));
  assert.ok(html.includes('function stopDriveTracking(cancelled=false)'));
  assert.ok(html.includes('savedDriveEntry.sharedVehicleId=sharedVehicleId'));
