@@ -194,6 +194,7 @@ async function createSharedVehicleBrowserHarness() {
       rpcError: false,
       writes: 0,
       persistResult: true,
+      badgeRenders: 0,
       garageVehicles: [{ id: "local-vehicle-1", sharedVehicleId: "shared-vehicle-1", initialKm: 12000 }],
       drives: [{ vehicleId: "local-vehicle-1", km: 200, sharedOdometerIdempotencyKey: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", sharedOdometerSyncStatus: "pending" }]
     };
@@ -218,11 +219,12 @@ async function createSharedVehicleBrowserHarness() {
       "const window=globalThis; const $=()=>null; " +
       "let garageVehicles=state.garageVehicles,drives=state.drives; " +
       "const myshiftSupabase=state.supabase,myshiftCloudUser={id:'owner-1'}; " +
-      "const persist=()=>{state.writes++;return state.persistResult;}; " +
+      "const persist=()=>{state.writes++;return state.persistResult;}; let personalNotifications=[]; " +
+      "const myshiftCloudCanWriteLocalState=()=>true,renderPersonalNotificationBadge=()=>{state.badgeRenders++;}; " +
       "const garageCurrentKm=v=>Math.max(0,Number(v.initialKm)||0)+drives.filter(d=>d.vehicleId===v.id).reduce((sum,d)=>sum+Math.max(0,Number(d.km)||0),0); " +
       "const garageSafe=v=>String(v); " +
       source +
-      "return {garageSyncDriveToSharedVehicle,garageRetrySharedVehicleOdometerSync};"
+      "return {garageSyncDriveToSharedVehicle,garageRetrySharedVehicleOdometerSync,sharedGarageNotifyRequests,getNotifications:()=>personalNotifications};"
     )(state);
     window.__sharedGarageState = state;
     window.__sharedGarageRun = run;
@@ -315,5 +317,34 @@ test("SAJÁT shared GARAGE browser E2E: másik felhasználó által növelt köz
     assert.equal(result.remoteKm, 10800);
     assert.equal(result.target, 10800);
     assert.equal(result.vehicleId, "shared-vehicle-1");
+  } finally { await h.close(); }
+});
+
+test("SAJÁT shared GARAGE browser E2E: új kérelem, jóváhagyás, elutasítás és visszavonás értesítése duplikációmentes", async () => {
+  const h = await createSharedVehicleBrowserHarness();
+  try {
+    const result = await h.page.evaluate(() => {
+      const state = window.__sharedGarageState;
+      const run = window.__sharedGarageRun;
+      const requests = [
+        { id: "request-pending", status: "pending", owner_user_id: "owner-1", created_at: "2026-12-14T10:00:00Z" },
+        { id: "request-approved", status: "approved", requester_user_id: "owner-1", decided_at: "2026-12-14T10:01:00Z" },
+        { id: "request-rejected", status: "rejected", requester_user_id: "owner-1", decided_at: "2026-12-14T10:02:00Z" },
+        { id: "request-revoked", status: "cancelled", requester_user_id: "owner-1", decided_at: "2026-12-14T10:03:00Z" }
+      ];
+      run.sharedGarageNotifyRequests(requests, "owner-1");
+      const firstCount = run.getNotifications().length;
+      run.sharedGarageNotifyRequests(requests, "owner-1");
+      return {
+        firstCount,
+        finalCount: run.getNotifications().length,
+        titles: run.getNotifications().map(item => item.title),
+        badgeRenders: state.badgeRenders
+      };
+    });
+    assert.equal(result.firstCount, 4);
+    assert.equal(result.finalCount, 4, "ugyanaz a kérelemállapot nem hozhat létre ismételt értesítést");
+    assert.ok(result.titles.some(title => title.includes("visszavonva")));
+    assert.equal(result.badgeRenders, 1);
   } finally { await h.close(); }
 });
