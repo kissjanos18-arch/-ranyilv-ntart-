@@ -264,7 +264,36 @@ alter table public.shared_vehicle_audit_log enable row level security;
 drop policy if exists shared_vehicles_select_access on public.shared_vehicles;
 create policy shared_vehicles_select_access
 on public.shared_vehicles for select to authenticated
-using (public.myshift_can_access_shared_vehicle(id));
+using (
+  public.myshift_is_platform_admin()
+  or owner_user_id = auth.uid()
+  or (
+    owner_organization_id is not null
+    and public.myshift_is_org_manager(owner_organization_id)
+  )
+  or (
+    status = 'active'
+    and exists (
+      select 1
+      from public.shared_vehicle_access a
+      where a.vehicle_id = shared_vehicles.id
+        and a.status = 'active'
+        and (
+          a.user_id = auth.uid()
+          or (
+            a.organization_id is not null
+            and exists (
+              select 1
+              from public.organization_members m
+              where m.organization_id = a.organization_id
+                and m.user_id = auth.uid()
+                and m.status = 'active'
+            )
+          )
+        )
+    )
+  )
+);
 
 drop policy if exists shared_vehicles_insert_owner on public.shared_vehicles;
 create policy shared_vehicles_insert_owner
