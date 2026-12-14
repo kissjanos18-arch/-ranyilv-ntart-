@@ -841,7 +841,7 @@ test("SAJÁT fejléc a KÖZPONTI azonos MYSHIFT wordmarkját, alatta a névsort 
  assert.match(headerCss, /grid-template-columns:max-content 38px/);
  assert.match(headerCss, /grid-column:2!important/);
  assert.match(serviceWorker, /const CACHE_VERSION = "v111"/);
- assert.match(serviceWorker, /"\\.\\/myshift-logo\\.svg"/);
+ assert.ok(serviceWorker.includes('"./myshift-logo.svg"'));
 });
 
 
