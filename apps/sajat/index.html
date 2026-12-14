@@ -8474,7 +8474,7 @@ function renderGarage(){
 }
 
 // --- SAJÁT GARAGE közös járműkezelés ---
-let sharedGarageLoadPromise=null,sharedGarageLoadedForUser=null;
+let sharedGarageLoadPromise=null,sharedGarageLoadedForUser=null,sharedGarageSyncQueues=new Map();
 let sharedGarageCache={vehicles:[],requests:[],access:[]};
 function sharedGarageCreateUuid(){
  if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID();
@@ -8524,8 +8524,8 @@ async function loadSharedGarageData(force=false){
   const failure=vr.error||rr.error||ar.error;
   if(failure){sharedGarageCache.loaded=false;sharedGarageSetStatus("A közös jármű adatbázis-funkció még nem érhető el vagy a betöltés sikertelen. A meglévő személyes GARAGE-adatok változatlanok. "+(failure.message||""),true);return;}
   sharedGarageCache={vehicles:vr.data||[],requests:rr.data||[],access:ar.data||[],loaded:true};
-  sharedGarageNotifyRequests(sharedGarageCache.requests,uid);renderSharedGaragePanel();sharedGarageSetStatus("Közös járműadatok naprakészek.");
-  for(const v of garageVehicles.filter(x=>x.sharedVehicleId))void garageRetrySharedVehicleOdometerSync(v.id);
+  sharedGarageNotifyRequests(sharedGarageCache.requests,uid);renderSharedGaragePanel();sharedGarageSetStatus("Közös járműadatok naprakészek.");renderDriveVehicleOptions();renderGarage();
+  for(const entry of drives.filter(d=>["pending","error"].includes(d.sharedOdometerSyncStatus))){const sharedId=sharedGarageResolveVehicleId(entry);if(sharedId&&sharedGarageCache.vehicles.some(v=>v.id===sharedId))void garageSyncDriveToSharedVehicle(entry);}
  })().catch(e=>sharedGarageSetStatus("A közös járműadatok betöltése sikertelen: "+(e.message||"ismeretlen hiba"),true)).finally(()=>{sharedGarageLoadPromise=null;});
  return sharedGarageLoadPromise;
 }
@@ -8567,24 +8567,43 @@ async function revokeSharedVehicleAccess(accessId){
  if(data!==true){sharedGarageSetStatus("A hozzáférés már nem aktív. Frissítsd a listát.",true);return;}
  sharedGarageSetStatus("A járműhozzáférést visszavontad.");await loadSharedGarageData(true);
 }
-async function garageSyncDriveToSharedVehicle(entry){
- if(!entry||!myshiftSupabase||!myshiftCloudUser?.id)return;
- const v=garageVehicles.find(x=>x.id===entry.vehicleId&&x.sharedVehicleId);if(!v||entry.sharedOdometerSyncStatus==="synced")return;
+function sharedGarageResolveVehicleId(entry){
+ const local=garageVehicles.find(v=>v.id===entry?.vehicleId&&v.sharedVehicleId);
+ return entry?.sharedVehicleId||local?.sharedVehicleId||(String(entry?.vehicleId||"").startsWith("shared:")?String(entry.vehicleId).slice(7):"");
+}
+async function garageSyncDriveToSharedVehicleNow(entry,sharedVehicleId){
+ if(!entry||!myshiftSupabase||!myshiftCloudUser?.id||entry.sharedOdometerSyncStatus==="synced")return;
  if(!entry.sharedOdometerIdempotencyKey){const old=entry.sharedOdometerIdempotencyKey;entry.sharedOdometerIdempotencyKey=sharedGarageCreateUuid();if(!persist()){entry.sharedOdometerIdempotencyKey=old;sharedGarageSetStatus("A közös kilométeróra-szinkron várakozik: az ismétlésbiztos kulcsot nem sikerült helyben menteni.",true);return;}}
  const oldStatus=entry.sharedOdometerSyncStatus;entry.sharedOdometerSyncStatus="pending";if(!persist()){entry.sharedOdometerSyncStatus=oldStatus;sharedGarageSetStatus("A közös kilométeróra-szinkron nem indult el, mert a helyi mentés nem sikerült.",true);return;}
- const target=garageCurrentKm(v),key=entry.sharedOdometerIdempotencyKey;
+ const km=Math.max(0,Number(entry.km)||0),key=entry.sharedOdometerIdempotencyKey;
+ const readCurrent=()=>myshiftSupabase.from("shared_vehicles").select("current_odometer_km").eq("id",sharedVehicleId).maybeSingle();
+ const record=(target)=>myshiftSupabase.rpc("myshift_record_shared_vehicle_odometer",{p_vehicle_id:sharedVehicleId,p_odometer_km:target,p_idempotency_key:key,p_source:"drive_sync",p_note:"Automatikus kilométeróra-frissítés a SAJÁT vezetési bejegyzésből."});
  try{
-  const current=await myshiftSupabase.from("shared_vehicles").select("current_odometer_km").eq("id",v.sharedVehicleId).maybeSingle();if(current.error)throw current.error;
-  if(Number(current.data?.current_odometer_km||0)>=target){entry.sharedOdometerSyncStatus="synced";persist();sharedGarageSetStatus("A közös kilométeróra már legalább ilyen magas értéken áll.");return;}
-  const result=await myshiftSupabase.rpc("myshift_record_shared_vehicle_odometer",{p_vehicle_id:v.sharedVehicleId,p_odometer_km:target,p_idempotency_key:key,p_source:"drive_sync",p_note:"Automatikus szinkron a SAJÁT vezetési bejegyzésből."});
-  if(result.error){const latest=await myshiftSupabase.from("shared_vehicles").select("current_odometer_km").eq("id",v.sharedVehicleId).maybeSingle();if(!latest.error&&Number(latest.data?.current_odometer_km)>=target){entry.sharedOdometerSyncStatus="synced";persist();sharedGarageSetStatus("A közös kilométeróra időközben már frissült.");return;}throw result.error;}
+  const current=await readCurrent();if(current.error)throw current.error;
+  let result=await record((Number(current.data?.current_odometer_km)||0)+km);
+  if(result.error){
+   const latest=await readCurrent();if(latest.error)throw latest.error;
+   result=await record((Number(latest.data?.current_odometer_km)||0)+km);
+   if(result.error)throw result.error;
+  }
   entry.sharedOdometerSyncStatus="synced";persist();sharedGarageSetStatus("A közös kilométeróra frissült.");
+  if(sharedGarageCache.loaded){const refreshed=await readCurrent();if(!refreshed.error){const row=sharedGarageCache.vehicles.find(v=>v.id===sharedVehicleId);if(row)row.current_odometer_km=refreshed.data?.current_odometer_km;renderSharedGaragePanel();renderGarage();}}
  }catch(e){entry.sharedOdometerSyncStatus="error";persist();sharedGarageSetStatus("A személyes vezetési bejegyzés elmentve maradt, de a közös kilométeróra szinkronja nem sikerült. A GARAGE-ban újrapróbálható. "+(e.message||""),true);}
 }
-async function garageRetrySharedVehicleOdometerSync(localId){
- const pending=drives.filter(d=>d.vehicleId===localId&&["pending","error"].includes(d.sharedOdometerSyncStatus));for(const entry of pending)await garageSyncDriveToSharedVehicle(entry);
+function garageSyncDriveToSharedVehicle(entry){
+ const sharedId=sharedGarageResolveVehicleId(entry);if(!sharedId)return Promise.resolve();
+ const previous=sharedGarageSyncQueues.get(sharedId)||Promise.resolve();
+ const task=previous.then(()=>garageSyncDriveToSharedVehicleNow(entry,sharedId),()=>garageSyncDriveToSharedVehicleNow(entry,sharedId));
+ const settled=task.catch(()=>{});sharedGarageSyncQueues.set(sharedId,settled);
+ return task.finally(()=>{if(sharedGarageSyncQueues.get(sharedId)===settled)sharedGarageSyncQueues.delete(sharedId);});
 }
-async function retrySharedVehicleOdometerSync(localId){await garageRetrySharedVehicleOdometerSync(localId);sharedGarageSetStatus("A függő közös kilométeróra-szinkronok ellenőrzése befejeződött.");}
+async function garageRetrySharedVehicleOdometerSync(localOrSharedId){
+ const local=garageVehicles.find(v=>v.id===localOrSharedId);
+ const sharedId=local?.sharedVehicleId||(String(localOrSharedId||"").startsWith("shared:")?String(localOrSharedId).slice(7):"");
+ const pending=drives.filter(d=>["pending","error"].includes(d.sharedOdometerSyncStatus)&&sharedGarageResolveVehicleId(d)===sharedId);
+ for(const entry of pending)await garageSyncDriveToSharedVehicle(entry);
+}
+async function retrySharedVehicleOdometerSync(localOrSharedId){await garageRetrySharedVehicleOdometerSync(localOrSharedId);sharedGarageSetStatus("A függő közös kilométeróra-szinkronok ellenőrzése befejeződött.");}
 
 function resetGarageForm(){["garageName","garagePlate","garageMake","garageModel","garageOdometer","garageServiceKm","garageServiceDate","garageInspectionDate","garageNotes","garageEditId"].forEach(id=>{const el=$(id);if(el)el.value="";});const button=$("garageSaveButton");if(button)button.textContent="+ Jármű mentése";}
 function editGarageVehicle(id){const v=garageVehicles.find(x=>x.id===id);if(!v)return;const values={garageName:v.name||"",garagePlate:v.plate||"",garageMake:v.make||"",garageModel:v.model||"",garageOdometer:Number(v.initialKm)||0,garageServiceKm:Number(v.serviceKm)||"",garageServiceDate:v.serviceDate||"",garageInspectionDate:v.inspectionDate||"",garageNotes:v.notes||"",garageEditId:v.id};Object.entries(values).forEach(([key,value])=>{const el=$(key);if(el)el.value=value;});const button=$("garageSaveButton");if(button)button.textContent="Jármű adatainak mentése";$("garageName")?.focus();document.querySelector("#garage .garage-form-panel")?.scrollIntoView({behavior:"smooth",block:"start"});}
