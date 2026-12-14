@@ -18,6 +18,9 @@ declare
   v_duplicate boolean;
 begin
   perform set_config('request.jwt.claim.sub', v_owner::text, true);
+  if auth.uid() is distinct from v_owner then
+    raise exception 'A PostgreSQL teszt auth.uid() beállítása hibás: %', auth.uid();
+  end if;
   insert into public.shared_vehicles(plate,make,model,owner_user_id,created_by)
   values ('ABC-123','Teszt','Személyautó',v_owner,v_owner)
   returning id into v_personal_vehicle;
