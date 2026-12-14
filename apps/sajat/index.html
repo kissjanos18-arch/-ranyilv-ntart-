@@ -8195,11 +8195,11 @@ $("reportMonthLabel").textContent=new Date(m+"-01T12:00:00").toLocaleDateString(
  let es=monthEntries(m);
  let c=calculate(es);
   let rate=Number(settings.rate??3000);
-let normalPay=c.normal*rate;
-let overtimePay=c.extra*rate*(Number(settings.overtime??150)/100);
-let vacationPay=c.vac*rate;
-let sickPay=c.sick*rate*(Number(settings.sick??70)/100);
-let bonusPay=c.bonus;
+let normalPay=c.normalPay;
+let overtimePay=c.extraPay;
+let vacationPay=c.vacationPay;
+let sickPay=c.sickPay;
+let bonusPay=c.bonusPay;
 let holidayPay=c.holidayPremium;
 
  let workEntries=es.filter(e=>e.category==="Munka");
@@ -8211,7 +8211,7 @@ let holidayPay=c.holidayPremium;
 let driving=drives.filter(e=>e.date.startsWith(m))
  .reduce((s,e)=>s+duration(e.departure,e.arrival),0);
 
-let drivingPay=driving*rate;
+let drivingPay=drives.filter(e=>e.date.startsWith(m)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0);
 
 let kmPay=km*Number(settings.kmRate??7);
 
@@ -9689,7 +9689,7 @@ function exportVaultPDF(withPay){
  const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70); const holidayRate=Number(settings.holiday??100);
  const normalPay=r.c.normalPay,extraPay=r.c.extraPay; const holidayPay=r.c.holidayPremium;
  const vacationPay=r.c.vacationPay,sickPay=r.c.sickPay;
- const drivePay=r.driving*rate,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
+ const drivePay=r.monthDrives.reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
  const moneyRows=withPay?'<h2>Bér és költségek</h2><table><tr><td>Normál munkabér</td><td class="num">'+money(normalPay)+'</td></tr><tr><td>Túlóra ('+otRate+'%)</td><td class="num">'+money(extraPay)+'</td></tr><tr><td>Ünnepnapi pótlék ('+holidayRate+'%, '+fmt(r.c.holidayHours)+' óra)</td><td class="num">'+money(holidayPay)+'</td></tr><tr><td>Szabadság</td><td class="num">'+money(vacationPay)+'</td></tr><tr><td>Betegszabadság ('+sickRate+'%)</td><td class="num">'+money(sickPay)+'</td></tr><tr><td>Bónusz</td><td class="num">'+money(r.c.bonus)+'</td></tr><tr><td>Nettó munkabér</td><td class="num">'+money(r.c.total)+'</td></tr><tr><td>Vezetési idő díja</td><td class="num">'+money(drivePay)+'</td></tr><tr><td>Vezetett kilométer térítése</td><td class="num">'+money(kmPay)+'</td></tr><tr><td>Munkába járás támogatása</td><td class="num">'+money(commutePay)+'</td></tr><tr class="total"><td>Összes várható kifizetés</td><td class="num">'+money(totalPay)+'</td></tr></table><h2>Külön vezetési összesítés</h2><table><tr><td>Vezetési idő</td><td class="num">'+fmt(r.driving)+' óra</td></tr><tr><td>Vezetett távolság</td><td class="num">'+fmt(r.km)+' km</td></tr></table>':"";
@@ -9833,10 +9833,10 @@ function exportPayHTML(){
  let rate=Number(settings.rate??3000);
  let overtimeRate=Number(settings.overtime??150);
  let sickRate=Number(settings.sick??70);
- let normalPay=r.c.normal*rate;
- let overtimePay=r.c.extra*rate*(overtimeRate/100);
- let vacationPay=r.c.vac*rate;
- let sickPay=r.c.sick*rate*(sickRate/100);
+ let normalPay=r.c.normalPay;
+ let overtimePay=r.c.extraPay;
+ let vacationPay=r.c.vacationPay;
+ let sickPay=r.c.sickPay;
  let kmPay=r.km*Number(settings.kmRate??7);
  let commutePay=r.commuteKm*Number(settings.commuteRate??30);
  let total=r.c.total+commutePay;
