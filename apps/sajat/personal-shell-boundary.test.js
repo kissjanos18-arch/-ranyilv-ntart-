@@ -515,7 +515,9 @@ test("SAJÁT active GPS session is restored and cleared only through the authent
  assert.match(restore,/route\.storage\.getItem\("drive_active_session_v1"\)/);
  assert.doesNotMatch(restore,/localStorage\.getItem\(driveGpsStoreKey\)/);
  const stop=html.slice(html.indexOf("function stopDriveTracking("),html.indexOf("function restoreDriveGpsSession("));
- assert.match(stop,/if\(!canPersistSession\)\{driveGpsSession=null;myshiftCloudBlockUnownedLocalWrite\(\);renderDriveGps\(\);return;\}/);\n assert.match(stop,/if\(!persist\(\)\)[\\s\\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);\n assert.ok(stop.indexOf("if(!persist())")<stop.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
+ assert.match(stop,/if\(!canPersistSession\)\{driveGpsSession=null;myshiftCloudBlockUnownedLocalWrite\(\);renderDriveGps\(\);return;\}/);
+ assert.match(stop,/if\(!persist\(\)\)[\s\S]*?driveGpsSession=session;driveGpsSaveSession\(\)/);
+ assert.ok(stop.indexOf("if(!persist())")<stop.indexOf("driveGpsSession=null;driveGpsSaveSession()"));
 });
 
 test("SAJÁT reminder and milestone preferences are read and written in the owner namespace",()=>{
