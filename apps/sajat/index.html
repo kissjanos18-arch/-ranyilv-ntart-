@@ -8345,7 +8345,7 @@ function garageNotifyOnce(id,title,message){
  return true;
 }
 function garageRefreshAutomaticNotifications(){
- let changed=false;
+ const previous=personalNotifications.slice();let changed=false;
  for(const v of garageVehicles){
   const name=v.name||v.plate||"Jármű";
   if(Number(v.serviceKm)>0&&garageCurrentKm(v)>=Number(v.serviceKm))changed=garageNotifyOnce("service-km:"+v.id+":"+v.serviceKm,"Szerviz esedékes",name+" elérte a megadott "+Number(v.serviceKm).toLocaleString("hu-HU")+" km-es szervizértéket.")||changed;
@@ -8354,7 +8354,7 @@ function garageRefreshAutomaticNotifications(){
    if(days<=14){const stage=days<0?"overdue":days===0?"today":days===1?"1day":days<=7?"7day":"14day";const label=days<0?"lejárt":days===0?"ma jár le":days===1?"1 napon belül lejár":days<=7?"7 napon belül lejár":"14 napon belül lejár";changed=garageNotifyOnce("inspection:"+v.id+":"+v.inspectionDate+":"+stage,"Műszaki vizsga figyelmeztetés",name+" műszaki vizsgája "+label+".")||changed;}
   }
  }
- if(changed&&!persist())personalNotifications=personalNotifications.filter(n=>!String(n.id).startsWith("service-km:")&&!String(n.id).startsWith("inspection:"));
+ if(changed&&!persist())personalNotifications=previous;
 }
 function renderDriveVehicleOptions(){const fill=(id,selected)=>{const el=$(id);if(!el)return;const prev=selected??el.value;el.innerHTML='<option value="">Nincs megadva</option>'+garageVehicles.map(v=>'<option value="'+garageSafe(v.id)+'">'+garageSafe(v.name||v.model||"Jármű")+' · '+garageSafe(v.plate||"rendszám nélkül")+'</option>').join("");if(garageVehicles.some(v=>v.id===prev))el.value=prev;};fill("driveVehicle");fill("driveGpsVehicle",driveGpsSession?driveGpsSession.vehicleId:"");}
 function renderGarageServiceReminder(){const host=$("garageServiceAlert");if(!host)return;const due=garageVehicles.filter(v=>garageServiceState(v)||garageInspectionState(v));host.hidden=!due.length;if(due.length)host.innerHTML='<strong>GARAGE · Figyelmeztetés</strong><br>'+due.map(v=>garageSafe(v.name||v.plate)+' ('+garageSafe(v.plate)+')').join(" · ")+' — nyisd meg a GARAGE menüt a részletekért.';}
