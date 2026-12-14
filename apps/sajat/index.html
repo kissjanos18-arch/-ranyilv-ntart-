@@ -7638,15 +7638,53 @@ function closePersonalWageMonth(){
 }
 function savePersonalWageChange(){
  if(!myshiftCloudCanWriteLocalState())return myshiftCloudBlockUnownedLocalWrite();
- const amount=document.getElementById("personalWageAmount"),date=document.getElementById("personalWageDate");
+ const amount=$("personalWageAmount"),date=$("personalWageDate");
+ const effectiveDate=date?.value,rate=Number(amount?.value),todayDate=today();
+ const oldSettings=settings;
+ const oldHistory=window.MYSHIFT_WAGE_HISTORY.normalize(settings.wageHistory,settings.rate??3000);
  let nextHistory;
- try{nextHistory=window.MYSHIFT_WAGE_HISTORY.add(settings.wageHistory,settings.rate??3000,amount?.value,date?.value);}
+ try{nextHistory=window.MYSHIFT_WAGE_HISTORY.add(oldHistory,settings.rate??3000,amount?.value,effectiveDate);}
  catch(error){alert(error.message||"A bérváltozás nem menthető.");return;}
- const oldSettings=settings;settings={...settings,wageHistory:nextHistory,rate:Number(settings.rate??3000)};
- const effectiveDate=date.value,rate=Number(amount.value),todayDate=today();
  const past=effectiveDate<todayDate;
- const confirmText="Új nettó órabér: "+money(rate)+" / óra\nHatálybalépés: "+effectiveDate+"\n\n"+(past?"Ez visszamenőleges módosítás. Az érintett korábbi munkanapok bérét a rendszer az új dátum szerinti szabály alapján újraszámolja. A változás naplózva lesz.":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.")+"\n\nBiztosan mented?";
- if(!confirm(confirmText)){settings=oldSettings;return;}
+ let corrections=Array.isArray(settings.wageCorrections)?settings.wageCorrections.slice():[];
+ const affectedMonths=[];
+ if(past){
+  for(const closure of (settings.wageMonthClosures||[])){
+   const correctionEntries=[];
+   let workDelta=0,drivingDelta=0;
+   for(const frozen of (closure.workEntries||[])){
+    if(frozen.date<effectiveDate)continue;
+    const entry=works.find(x=>x.date===frozen.date);
+    if(!entry)continue;
+    const previousRate=window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,entry.date,settings.rate??3000);
+    const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,entry.date,settings.rate??3000);
+    if(previousRate===newRate)continue;
+    const previousPay=personalWageEntryEstimate(entry,previousRate),newPay=personalWageEntryEstimate(entry,newRate),delta=newPay-previousPay;
+    workDelta+=delta;
+    correctionEntries.push({kind:"work",date:entry.date,category:entry.category,previousRate,newRate,previousPay,newPay,delta});
+   }
+   for(const frozen of (closure.driveEntries||[])){
+    if(frozen.date<effectiveDate)continue;
+    const previousRate=window.MYSHIFT_WAGE_HISTORY.rateAt(oldHistory,frozen.date,settings.rate??3000);
+    const newRate=window.MYSHIFT_WAGE_HISTORY.rateAt(nextHistory,frozen.date,settings.rate??3000);
+    if(previousRate===newRate)continue;
+    const previousPay=duration(frozen.departure,frozen.arrival)*previousRate,newPay=duration(frozen.departure,frozen.arrival)*newRate,delta=newPay-previousPay;
+    drivingDelta+=delta;
+    correctionEntries.push({kind:"driving",date:frozen.date,previousRate,newRate,previousPay,newPay,delta});
+   }
+   if(correctionEntries.length){
+    const correction={id:"retro-"+effectiveDate+"-"+Date.now()+"-"+closure.month,month:closure.month,effectiveFrom:effectiveDate,createdAt:new Date().toISOString(),entries:correctionEntries,workDelta,drivingDelta,totalDelta:workDelta+drivingDelta};
+    try{corrections=window.MYSHIFT_WAGE_ACCOUNTING.appendCorrection(corrections,correction);}
+    catch(error){alert(error.message||"A korrekciós napló nem menthető.");return;}
+    affectedMonths.push({month:closure.month,days:correctionEntries.length,delta:correction.totalDelta});
+   }
+  }
+ }
+ const affectedCount=affectedMonths.reduce((sum,x)=>sum+x.days,0),deltaTotal=affectedMonths.reduce((sum,x)=>sum+x.delta,0);
+ const correctionText=past?"Visszamenőleges módosítás. Lezárt hónapokban érintett napok: "+affectedCount+". Külön korrekcióként megőrzött hónapok: "+(affectedMonths.map(x=>x.month).join(", ")||"nincs lezárt, érintett hónap")+". A lezárt hónapok eredeti összege nem íródik át; a korrekció összege: "+money(deltaTotal)+". A még nyitott hónapok a dátum szerinti új órabérrel számolódnak.":"A kezdődátumtól az új órabérrel számol a MYSHIFT. A korábbi napok bére nem változik.";
+ const confirmText="Új nettó órabér: "+money(rate)+" / óra\nHatálybalépés: "+effectiveDate+"\n\n"+correctionText+"\n\nBiztosan mented?";
+ if(!confirm(confirmText))return;
+ settings={...settings,wageHistory:nextHistory,wageCorrections:corrections,rate:Number(settings.rate??3000)};
  const saved=persist();
  if(!saved||saved.ok!==true){settings=oldSettings;alert("A bérváltozás mentése nem sikerült. Az eredeti béradatok maradtak érvényben.");return;}
  amount.value="";togglePersonalWageForm(false);renderPersonalWage();renderAll();showSaveFeedback("Bérváltozás elmentve");
