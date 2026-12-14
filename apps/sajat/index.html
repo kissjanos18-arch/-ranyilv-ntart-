@@ -8307,12 +8307,17 @@ function stopDriveTracking(cancelled=false){
   session.driveId=driveId;
   const alreadySaved=drives.some(entry=>entry&&entry.id===driveId);
   if(!alreadySaved)drives.push({id:driveId,date:session.date,km:Number(session.km.toFixed(2)),departure:hh(start),arrival:hh(end),note:"GPS útvonal",route:session.route,vehicleId:session.vehicleId||"",projectName:session.projectName||""});
+  const savedDriveEntry=drives.find(entry=>entry&&entry.id===driveId);
+  const linkedSharedVehicle=garageVehicles.find(v=>v.id===savedDriveEntry?.vehicleId&&v.sharedVehicleId);
+  const sharedVehicleId=linkedSharedVehicle?.sharedVehicleId||(String(savedDriveEntry?.vehicleId||"").startsWith("shared:")?String(savedDriveEntry.vehicleId).slice(7):"");
+  if(sharedVehicleId){savedDriveEntry.sharedVehicleId=sharedVehicleId;savedDriveEntry.sharedOdometerIdempotencyKey=savedDriveEntry.sharedOdometerIdempotencyKey||sharedGarageCreateUuid();savedDriveEntry.sharedOdometerSyncStatus=savedDriveEntry.sharedOdometerSyncStatus||"pending";}
   if(!persist()){
    if(!alreadySaved){const index=drives.findIndex(entry=>entry&&entry.id===driveId);if(index>=0)drives.splice(index,1);}
    driveGpsSession=session;driveGpsSaveSession();renderDriveGps();
    myshiftCloudStatus("A GPS-útvonal mentése nem sikerült; a rögzített útvonalat megőriztem.",true);
    return;
   }
+  if(sharedVehicleId)void garageSyncDriveToSharedVehicle(savedDriveEntry);
   garageRefreshAutomaticNotifications();renderPersonalNotificationBadge();
   driveGpsSession=null;driveGpsSaveSession();
   renderDrives();renderMonthly();showSaveFeedback("GPS-útvonal elmentve a vezetési naplóba");
