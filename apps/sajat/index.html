@@ -7597,9 +7597,11 @@ function savePersonalWageChange(){
  if(!saved||saved.ok!==true){settings=oldSettings;alert("A bérváltozás mentése nem sikerült. Az eredeti béradatok maradtak érvényben.");return;}
  amount.value="";togglePersonalWageForm(false);renderPersonalWage();renderAll();showSaveFeedback("Bérváltozás elmentve");
 }
-\nfunction loadSettings(){
+
+function loadSettings(){
  $("employeeName").value=settings.name||"Felhasználó";
- $("hourlyRate").value=settings.rate??3000;\n renderPersonalWage();
+ $("hourlyRate").value=settings.rate??3000;
+ renderPersonalWage();
  $("overtimePercent").value=settings.overtime??150;
  $("sickPercent").value=settings.sick??70;
  $("holidayPercent").value=settings.holiday??100;
@@ -9685,8 +9687,8 @@ function exportVaultPDF(withPay){
  const month=$("statsMonth")?.value||$("vaultReportMonth")?.value||currentMonth();
  const r=reportSummary(month);
  const rate=Number(settings.rate??3000),otRate=Number(settings.overtime??150),sickRate=Number(settings.sick??70); const holidayRate=Number(settings.holiday??100);
- const normalPay=r.c.normal*rate,extraPay=r.c.extra*rate*otRate/100; const holidayPay=r.c.holidayPremium;
- const vacationPay=r.c.vac*rate,sickPay=r.c.sick*rate*sickRate/100;
+ const normalPay=r.c.normalPay,extraPay=r.c.extraPay; const holidayPay=r.c.holidayPremium;
+ const vacationPay=r.c.vacationPay,sickPay=r.c.sickPay;
  const drivePay=r.driving*rate,kmPay=r.km*Number(settings.kmRate??7),commutePay=r.commuteKm*Number(settings.commuteRate??30);
  const totalPay=r.c.total+drivePay+kmPay+commutePay;
  const rows=r.es.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+reportEscape(e.date)+'</td><td>'+reportEscape(e.category==="Munka"?(e.workplace||"Munka"):(e.category||""))+'</td><td>'+(e.category==="Munka"?reportEscape(e.start||"")+"–"+reportEscape(e.end||""):"")+'</td><td class="num">'+(e.category==="Munka"?fmt(hours(e))+" óra":fmt(Number(e.leaveHours)||0)+" óra")+'</td></tr>').join("");
