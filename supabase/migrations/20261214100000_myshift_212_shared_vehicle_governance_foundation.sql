@@ -362,6 +362,63 @@ create trigger myshift_guard_shared_vehicle_identity
 before update on public.shared_vehicles
 for each row execute function public.myshift_guard_shared_vehicle_identity();
 
+-- A jármű létrehozása és adatainak módosítása is bekerül az auditnaplóba.
+create or replace function public.myshift_audit_shared_vehicle_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid;
+begin
+  v_actor := coalesce(auth.uid(), new.created_by);
+  if tg_op = 'INSERT' then
+    insert into public.shared_vehicle_audit_log (
+      vehicle_id, actor_user_id, operation, details
+    ) values (
+      new.id, v_actor, 'vehicle_created',
+      pg_catalog.jsonb_build_object(
+        'plate', new.plate,
+        'make', new.make,
+        'model', new.model,
+        'owner_user_id', new.owner_user_id,
+        'owner_organization_id', new.owner_organization_id
+      )
+    );
+  elsif tg_op = 'UPDATE' and (
+    old.plate is distinct from new.plate
+    or old.make is distinct from new.make
+    or old.model is distinct from new.model
+    or old.display_name is distinct from new.display_name
+    or old.note is distinct from new.note
+    or old.status is distinct from new.status
+  ) then
+    insert into public.shared_vehicle_audit_log (
+      vehicle_id, actor_user_id, operation, details
+    ) values (
+      new.id, v_actor, 'vehicle_updated',
+      pg_catalog.jsonb_build_object(
+        'old', pg_catalog.jsonb_build_object(
+          'plate', old.plate, 'make', old.make, 'model', old.model,
+          'display_name', old.display_name, 'note', old.note, 'status', old.status
+        ),
+        'new', pg_catalog.jsonb_build_object(
+          'plate', new.plate, 'make', new.make, 'model', new.model,
+          'display_name', new.display_name, 'note', new.note, 'status', new.status
+        )
+      )
+    );
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function public.myshift_audit_shared_vehicle_change() from public, anon, authenticated;
+drop trigger if exists myshift_audit_shared_vehicle_change on public.shared_vehicles;
+create trigger myshift_audit_shared_vehicle_change
+after insert or update on public.shared_vehicles
+for each row execute function public.myshift_audit_shared_vehicle_change();
+
 -- Kérelem létrehozása: a cél-tulajdonost a szerver olvassa ki, a kliens nem
 -- adhat meg tetszőleges jóváhagyót vagy tulajdonost.
 create or replace function public.myshift_request_shared_vehicle_access(
@@ -438,6 +495,65 @@ $function$;
 revoke all on function public.myshift_request_shared_vehicle_access(uuid,text,uuid,text)
   from public, anon;
 grant execute on function public.myshift_request_shared_vehicle_access(uuid,text,uuid,text)
+  to authenticated;
+
+-- A kérelmező vagy a kérelmező szervezet jogosult vezetője visszavonhatja
+-- a még függő kérelmet; a döntés naplózott.
+create or replace function public.myshift_cancel_shared_vehicle_request(
+  p_request_id uuid,
+  p_reason text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_request public.shared_vehicle_requests%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Bejelentkezés szükséges.' using errcode = '42501';
+  end if;
+
+  select * into v_request
+  from public.shared_vehicle_requests
+  where id = p_request_id
+  for update;
+
+  if not found or v_request.status <> 'pending' then
+    return false;
+  end if;
+
+  if v_request.requester_user_id is distinct from auth.uid()
+     and (
+       v_request.requester_organization_id is null
+       or not public.myshift_is_org_manager(v_request.requester_organization_id)
+     )
+     and not public.myshift_is_platform_admin() then
+    raise exception 'Csak a kérelmező vagy a kérelmező cég vezetője vonhatja vissza a kérelmet.'
+      using errcode = '42501';
+  end if;
+
+  update public.shared_vehicle_requests
+  set status = 'cancelled',
+      decision_note = nullif(left(coalesce(p_reason,''),1000),''),
+      decided_by = auth.uid(),
+      decided_at = pg_catalog.now()
+  where id = v_request.id;
+
+  insert into public.shared_vehicle_audit_log (
+    vehicle_id, request_id, actor_user_id, operation, details
+  ) values (
+    v_request.vehicle_id, v_request.id, auth.uid(), 'access_request_cancelled',
+    pg_catalog.jsonb_build_object('reason', nullif(left(coalesce(p_reason,''),1000),''))
+  );
+
+  return true;
+end;
+$function$;
+revoke all on function public.myshift_cancel_shared_vehicle_request(uuid,text)
+  from public, anon;
+grant execute on function public.myshift_cancel_shared_vehicle_request(uuid,text)
   to authenticated;
 
 -- Jóváhagyás: magánjárműnél a tulajdonos, céges járműnél a céges vezető,
