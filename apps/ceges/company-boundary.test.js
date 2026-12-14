@@ -1194,7 +1194,7 @@ test("CÉGES navigation provides a desktop sidebar and a responsive mobile group
 test("company shell hides inactive panels and the authentication card after sign-in", () => {
   const shellCss = fs.readFileSync(path.join(root, "company-shell.css"), "utf8");
   assert.ok(shellCss.includes(".hidden{display:none!important}") || (shellCss.includes(".hidden") && shellCss.includes("display:none!important")));
-  assert.ok(bootstrap.includes('auth?.classList.add("hidden")'));
+  assert.ok(moduleSource.includes('$("companyAuthPanel")?.classList.add("hidden")'));
   assert.ok(moduleSource.includes('section=>{section.classList.add("hidden")'));
   assert.ok(moduleSource.includes('myshiftCompanyShowPage("home")'));
 });
