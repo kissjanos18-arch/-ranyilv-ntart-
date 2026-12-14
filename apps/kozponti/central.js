@@ -435,9 +435,38 @@
           }
         }
       });
+      let initializationRetryInFlight = false;
+      async function retryCentralInitialization() {
+        if (initializationRetryInFlight || window.MYSHIFT_RUNTIME.ready) return;
+        initializationRetryInFlight = true;
+        try {
+          await window.MYSHIFT_RUNTIME.initialize();
+        } catch (error) {
+          // A getSession átmeneti hálózati hibája nem bizonyít kijelentkezést.
+          // A sessiont nem töröljük, és a következő online/újranyitási eseménynél
+          // újra megpróbáljuk a biztonságos session-ellenőrzést.
+          if (!window.MYSHIFT_RUNTIME.ready) {
+            status("A munkamenet ellenőrzése átmenetileg nem sikerült. Ellenőrizd a kapcsolatot; a központi felület zárolva marad, és újrapróbálkozik.", true);
+          }
+          console.error("MYSHIFT központi munkamenet-ellenőrzés:", error);
+        } finally {
+          initializationRetryInFlight = false;
+        }
+      }
       window.MYSHIFT_RUNTIME.subscribe(applySession);
+      window.addEventListener("online", retryCentralInitialization);
+      window.addEventListener("pageshow", retryCentralInitialization);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") retryCentralInitialization();
+      });
       window.MYSHIFT_RUNTIME.initialize().catch(error => {
-        showSignedOut("A biztonságos kapcsolat nem érhető el.");
+        // Ne mutassunk hamis kijelentkezést egy átmeneti getSession hibára.
+        // Ha az Auth esemény közben már helyreállította a sessiont, a listener
+        // intézi a jogosultságellenőrzést; egyébként az online/pageshow
+        // események újrapróbálják az inicializálást.
+        if (!window.MYSHIFT_RUNTIME.ready) {
+          status("A biztonságos kapcsolat átmenetileg nem érhető el. A központi felület zárolva marad; kapcsolat-helyreálláskor újrapróbálkozik.", true);
+        }
         console.error("MYSHIFT központi indítás:", error);
       });
     })();
