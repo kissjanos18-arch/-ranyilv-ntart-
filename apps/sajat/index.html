@@ -9793,12 +9793,12 @@ function myshiftHealthRow(name,state,detail){return '<div class="system-health-i
 function myshiftRefreshSystemHealth(){
  const list=document.getElementById("systemHealthItems"),summary=document.getElementById("systemHealthSummary"),trigger=document.querySelector(".system-health-trigger-dot");if(!list)return;
  const online=navigator.onLine;
- const save=document.getElementById("saveStatus"),saveState=save?.dataset.state||"saved",saveText=(save?.textContent||"Mentési állapot nem érhető el").replace(/^●\\s*/, "");
+ const save=document.getElementById("saveStatus"),saveState=save?.dataset.state||(save?"unknown":"missing"),saveText=(save?.textContent||"Mentési állapot nem érhető el").replace(/^●\\s*/, "");
  const cloud=document.getElementById("cloudConnectionStatus"),cloudText=document.getElementById("cloudConnectionStatusText")?.textContent||"Felhőszinkron állapota nem érhető el";
  const cloudState=cloud?.classList.contains("is-error")?"error":cloud?.classList.contains("is-pending")?"warn":cloud?.classList.contains("is-synced")?"ok":"warn";
  const rows=[];
  rows.push(myshiftHealthRow("Internetkapcsolat",online?"ok":"error",online?"A böngésző online állapotot jelez.":"Nincs internetkapcsolat. A helyi funkciók ettől még elérhetők lehetnek."));
- rows.push(myshiftHealthRow("Helyi mentés",saveState==="error"?"error":saveState==="pending"?"warn":"ok",saveText));
+ rows.push(myshiftHealthRow("Helyi mentés",saveState==="error"?"error":saveState==="pending"||saveState==="unknown"||saveState==="missing"?"warn":"ok",saveText));
  rows.push(myshiftHealthRow("Felhőszinkron",cloudState,cloudText));
  let storageState=("indexedDB" in window)?"ok":"error";rows.push(myshiftHealthRow("Helyi adatbázis API",storageState,storageState==="ok"?"A böngésző IndexedDB felülete elérhető. Ez önmagában nem igazolja az adatok mentését.":"Az IndexedDB nem érhető el ebben a böngészőben."));
  const swPromise=("serviceWorker" in navigator)?navigator.serviceWorker.getRegistration().then(reg=>{if(reg?.active)return {state:"ok",detail:"Az offline alkalmazás aktív."};if(reg?.installing||reg?.waiting)return {state:"warn",detail:"Az offline alkalmazás frissítése vagy aktiválása folyamatban van."};return {state:"warn",detail:"Nincs aktív service worker regisztráció."};}).catch(()=>({state:"error",detail:"Az offline szolgáltatás állapota nem olvasható."})):Promise.resolve({state:"warn",detail:"A böngésző nem támogatja a service workert."});
