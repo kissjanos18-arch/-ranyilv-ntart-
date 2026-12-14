@@ -7597,7 +7597,7 @@ function personalWageEntryEstimate(entry,rate){
  if(entry.category==="Betegszabadság")return (Number(entry.leaveHours)||0)*rate*sickRate/100;
  return 0;
 }
-function personalWageDriveKey(entry){return [entry.date,entry.departure,entry.arrival,entry.km??entry.endKm??""].join("|");}
+function personalWageDriveKey(entry){return entry.id?String(entry.id):[entry.date,entry.departure,entry.arrival,entry.km??entry.endKm??""].join("|");}
 function personalWageMonthView(month,entries){
  const closure=window.MYSHIFT_WAGE_ACCOUNTING.findClosure(settings.wageMonthClosures,month);
  if(!closure)return {payroll:calculate(entries),drivingPay:drives.filter(e=>e.date.startsWith(month)).reduce((sum,e)=>sum+duration(e.departure,e.arrival)*personalWageRateAt(e.date),0),closure:null,correctionAmount:0};
