@@ -66,11 +66,11 @@ async function createBrowserHarness() {
       "const myshiftCloudCanWriteLocalState=()=>state.canWrite;" +
       "const persist=()=>{state.writes++;return state.persistResult;};" +
       garageSource +
-      "return {garageCurrentKm,garageServiceRemainingKm,garageInspectionDaysLeft,garageNotifyOnce,garageRefreshAutomaticNotifications};"
+      "return {garageCurrentKm,garageServiceRemainingKm,garageInspectionDaysLeft,garageNotifyOnce,garageRefreshAutomaticNotifications,getNotifications:()=>personalNotifications};"
     )(state);
     window.__garageRefresh = () => window.__garageRun.garageRefreshAutomaticNotifications();
     window.__garageSnapshot = () => ({
-      notifications: state.personalNotifications.map(n => ({ id: n.id, title: n.title, message: n.message, read: n.read })),
+      notifications: window.__garageRun.getNotifications().map(n => ({ id: n.id, title: n.title, message: n.message, read: n.read })),
       writes: state.writes
     });
   }, { garageSource, notifySource });
