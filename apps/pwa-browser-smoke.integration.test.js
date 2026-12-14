@@ -608,6 +608,7 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
     await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
     await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "UI Jogosultság Teszt");
+    await page.locator('nav button.mobile-group-toggle[aria-label="Rendszer menü"]').click();
     await page.locator('nav button[data-page="settings"]').click();
     await page.waitForFunction(() => document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden") === false);
     const mobileLayout = await page.evaluate(() => ({
