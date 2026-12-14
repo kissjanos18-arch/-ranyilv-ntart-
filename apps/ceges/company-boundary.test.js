@@ -1189,3 +1189,19 @@ test("CÉGES navigation provides a desktop sidebar and a responsive mobile group
   assert.match(shellCss, /@media\(max-width:760px\)/);
   assert.match(shellCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+
+test("company shell hides inactive panels and the authentication card after sign-in", () => {
+  const shellCss = fs.readFileSync(path.join(root, "company-shell.css"), "utf8");
+  assert.ok(shellCss.includes(".hidden{display:none!important}") || (shellCss.includes(".hidden") && shellCss.includes("display:none!important")));
+  assert.ok(moduleSource.includes('$("companyAuthPanel")?.classList.add("hidden")'));
+  assert.ok(moduleSource.includes('queryAll(".page").forEach(section=>{'));
+  assert.ok(moduleSource.includes('section.classList.add("hidden")'));
+  assert.ok(moduleSource.includes('myshiftCompanyShowPage("home")'));
+});
+
+test("company navigation permission selectors target the actual glass navigation", () => {
+  assert.ok(moduleSource.includes('querySelector("nav.glass-nav .garage-nav-group")'));
+  assert.ok(moduleSource.includes('querySelector(\'nav.glass-nav button[data-page="inspection-expiries"]\')'));
+  assert.ok(!moduleSource.includes(".company-shell-nav"));
+});
