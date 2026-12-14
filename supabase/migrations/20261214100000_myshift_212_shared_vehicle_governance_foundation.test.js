@@ -53,6 +53,19 @@ test("access requests use server-side approval and cross-company approval requir
   assert.ok(lower.includes("owner_user_id <> auth.uid()"));
 });
 
+test("access revocation is server-authorized and audit logged", () => {
+  assert.ok(lower.includes("function public.myshift_revoke_shared_vehicle_access"));
+  assert.ok(lower.includes("set status = 'revoked'"));
+  assert.ok(lower.includes("'access_revoked'"));
+});
+
+test("deleted users do not leave stale direct grants, while historical actor ids remain auditable", () => {
+  assert.ok(lower.includes("user_id uuid references auth.users(id) on delete cascade"));
+  assert.ok(lower.includes("requester_user_id uuid references auth.users(id) on delete set null"));
+  assert.ok(lower.includes("requester fiókja már nem aktív"));
+  assert.ok(lower.includes("owner_user_id uuid references auth.users(id) on delete restrict"));
+});
+
 test("odometer writes are serialized, monotonic and idempotent", () => {
   assert.ok(lower.includes("function public.myshift_record_shared_vehicle_odometer"));
   assert.ok(lower.includes("for update"));
