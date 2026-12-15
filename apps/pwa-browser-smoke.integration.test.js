@@ -830,6 +830,23 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     expandedGroupCount: 0,
     visibleRootPanels: ["companyJobFilePanel"]
   });
+
+  await page.locator('nav.glass-nav > button.mobile-group-toggle[aria-label="Rendszer menü"]').click();
+  await page.locator('nav.glass-nav button[data-page="settings"]').click();
+  await page.waitForFunction(() => document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden") === false);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const settingsNavigation = await page.evaluate(() => ({
+    settingsVisible: !document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden"),
+    activeRoute: document.querySelector('nav.glass-nav button[data-page="settings"]')?.getAttribute("aria-current"),
+    systemGroupExpanded: document.querySelector('nav.glass-nav > button.mobile-group-toggle[aria-label="Rendszer menü"]')?.getAttribute("aria-expanded") === "true",
+    expandedGroupCount: document.querySelectorAll("nav.glass-nav > .nav-group.mobile-open").length
+  }));
+  assert.deepEqual(settingsNavigation, {
+    settingsVisible: true,
+    activeRoute: "page",
+    systemGroupExpanded: false,
+    expandedGroupCount: 0
+  }, "selecting Beállítások on mobile must close the Rendszer submenu after navigation completes");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => window.showPage("job-file"));
   const desktop = await page.evaluate(() => {
