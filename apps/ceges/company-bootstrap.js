@@ -46,10 +46,13 @@
         });
         nav.insertBefore(toggle,group);
       });
+      // Capture the route selection before inline onclick handlers run. This guarantees
+      // that a mobile submenu is closed even when a page handler stops bubbling later.
       nav.addEventListener("click",event=>{
         const pageButton=event.target.closest("button[data-page]");if(!pageButton)return;
-        const mobile=window.matchMedia("(max-width:760px)").matches;syncMobileActiveGroup(pageButton.dataset.page,!mobile,mobile);
-      });
+        const mobile=window.matchMedia("(max-width:760px)").matches;
+        syncMobileActiveGroup(pageButton.dataset.page,!mobile,mobile);
+      },true);
       syncMobileActiveGroup("home",true);
     }
     function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);const mobile=window.matchMedia("(max-width:760px)").matches;syncMobileActiveGroup(page,!mobile,mobile);}
