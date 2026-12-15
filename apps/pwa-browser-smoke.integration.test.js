@@ -664,6 +664,24 @@ test("CÉGES mounts real workspace UI with owner controls and hides them for act
     await page.locator('nav button.mobile-group-toggle[aria-label="Rendszer menü"]').click();
     await page.locator('nav button[data-page="settings"]').click();
     await page.waitForFunction(() => document.querySelector("#companySettingsOverviewPanel")?.classList.contains("hidden") === false);
+    const navigationState = await page.evaluate(() => ({
+      openGroups: document.querySelectorAll("nav.glass-nav .nav-group.mobile-open").length,
+      expandedGroups: document.querySelectorAll('nav.glass-nav .mobile-group-toggle[aria-expanded="true"]').length,
+      activePage: document.querySelector('nav.glass-nav button[data-page="settings"]')?.getAttribute("aria-current"),
+      pageTitle: document.querySelector("#companyWorkspacePageTitle")?.textContent,
+      pageDescription: document.querySelector("#companyWorkspacePageDescription")?.textContent,
+      redundantHeadingDisplay: getComputedStyle(document.querySelector("#companySettingsOverviewPanel .timeline-page-head")).display,
+      designStylesheetLoaded: [...document.styleSheets].some(sheet => sheet.href?.includes("company-design-system.css"))
+    }));
+    assert.deepEqual(navigationState, {
+      openGroups: 0,
+      expandedGroups: 0,
+      activePage: "page",
+      pageTitle: "Céges beállítások",
+      pageDescription: "A jogosultságnak megfelelő céges beállítások és adminisztráció.",
+      redundantHeadingDisplay: "none",
+      designStylesheetLoaded: true
+    }, "mobile route selection must close the submenu and show one consistent page heading");
     const mobileLayout = await page.evaluate(() => ({
       viewportWidth: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth
