@@ -73,6 +73,22 @@ body.myshift-company-active #company-workspace .hidden{display:none!important}
   letter-spacing:1.1px;
 }
 
+/* The workspace header is the single page title. Inner route headers become
+   compact action bars, avoiding two competing titles on every feature page. */
+#company-workspace .timeline-page-head>div:first-child{display:none}
+#company-workspace .timeline-page-head{
+  justify-content:flex-end;
+  padding:0 0 13px;
+  margin:0 0 15px;
+  border:0;
+  border-bottom:1px solid var(--company-line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+#company-workspace .timeline-page-head:not(:has(>.timeline-date-nav)):not(:has(>button)){display:none}
+#company-workspace .garage-intro{display:none}
+
 /* Feature pages keep their own content, but use the same title hierarchy. */
 #company-workspace .timeline-page-head,
 #company-workspace .garage-intro,
