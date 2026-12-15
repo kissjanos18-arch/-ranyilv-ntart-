@@ -3029,6 +3029,8 @@ function myshiftCompanyShowPage(page){
  if(!routes[page])page="home";
  const pageTitle=$("companyWorkspacePageTitle");
  if(pageTitle)pageTitle.textContent=routes[page].title;
+ const pageDescription=$("companyWorkspacePageDescription");
+ if(pageDescription)pageDescription.textContent=routes[page].description;
  queryAll(".page").forEach(section=>{
   section.classList.add("hidden");
   section.style.setProperty("display","none","important");
