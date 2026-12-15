@@ -55,6 +55,21 @@ test("SAJÁT entry no longer contains legacy company function declarations", () 
   assert.doesNotMatch(personal, /\bmyshiftCompany[A-Za-z0-9_$]*\s*\(/);
 });
 
+test("CÉGES mobile navigation closes its expanded group after route selection",()=>{
+ assert.match(bootstrap,/function syncMobileActiveGroup\(page,expandActiveGroup=true,closeGroups=false\)/);
+ assert.match(bootstrap,/const shouldOpen=expandActiveGroup&&active/);
+ assert.match(bootstrap,/syncMobileActiveGroup\(pageButton\.dataset\.page,false,true\)/);
+ assert.match(bootstrap,/function showPage\(page\)[\s\S]*?syncMobileActiveGroup\(page,false,true\)/);
+});
+test("CÉGES pages use the shared page-description slot and unified design layer",()=>{
+ assert.ok(entry.includes("./company-design-system.css"));
+ assert.ok(workspace.includes('id="companyWorkspacePageDescription"'));
+ assert.match(moduleSource,/companyWorkspacePageDescription/);
+ const design=fs.readFileSync(path.join(root,"company-design-system.css"),"utf8");
+ assert.match(design,/company-workspace-page-description/);
+ assert.match(design,/timeline-page-head/);
+ assert.match(design,/company-employee-home-card/);
+});
 test("company bootstrap does not retain the removed empty workspace-switcher stub", () => {
   assert.doesNotMatch(bootstrap, /function\s+myshiftCloseWorkspaceSwitcher\s*\(/);
 });
@@ -506,7 +521,8 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
   assert.match(shell,/safe-area-inset-top/);
  assert.match(worker,/"\.\/company-base\.css"/);
  assert.match(worker,/"\.\/company-shell\.css"/);
- assert.match(worker,/CACHE_VERSION\s*=\s*"v41"/);
+ assert.match(worker,/"\.\/company-design-system\.css"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v42"/);
 });
 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
