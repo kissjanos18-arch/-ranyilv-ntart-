@@ -48,11 +48,11 @@
       });
       nav.addEventListener("click",event=>{
         const pageButton=event.target.closest("button[data-page]");if(!pageButton)return;
-        syncMobileActiveGroup(pageButton.dataset.page,false,true);
+        const mobile=window.matchMedia("(max-width:760px)").matches;syncMobileActiveGroup(pageButton.dataset.page,!mobile,mobile);
       });
       syncMobileActiveGroup("home",true);
     }
-    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);syncMobileActiveGroup(page,false,true);}
+    function showPage(page){if(typeof myshiftCompanyShowPage==="function")myshiftCompanyShowPage(page);const mobile=window.matchMedia("(max-width:760px)").matches;syncMobileActiveGroup(page,!mobile,mobile);}
     async function myshiftCompanySignIn(){
       const email=document.getElementById("companyLoginEmail")?.value.trim(),password=document.getElementById("companyLoginPassword")?.value||"";
       if(!email||!password){myshiftCloudStatus("Add meg az e-mail-címedet és a jelszavadat.",true);return;}
