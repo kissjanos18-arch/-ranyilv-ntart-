@@ -1,0 +1,322 @@
+/* MYSHIFT CÉGES — unified page design layer.
+   Loaded after the legacy feature styles so shared page chrome is consistent
+   without replacing feature-specific calendars, maps, charts or data layouts. */
+
+:root{
+  --company-page-bg:#090b12;
+  --company-surface:#151b26;
+  --company-surface-raised:#1b2230;
+  --company-surface-soft:rgba(255,255,255,.035);
+  --company-line:rgba(255,255,255,.09);
+  --company-line-strong:rgba(255,255,255,.15);
+  --company-text:#f3f5fa;
+  --company-muted:#a3aabc;
+  --company-red:#ff304f;
+  --company-radius:16px;
+  --company-radius-small:11px;
+  --company-page-gap:18px;
+}
+
+body.myshift-company-active #company-workspace{
+  width:100%;
+  max-width:1600px;
+  margin:0 auto;
+  min-width:0;
+  color:var(--company-text);
+}
+body.myshift-company-active #company-workspace *{min-width:0}
+body.myshift-company-active #company-workspace .hidden{display:none!important}
+
+/* One page heading pattern, shared by every route. */
+#company-workspace .company-workspace-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:20px;
+  margin:0 0 var(--company-page-gap);
+  padding:clamp(18px,2.4vw,28px);
+  border:1px solid var(--company-line);
+  border-left:3px solid var(--company-red);
+  border-radius:var(--company-radius);
+  background:linear-gradient(115deg,rgba(255,48,79,.105),rgba(255,255,255,.025) 55%,rgba(255,255,255,.012));
+}
+#company-workspace .company-workspace-heading-copy{display:grid;gap:7px}
+#company-workspace #companyWorkspacePageTitle{
+  margin:0;
+  color:var(--company-text);
+  font-size:clamp(23px,2.4vw,31px);
+  line-height:1.16;
+  font-weight:850;
+  letter-spacing:-.7px;
+}
+#company-workspace .company-workspace-page-description{
+  max-width:760px;
+  margin:0;
+  color:var(--company-muted);
+  font-size:13px;
+  line-height:1.65;
+}
+#company-workspace .company-workspace-heading-copy>p:not(.company-workspace-page-description){
+  margin:0;
+  color:#c1c7d3;
+  font-size:11px;
+}
+#company-workspace .company-workspace-page-tag{
+  flex:0 0 auto;
+  padding:7px 10px;
+  border:1px solid var(--company-line);
+  border-radius:999px;
+  background:rgba(8,11,18,.4);
+  color:#ff9aaa;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:1.1px;
+}
+
+/* The workspace header is the single page title. Inner route headers become
+   compact action bars, avoiding two competing titles on every feature page. */
+#company-workspace .timeline-page-head>div:first-child{display:none}
+#company-workspace .timeline-page-head{
+  justify-content:flex-end;
+  padding:0 0 13px;
+  margin:0 0 15px;
+  border:0;
+  border-bottom:1px solid var(--company-line);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+#company-workspace .timeline-page-head:not(:has(>.timeline-date-nav)):not(:has(>button)){display:none}
+#company-workspace .garage-intro{display:none}
+
+/* Feature pages keep their own content, but use the same title hierarchy. */
+#company-workspace .timeline-page-head,
+#company-workspace .garage-intro,
+#company-workspace .drive-motion-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:18px;
+  margin:0 0 var(--company-page-gap);
+  padding:clamp(17px,2.1vw,24px);
+  border:1px solid var(--company-line);
+  border-radius:var(--company-radius);
+  background:linear-gradient(120deg,rgba(255,48,79,.075),rgba(255,255,255,.025) 62%);
+}
+#company-workspace .timeline-page-head h2,
+#company-workspace .garage-intro h3,
+#company-workspace .drive-motion-top h3{
+  margin:4px 0 7px;
+  color:var(--company-text);
+  font-size:clamp(20px,2vw,26px);
+  line-height:1.2;
+  font-weight:820;
+  letter-spacing:-.45px;
+}
+#company-workspace .timeline-page-head .timeline-lead,
+#company-workspace .garage-intro p,
+#company-workspace .drive-motion-top p{
+  max-width:760px;
+  margin:0;
+  color:var(--company-muted);
+  font-size:13px;
+  line-height:1.65;
+}
+#company-workspace .timeline-eyebrow,
+#company-workspace .garage-kicker,
+#company-workspace .drive-motion-kicker,
+#company-workspace .company-workspace-kicker{
+  color:#ff8295;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:1.45px;
+}
+
+/* Consistent cards and section spacing. */
+#company-workspace .panel,
+#company-workspace .company-route-panel{
+  border-color:var(--company-line);
+  border-radius:var(--company-radius);
+  background:linear-gradient(150deg,rgba(25,31,43,.96),rgba(15,20,29,.97));
+  box-shadow:0 8px 26px rgba(0,0,0,.13);
+}
+#company-workspace>.panel,
+#company-workspace>.company-route-panel{margin:0 0 var(--company-page-gap)}
+#company-workspace .panel .panel{
+  border-color:rgba(255,255,255,.075);
+  border-radius:13px;
+  background:rgba(7,11,18,.25);
+  box-shadow:none;
+}
+#company-workspace .panel h3,
+#company-workspace .panel h4{
+  color:var(--company-text);
+  line-height:1.3;
+}
+#company-workspace .panel h3{font-size:clamp(16px,1.4vw,19px)}
+#company-workspace .panel h4{font-size:14px}
+#company-workspace .panel p{line-height:1.65}
+#company-workspace .muted{color:var(--company-muted)}
+
+/* Standard toolbars: title/instructions on the left, actions on the right. */
+#company-workspace .company-audit-toolbar,
+#company-workspace .company-notifications-head,
+#company-workspace .company-notifications-toolbar,
+#company-workspace .company-project-toolbar,
+#company-workspace .company-schedule-list-heading,
+#company-workspace .company-schedule-form-heading,
+#company-workspace .company-vault-toolbar,
+#company-workspace .company-jobfile-section-head,
+#company-workspace .company-payroll-heading,
+#company-workspace .company-yearly-section-head,
+#company-workspace .company-calendar-month-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+#company-workspace .company-audit-toolbar,
+#company-workspace .company-notifications-head,
+#company-workspace .company-schedule-form-heading,
+#company-workspace .company-jobfile-section-head{
+  padding-bottom:13px;
+  border-bottom:1px solid var(--company-line);
+  margin-bottom:15px;
+}
+#company-workspace .company-audit-toolbar h3,
+#company-workspace .company-notifications-head h3{margin:0 0 4px}
+#company-workspace .company-audit-toolbar p{margin:0}
+
+/* Shared controls. Specific semantic variants remain intact. */
+#company-workspace input:not([type=checkbox]):not([type=radio]),
+#company-workspace select,
+#company-workspace textarea{
+  max-width:100%;
+  min-height:40px;
+  border:1px solid var(--company-line-strong);
+  border-radius:var(--company-radius-small);
+  background:#0d131e;
+  color:var(--company-text);
+  font:inherit;
+  font-size:13px;
+}
+#company-workspace input:not([type=checkbox]):not([type=radio]):focus,
+#company-workspace select:focus,
+#company-workspace textarea:focus{
+  outline:2px solid rgba(255,48,79,.3);
+  outline-offset:1px;
+  border-color:rgba(255,48,79,.75);
+}
+#company-workspace button{
+  min-height:36px;
+  border-radius:var(--company-radius-small);
+  font-weight:750;
+  transition:border-color .16s ease,background-color .16s ease,transform .16s ease;
+}
+#company-workspace button:focus-visible{
+  outline:2px solid #ff8295;
+  outline-offset:3px;
+}
+#company-workspace button.primary,
+#company-workspace button.company-payroll-load{
+  background:linear-gradient(135deg,#c51f3b,#ff304f);
+  border-color:transparent;
+  color:#fff;
+}
+#company-workspace button.secondary{
+  border:1px solid var(--company-line-strong);
+  background:rgba(255,255,255,.045);
+  color:#e7eaf1;
+}
+#company-workspace button.danger{
+  border:1px solid rgba(255,80,100,.32);
+  background:rgba(255,48,79,.09);
+  color:#ff9aaa;
+}
+
+/* The home page is a clean launcher, not a long dashboard of mixed blocks. */
+#company-workspace .company-home-quick-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));
+  gap:11px;
+  margin-top:20px;
+}
+#company-workspace .company-employee-home-card{
+  min-height:76px;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:13px 15px;
+  border:1px solid var(--company-line);
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  color:var(--company-text);
+  text-align:left;
+}
+#company-workspace .company-employee-home-card:hover{
+  border-color:rgba(255,48,79,.48);
+  background:linear-gradient(145deg,rgba(255,48,79,.11),rgba(255,255,255,.025));
+}
+#company-workspace .company-employee-home-copy{display:grid;gap:4px}
+#company-workspace .company-employee-home-copy strong{font-size:13px}
+#company-workspace .company-employee-home-copy small{color:var(--company-muted);font-size:11px;line-height:1.45}
+
+/* Dense datasets remain readable and scroll within their own region. */
+#company-workspace .company-audit-list,
+#company-workspace .company-notification-list{min-width:0}
+#company-workspace table{width:100%;border-collapse:collapse}
+#company-workspace th{
+  color:#cbd1dd;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.35px;
+  text-transform:uppercase;
+}
+#company-workspace td,
+#company-workspace th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+#company-workspace td{font-size:12px;line-height:1.5}
+#company-workspace .company-audit-empty{
+  border:1px dashed var(--company-line-strong);
+  border-radius:13px;
+  background:rgba(255,255,255,.018);
+  color:var(--company-muted);
+}
+
+/* Avoid squeezed headings and horizontal page overflow on phones. */
+@media(max-width:760px){
+  :root{--company-page-gap:13px}
+  body.myshift-company-active #company-workspace{padding-bottom:12px}
+  #company-workspace .company-workspace-head,
+  #company-workspace .timeline-page-head,
+  #company-workspace .garage-intro,
+  #company-workspace .drive-motion-top{
+    flex-direction:column;
+    align-items:stretch;
+    gap:10px;
+    padding:16px;
+  }
+  #company-workspace .company-workspace-page-tag{align-self:flex-start}
+  #company-workspace .timeline-page-head>button,
+  #company-workspace .timeline-date-nav{align-self:stretch}
+  #company-workspace .company-audit-toolbar,
+  #company-workspace .company-notifications-toolbar,
+  #company-workspace .company-project-toolbar,
+  #company-workspace .company-schedule-list-heading,
+  #company-workspace .company-schedule-form-heading,
+  #company-workspace .company-vault-toolbar,
+  #company-workspace .company-jobfile-section-head,
+  #company-workspace .company-payroll-heading,
+  #company-workspace .company-yearly-section-head,
+  #company-workspace .company-calendar-month-heading{
+    align-items:stretch;
+    flex-direction:column;
+  }
+  #company-workspace .company-home-quick-grid{grid-template-columns:1fr;gap:9px}
+  #company-workspace .company-employee-home-card{min-height:68px}
+  #company-workspace .panel{overflow-wrap:anywhere}
+  #company-workspace td,
+  #company-workspace th{padding:8px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  #company-workspace button{transition:none}
+}
