@@ -58,8 +58,8 @@ test("SAJÁT entry no longer contains legacy company function declarations", () 
 test("CÉGES mobile navigation closes its expanded group after route selection",()=>{
  assert.match(bootstrap,/function syncMobileActiveGroup\(page,expandActiveGroup=true,closeGroups=false\)/);
  assert.match(bootstrap,/const shouldOpen=expandActiveGroup&&active/);
- assert.match(bootstrap,/syncMobileActiveGroup\(pageButton\.dataset\.page,false,true\)/);
- assert.match(bootstrap,/function showPage\(page\)[\s\S]*?syncMobileActiveGroup\(page,false,true\)/);
+ assert.match(bootstrap,/syncMobileActiveGroup\(pageButton\.dataset\.page,!mobile,mobile\)/);
+ assert.match(bootstrap,/function showPage\(page\)[\s\S]*?syncMobileActiveGroup\(page,!mobile,mobile\)/);
 });
 test("CÉGES pages use the shared page-description slot and unified design layer",()=>{
  assert.ok(entry.includes("./company-design-system.css"));
