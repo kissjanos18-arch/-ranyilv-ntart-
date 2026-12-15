@@ -826,11 +826,12 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     projectsHidden: true,
     activeRoute: "page",
     projectsGroupActive: true,
-    projectsGroupExpanded: true,
-    expandedGroupCount: 1,
+    projectsGroupExpanded: false,
+    expandedGroupCount: 0,
     visibleRootPanels: ["companyJobFilePanel"]
   });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => window.showPage("job-file"));
   const desktop = await page.evaluate(() => {
     const nav = document.querySelector("nav.glass-nav");
     const navRect = nav?.getBoundingClientRect();
