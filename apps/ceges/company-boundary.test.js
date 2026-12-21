@@ -574,7 +574,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
-   assert.ok(worker.includes('const CACHE_VERSION = "v56"'));
+   assert.ok(worker.includes('const CACHE_VERSION = "v57"'));
 
 });
 
@@ -1252,7 +1252,7 @@ test("CÉGES navigation uses a desktop sidebar and a fixed SAJÁT-style mobile b
 
 test("CÉGES service worker cache version advances when shell navigation assets change", () => {
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(serviceWorker, /const CACHE_VERSION = "v56"/);
+  assert.match(serviceWorker, /const CACHE_VERSION = "v57"/);
   assert.ok(serviceWorker.includes("./company-shell.css"));
 });
 
