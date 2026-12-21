@@ -786,7 +786,7 @@ test("CÉGES company.js DOM references resolve across its shell and mounted work
  const missing=references.filter(id=>!ids.has(id));
  assert.equal(references.length,243,"the audited static company DOM reference inventory must remain stable until workspace markup extraction is completed");
  assert.deepEqual(missing,[],"every literal company DOM lookup must exist in the shell or mounted workspace markup");
- assert.match(bootstrap,/fetch\(["']\.\/company-workspace\.html["']/,"the standalone bootstrap must load the company workspace markup");
+ assert.match(bootstrap,/fetch\(["']\.\/company-workspace\.html(?:\?[^"']*)?["']/,"the standalone bootstrap must load the company workspace markup, including cache-busting query parameters");
  assert.match(bootstrap,/script\.src=["']\.\/company\.js["']/,"the standalone bootstrap must load the company function module");
  assert.match(bootstrap,/mount\.innerHTML=fragment/,"the workspace markup must be mounted before the company module is initialized");
  assert.ok(shell.includes("./company-bootstrap.js"),"the shell must load its standalone bootstrap");
