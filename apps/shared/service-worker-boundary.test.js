@@ -135,6 +135,12 @@ test("every app-local script and stylesheet referenced by an entry page is preca
 });
 
 
+test("CÉGES dashboard stylesheet and lazy module are precached by its service worker",()=>{
+ const worker=workers.ceges;
+ assert.ok(worker.includes('"./company-approved-dashboard.css"'));
+ assert.ok(worker.includes('"./company-dashboard.js"'));
+});
+ 
 test("company membership policy is precached only by the standalone company app",()=>{
  assert.ok(!workers.sajat.includes('"../shared/company-membership-policy.js"'));
  assert.ok(workers.ceges.includes('"../shared/company-membership-policy.js"'));
