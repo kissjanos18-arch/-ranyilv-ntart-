@@ -189,6 +189,7 @@ body.myshift-company-active .company-shell-footer{position:relative;z-index:1;op
   body.myshift-company-active>.company-shell-header{
     min-height:66px!important;flex-direction:row!important;align-items:center!important;gap:10px!important;
     padding:9px 13px!important;
+    padding-top:max(15px,env(safe-area-inset-top,0px))!important;
   }
   body.myshift-company-active .company-shell-brand{gap:9px!important}
   body.myshift-company-active .company-shell-brand img{width:100px!important;max-width:27vw!important}
