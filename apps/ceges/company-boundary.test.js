@@ -1277,7 +1277,7 @@ test("CÉGES full premium visual system is loaded after existing styles and isol
  const premium=fs.readFileSync(path.join(root,"company-full-premium.css"),"utf8");
  const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
  const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
- assert.match(entry,/company-mobile-command\.css[\s\S]*company-full-premium\.css\?v=61/);
+ assert.match(entry,/company-mobile-command\.css[\s\S]*company-full-premium\.css\?v=62/);
  assert.ok(serviceWorker.includes('"./company-full-premium.css"'));
  assert.match(premium,/body\.myshift-company-active/);
  assert.match(premium,/@media\(max-width:760px\)/);
