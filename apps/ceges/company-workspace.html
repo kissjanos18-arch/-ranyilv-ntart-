@@ -14,10 +14,30 @@
  </div>
  <div id="companyWorkspaceEmpty" class="company-audit-empty hidden"></div>
 
- <div id="companyHomePanel" class="company-route-panel panel">
-  <span class="company-workspace-kicker">CÉGES ÁTTEKINTÉS</span>
-  <h3 style="margin-top:8px">Üdvözlünk a céges MYSHIFT-ben</h3>
-  <p class="muted">Itt a kiválasztott vállalkozás munkaidő-adatait és folyamatait éred el. A személyes MYSHIFT adatai ettől elkülönülnek.</p>
+ <div id="companyHomePanel" class="company-route-panel panel company-home-command">
+  <section class="company-home-hero" aria-label="MYSHIFT vállalati vezérlőközpont">
+   <div class="company-home-hero-copy">
+    <span class="company-home-eyebrow"><i></i> MYSHIFT · ENTERPRISE CONTROL</span>
+    <h3>Munka. Emberek. Projektek.<br><em>Egyetlen rendszerben.</em></h3>
+    <p>A vállalkozás teljes működése egy átlátható, biztonságos munkaterületen. Válaszd ki a következő feladatot, és folytasd ott, ahol a csapatnak szüksége van rád.</p>
+    <div class="company-home-hero-meta"><span class="company-home-live-dot"></span><strong id="companyHomeHeroOrganization">Céges munkaterület</strong><span class="company-home-meta-divider"></span><span id="companyHomeHeroRole">Aktív munkamenet</span></div>
+   </div>
+   <div class="company-home-architecture" aria-hidden="true">
+    <div class="company-home-orbit company-home-orbit-one"></div><div class="company-home-orbit company-home-orbit-two"></div>
+    <svg viewBox="0 0 560 390" role="presentation" focusable="false">
+     <defs><linearGradient id="ceBuildingStroke" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9bad"/><stop offset=".52" stop-color="#f12f50"/><stop offset="1" stop-color="#7e1d38"/></linearGradient><linearGradient id="ceBuildingFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#293b52" stop-opacity=".9"/><stop offset="1" stop-color="#0b121e" stop-opacity=".3"/></linearGradient></defs>
+     <path d="M66 324 188 252V78l90-52 90 52v82l104 60v104H66Z" fill="url(#ceBuildingFill)" stroke="url(#ceBuildingStroke)" stroke-width="2"/>
+     <path d="M188 252V78l90-52v226m0-226 90 52v82M188 78l90 53 90-53M278 131v121m-90-174 90 53 90-53" fill="none" stroke="url(#ceBuildingStroke)" stroke-width="2"/>
+     <path d="m66 324 122-72 90 53 90-53 104 60M188 252l90 53 90-53m-90-121 104 60v108M278 131l-90 53v68" fill="none" stroke="#ff6c86" stroke-opacity=".72" stroke-width="1.5"/>
+     <path d="M115 296v-44l40-24v44m178-29v-57l42 24v57m-128-25v-64l31 18v64m-84-120 31-18m84 18 31 18" fill="none" stroke="#91a9c5" stroke-opacity=".55" stroke-width="2"/>
+     <path d="M36 350h470M90 367h360" stroke="#f12f50" stroke-opacity=".55" stroke-width="1"/>
+     <circle cx="368" cy="82" r="4" fill="#ff7891"/><circle cx="368" cy="82" r="15" fill="none" stroke="#ff7891" stroke-opacity=".4"/>
+    </svg>
+    <span class="company-home-architecture-label">PRECISION / PERFORMANCE / CONTROL</span>
+   </div>
+   <div class="company-home-hero-index"><strong>01</strong><span>VÁLLALATI<br>MUNKATÉR</span></div>
+  </section>
+  <div class="company-home-section-heading"><div><span class="company-workspace-kicker">MUNKATERÜLET</span><h4>Gyors hozzáférés</h4></div><span>VÁLASZD KI A KÖVETKEZŐ LÉPÉST <b>↘</b></span></div>
   <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
    <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon icon-employees" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='19' cy='16' r='6'/><path d='M7 39v-4a12 12 0 0 1 24 0v4z'/><path d='M31 12a6 6 0 0 1 0 12m3 4a9 9 0 0 1 7 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
    <button type="button" class="company-employee-home-card" id="companyHomeWorkGroupsCard" onclick="myshiftCompanyOpenHomeQuickPanel('companyWorkGroupsPanel')" hidden><span class="company-employee-home-icon icon-groups" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='17' cy='17' r='5'/><circle cx='32' cy='17' r='5'/><path d='M5 38v-3a12 12 0 0 1 24 0v3M27 27a11 11 0 0 1 16 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkacsoportok</strong><small>Csoportok és dolgozói hozzárendelések</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
