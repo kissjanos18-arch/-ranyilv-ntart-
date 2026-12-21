@@ -178,8 +178,16 @@ body.myshift-company-active .company-shell-footer{position:relative;z-index:1;op
     width:var(--ce-shell-width)!important;min-width:var(--ce-shell-width)!important;max-width:var(--ce-shell-width)!important;
     padding:18px 14px!important;gap:9px!important;
   }
-  body.myshift-company-active>.company-shell-header{margin-left:var(--ce-shell-width)!important}
-  body.myshift-company-active>.company-shell-main{margin-left:var(--ce-shell-width)!important}
+  body.myshift-company-active>.company-shell-header{
+    position:fixed!important;top:0!important;left:var(--ce-shell-width)!important;right:0!important;
+    width:auto!important;max-width:none!important;height:76px!important;min-height:76px!important;
+    margin:0!important;box-sizing:border-box!important;z-index:1101!important;
+  }
+  body.myshift-company-active>.company-shell-main{
+    position:relative!important;left:auto!important;right:auto!important;
+    width:auto!important;max-width:none!important;min-width:0!important;
+    margin:76px 0 0 var(--ce-shell-width)!important;
+  }
 }
 @media(max-width:1100px) and (min-width:761px){
   :root{--ce-shell-width:220px}
