@@ -228,7 +228,7 @@ body.myshift-company-active .company-shell-logout{
 }
 @media(min-width:761px){
   body.myshift-company-active nav.glass-nav{
-    width:190px!important;min-width:190px!important;max-width:190px!important;
+    width:174px!important;min-width:174px!important;max-width:174px!important;
     padding:17px 12px!important;
     background:
       radial-gradient(ellipse at 0 0,rgba(255,48,79,.16),transparent 42%),
@@ -236,11 +236,11 @@ body.myshift-company-active .company-shell-logout{
     box-shadow:16px 0 42px rgba(0,0,0,.36),inset -1px 0 rgba(255,48,79,.1)!important;
   }
   body.myshift-company-active>.company-shell-header{
-    left:190px!important;
+    left:174px!important;
     padding-left:clamp(22px,3vw,48px)!important;
   }
   body.myshift-company-active>.company-shell-main{
-    margin-left:190px!important;
+    margin-left:174px!important;
   }
   body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
     min-height:48px!important;flex-basis:48px!important;
