@@ -64,7 +64,8 @@ test("CÉGES mobile navigation closes its expanded group after route selection",
 test("CÉGES pages use the shared page-description slot and unified design layer",()=>{
  assert.ok(entry.includes("./company-design-system.css"));
   assert.ok(entry.includes("./company-premium-pages.css"));
-   assert.ok(entry.includes("./company-premium-layout.css"));
+   assert.ok(entry.includes("./company-enterprise-final.css?v=53"));
+  assert.doesNotMatch(entry,/company-premium-(identity|experience|layout|command)\\.css|company-enterprise-(system|overhaul)\\.css/);
  assert.ok(workspace.includes('id="companyWorkspacePageDescription"'));
  assert.match(moduleSource,/companyWorkspacePageDescription/);
  const design=fs.readFileSync(path.join(root,"company-design-system.css"),"utf8");
@@ -77,6 +78,10 @@ test("CÉGES pages use the shared page-description slot and unified design layer
   assert.match(premiumPages,/company-jobfile-workspace/);
  assert.match(design,/timeline-page-head/);
  assert.match(design,/company-employee-home-card/);
+ const finalDesign=fs.readFileSync(path.join(root,"company-enterprise-final.css"),"utf8");
+ assert.match(finalDesign,/body\\.myshift-company-active nav\\.glass-nav/);
+ assert.match(finalDesign,/company-shell-header/);
+ assert.match(finalDesign,/company-home-hero/);
 });
 test("company bootstrap does not retain the removed empty workspace-switcher stub", () => {
   assert.doesNotMatch(bootstrap, /function\s+myshiftCloseWorkspaceSwitcher\s*\(/);
