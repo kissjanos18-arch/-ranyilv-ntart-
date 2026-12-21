@@ -255,7 +255,7 @@ test("shared runtime revision helper accepts only the current safe and non-stale
 
 
 test("company lazy-loaded workspace and application script remain available offline",()=>{
- assert.match(companyBootstrap,/fetch\("\.\/company-workspace\.html",\{cache:"no-cache"\}\)/);
+ assert.match(companyBootstrap,/fetch\("\.\/company-workspace\.html\?v=\d+",\{cache:"no-store"\}\)/,"company workspace must bypass the service-worker cache with a versioned no-store request");
  assert.match(companyBootstrap,/script\.src="\.\/company\.js"/);
  assert.match(companyBootstrap,/script\.onload=async\(\)=>\{[\s\S]*?MYSHIFT_RUNTIME\.subscribe\(myshiftCompanyApplySession\)[\s\S]*?MYSHIFT_RUNTIME\.initialize\(\)/);
  assert.match(companyBootstrap,/script\.onerror=/);
@@ -335,7 +335,7 @@ test("shared Auth runtime refuses to start without exactly one recognized PWA id
 
 test("company and central entry points fail closed before mounting app-specific code under the wrong PWA identity",()=>{
  assert.match(companyBootstrap,/appKinds\.length!==1\|\|appKinds\[0\]!=="myshift-app-ceges"\|\|!window\.MYSHIFT_RUNTIME/);
- assert.ok(companyBootstrap.indexOf("appKinds.length!==1")<companyBootstrap.indexOf('fetch("./company-workspace.html"'));
+ assert.ok(companyBootstrap.indexOf("appKinds.length!==1")<companyBootstrap.indexOf('fetch("./company-workspace.html?'));
  assert.match(central,/appKinds\.length!==1\|\|appKinds\[0\]!=="myshift-app-kozponti"\|\|!window\.MYSHIFT_RUNTIME/);
  assert.ok(central.indexOf("appKinds.length!==1")<central.indexOf("window.MYSHIFT_APP_KIND = \"central\""));
 });
