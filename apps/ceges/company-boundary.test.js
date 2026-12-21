@@ -545,7 +545,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(worker,/"\.\/company-shell\.css"/);
  assert.match(worker,/"\.\/company-design-system\.css"/);
   assert.match(worker,/"\.\/company-premium-layout\.css"/);
- assert.match(worker,/CACHE_VERSION\s*=\s*"v56"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v58"/);
 });
 
 test("CÉGES dashboard module is app-scoped, precached, and uses organization-scoped live data",()=>{
@@ -553,7 +553,7 @@ test("CÉGES dashboard module is app-scoped, precached, and uses organization-sc
  const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
  const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
  assert.ok(worker.includes('"./company-dashboard.js"'));
- assert.ok(entry.includes('company-approved-dashboard.css?v=56'));
+ assert.ok(entry.includes('company-approved-dashboard.css?v=58'));
  assert.match(dashboard,/from\("organization_members"\)/);
  assert.match(dashboard,/from\("organization_vehicles"\)/);
  assert.match(dashboard,/from\("organization_projects"\)/);
@@ -574,7 +574,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
-   assert.ok(worker.includes('const CACHE_VERSION = "v56"'));
+   assert.ok(worker.includes('const CACHE_VERSION = "v58"'));
 
 });
 
@@ -828,7 +828,7 @@ test("shared DOM helpers are loaded before the company app, precached, and cover
  assert.match(moduleSource,/const myshiftFetchAllRows=window\.MYSHIFT_DOM\.fetchAllRows/);
  assert.match(sharedDom,/!Number\.isSafeInteger\(pageSize\)\|\|pageSize<1/);
  assert.ok(worker.includes('"../shared/dom.js"'),"company service worker must precache shared DOM helpers");
- assert.match(worker,/CACHE_VERSION\s*=\s*"v56"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v58"/);
  assert.ok(workflow.includes("node --test apps/shared/dom.test.js"),"shared DOM unit tests must run in CI");
 });
 
@@ -843,7 +843,7 @@ test("company invitation policy delegates to the shared module loaded before per
  assert.match(permissions,/root\.MYSHIFT_COMPANY_INVITATION_UTILS\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION\s*=\s*"v56"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v58"/);
 });
 
 
@@ -863,7 +863,7 @@ test("CÉGES selector-list queries delegate to the shared DOM namespace",()=>{
  assert.doesNotMatch(app,/document\.querySelectorAll\(/);
  assert.ok(entry.includes('<script src="../shared/dom.js"></script>'));
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/CACHE_VERSION\s*=\s*"v56"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v58"/);
 });
 
 
@@ -1252,7 +1252,7 @@ test("CÉGES navigation uses a desktop sidebar and a fixed SAJÁT-style mobile b
 
 test("CÉGES service worker cache version advances when shell navigation assets change", () => {
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(serviceWorker, /const CACHE_VERSION = "v56"/);
+  assert.match(serviceWorker, /const CACHE_VERSION = "v58"/);
   assert.ok(serviceWorker.includes("./company-shell.css"));
 });
 

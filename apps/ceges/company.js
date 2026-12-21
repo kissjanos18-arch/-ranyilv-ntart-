@@ -361,6 +361,7 @@ async function myshiftCompanySelectOrganization(organizationId){
   if(!isCurrent())return;
   await myshiftCompanyLoadCalendar();
   if(!isCurrent())return;
+  window.myshiftCompanyRefreshDashboard?.();
   return;
  }
  $("companyWorkspaceEmpty")?.classList.add("hidden");
@@ -375,6 +376,7 @@ async function myshiftCompanySelectOrganization(organizationId){
  if(isAdmin||isOwner){await myshiftCompanyLoadMembers();if(!isCurrent())return;}
  await myshiftCompanyCheckInspectionAlerts();
  if(!isCurrent())return;
+ window.myshiftCompanyRefreshDashboard?.();
 }
 async function myshiftCompanyLoadMembers(){
 

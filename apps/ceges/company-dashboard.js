@@ -29,7 +29,8 @@
     db.from("organization_notifications").select("id,title,body,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(5)
    ]);
    if(!safe())return;
-   const errors=[members,vehicles,projects,entries,notices].some(x=>x.error);
+   const failed=[["munkatársak",members],["járművek",vehicles],["projektek",projects],["munkaidő",entries],["értesítések",notices]].filter(([,result])=>result.error);
+   const errors=failed.length>0;
    set("ceDashMemberCount",members.error?"—":members.count??0);
    set("ceDashVehicleCount",vehicles.error?"—":vehicles.count??(vehicles.data||[]).length);
    set("ceDashProjectCount",projects.error?"—":projects.count??(projects.data||[]).length);
@@ -48,7 +49,7 @@
    const noticeHost=$("ceDashNoticeList");
    if(noticeHost)noticeHost.innerHTML=notices.error?'<p class="ce-dash-empty">Az értesítések most nem tölthetők be.</p>':(notices.data||[]).map(n=>'<div class="ce-dash-list-row"><span><strong>'+escape(n.title||"Értesítés")+'</strong><small>'+escape(n.body||"")+'</small></span><i class="ce-dash-status-dot '+(n.read_at?"is-read":"")+'"></i></div>').join("")||'<p class="ce-dash-empty">Nincs új értesítés.</p>';
    const orgName=$("companyWorkspaceName")?.textContent?.trim();if(orgName)set("ceDashOrganizationName",orgName);
-   set("ceDashUpdated",errors?"Egyes adatok nem tölthetők be":"Élő céges adatok · frissítve");
+   set("ceDashUpdated",errors?"Betöltési hiba: "+failed.map(([name,result])=>name+" ("+result.error.message+")").join(" · "):"Élő céges adatok · frissítve");
   }catch(error){set("ceDashUpdated","Az áttekintés frissítése nem sikerült");console.warn("MYSHIFT CÉGES dashboard:",error?.message||error);}
   finally{running=false;}
  }

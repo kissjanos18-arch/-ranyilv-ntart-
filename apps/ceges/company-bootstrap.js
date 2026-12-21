@@ -111,7 +111,7 @@
         mount.insertAdjacentHTML("afterbegin",'<div id="companyShellBootstrapLoading" class="company-shell-loading company-shell-bootstrap-loading" role="status"><img src="./myshift-loading.svg" alt="" width="58" height="58"><span>A céges munkaterület előkészítése…</span></div>');
         const script=document.createElement("script");script.src="./company.js";script.async=false;
         script.onload=async()=>{
-          const dashboardScript=document.createElement("script");dashboardScript.src="./company-dashboard.js?v=56";dashboardScript.async=false;
+          const dashboardScript=document.createElement("script");dashboardScript.src="./company-dashboard.js?v=58";dashboardScript.async=false;
           dashboardScript.onload=async()=>{window.MYSHIFT_RUNTIME.subscribe(myshiftCompanyApplySession);await window.MYSHIFT_RUNTIME.initialize();};
           dashboardScript.onerror=()=>myshiftCloudStatus("A céges vezérlőpult modulja nem tölthető be.",true);
           document.body.appendChild(dashboardScript);
