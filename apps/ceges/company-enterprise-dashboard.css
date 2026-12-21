@@ -137,3 +137,6 @@ body.myshift-company-active .company-shell-footer{margin:20px 0 8px!important;pa
  body.myshift-company-active #company-workspace :where(.panel,.company-route-panel){padding:12px!important}
 }
 @media(prefers-reduced-motion:reduce){body.myshift-company-active #company-workspace :where(button,.company-employee-home-card){transition:none!important}}
+
+/* Route visibility must outrank the homepage's display:block styling. */
+body.myshift-company-active #company-workspace #companyHomePanel.hidden{display:none!important}
