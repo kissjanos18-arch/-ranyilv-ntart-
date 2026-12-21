@@ -24,15 +24,20 @@ self.addEventListener("fetch", event => {
     event.respondWith(fetch(request).then(response => {
       if (response && response.ok) caches.open(APP_CACHE).then(cache => cache.put("./index.html", response.clone()));
       return response;
-    }).catch(() => caches.match("./index.html")));
+    }).catch(() => caches.open(APP_CACHE).then(cache => cache.match(new URL("./index.html", self.registration.scope).href).then(cached => cached || cache.match(new URL("./", self.registration.scope).href)))));
     return;
   }
-  if (!isAppRequest && !isSharedRequest) return;
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-    if (response && response.ok && (isAppRequest || isSharedRequest)) {
-      const copy = response.clone();
-      caches.open(APP_CACHE).then(cache => cache.put(request, copy));
-    }
-    return response;
-  })));
+  if (isAppRequest || isSharedRequest) {
+    event.respondWith(caches.open(APP_CACHE).then(cache => cache.match(request)).then(cached => cached || fetch(request).then(response => {
+      if (response && response.ok) caches.open(APP_CACHE).then(cache => cache.put(request, response.clone()));
+      return response;
+    })));
+    return;
+  }
+  if (url.hostname === "unpkg.com" || url.hostname === "cdn.jsdelivr.net") {
+    event.respondWith(fetch(request).then(response => {
+      if (response && (response.ok || response.type === "opaque")) caches.open(APP_CACHE).then(cache => cache.put(request, response.clone()));
+      return response;
+    }).catch(() => caches.open(APP_CACHE).then(cache => cache.match(request))));
+  }
 });
