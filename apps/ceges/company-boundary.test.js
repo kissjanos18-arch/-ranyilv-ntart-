@@ -64,7 +64,7 @@ test("CÉGES mobile navigation closes its expanded group after route selection",
 test("CÉGES pages use the shared page-description slot and unified design layer",()=>{
  assert.ok(entry.includes("./company-design-system.css"));
   assert.ok(entry.includes("./company-premium-pages.css"));
-   assert.ok(entry.includes("./company-enterprise-dashboard.css?v=55"));
+   assert.ok(entry.includes("./company-enterprise-dashboard.css?v=56"));
   assert.ok(!entry.includes("company-enterprise-final.css"));
   assert.ok(!entry.includes("company-premium-identity.css"));
   assert.ok(!entry.includes("company-premium-experience.css"));
