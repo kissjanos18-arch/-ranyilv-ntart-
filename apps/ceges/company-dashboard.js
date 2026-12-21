@@ -24,7 +24,7 @@
    const [members,vehicles,projects,entries,notices]=await Promise.all([
     db.from("organization_members").select("user_id",{count:"exact",head:true}).eq("organization_id",org).eq("status","active"),
     db.from("organization_vehicles").select("id,plate,make,model,display_name,is_active,inspection_expiry_date",{count:"exact"}).eq("organization_id",org).eq("is_active",true).order("plate").limit(5),
-    db.from("organization_projects").select("id,name,status,created_at").eq("organization_id",org).eq("status","active").order("created_at",{ascending:false}).limit(5),
+    db.from("organization_projects").select("id,name,status,created_at",{count:"exact"}).eq("organization_id",org).eq("status","active").order("created_at",{ascending:false}).limit(5),
     db.from("organization_work_entries").select("id,user_id,work_date,category,start_time,end_time,break_minutes,leave_hours,approval_status").eq("organization_id",org).gte("work_date",from).lte("work_date",now.toISOString().slice(0,10)),
     db.from("organization_notifications").select("id,title,body,created_at,read_at").eq("organization_id",org).eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(5)
    ]);
