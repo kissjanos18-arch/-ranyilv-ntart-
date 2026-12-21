@@ -159,3 +159,6 @@ body.myshift-company-active ::-webkit-scrollbar-thumb:hover{background:rgba(241,
 }
 @media(prefers-reduced-motion:no-preference){body.myshift-company-active #company-workspace .panel,body.myshift-company-active #company-workspace .company-employee-home-card{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease!important}}
 @media(prefers-reduced-motion:reduce){body.myshift-company-active *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* A beállítások oldalon a panel saját címe duplikálná a közös munkaterület-fejlécet mobilon. */
+@media(max-width:760px){body.myshift-company-active #company-workspace #companySettingsOverviewPanel .timeline-page-head{display:none!important}}
