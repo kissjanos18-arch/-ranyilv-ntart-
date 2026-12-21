@@ -75,8 +75,8 @@ body.myshift-company-active:before{
   }
   body.myshift-company-active>.company-shell-main{
     position:relative!important;z-index:1!important;box-sizing:border-box!important;
-    width:auto!important;max-width:none!important;margin:0 0 0 174px!important;
-    padding:98px clamp(22px,3vw,48px) 40px!important;
+    width:auto!important;max-width:none!important;margin:78px 0 0 174px!important;
+    padding:20px clamp(22px,3vw,48px) 40px!important;
   }
   body.myshift-company-active .company-shell-toolbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;margin:0 0 22px!important;padding:10px 14px!important;border:1px solid var(--ce-real-border)!important;border-radius:12px!important;background:linear-gradient(110deg,rgba(19,29,44,.94),rgba(10,15,24,.92))!important}
   body.myshift-company-active #company-workspace{max-width:1600px!important;margin:0 auto!important;padding:0 0 38px!important}
