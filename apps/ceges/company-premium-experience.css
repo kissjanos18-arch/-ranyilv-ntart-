@@ -32,8 +32,8 @@ body.myshift-company-active:before{
 }
 body.myshift-company-active>.company-shell-header{
   z-index:1001;
-  min-height:82px!important;
-  padding:13px clamp(20px,3vw,46px)!important;
+  min-height:76px!important;
+  padding:12px clamp(18px,3vw,42px)!important;
   border-bottom:1px solid rgba(241,47,80,.28)!important;
   background:
     linear-gradient(100deg,rgba(241,47,80,.10),transparent 28%),
