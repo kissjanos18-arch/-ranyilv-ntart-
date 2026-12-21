@@ -166,3 +166,255 @@ body.myshift-company-active #company-workspace textarea{
 @media(prefers-reduced-motion:reduce){
   body.myshift-company-active #company-workspace button{transition:none!important}
 }
+
+
+/* Premium shell and home experience — CÉGES only, phase 2. */
+body.myshift-company-active>.company-shell-header{
+  min-height:82px!important;
+  padding:12px clamp(18px,3vw,42px)!important;
+  border-bottom:1px solid rgba(255,66,94,.32)!important;
+  background:
+    linear-gradient(90deg,rgba(255,48,79,.075),transparent 30%),
+    linear-gradient(105deg,#090c13 0%,#11131d 58%,#1b101b 100%)!important;
+  box-shadow:0 12px 42px rgba(0,0,0,.38),inset 0 -1px rgba(255,48,79,.08)!important;
+}
+body.myshift-company-active .company-shell-brand{
+  gap:18px!important;
+}
+body.myshift-company-active .company-shell-brand img{
+  width:142px!important;
+  max-width:32vw!important;
+  filter:drop-shadow(0 0 15px rgba(255,48,79,.34))!important;
+}
+body.myshift-company-active .company-shell-brand div{
+  position:relative;
+  gap:5px!important;
+  padding-left:16px;
+}
+body.myshift-company-active .company-shell-brand div:before{
+  content:"";
+  position:absolute;
+  left:0;top:2px;bottom:2px;width:2px;
+  border-radius:3px;
+  background:linear-gradient(180deg,#ff7188,#c7193b);
+  box-shadow:0 0 12px rgba(255,48,79,.55);
+}
+body.myshift-company-active .company-shell-brand span{
+  color:#ff879b!important;
+  font-size:9px!important;
+  letter-spacing:2.2px!important;
+}
+body.myshift-company-active .company-shell-brand strong{
+  color:#fff!important;
+  font-size:15px!important;
+  letter-spacing:.13em!important;
+  text-shadow:0 2px 18px rgba(255,48,79,.18);
+}
+body.myshift-company-active .company-shell-account{
+  padding:8px 11px 8px 15px;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;
+  background:linear-gradient(110deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  color:#d5d9e3!important;
+}
+body.myshift-company-active .company-shell-account>span{
+  max-width:min(38vw,420px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+body.myshift-company-active .company-shell-logout{
+  border-color:rgba(255,87,111,.3)!important;
+  background:rgba(255,48,79,.09)!important;
+  color:#ffb0bd!important;
+}
+@media(min-width:761px){
+  body.myshift-company-active nav.glass-nav{
+    width:190px!important;min-width:190px!important;max-width:190px!important;
+    padding:17px 12px!important;
+    background:
+      radial-gradient(ellipse at 0 0,rgba(255,48,79,.16),transparent 42%),
+      linear-gradient(180deg,#121722 0%,#0b0e16 52%,#080a10 100%)!important;
+    box-shadow:16px 0 42px rgba(0,0,0,.36),inset -1px 0 rgba(255,48,79,.1)!important;
+  }
+  body.myshift-company-active>.company-shell-header{
+    left:190px!important;
+    padding-left:clamp(22px,3vw,48px)!important;
+  }
+  body.myshift-company-active>.company-shell-main{
+    margin-left:190px!important;
+  }
+  body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
+    min-height:48px!important;flex-basis:48px!important;
+    border-color:rgba(255,255,255,.065)!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012))!important;
+    letter-spacing:.035em;
+  }
+  body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active{
+    border-color:rgba(255,70,99,.58)!important;
+    background:linear-gradient(100deg,rgba(255,48,79,.25),rgba(255,48,79,.035))!important;
+  }
+}
+body.myshift-company-active #company-workspace .company-workspace-head{
+  min-height:132px;
+  align-items:center;
+  padding:clamp(22px,3vw,34px)!important;
+  border:1px solid rgba(255,255,255,.11)!important;
+  border-left:3px solid #ff304f!important;
+  background:
+    radial-gradient(ellipse at 88% 18%,rgba(255,48,79,.17),transparent 34%),
+    linear-gradient(115deg,rgba(255,48,79,.09),transparent 43%),
+    linear-gradient(145deg,#171d29 0%,#10141e 68%,#0d111a 100%)!important;
+  box-shadow:0 18px 46px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)!important;
+}
+body.myshift-company-active #company-workspace .company-workspace-head:after{
+  right:8%;top:-85px;width:270px;height:220px;
+  border-right:1px solid rgba(255,67,96,.34);
+  background:linear-gradient(105deg,transparent,rgba(255,48,79,.075),transparent);
+}
+body.myshift-company-active #company-workspace #companyWorkspacePageTitle{
+  font-size:clamp(25px,2.7vw,35px)!important;
+  letter-spacing:-1.05px!important;
+  text-shadow:0 5px 24px rgba(0,0,0,.28);
+}
+body.myshift-company-active #company-workspace .company-workspace-page-description{
+  font-size:13px!important;
+  max-width:800px;
+}
+body.myshift-company-active #company-workspace .company-workspace-page-tag{
+  border-color:rgba(255,87,111,.28)!important;
+  background:rgba(8,10,16,.55)!important;
+  color:#ff9aaa!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.16);
+}
+body.myshift-company-active #company-workspace #companyHomePanel{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(20px,2.5vw,30px)!important;
+  border-color:rgba(255,255,255,.1)!important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(255,48,79,.105),transparent 36%),
+    linear-gradient(150deg,rgba(21,27,39,.98),rgba(10,14,22,.99))!important;
+  box-shadow:0 20px 52px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.04)!important;
+}
+body.myshift-company-active #company-workspace #companyHomePanel>.company-workspace-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  padding:7px 10px;
+  border:1px solid rgba(255,74,101,.22);
+  border-radius:7px;
+  background:rgba(255,48,79,.075);
+  color:#ff91a2!important;
+  font-size:9px!important;
+  letter-spacing:1.9px!important;
+}
+body.myshift-company-active #company-workspace #companyHomePanel>h3{
+  max-width:780px;
+  margin:16px 0 8px!important;
+  font-size:clamp(23px,2.5vw,32px)!important;
+  line-height:1.15!important;
+  letter-spacing:-.8px;
+  color:#fff!important;
+}
+body.myshift-company-active #company-workspace #companyHomePanel>p{
+  max-width:760px;
+  margin:0;
+  color:#aeb7c7!important;
+  font-size:13px;
+  line-height:1.7;
+}
+body.myshift-company-active #company-workspace .company-home-quick-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))!important;
+  gap:13px!important;
+  margin-top:27px!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-card{
+  position:relative;
+  min-height:88px!important;
+  padding:15px 16px!important;
+  border:1px solid rgba(255,255,255,.09)!important;
+  border-radius:13px!important;
+  background:linear-gradient(135deg,rgba(29,36,50,.92),rgba(15,20,29,.94))!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.035);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(255,73,101,.48)!important;
+  background:linear-gradient(135deg,rgba(65,24,39,.78),rgba(18,22,32,.98))!important;
+  box-shadow:0 13px 28px rgba(0,0,0,.25),0 0 22px rgba(255,48,79,.075)!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-icon{
+  display:grid;
+  place-items:center;
+  flex:0 0 44px;
+  width:44px;height:44px;
+  border:1px solid rgba(255,73,101,.23);
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(255,48,79,.17),rgba(255,48,79,.045));
+  color:#ff8295;
+}
+body.myshift-company-active #company-workspace .company-employee-home-icon svg{
+  width:25px;height:25px;
+  fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+body.myshift-company-active #company-workspace .company-employee-home-copy strong{
+  color:#f5f6fa!important;
+  font-size:13px!important;
+  letter-spacing:.01em;
+}
+body.myshift-company-active #company-workspace .company-employee-home-copy small{
+  color:#a3adbd!important;
+  font-size:11px!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-arrow{
+  margin-left:auto;
+  color:#ff8295!important;
+  font-size:24px!important;
+  transition:transform .18s ease;
+}
+body.myshift-company-active #company-workspace .company-employee-home-card:hover .company-employee-home-arrow{
+  transform:translateX(3px);
+}
+@media(max-width:760px){
+  body.myshift-company-active>.company-shell-header{
+    min-height:0!important;
+    padding:12px 14px!important;
+    gap:10px!important;
+  }
+  body.myshift-company-active .company-shell-brand{gap:12px!important}
+  body.myshift-company-active .company-shell-brand img{
+    width:112px!important;max-width:34vw!important;
+  }
+  body.myshift-company-active .company-shell-brand div{padding-left:11px}
+  body.myshift-company-active .company-shell-brand span{font-size:8px!important;letter-spacing:1.45px!important}
+  body.myshift-company-active .company-shell-brand strong{font-size:12px!important;letter-spacing:.09em!important}
+  body.myshift-company-active .company-shell-account{
+    min-height:36px;padding:6px 9px 6px 11px;
+    font-size:10px!important;
+  }
+  body.myshift-company-active .company-shell-account>span{max-width:70vw}
+  body.myshift-company-active #company-workspace .company-workspace-head{
+    min-height:0;padding:18px!important;
+  }
+  body.myshift-company-active #company-workspace #companyWorkspacePageTitle{
+    font-size:25px!important;
+  }
+  body.myshift-company-active #company-workspace #companyHomePanel{
+    padding:18px!important;
+  }
+  body.myshift-company-active #company-workspace #companyHomePanel>h3{
+    font-size:23px!important;
+  }
+  body.myshift-company-active #company-workspace .company-home-quick-grid{
+    grid-template-columns:1fr!important;
+    gap:9px!important;margin-top:20px!important;
+  }
+  body.myshift-company-active #company-workspace .company-employee-home-card{
+    min-height:72px!important;padding:12px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.myshift-company-active #company-workspace .company-employee-home-card,
+  body.myshift-company-active #company-workspace .company-employee-home-arrow{transition:none!important}
+}
