@@ -103,7 +103,7 @@
         return;
       }
       try{
-        const mount=document.getElementById("companyWorkspaceMount"),response=await fetch("./company-workspace.html",{cache:"no-cache"});
+        const mount=document.getElementById("companyWorkspaceMount"),response=await fetch("./company-workspace.html?v=50",{cache:"no-store"});
         if(!response.ok)throw new Error("A céges felület nem tölthető be ("+response.status+").");
         let fragment=await response.text();
         fragment=fragment.replace(/<select id="companyOrganizationSelect"[^>]*><\/select>/,'');
