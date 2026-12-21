@@ -1,0 +1,250 @@
+/* MYSHIFT CÉGES — unified premium page components.
+   Applied after the identity layer. Scoped to the standalone CÉGES workspace;
+   feature-specific grids, maps, calendars and data behavior remain intact. */
+
+body.myshift-company-active #company-workspace{
+  --ce-gap:18px;
+  --ce-card:#111a27;
+  --ce-card-raised:#172232;
+  --ce-card-soft:rgba(255,255,255,.035);
+  --ce-border:rgba(183,199,222,.13);
+  --ce-border-strong:rgba(183,199,222,.2);
+  --ce-red:#f12f50;
+  --ce-text:#f3f6fb;
+  --ce-muted:#9eacbf;
+  color:var(--ce-text);
+  font-size:13px;
+  line-height:1.55;
+}
+body.myshift-company-active #company-workspace :where(h1,h2,h3,h4){
+  color:var(--ce-text);
+  line-height:1.25;
+  letter-spacing:-.025em;
+}
+body.myshift-company-active #company-workspace :where(p){color:var(--ce-muted)}
+body.myshift-company-active #company-workspace :where(.panel,.company-route-panel){
+  border:1px solid var(--ce-border);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(23,34,50,.97),rgba(12,19,29,.985));
+  box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
+}
+body.myshift-company-active #company-workspace > :where(.panel,.company-route-panel){
+  margin-bottom:var(--ce-gap);
+}
+body.myshift-company-active #company-workspace :where(.panel h3,.panel h4){
+  margin-top:0;
+  font-weight:780;
+}
+body.myshift-company-active #company-workspace :where(.panel .panel){
+  border-color:rgba(183,199,222,.095);
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(255,255,255,.04),rgba(255,255,255,.015));
+  box-shadow:none;
+}
+body.myshift-company-active #company-workspace :where(.company-workspace-head,.timeline-page-head,.garage-intro,.drive-motion-top){
+  border-color:var(--ce-border);
+  border-left:3px solid var(--ce-red);
+  border-radius:15px;
+  background:
+    radial-gradient(ellipse at 92% 10%,rgba(241,47,80,.12),transparent 34%),
+    linear-gradient(125deg,rgba(241,47,80,.065),rgba(255,255,255,.018) 58%,rgba(255,255,255,.008));
+  box-shadow:0 12px 30px rgba(0,0,0,.16);
+}
+body.myshift-company-active #company-workspace :where(.timeline-eyebrow,.garage-kicker,.drive-motion-kicker,.company-workspace-kicker){
+  color:#ff8297;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+body.myshift-company-active #company-workspace :where(.company-audit-toolbar,.company-notifications-head,.company-notifications-toolbar,.company-project-toolbar,.company-schedule-list-heading,.company-schedule-form-heading,.company-vault-toolbar,.company-jobfile-section-head,.company-payroll-heading,.company-yearly-section-head,.company-calendar-month-heading,.company-drive-gps-heading,.company-project-map-side-head){
+  gap:12px;
+}
+body.myshift-company-active #company-workspace :where(.company-audit-toolbar,.company-notifications-head,.company-schedule-form-heading,.company-jobfile-section-head,.company-yearly-section-head){
+  padding-bottom:13px;
+  border-bottom:1px solid var(--ce-border);
+  margin-bottom:15px;
+}
+body.myshift-company-active #company-workspace :where(.company-audit-toolbar h3,.company-notifications-head h3,.company-jobfile-section-head h3,.company-schedule-form-heading h3){
+  margin:0;
+  font-size:15px;
+  font-weight:800;
+}
+body.myshift-company-active #company-workspace :where(label){
+  color:#c6d0df;
+  font-size:12px;
+  font-weight:700;
+}
+body.myshift-company-active #company-workspace :where(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  width:100%;
+  max-width:100%;
+  min-height:40px;
+  border:1px solid var(--ce-border-strong);
+  border-radius:10px;
+  background:linear-gradient(180deg,#0d1622,#09111b);
+  color:#f4f6fb;
+  font:inherit;
+  font-size:13px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.2);
+}
+body.myshift-company-active #company-workspace :where(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{
+  outline:2px solid rgba(241,47,80,.2);
+  outline-offset:1px;
+  border-color:rgba(255,83,112,.78);
+}
+body.myshift-company-active #company-workspace :where(input[type=checkbox],input[type=radio]){
+  accent-color:var(--ce-red);
+}
+body.myshift-company-active #company-workspace :where(button){
+  min-height:36px;
+  border:1px solid rgba(183,199,222,.17);
+  border-radius:10px;
+  background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+  color:#e7edf6;
+  font:inherit;
+  font-size:12px;
+  font-weight:760;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+body.myshift-company-active #company-workspace :where(button:hover:not(:disabled)){
+  border-color:rgba(255,103,129,.48);
+  background:linear-gradient(135deg,rgba(241,47,80,.14),rgba(255,255,255,.035));
+}
+body.myshift-company-active #company-workspace :where(button:focus-visible){
+  outline:2px solid #ff8297;
+  outline-offset:3px;
+}
+body.myshift-company-active #company-workspace :where(button.primary,button.company-payroll-load,button[type=submit]){
+  border-color:rgba(255,121,145,.35);
+  background:linear-gradient(115deg,#a91431,#ed2446 58%,#ff4968);
+  color:#fff;
+  box-shadow:0 7px 18px rgba(241,47,80,.16),inset 0 1px rgba(255,255,255,.16);
+}
+body.myshift-company-active #company-workspace :where(button.secondary){
+  border-color:var(--ce-border-strong);
+  background:rgba(255,255,255,.045);
+  color:#e7edf6;
+  box-shadow:none;
+}
+body.myshift-company-active #company-workspace :where(button.danger){
+  border-color:rgba(255,80,100,.32);
+  background:rgba(255,48,79,.09);
+  color:#ff9aaa;
+  box-shadow:none;
+}
+body.myshift-company-active #company-workspace :where(button:disabled){
+  opacity:.48;
+  cursor:not-allowed;
+}
+body.myshift-company-active #company-workspace :where(table){
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  overflow:hidden;
+  border:1px solid var(--ce-border);
+  border-radius:12px;
+  background:rgba(5,10,17,.16);
+}
+body.myshift-company-active #company-workspace :where(thead th){
+  background:rgba(255,255,255,.045);
+  color:#cbd5e3;
+  font-size:10px;
+  font-weight:820;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+  border-bottom:1px solid rgba(241,47,80,.25);
+}
+body.myshift-company-active #company-workspace :where(td,th){
+  padding:10px 12px;
+  border-bottom:1px solid rgba(183,199,222,.075);
+  vertical-align:middle;
+}
+body.myshift-company-active #company-workspace :where(tbody tr:nth-child(even)){
+  background:rgba(255,255,255,.018);
+}
+body.myshift-company-active #company-workspace :where(tbody tr:hover){
+  background:rgba(241,47,80,.045);
+}
+body.myshift-company-active #company-workspace :where(.company-audit-empty,.company-vault-empty){
+  border:1px dashed var(--ce-border-strong);
+  border-radius:12px;
+  background:rgba(255,255,255,.02);
+  color:var(--ce-muted);
+  padding:16px;
+}
+body.myshift-company-active #company-workspace :where(.company-members-list,.company-schedule-list,.company-jobfile-list,.company-vault-list,.company-notification-list,.company-audit-list){
+  min-width:0;
+}
+body.myshift-company-active #company-workspace :where(.company-statistics-card,.company-my-payroll-grid article,.company-payroll-access-row,.company-payroll-note,.company-route-status){
+  border-color:var(--ce-border);
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+}
+body.myshift-company-active #company-workspace :where(.company-calendar-month-panel,.company-calendar-editor-panel,.company-schedule-calendar,.drive-gps-card,.drive-entry-panel,.drive-history-panel,.company-jobfile-notes,.company-jobfile-content,.company-project-map-side,.company-project-create){
+  border:1px solid var(--ce-border);
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(18,28,42,.94),rgba(10,16,25,.96));
+}
+body.myshift-company-active #company-workspace :where(.company-calendar-day,.company-schedule-calendar-day){
+  border-color:rgba(183,199,222,.13);
+  border-radius:9px;
+  background:rgba(255,255,255,.025);
+}
+body.myshift-company-active #company-workspace :where(.company-calendar-day.is-selected,.company-schedule-calendar-day.is-selected){
+  border-color:rgba(255,75,105,.72);
+  background:rgba(241,47,80,.13);
+  box-shadow:inset 0 0 0 1px rgba(241,47,80,.16);
+}
+body.myshift-company-active #company-workspace :where(.company-calendar-day:hover,.company-schedule-calendar-day:hover){
+  border-color:rgba(255,103,129,.42);
+}
+body.myshift-company-active #company-workspace :where(.company-home-quick-grid){
+  gap:12px;
+}
+body.myshift-company-active #company-workspace :where(.company-employee-home-card){
+  border:1px solid var(--ce-border);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.018));
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+body.myshift-company-active #company-workspace :where(.company-employee-home-card:hover){
+  border-color:rgba(255,83,112,.5);
+  transform:translateY(-1px);
+}
+body.myshift-company-active #company-workspace :where(.company-project-map,.company-project-location-map,.drive-gps-map){
+  border:1px solid var(--ce-border);
+  border-radius:12px;
+  overflow:hidden;
+}
+body.myshift-company-active #company-workspace :where(.company-project-detail-modal,.company-project-location-modal,.company-jobfile-preview-modal,.myshift-inspection-modal){
+  backdrop-filter:blur(10px);
+}
+body.myshift-company-active #company-workspace :where(.company-project-detail-dialog,.company-project-location-dialog,.company-jobfile-preview-dialog,.myshift-inspection-dialog){
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;
+  background:linear-gradient(145deg,#172333,#0b121d);
+  color:var(--ce-text);
+  box-shadow:0 24px 70px rgba(0,0,0,.52);
+}
+body.myshift-company-active #company-workspace :where(.company-notification-filters,.company-project-toolbar-actions,.company-schedule-form-actions,.company-payroll-actions,.drive-gps-actions,.company-jobfile-actions){
+  gap:8px;
+}
+body.myshift-company-active #company-workspace :where(.company-project-layout,.company-project-map-layout,.company-jobfile-workspace,.company-calendar-workspace,.company-calendar-page){
+  min-width:0;
+}
+@media(max-width:760px){
+  body.myshift-company-active #company-workspace{--ce-gap:13px}
+  body.myshift-company-active #company-workspace :where(.panel,.company-route-panel){border-radius:13px}
+  body.myshift-company-active #company-workspace > :where(.panel,.company-route-panel){margin-bottom:13px}
+  body.myshift-company-active #company-workspace :where(td,th){padding:8px 7px;font-size:11px}
+  body.myshift-company-active #company-workspace :where(.company-calendar-month-panel,.company-calendar-editor-panel,.company-schedule-calendar,.drive-gps-card,.drive-entry-panel,.drive-history-panel,.company-jobfile-notes,.company-jobfile-content,.company-project-map-side,.company-project-create){border-radius:12px}
+  body.myshift-company-active #company-workspace :where(.company-project-layout,.company-project-map-layout,.company-jobfile-workspace,.company-calendar-workspace){grid-template-columns:minmax(0,1fr)}
+  body.myshift-company-active #company-workspace :where(.company-project-toolbar,.company-notifications-toolbar,.company-schedule-toolbar,.company-jobfile-toolbar,.company-vault-toolbar){align-items:stretch}
+  body.myshift-company-active #company-workspace :where(.company-project-toolbar input,.company-project-toolbar select,.company-jobfile-toolbar input,.company-jobfile-toolbar select){width:100%;min-width:0}
+  body.myshift-company-active #company-workspace :where(.company-home-quick-grid){grid-template-columns:minmax(0,1fr)}
+  body.myshift-company-active #company-workspace :where(.company-audit-toolbar,.company-notifications-head,.company-jobfile-section-head,.company-schedule-form-heading){flex-wrap:wrap}
+  body.myshift-company-active #company-workspace :where(button){max-width:100%;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  body.myshift-company-active #company-workspace :where(button,.company-employee-home-card){transition:none}
+}
