@@ -548,6 +548,21 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(worker,/CACHE_VERSION\s*=\s*"v56"/);
 });
 
+test("CÉGES dashboard module is app-scoped, precached, and uses organization-scoped live data",()=>{
+ const dashboard=fs.readFileSync(path.join(root,"company-dashboard.js"),"utf8");
+ const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+ const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ assert.ok(worker.includes('"./company-dashboard.js"'));
+ assert.ok(entry.includes('company-approved-dashboard.css?v=56'));
+ assert.match(dashboard,/from\("organization_members"\)/);
+ assert.match(dashboard,/from\("organization_vehicles"\)/);
+ assert.match(dashboard,/from\("organization_projects"\)/);
+ assert.match(dashboard,/from\("organization_work_entries"\)/);
+ assert.match(dashboard,/from\("organization_notifications"\)/);
+ assert.match(dashboard,/\.eq\("organization_id",org\)/);
+ assert.ok(dashboard.includes("ceDashMemberCount"));
+});
+ 
 test("CÉGES PWA service worker installation is isolated from the application bootstrap",()=>{
  const installer=fs.readFileSync(path.join(root,"company-pwa-install.js"),"utf8");
  const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
