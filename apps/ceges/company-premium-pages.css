@@ -28,7 +28,7 @@ body.myshift-company-active #company-workspace :where(.panel,.company-route-pane
   background:linear-gradient(145deg,rgba(23,34,50,.97),rgba(12,19,29,.985));
   box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
 }
-body.myshift-company-active #company-workspace :where(.panel:not(.panel .panel),.company-route-panel){
+body.myshift-company-active #company-workspace > :where(.panel,.company-route-panel){
   margin-bottom:var(--ce-gap);
 }
 body.myshift-company-active #company-workspace :where(.panel h3,.panel h4){
@@ -76,7 +76,7 @@ body.myshift-company-active #company-workspace :where(label){
   font-weight:700;
 }
 body.myshift-company-active #company-workspace :where(input:not([type=checkbox]):not([type=radio]),select,textarea){
-  width:auto;
+  width:100%;
   max-width:100%;
   min-height:40px;
   border:1px solid var(--ce-border-strong);
@@ -235,7 +235,7 @@ body.myshift-company-active #company-workspace :where(.company-project-layout,.c
 @media(max-width:760px){
   body.myshift-company-active #company-workspace{--ce-gap:13px}
   body.myshift-company-active #company-workspace :where(.panel,.company-route-panel){border-radius:13px}
-  body.myshift-company-active #company-workspace :where(.panel:not(.panel .panel),.company-route-panel){margin-bottom:13px}
+  body.myshift-company-active #company-workspace > :where(.panel,.company-route-panel){margin-bottom:13px}
   body.myshift-company-active #company-workspace :where(td,th){padding:8px 7px;font-size:11px}
   body.myshift-company-active #company-workspace :where(.company-calendar-month-panel,.company-calendar-editor-panel,.company-schedule-calendar,.drive-gps-card,.drive-entry-panel,.drive-history-panel,.company-jobfile-notes,.company-jobfile-content,.company-project-map-side,.company-project-create){border-radius:12px}
   body.myshift-company-active #company-workspace :where(.company-project-layout,.company-project-map-layout,.company-jobfile-workspace,.company-calendar-workspace){grid-template-columns:minmax(0,1fr)}
