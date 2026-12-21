@@ -545,7 +545,7 @@ test("CÉGES shell stylesheets preserve both original cascade positions and offl
  assert.match(worker,/"\.\/company-shell\.css"/);
  assert.match(worker,/"\.\/company-design-system\.css"/);
   assert.match(worker,/"\.\/company-premium-layout\.css"/);
- assert.match(worker,/CACHE_VERSION\s*=\s*"v60"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v61"/);
 });
 
 test("CÉGES dashboard module is app-scoped, precached, and uses organization-scoped live data",()=>{
@@ -828,7 +828,7 @@ test("shared DOM helpers are loaded before the company app, precached, and cover
  assert.match(moduleSource,/const myshiftFetchAllRows=window\.MYSHIFT_DOM\.fetchAllRows/);
  assert.match(sharedDom,/!Number\.isSafeInteger\(pageSize\)\|\|pageSize<1/);
  assert.ok(worker.includes('"../shared/dom.js"'),"company service worker must precache shared DOM helpers");
- assert.match(worker,/CACHE_VERSION\s*=\s*"v60"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v61"/);
  assert.ok(workflow.includes("node --test apps/shared/dom.test.js"),"shared DOM unit tests must run in CI");
 });
 
@@ -843,7 +843,7 @@ test("company invitation policy delegates to the shared module loaded before per
  assert.match(permissions,/root\.MYSHIFT_COMPANY_INVITATION_UTILS\.getInvitationStatus\(invitation,now\)/);
  assert.match(shared,/function getInvitationStatus\(invitation,now\)/);
  assert.ok(worker.includes('"../shared/company-invitation-utils.js"'));
- assert.match(worker,/CACHE_VERSION\s*=\s*"v60"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v61"/);
 });
 
 
@@ -863,7 +863,7 @@ test("CÉGES selector-list queries delegate to the shared DOM namespace",()=>{
  assert.doesNotMatch(app,/document\.querySelectorAll\(/);
  assert.ok(entry.includes('<script src="../shared/dom.js"></script>'));
  assert.ok(worker.includes('"../shared/dom.js"'));
- assert.match(worker,/CACHE_VERSION\s*=\s*"v60"/);
+ assert.match(worker,/CACHE_VERSION\s*=\s*"v61"/);
 });
 
 
@@ -1275,6 +1275,8 @@ test("company navigation permission selectors target the actual glass navigation
 
 test("CÉGES full premium visual system is loaded after existing styles and isolated to the company app",()=>{
  const premium=fs.readFileSync(path.join(root,"company-full-premium.css"),"utf8");
+ const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const serviceWorker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
  assert.match(entry,/company-mobile-command\.css[\s\S]*company-full-premium\.css\?v=61/);
  assert.ok(serviceWorker.includes('"./company-full-premium.css"'));
  assert.match(premium,/body\.myshift-company-active/);
