@@ -39,7 +39,7 @@ body.myshift-company-active #company-workspace #companyWorkspacePageTitle{margin
 body.myshift-company-active #company-workspace .company-workspace-page-description{margin:7px 0!important;color:#aebcd0!important;font-size:12px!important;line-height:1.55!important}
 body.myshift-company-active #company-workspace .company-workspace-heading-copy>p:last-child{margin:7px 0 0!important;color:#dce4ef!important;font-size:10px!important}
 body.myshift-company-active #company-workspace .company-workspace-page-tag{flex:0 0 auto;padding:8px 11px!important;border:1px solid rgba(255,111,135,.28)!important;border-radius:7px!important;background:rgba(7,11,18,.45)!important;color:#ff9bad!important;font-size:8px!important;font-weight:900!important;letter-spacing:1.25px!important}
-body.myshift-company-active #company-workspace .company-home-command{display:block!important;padding:0!important;overflow:visible!important;border:0!important;background:transparent!important;box-shadow:none!important}
+body.myshift-company-active #company-workspace .company-home-command{display:block!important;padding:0!important;overflow:visible!important;border:0!important;background:transparent!important;box-shadow:none!important}\nbody.myshift-company-active #company-workspace [hidden],body.myshift-company-active [hidden]{display:none!important}
 body.myshift-company-active #company-workspace .company-home-hero{position:relative!important;isolation:isolate!important;display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)!important;align-items:center!important;gap:22px!important;min-height:300px!important;margin:0 0 21px!important;padding:29px clamp(24px,3vw,42px)!important;overflow:hidden!important;border:1px solid rgba(181,199,222,.17)!important;border-left:4px solid var(--ce-red)!important;border-radius:16px!important;background:radial-gradient(ellipse at 82% 45%,rgba(239,49,81,.22),transparent 37%),linear-gradient(115deg,rgba(239,49,81,.09),transparent 43%),linear-gradient(135deg,#1b2a3d,#111c2b 67%,#0b121d)!important;box-shadow:0 18px 42px rgba(0,0,0,.34)!important}
 body.myshift-company-active #company-workspace .company-home-hero:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.42;pointer-events:none;background:repeating-linear-gradient(130deg,transparent 0 42px,rgba(255,255,255,.035) 43px,transparent 44px 86px)}
 body.myshift-company-active #company-workspace .company-home-hero:after{content:"";position:absolute;z-index:-1;right:-90px;top:-150px;width:440px;height:440px;border:1px solid rgba(255,103,129,.2);border-radius:50%;box-shadow:0 0 0 34px rgba(239,49,81,.025),0 0 0 72px rgba(239,49,81,.02)}
@@ -89,11 +89,11 @@ body.myshift-company-active .company-shell-footer{margin:20px 0 8px!important;pa
 @media(max-width:1180px) and (min-width:761px){:root{--ce-shell-width:174px}body.myshift-company-active #company-workspace .company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.myshift-company-active #company-workspace .company-home-hero{grid-template-columns:minmax(0,1fr) minmax(230px,.8fr)!important}}
 @media(max-width:760px){
  :root{--ce-shell-width:0px;--ce-topbar-height:66px}
- body.myshift-company-active>.company-shell-header{height:66px!important;min-height:66px!important;max-height:66px!important;padding:10px 11px!important;gap:7px!important;flex-wrap:nowrap!important}
+ body.myshift-company-active>.company-shell-header{height:66px!important;min-height:66px!important;max-height:66px!important;box-sizing:border-box!important;padding:max(15px,env(safe-area-inset-top)) 11px 5px!important;gap:7px!important;flex-wrap:nowrap!important;align-items:center!important;overflow:hidden!important}
  body.myshift-company-active>.company-shell-header:after{display:none!important}
- body.myshift-company-active .company-shell-brand{gap:8px!important}
- body.myshift-company-active .company-shell-brand img{width:105px!important;max-width:32vw!important}
- body.myshift-company-active .company-shell-brand>div{gap:2px!important;padding-left:8px!important}
+ body.myshift-company-active .company-shell-brand{gap:8px!important;min-width:0!important;max-height:42px!important;overflow:hidden!important}
+ body.myshift-company-active .company-shell-brand img{width:105px!important;max-width:32vw!important;height:auto!important;max-height:25px!important;object-fit:contain!important}
+ body.myshift-company-active .company-shell-brand>div{gap:2px!important;padding-left:8px!important;min-width:0!important;max-height:38px!important;overflow:hidden!important}
  body.myshift-company-active .company-shell-brand span{font-size:6px!important;letter-spacing:1px!important}
  body.myshift-company-active .company-shell-brand strong{font-size:10px!important}
  body.myshift-company-active .company-shell-account{gap:5px!important;max-width:49vw!important;min-width:0!important;padding:4px 6px!important;font-size:8px!important}
