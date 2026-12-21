@@ -1,0 +1,237 @@
+/* MYSHIFT CÉGES — layout refinement, phase 3.
+   A teljes CÉGES munkaterület kompozícióját rendezi; működéshez és adatokhoz nem nyúl. */
+:root{--ce-shell-width:174px;--ce-shell-top:82px}
+html.myshift-app-ceges,body.myshift-company-active{min-height:100%;background:#070a10!important}
+body.myshift-company-active{
+  color:#f3f6fb;
+  background:
+    radial-gradient(ellipse at 82% 0%,rgba(130,20,48,.22),transparent 30%),
+    radial-gradient(ellipse at 38% 82%,rgba(25,43,66,.16),transparent 46%),
+    linear-gradient(135deg,#070a10 0%,#0b1019 56%,#080b12 100%)!important;
+}
+body.myshift-company-active:before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;
+  background-image:linear-gradient(rgba(185,202,226,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(185,202,226,.045) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:linear-gradient(180deg,#000,transparent 76%);
+}
+body.myshift-company-active>.company-shell-header{
+  position:relative;z-index:1002;min-height:82px!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:24px!important;padding:12px clamp(22px,3vw,48px)!important;
+  border-bottom:1px solid rgba(255,66,96,.28)!important;
+  background:linear-gradient(90deg,rgba(8,11,18,.99),rgba(17,21,31,.985) 60%,rgba(35,12,25,.985))!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.34),inset 0 -1px rgba(255,255,255,.025)!important;
+}
+body.myshift-company-active .company-shell-brand{gap:20px!important}
+body.myshift-company-active .company-shell-brand img{width:142px!important;max-width:28vw!important}
+body.myshift-company-active .company-shell-brand div{padding-left:17px;border-left:2px solid #f12f50}
+body.myshift-company-active .company-shell-brand span{font-size:9px!important;letter-spacing:2.1px!important;color:#ff879b!important}
+body.myshift-company-active .company-shell-brand strong{font-size:16px!important;letter-spacing:.14em!important;color:#fff!important}
+body.myshift-company-active .company-shell-account{
+  display:flex;align-items:center;gap:12px;max-width:42vw;padding:9px 13px 9px 15px;
+  border:1px solid rgba(190,205,226,.14);border-radius:12px;
+  background:linear-gradient(120deg,rgba(255,255,255,.065),rgba(255,255,255,.018));
+  color:#d5deeb!important;font-size:12px!important;
+}
+body.myshift-company-active .company-shell-account>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.myshift-company-active .company-shell-logout{border:1px solid rgba(241,47,80,.38)!important;border-radius:9px!important;background:rgba(241,47,80,.12)!important;color:#ffafbd!important}
+body.myshift-company-active>.company-shell-main{
+  position:relative;z-index:1;width:auto!important;max-width:none!important;margin:0!important;
+  padding:22px clamp(22px,3vw,46px) 42px!important;
+}
+body.myshift-company-active #companyAppShell{min-width:0}
+body.myshift-company-active .company-shell-toolbar{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:16px!important;max-width:none!important;margin:0 0 20px!important;padding:10px 14px!important;
+  border:1px solid rgba(190,205,226,.12)!important;border-radius:12px!important;
+  background:linear-gradient(110deg,rgba(19,28,42,.92),rgba(10,15,24,.9))!important;
+}
+body.myshift-company-active .company-shell-toolbar label{margin:0!important;color:#99a9bd!important;font-size:10px!important;letter-spacing:1.2px!important;text-transform:uppercase}
+body.myshift-company-active .company-shell-toolbar select{width:min(360px,55vw)!important;min-height:38px!important}
+body.myshift-company-active nav.glass-nav{
+  scrollbar-width:thin;scrollbar-color:rgba(241,47,80,.38) transparent;
+  background:
+    radial-gradient(ellipse at 0 0,rgba(241,47,80,.16),transparent 48%),
+    linear-gradient(180deg,#121a27 0%,#0b111b 55%,#080c13 100%)!important;
+  border-right:1px solid rgba(190,205,226,.12)!important;
+  box-shadow:16px 0 48px rgba(0,0,0,.36),inset -1px 0 rgba(241,47,80,.12)!important;
+}
+body.myshift-company-active nav.glass-nav>button[data-page="home"],
+body.myshift-company-active nav.glass-nav>.mobile-group-toggle{
+  min-height:48px!important;border-radius:11px!important;
+  border:1px solid rgba(190,205,226,.09)!important;
+  background:linear-gradient(140deg,rgba(255,255,255,.055),rgba(255,255,255,.012))!important;
+  color:#c7d1df!important;font-weight:800!important;
+}
+body.myshift-company-active nav.glass-nav>.mobile-group-toggle.active,
+body.myshift-company-active nav.glass-nav>button[data-page="home"].active{
+  border-color:rgba(255,76,108,.66)!important;
+  background:linear-gradient(100deg,rgba(241,47,80,.28),rgba(241,47,80,.055))!important;
+  box-shadow:inset 3px 0 #f12f50,0 0 22px rgba(241,47,80,.1)!important;color:#fff!important;
+}
+body.myshift-company-active nav.glass-nav>.nav-group>button{
+  min-height:42px!important;border-radius:9px!important;color:#b9c5d5!important;
+}
+body.myshift-company-active nav.glass-nav>.nav-group>button.active,
+body.myshift-company-active nav.glass-nav>.nav-group>button[aria-current="page"]{
+  border:1px solid rgba(241,47,80,.48)!important;
+  background:linear-gradient(100deg,rgba(241,47,80,.23),rgba(241,47,80,.035))!important;
+  box-shadow:inset 3px 0 #f12f50!important;color:#fff!important;
+}
+body.myshift-company-active #company-workspace{
+  width:100%!important;max-width:1680px!important;margin:0 auto!important;
+  padding:0 0 36px!important;min-width:0!important;
+}
+body.myshift-company-active #company-workspace .company-workspace-head{
+  position:relative;isolation:isolate;overflow:hidden;min-height:190px!important;
+  display:flex!important;align-items:flex-end!important;justify-content:space-between!important;
+  gap:24px!important;margin:0 0 22px!important;padding:clamp(26px,3.2vw,46px)!important;
+  border:1px solid rgba(190,205,226,.17)!important;border-left:4px solid #f12f50!important;
+  border-radius:20px!important;
+  background:
+    radial-gradient(ellipse at 84% 28%,rgba(241,47,80,.26),transparent 29%),
+    linear-gradient(112deg,rgba(241,47,80,.12),transparent 42%),
+    linear-gradient(135deg,#1b2635 0%,#121b29 55%,#0c121d 100%)!important;
+  box-shadow:0 22px 58px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.06)!important;
+}
+body.myshift-company-active #company-workspace .company-workspace-head:before{
+  content:"";position:absolute;z-index:-1;right:9%;top:-145px;width:390px;height:340px;
+  border:1px solid rgba(255,104,129,.28);transform:rotate(32deg) skewX(-12deg);
+  box-shadow:24px 0 0 rgba(241,47,80,.045),48px 0 0 rgba(241,47,80,.03),72px 0 0 rgba(241,47,80,.02);
+}
+body.myshift-company-active #company-workspace .company-workspace-head:after{
+  content:"";position:absolute;z-index:-1;right:0;bottom:0;width:46%;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(255,72,105,.95),transparent);
+  box-shadow:0 0 26px rgba(241,47,80,.55);
+}
+body.myshift-company-active #company-workspace .company-workspace-heading-copy{position:relative;z-index:1;gap:10px!important}
+body.myshift-company-active #company-workspace #companyWorkspacePageTitle{
+  margin:0!important;font-size:clamp(30px,3.5vw,46px)!important;line-height:1.04!important;
+  letter-spacing:-1.6px!important;font-weight:900!important;color:#fff!important;
+  text-shadow:0 7px 30px rgba(0,0,0,.34);
+}
+body.myshift-company-active #company-workspace .company-workspace-page-description{max-width:820px!important;font-size:14px!important;line-height:1.7!important;color:#b2bfd0!important}
+body.myshift-company-active #company-workspace .company-workspace-heading-copy>p:not(.company-workspace-page-description){font-size:11px!important;color:#d0d8e4!important}
+body.myshift-company-active #company-workspace .company-workspace-page-tag{
+  position:relative;z-index:1;padding:9px 13px!important;border-color:rgba(255,103,129,.32)!important;
+  background:rgba(7,11,18,.56)!important;color:#ff9daf!important;letter-spacing:1.25px!important;
+}
+body.myshift-company-active #company-workspace #companyHomePanel{
+  position:relative;overflow:hidden;padding:clamp(22px,2.7vw,36px)!important;
+  border:1px solid rgba(190,205,226,.15)!important;border-radius:18px!important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(241,47,80,.13),transparent 34%),
+    linear-gradient(145deg,rgba(20,29,43,.98),rgba(9,14,22,.99))!important;
+  box-shadow:0 20px 52px rgba(0,0,0,.27),inset 0 1px rgba(255,255,255,.045)!important;
+}
+body.myshift-company-active #company-workspace #companyHomePanel>h3{font-size:clamp(21px,2vw,28px)!important;font-weight:850!important;letter-spacing:-.7px!important}
+body.myshift-company-active #company-workspace #companyHomePanel>p{max-width:900px;font-size:13px!important;line-height:1.7!important}
+body.myshift-company-active #company-workspace .company-home-quick-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important;margin-top:24px!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-card{
+  position:relative;min-height:104px!important;display:flex!important;align-items:center!important;
+  gap:14px!important;padding:17px!important;border:1px solid rgba(190,205,226,.14)!important;
+  border-radius:14px!important;text-align:left!important;
+  background:linear-gradient(145deg,rgba(30,42,59,.82),rgba(13,20,31,.92))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04),0 9px 24px rgba(0,0,0,.12)!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-card:hover{
+  transform:translateY(-2px);border-color:rgba(255,91,119,.56)!important;
+  background:linear-gradient(145deg,rgba(75,26,43,.7),rgba(15,21,32,.96))!important;
+  box-shadow:0 14px 30px rgba(0,0,0,.22),0 0 22px rgba(241,47,80,.08)!important;
+}
+body.myshift-company-active #company-workspace .company-employee-home-icon{
+  flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;
+  border:1px solid rgba(255,92,120,.25);border-radius:12px;
+  background:linear-gradient(145deg,rgba(241,47,80,.2),rgba(241,47,80,.055));color:#ff8297;
+}
+body.myshift-company-active #company-workspace .company-employee-home-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.myshift-company-active #company-workspace .company-employee-home-copy{display:grid;gap:5px}
+body.myshift-company-active #company-workspace .company-employee-home-copy strong{font-size:13px!important;font-weight:850!important;color:#f5f7fb!important}
+body.myshift-company-active #company-workspace .company-employee-home-copy small{font-size:11px!important;line-height:1.45!important;color:#9eacc0!important}
+body.myshift-company-active #company-workspace .company-employee-home-arrow{margin-left:auto;color:#ff8297;font-size:23px}
+body.myshift-company-active #company-workspace :where(.panel,.company-route-panel){
+  min-width:0;border-color:rgba(190,205,226,.13)!important;border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(20,30,44,.97),rgba(11,17,27,.985))!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025)!important;
+}
+body.myshift-company-active #company-workspace :where(.timeline-page-head,.garage-intro,.drive-motion-top){
+  min-height:100px;padding:20px 23px!important;border-radius:14px!important;
+  background:linear-gradient(110deg,rgba(241,47,80,.09),rgba(255,255,255,.018) 48%,rgba(255,255,255,.008))!important;
+}
+body.myshift-company-active #company-workspace :where(.company-audit-toolbar,.company-notifications-head,.company-project-toolbar,.company-schedule-list-heading,.company-vault-toolbar,.company-jobfile-section-head,.company-payroll-heading,.company-yearly-section-head,.company-calendar-month-heading){
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+body.myshift-company-active #company-workspace :where(.company-project-layout,.company-jobfile-workspace,.company-project-map-layout,.company-calendar-layout,.company-statistics-layout){
+  min-width:0;gap:16px;
+}
+body.myshift-company-active #company-workspace :where(.company-calendar-month-panel,.company-calendar-editor-panel,.company-schedule-calendar,.drive-gps-card,.drive-entry-panel,.drive-history-panel,.company-jobfile-notes,.company-jobfile-content,.company-project-map-side,.company-project-create){
+  border-color:rgba(190,205,226,.13)!important;border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(19,29,43,.95),rgba(10,16,25,.97))!important;
+}
+body.myshift-company-active #company-workspace :where(table){max-width:100%}
+body.myshift-company-active #company-workspace :where(.company-audit-list,.company-members-list,.company-schedule-list,.company-jobfile-list,.company-vault-list,.company-notification-list){min-width:0}
+body.myshift-company-active .company-shell-footer{position:relative;z-index:1;opacity:.62}
+@media(min-width:761px){
+  body.myshift-company-active nav.glass-nav{
+    width:var(--ce-shell-width)!important;min-width:var(--ce-shell-width)!important;max-width:var(--ce-shell-width)!important;
+    padding:18px 14px!important;gap:9px!important;
+  }
+  body.myshift-company-active>.company-shell-header{
+    position:fixed!important;top:0!important;left:var(--ce-shell-width)!important;right:0!important;
+    width:auto!important;max-width:none!important;height:76px!important;min-height:76px!important;
+    margin:0!important;box-sizing:border-box!important;z-index:1101!important;
+  }
+  body.myshift-company-active>.company-shell-main{
+    position:relative!important;left:auto!important;right:auto!important;
+    width:auto!important;max-width:none!important;min-width:0!important;
+    margin:76px 0 0 var(--ce-shell-width)!important;
+  }
+}
+@media(max-width:1100px) and (min-width:761px){
+  :root{--ce-shell-width:220px}
+  body.myshift-company-active #company-workspace .company-home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+  body.myshift-company-active>.company-shell-header{
+    min-height:66px!important;flex-direction:row!important;align-items:center!important;gap:10px!important;
+    padding:9px 13px!important;
+    padding-top:max(15px,env(safe-area-inset-top,0px))!important;
+  }
+  body.myshift-company-active .company-shell-brand{gap:9px!important}
+  body.myshift-company-active .company-shell-brand img{width:100px!important;max-width:27vw!important}
+  body.myshift-company-active .company-shell-brand div{padding-left:9px!important}
+  body.myshift-company-active .company-shell-brand span{font-size:7px!important;letter-spacing:1px!important}
+  body.myshift-company-active .company-shell-brand strong{font-size:10px!important;letter-spacing:.07em!important}
+  body.myshift-company-active .company-shell-account{max-width:48vw!important;padding:6px 8px!important;font-size:10px!important}
+  body.myshift-company-active .company-shell-account>span{max-width:28vw}
+  body.myshift-company-active>.company-shell-main{padding:12px 12px calc(88px + env(safe-area-inset-bottom))!important}
+  body.myshift-company-active .company-shell-toolbar{align-items:stretch!important;flex-direction:column!important;gap:7px!important;margin-bottom:13px!important;padding:10px!important}
+  body.myshift-company-active .company-shell-toolbar select{width:100%!important}
+  body.myshift-company-active #company-workspace{padding-bottom:8px!important}
+  body.myshift-company-active #company-workspace .company-workspace-head{
+    min-height:0!important;align-items:flex-start!important;flex-direction:column!important;gap:13px!important;
+    margin-bottom:13px!important;padding:21px 18px!important;border-radius:15px!important;
+  }
+  body.myshift-company-active #company-workspace .company-workspace-head:before{right:-120px;top:-145px;width:270px;height:260px}
+  body.myshift-company-active #company-workspace #companyWorkspacePageTitle{font-size:29px!important;letter-spacing:-1px!important}
+  body.myshift-company-active #company-workspace .company-workspace-page-description{font-size:12px!important}
+  body.myshift-company-active #company-workspace #companyHomePanel{padding:18px!important}
+  body.myshift-company-active #company-workspace .company-home-quick-grid{grid-template-columns:1fr!important;gap:9px!important;margin-top:16px!important}
+  body.myshift-company-active #company-workspace .company-employee-home-card{min-height:76px!important;padding:12px!important}
+  body.myshift-company-active #company-workspace .company-employee-home-icon{flex-basis:40px;width:40px;height:40px}
+  body.myshift-company-active #company-workspace :where(.panel,.company-route-panel){border-radius:13px!important}
+  body.myshift-company-active #company-workspace :where(.timeline-page-head,.garage-intro,.drive-motion-top){padding:15px!important}
+  body.myshift-company-active #company-workspace :where(table){display:block;max-width:100%;overflow-x:auto;white-space:nowrap}
+  body.myshift-company-active #company-workspace :where(.company-schedule-fields,.company-project-fields,.company-invite-fields){grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:390px){
+  body.myshift-company-active .company-shell-brand img{width:84px!important}
+  body.myshift-company-active .company-shell-brand strong{font-size:9px!important}
+  body.myshift-company-active .company-shell-account{max-width:44vw!important}
+  body.myshift-company-active #company-workspace #companyWorkspacePageTitle{font-size:26px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.myshift-company-active #company-workspace :where(button,.company-employee-home-card){transition:none!important;transform:none!important}
+}

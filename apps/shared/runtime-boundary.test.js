@@ -263,6 +263,7 @@ test("company lazy-loaded workspace and application script remain available offl
  const shellEnd=companyWorker.indexOf("];",shellStart);
  const assets=new Set([...companyWorker.slice(shellStart,shellEnd).matchAll(/"([^"]+)"/g)].map(match=>match[1]));
  assert.ok(assets.has("./company-workspace.html"),"company workspace fragment must be precached");
+  assert.ok(assets.has("./company-premium-layout.css"),"company premium layout must be precached");
  assert.ok(assets.has("./company.js"),"dynamically loaded company application must be precached");
 });
 
@@ -341,7 +342,7 @@ test("company and central entry points fail closed before mounting app-specific 
 
 
 test("CÉGES and KÖZPONTI invalidate old Service Worker caches when shared Auth persistence changes",()=>{
- assert.match(companyWorker,/const CACHE_VERSION = "v47"/);
+ assert.match(companyWorker,/const CACHE_VERSION = "v48"/);
  const centralWorker=fs.readFileSync(path.join(root,"..","kozponti","service-worker.js"),"utf8");
  assert.match(centralWorker,/const CACHE_VERSION = "v22"/);
  for(const worker of [companyWorker,centralWorker]) assert.match(worker,/\.\.\/shared\/runtime\.js/);
