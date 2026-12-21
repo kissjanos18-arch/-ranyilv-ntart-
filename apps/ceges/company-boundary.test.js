@@ -574,7 +574,7 @@ test("CÉGES PWA service worker installation is isolated from the application bo
  assert.ok(installer.includes('navigator.serviceWorker.register("./service-worker.js", {scope:"./"})'));
  assert.ok(installer.includes("MYSHIFT CÉGES Service Worker"));
  assert.ok(worker.includes('"./company-pwa-install.js"'));
-   assert.ok(worker.includes('const CACHE_VERSION = "v60"'));
+   assert.ok(worker.includes('const CACHE_VERSION = "v61"'));
 
 });
 
@@ -1252,7 +1252,7 @@ test("CÉGES navigation uses a desktop sidebar and a fixed SAJÁT-style mobile b
 
 test("CÉGES service worker cache version advances when shell navigation assets change", () => {
   const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(serviceWorker, /const CACHE_VERSION = "v60"/);
+  assert.match(serviceWorker, /const CACHE_VERSION = "v61"/);
   assert.ok(serviceWorker.includes("./company-shell.css"));
 });
 
@@ -1270,4 +1270,17 @@ test("company navigation permission selectors target the actual glass navigation
   assert.ok(moduleSource.includes('querySelector("nav.glass-nav .garage-nav-group")'));
   assert.ok(moduleSource.includes('querySelector(\'nav.glass-nav button[data-page="inspection-expiries"]\')'));
   assert.ok(!moduleSource.includes(".company-shell-nav"));
+});
+
+
+test("CÉGES full premium visual system is loaded after existing styles and isolated to the company app",()=>{
+ const premium=fs.readFileSync(path.join(root,"company-full-premium.css"),"utf8");
+ assert.match(entry,/company-mobile-command\.css[\s\S]*company-full-premium\.css\?v=61/);
+ assert.ok(serviceWorker.includes('"./company-full-premium.css"'));
+ assert.match(premium,/body\.myshift-company-active/);
+ assert.match(premium,/@media\(max-width:760px\)/);
+ assert.match(premium,/@media\(min-width:1500px\)/);
+ assert.match(premium,/company-project-detail-dialog/);
+ assert.match(premium,/company-audit-toolbar/);
+ assert.doesNotMatch(premium,/(^|[},])\s*(?:html|body|:root)(?:[\s.#:[>+~]|$)/m);
 });
