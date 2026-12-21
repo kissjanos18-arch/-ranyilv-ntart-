@@ -1756,6 +1756,7 @@ test("CÉGES owner can search and save a new project's map coordinates", async (
       return nativeFetch(input, init);
     };
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
