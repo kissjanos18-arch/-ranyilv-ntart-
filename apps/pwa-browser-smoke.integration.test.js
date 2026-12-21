@@ -890,7 +890,7 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
     return { top: rect.top, left: rect.left, right: rect.right };
   });
   assert.ok(Math.abs(scrolledHeader.top) <= 1, "CÉGES desktop header must remain at viewport top after page scrolling");
-  assert.ok(Math.abs(scrolledHeader.left - 174) <= 1, "CÉGES desktop header must remain aligned beside the sidebar after scrolling");
+  assert.ok(Math.abs(scrolledHeader.left) <= 1, "CÉGES desktop header must remain full width after scrolling");
   assert.deepEqual(pageErrors, [], "CÉGES navigation must not produce uncaught browser errors");
   await context.close();
 });
@@ -1644,6 +1644,7 @@ test("CÉGES owner can update an existing project's saved map location", async (
   await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.locator('nav button.mobile-group-toggle[aria-label="Projektek menü"]').click();
