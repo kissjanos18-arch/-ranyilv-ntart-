@@ -37,6 +37,31 @@
    </div>
    <div class="company-home-hero-index"><strong>01</strong><span>VÁLLALATI<br>MUNKATÉR</span></div>
   </section>
+  <section class="ce-dashboard-stats" aria-label="Vállalati mutatók">
+   <article class="ce-dashboard-stat"><span>AKTÍV MUNKATÁRS</span><strong id="ceDashMemberCount">—</strong><small>Aktív céges tagság</small></article>
+   <article class="ce-dashboard-stat"><span>JÁRMŰ A FLOTTÁBAN</span><strong id="ceDashVehicleCount">—</strong><small>Aktív céges jármű</small></article>
+   <article class="ce-dashboard-stat"><span>AKTÍV PROJEKT</span><strong id="ceDashProjectCount">—</strong><small>Folyamatban lévő projekt</small></article>
+   <article class="ce-dashboard-stat"><span>HAVI MUNKAIDŐ</span><strong id="ceDashHours">—</strong><small>Rögzített munkaidő ebben a hónapban</small></article>
+  </section>
+  <section class="ce-dashboard-grid" aria-label="Vállalati működés áttekintése">
+   <article class="ce-dashboard-panel ce-dashboard-work">
+    <div class="ce-dashboard-panel-head"><div><span>MYSHIFT / WORKFORCE</span><h4>Munkaidő áttekintés</h4></div><button type="button" onclick="showPage('monthly')">Részletek ↗</button></div>
+    <div class="ce-dashboard-work-summary"><div class="ce-dashboard-ring"><div><strong id="ceDashApproved">—</strong><small>jóváhagyott</small></div></div><div class="ce-dashboard-work-metrics"><div><span>Rögzített munkaidő</span><strong id="ceDashHours">—</strong></div><div><span>Jóváhagyva</span><strong id="ceDashApproved">—</strong></div><div><span>Függőben</span><strong id="ceDashPending">—</strong></div></div></div>
+    <p class="ce-dashboard-footnote" id="ceDashUpdated">Céges adatok betöltése…</p>
+   </article>
+   <article class="ce-dashboard-panel">
+    <div class="ce-dashboard-panel-head"><div><span>MYSHIFT / FLEET</span><h4>Járművek állapota</h4></div><button type="button" onclick="showPage('garage')">GARAGE ↗</button></div>
+    <div id="ceDashVehicleList" class="ce-dashboard-list"><p class="ce-dash-empty">Járműadatok betöltése…</p></div>
+   </article>
+   <article class="ce-dashboard-panel">
+    <div class="ce-dashboard-panel-head"><div><span>MYSHIFT / PROJECTS</span><h4>Legutóbbi projektek</h4></div><button type="button" onclick="showPage('projects')">Összes projekt ↗</button></div>
+    <div id="ceDashProjectList" class="ce-dashboard-list"><p class="ce-dash-empty">Projektek betöltése…</p></div>
+   </article>
+   <article class="ce-dashboard-panel">
+    <div class="ce-dashboard-panel-head"><div><span>MYSHIFT / ACTIVITY</span><h4>Értesítések</h4></div><button type="button" onclick="showPage('notifications')">Központ ↗</button></div>
+    <div id="ceDashNoticeList" class="ce-dashboard-list"><p class="ce-dash-empty">Értesítések betöltése…</p></div>
+   </article>
+  </section>
   <div class="company-home-section-heading"><div><span class="company-workspace-kicker">MUNKATERÜLET</span><h4>Gyors hozzáférés</h4></div><span>VÁLASZD KI A KÖVETKEZŐ LÉPÉST <b>↘</b></span></div>
   <div class="company-home-quick-grid" aria-label="Céges gyorselérések">
    <button type="button" class="company-employee-home-card" onclick="showPage('employees')" aria-label="Munkatársak és dolgozói adatlapok megnyitása"><span class="company-employee-home-icon icon-employees" aria-hidden="true"><svg viewBox='0 0 48 48' aria-hidden='true' focusable='false'><circle cx='19' cy='16' r='6'/><path d='M7 39v-4a12 12 0 0 1 24 0v4z'/><path d='M31 12a6 6 0 0 1 0 12m3 4a9 9 0 0 1 7 9v2'/></svg></span><span class="company-employee-home-copy"><strong>Munkatársak</strong><small>Dolgozói lista és havi áttekintés</small></span><span class="company-employee-home-arrow" aria-hidden="true">›</span></button>
