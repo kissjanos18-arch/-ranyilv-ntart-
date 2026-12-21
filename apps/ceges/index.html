@@ -21,7 +21,7 @@
 <body class="myshift-company-active">
   <header class="company-shell-header">
     <div class="company-shell-brand"><img src="./myshift-logo.svg" alt="MYSHIFT"><div><span>VÁLLALATI MUNKATERÜLET</span><strong>CÉGES</strong></div></div>
-    <div class="company-shell-account"><span id="companySignedInEmail">Nincs bejelentkezve</span><button type="button" class="company-shell-logout" id="companySignOutButton" onclick="myshiftCompanySignOut()" hidden>Kilépés</button></div>
+    <div class="company-shell-account"><button type="button" class="company-shell-notifications" onclick="showPage('notifications')" aria-label="Értesítések megnyitása">♧<span id="companyNotificationBadge" class="hidden" aria-live="polite"></span></button><span id="companySignedInEmail">Nincs bejelentkezve</span><button type="button" class="company-shell-logout" id="companySignOutButton" onclick="myshiftCompanySignOut()" hidden>Kilépés</button></div>
   </header>
   <main class="company-shell-main">
     <section id="companyAuthPanel" class="company-shell-card" aria-labelledby="companyAuthTitle">
