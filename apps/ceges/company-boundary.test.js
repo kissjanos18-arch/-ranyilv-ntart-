@@ -84,7 +84,7 @@ test("CÉGES pages use the shared page-description slot and unified design layer
  assert.match(design,/timeline-page-head/);
  assert.match(design,/company-employee-home-card/);
  const finalDesign=fs.readFileSync(path.join(root,"company-enterprise-final.css"),"utf8");
- assert.match(finalDesign,/body\\.myshift-company-active nav\\.glass-nav/);
+ assert.ok(finalDesign.includes("body.myshift-company-active nav.glass-nav"));
  assert.match(finalDesign,/company-shell-header/);
  assert.match(finalDesign,/company-home-hero/);
 });
