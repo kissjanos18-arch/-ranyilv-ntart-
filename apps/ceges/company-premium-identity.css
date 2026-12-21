@@ -379,7 +379,7 @@ body.myshift-company-active #company-workspace .company-employee-home-card:hover
 @media(max-width:760px){
   body.myshift-company-active>.company-shell-header{
     min-height:0!important;
-    padding:12px 14px!important;
+    padding:15px 14px 12px!important;
     gap:10px!important;
   }
   body.myshift-company-active .company-shell-brand{gap:12px!important}
