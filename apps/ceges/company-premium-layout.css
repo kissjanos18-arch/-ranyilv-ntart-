@@ -1,6 +1,6 @@
 /* MYSHIFT CÉGES — layout refinement, phase 3.
    A teljes CÉGES munkaterület kompozícióját rendezi; működéshez és adatokhoz nem nyúl. */
-:root{--ce-shell-width:252px;--ce-shell-top:82px}
+:root{--ce-shell-width:174px;--ce-shell-top:82px}
 html.myshift-app-ceges,body.myshift-company-active{min-height:100%;background:#070a10!important}
 body.myshift-company-active{
   color:#f3f6fb;
