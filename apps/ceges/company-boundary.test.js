@@ -553,7 +553,7 @@ test("CÉGES dashboard module is app-scoped, precached, and uses organization-sc
  const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
  const entry=fs.readFileSync(path.join(root,"index.html"),"utf8");
  assert.ok(worker.includes('"./company-dashboard.js"'));
- assert.ok(entry.includes('company-approved-dashboard.css?v=56'));
+ assert.ok(entry.includes('company-approved-dashboard.css?v=58'));
  assert.match(dashboard,/from\("organization_members"\)/);
  assert.match(dashboard,/from\("organization_vehicles"\)/);
  assert.match(dashboard,/from\("organization_projects"\)/);
