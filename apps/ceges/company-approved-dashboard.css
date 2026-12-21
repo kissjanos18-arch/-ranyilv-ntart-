@@ -1,0 +1,77 @@
+/* Approved 2026-12-21 CÉGES dashboard. Isolated to the CÉGES application. */
+:root{--ce-shell-width:264px}
+@media(min-width:761px){
+ body.myshift-company-active nav.glass-nav{display:flex!important;position:fixed!important;top:131px!important;left:0!important;bottom:0!important;width:264px!important;min-width:264px!important;max-width:264px!important;height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;flex-direction:column!important;align-items:stretch!important;padding:18px 14px 28px!important;background:linear-gradient(180deg,#111b29,#080d15)!important;border-right:1px solid rgba(255,255,255,.09)!important;z-index:1300!important}
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle{display:none!important}
+ body.myshift-company-active nav.glass-nav>.nav-group{display:flex!important;flex-direction:column!important;align-items:stretch!important;max-height:none!important;opacity:1!important;overflow:visible!important;margin:3px 0!important;padding:9px 0!important;border:0!important;border-top:1px solid rgba(255,255,255,.07)!important}
+ body.myshift-company-active nav.glass-nav>.nav-group>button{display:flex!important;min-height:35px!important;padding:0 10px!important;border-radius:7px!important;font-size:12px!important}
+ body.myshift-company-active nav.glass-nav>button[data-page="home"]{display:flex!important;min-height:44px!important;margin-bottom:10px!important;border-radius:10px!important;background:linear-gradient(100deg,#e51d3d,#a80f2a)!important;color:#fff!important}
+ body.myshift-company-active nav.glass-nav>.nav-group .nav-group-label{display:block!important;padding:5px 8px 8px!important;color:#8f9aad!important;font-size:10px!important;font-weight:850!important;letter-spacing:1px!important}
+ body.myshift-company-active>.company-shell-header{left:0!important;width:100%!important}
+ body.myshift-company-active>.company-shell-main{margin-left:264px!important;width:calc(100% - 264px)!important;padding:24px clamp(22px,2.4vw,38px) 42px!important}
+ body.myshift-company-active .company-shell-toolbar{position:fixed!important;left:0!important;top:76px!important;width:264px!important;height:55px!important;z-index:1400!important;box-sizing:border-box!important;border-radius:0!important}
+}
+body.myshift-company-active #company-workspace .company-workspace-head{display:none!important}
+body.myshift-company-active #company-workspace #companyHomePanel{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+body.myshift-company-active #company-workspace #companyHomePanel.hidden{display:none!important}
+body.myshift-company-active #company-workspace .company-home-hero{position:relative!important;display:flex!important;align-items:center!important;min-height:300px!important;padding:38px!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.14)!important;border-left:4px solid #ef3151!important;border-radius:16px!important;background:linear-gradient(90deg,rgba(4,8,15,.94),rgba(4,8,15,.48) 65%,rgba(4,8,15,.74)),url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1800&q=85') center 48%/cover!important}
+body.myshift-company-active #company-workspace .company-home-hero-copy{max-width:690px!important;position:relative!important;z-index:2!important}
+body.myshift-company-active #company-workspace .company-home-hero h3{font-size:clamp(34px,4vw,54px)!important;line-height:1.04!important;letter-spacing:-1.6px!important}
+body.myshift-company-active #company-workspace .company-home-architecture,body.myshift-company-active #company-workspace .company-home-hero-index{display:none!important}
+body.myshift-company-active #company-workspace .ce-dashboard-company-card{position:absolute!important;right:28px!important;bottom:26px!important;z-index:3!important;display:flex!important;flex-direction:column!important;gap:8px!important;width:230px!important;padding:18px!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:12px!important;background:rgba(9,15,25,.78)!important;backdrop-filter:blur(16px)!important}
+body.myshift-company-active #company-workspace .ce-dashboard-company-card span{color:#ff7189!important;font-size:10px!important;font-weight:850!important;letter-spacing:1.5px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-company-card strong{font-size:19px!important;color:#fff!important}
+body.myshift-company-active #company-workspace .ce-dashboard-company-card small{color:#aab5c5!important;font-size:11px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;margin:18px 0!important}
+body.myshift-company-active #company-workspace .ce-dashboard-stat,body.myshift-company-active #company-workspace .ce-dashboard-panel{min-width:0!important;padding:18px!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:13px!important;background:linear-gradient(145deg,#172333,#101722)!important;box-shadow:0 12px 30px rgba(0,0,0,.14)!important}
+body.myshift-company-active #company-workspace .ce-dashboard-stat{display:flex!important;flex-direction:column!important;gap:8px!important;min-height:120px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-stat>span,body.myshift-company-active #company-workspace .ce-dashboard-panel-head>div>span{color:#98a7bb!important;font-size:10px!important;font-weight:850!important;letter-spacing:1.2px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-stat>strong{font-size:30px!important;line-height:1.1!important;color:#fff!important;font-variant-numeric:tabular-nums!important}
+body.myshift-company-active #company-workspace .ce-dashboard-stat>small{color:#8e9bae!important;font-size:11px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-panel{min-height:210px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-panel-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin-bottom:18px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-panel-head h4{margin:5px 0 0!important;color:#fff!important;font-size:18px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-panel-head button{border:1px solid rgba(255,255,255,.12)!important;border-radius:7px!important;padding:7px 10px!important;background:rgba(255,255,255,.04)!important;color:#ff7189!important;font-size:11px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-work-summary{display:flex!important;align-items:center!important;gap:22px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-ring{display:grid!important;place-items:center!important;width:112px!important;height:112px!important;flex:0 0 112px!important;border-radius:50%!important;background:radial-gradient(circle,#172333 58%,transparent 60%),conic-gradient(#ef3151 0 72%,rgba(255,255,255,.1) 72% 100%)!important}
+body.myshift-company-active #company-workspace .ce-dashboard-ring>div{display:flex!important;flex-direction:column!important;align-items:center!important}
+body.myshift-company-active #company-workspace .ce-dashboard-ring strong{font-size:24px!important;color:#fff!important}
+body.myshift-company-active #company-workspace .ce-dashboard-ring small{font-size:9px!important;color:#aab5c5!important}
+body.myshift-company-active #company-workspace .ce-dashboard-work-metrics{display:grid!important;gap:12px!important;flex:1!important}
+body.myshift-company-active #company-workspace .ce-dashboard-work-metrics>div{display:flex!important;justify-content:space-between!important;gap:10px!important;border-bottom:1px solid rgba(255,255,255,.07)!important;padding-bottom:7px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-work-metrics span{color:#aab5c5!important;font-size:11px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-work-metrics strong{color:#fff!important;font-size:13px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-footnote,body.myshift-company-active #company-workspace .ce-dash-empty{color:#8492a6!important;font-size:11px!important}
+body.myshift-company-active #company-workspace .ce-dashboard-list{display:grid!important;gap:7px!important}
+body.myshift-company-active #company-workspace .ce-dash-list-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:10px 0!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
+body.myshift-company-active #company-workspace .ce-dash-list-row>span{display:grid!important;gap:4px!important;min-width:0!important}
+body.myshift-company-active #company-workspace .ce-dash-list-row strong{color:#f3f5fa!important;font-size:12px!important}
+body.myshift-company-active #company-workspace .ce-dash-list-row small{color:#8e9bae!important;font-size:10px!important}
+body.myshift-company-active #company-workspace .ce-dash-status-dot{width:8px!important;height:8px!important;flex:0 0 8px!important;border-radius:50%!important;background:#31c48d!important}
+body.myshift-company-active #company-workspace .ce-dash-status-dot.is-read{background:#657184!important}
+body.myshift-company-active #company-workspace .company-home-section-heading,body.myshift-company-active #company-workspace .company-home-quick-grid{display:none!important}
+body.myshift-company-active #company-workspace .ce-dashboard-footer{display:flex!important;justify-content:space-between!important;margin-top:22px!important;padding:14px 2px!important;border-top:1px solid rgba(255,255,255,.08)!important;color:#758398!important;font-size:10px!important}
+@media(max-width:1100px) and (min-width:761px){body.myshift-company-active #company-workspace .ce-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:760px){
+ body.myshift-company-active{--ce-shell-width:0px}
+ body.myshift-company-active nav.glass-nav:before,body.myshift-company-active nav.glass-nav:after{display:none!important;content:none!important}
+ body.myshift-company-active nav.glass-nav{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;display:flex!important;flex-direction:row!important;justify-content:space-around!important;width:100%!important;min-width:0!important;max-width:100%!important;height:74px!important;min-height:74px!important;max-height:calc(82px + env(safe-area-inset-bottom))!important;padding:6px 6px calc(7px + env(safe-area-inset-bottom))!important;overflow:visible!important;z-index:10000!important}
+ body.myshift-company-active nav.glass-nav>.mobile-group-toggle{display:flex!important;flex:1 1 0!important;min-width:0!important;height:54px!important;min-height:54px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important}
+ body.myshift-company-active nav.glass-nav>.nav-group{display:none!important;position:absolute!important;left:8px!important;right:8px!important;bottom:calc(100% + 9px)!important;max-height:min(58vh,430px)!important;overflow-y:auto!important;opacity:1!important;z-index:10001!important}
+ body.myshift-company-active nav.glass-nav>.nav-group.mobile-open{display:flex!important}
+ body.myshift-company-active>.company-shell-header{position:relative!important;left:auto!important;width:100%!important;height:auto!important;min-height:76px!important}
+ body.myshift-company-active>.company-shell-main{margin:0!important;width:100%!important;padding:12px 12px calc(100px + env(safe-area-inset-bottom))!important}
+ body.myshift-company-active .company-shell-toolbar{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;z-index:auto!important}
+ body.myshift-company-active #company-workspace .company-home-hero{min-height:270px!important;padding:22px!important;align-items:flex-start!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-company-card{position:relative!important;right:auto!important;bottom:auto!important;width:100%!important;margin-top:16px!important}
+ body.myshift-company-active #company-workspace .company-home-hero{display:block!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-stat{min-height:104px!important;padding:13px!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-stat>strong{font-size:25px!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-grid{grid-template-columns:1fr!important;gap:10px!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-panel{padding:15px!important;min-height:0!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-work-summary{gap:14px!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-ring{width:88px!important;height:88px!important;flex-basis:88px!important}
+ body.myshift-company-active #company-workspace .ce-dashboard-ring strong{font-size:19px!important}
+}
