@@ -170,7 +170,7 @@ body.myshift-company-active #company-workspace textarea{
 
 /* Premium shell and home experience — CÉGES only, phase 2. */
 body.myshift-company-active>.company-shell-header{
-  min-height:82px!important;
+  min-height:76px!important;
   padding:12px clamp(18px,3vw,42px)!important;
   border-bottom:1px solid rgba(255,66,94,.32)!important;
   background:
