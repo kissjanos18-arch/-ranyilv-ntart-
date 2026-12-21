@@ -1,6 +1,6 @@
 /* MYSHIFT CÉGES — unified dashboard shell inspired by the approved corporate control-panel reference.
    Scoped to CÉGES only. Existing app routes, data and permission logic remain untouched. */
-:root{--ce-shell-width:264px;--ce-topbar-height:84px;--ce-red:#ef1735;--ce-panel:#141b28;--ce-muted:#9ba9bc}
+:root{--ce-shell-width:174px;--ce-topbar-height:84px;--ce-red:#ef1735;--ce-panel:#141b28;--ce-muted:#9ba9bc}
 body.myshift-company-active{background:#080b12!important;color:#f5f7fb!important}
 body.myshift-company-active:before{opacity:.08!important;background-size:48px 48px!important}
 body.myshift-company-active>.company-shell-header{position:fixed!important;inset:0 0 auto 0!important;height:var(--ce-topbar-height)!important;min-height:var(--ce-topbar-height)!important;padding:0 25px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:22px!important;border:0!important;border-bottom:1px solid rgba(239,23,53,.72)!important;border-radius:0!important;background:linear-gradient(100deg,#080b12 0%,#111722 60%,#090c13 100%)!important;box-shadow:0 9px 28px #0008!important;z-index:1500!important}
