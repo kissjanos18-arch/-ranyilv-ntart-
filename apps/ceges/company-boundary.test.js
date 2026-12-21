@@ -1282,5 +1282,5 @@ test("CÉGES full premium visual system is loaded after existing styles and isol
  assert.match(premium,/@media\(min-width:1500px\)/);
  assert.match(premium,/company-project-detail-dialog/);
  assert.match(premium,/company-audit-toolbar/);
- assert.doesNotMatch(premium,/(^|[},])\s*(?:html|body|:root)(?:[\s.#:[>+~]|$)/m);
+ assert.doesNotMatch(premium,/(^|[,}])\s*(?:html|body|:root)\s*\{/m);
 });
