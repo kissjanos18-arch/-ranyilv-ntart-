@@ -75,3 +75,33 @@ body.myshift-company-active #company-workspace .ce-dashboard-footer{display:flex
  body.myshift-company-active #company-workspace .ce-dashboard-ring{width:88px!important;height:88px!important;flex-basis:88px!important}
  body.myshift-company-active #company-workspace .ce-dashboard-ring strong{font-size:19px!important}
 }
+
+
+/* Premium pointer feedback: hover, keyboard focus and current route. */
+body.myshift-company-active nav.glass-nav>button[data-page],
+body.myshift-company-active nav.glass-nav>.nav-group>button{
+ position:relative!important;isolation:isolate!important;transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease!important;
+}
+body.myshift-company-active nav.glass-nav>button[data-page]:before,
+body.myshift-company-active nav.glass-nav>.nav-group>button:before{
+ content:""!important;position:absolute!important;left:0!important;top:7px!important;bottom:7px!important;width:3px!important;border-radius:0 4px 4px 0!important;background:#ff3658!important;opacity:0!important;transform:scaleY(.55)!important;transition:opacity .18s ease,transform .18s ease!important;box-shadow:0 0 12px rgba(255,45,82,.75)!important;pointer-events:none!important;
+}
+body.myshift-company-active nav.glass-nav>button[data-page]:hover,
+body.myshift-company-active nav.glass-nav>.nav-group>button:hover,
+body.myshift-company-active nav.glass-nav>button[data-page]:focus-visible,
+body.myshift-company-active nav.glass-nav>.nav-group>button:focus-visible{
+ color:#fff!important;background:linear-gradient(90deg,rgba(239,49,81,.24),rgba(239,49,81,.08))!important;box-shadow:inset 0 0 0 1px rgba(255,69,99,.17),0 5px 16px rgba(0,0,0,.18)!important;transform:translateX(2px)!important;outline:none!important;
+}
+body.myshift-company-active nav.glass-nav>button[data-page]:hover:before,
+body.myshift-company-active nav.glass-nav>.nav-group>button:hover:before,
+body.myshift-company-active nav.glass-nav>button[data-page]:focus-visible:before,
+body.myshift-company-active nav.glass-nav>.nav-group>button:focus-visible:before,
+body.myshift-company-active nav.glass-nav>button[data-page].active:before,
+body.myshift-company-active nav.glass-nav>.nav-group>button.active:before{opacity:1!important;transform:scaleY(1)!important}
+body.myshift-company-active nav.glass-nav>button[data-page].active,
+body.myshift-company-active nav.glass-nav>.nav-group>button.active{
+ color:#fff!important;background:linear-gradient(100deg,rgba(239,49,81,.28),rgba(239,49,81,.10))!important;box-shadow:inset 0 0 0 1px rgba(255,69,99,.2)!important;
+}
+body.myshift-company-active nav.glass-nav>.nav-group>button:hover .nav-icon,
+body.myshift-company-active nav.glass-nav>.nav-group>button.active .nav-icon{color:#ff5874!important;filter:drop-shadow(0 0 7px rgba(255,54,88,.42))!important}
+@media(hover:none){body.myshift-company-active nav.glass-nav>button[data-page]:hover,body.myshift-company-active nav.glass-nav>.nav-group>button:hover{transform:none!important}}
