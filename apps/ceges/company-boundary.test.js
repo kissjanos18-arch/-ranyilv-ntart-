@@ -65,7 +65,12 @@ test("CÉGES pages use the shared page-description slot and unified design layer
  assert.ok(entry.includes("./company-design-system.css"));
   assert.ok(entry.includes("./company-premium-pages.css"));
    assert.ok(entry.includes("./company-enterprise-final.css?v=53"));
-  assert.doesNotMatch(entry,/company-premium-(identity|experience|layout|command)\\.css|company-enterprise-(system|overhaul)\\.css/);
+  assert.ok(!entry.includes("company-premium-identity.css"));
+  assert.ok(!entry.includes("company-premium-experience.css"));
+  assert.ok(!entry.includes("company-premium-layout.css"));
+  assert.ok(!entry.includes("company-premium-command.css"));
+  assert.ok(!entry.includes("company-enterprise-system.css"));
+  assert.ok(!entry.includes("company-enterprise-overhaul.css"));
  assert.ok(workspace.includes('id="companyWorkspacePageDescription"'));
  assert.match(moduleSource,/companyWorkspacePageDescription/);
  const design=fs.readFileSync(path.join(root,"company-design-system.css"),"utf8");
