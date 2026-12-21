@@ -872,13 +872,13 @@ test("CÉGES mobile navigation is visible, grouped, and opens the selected works
   });
   assert.equal(desktop.navPosition, "fixed", "CÉGES desktop navigation must be a fixed sidebar");
   assert.ok(Math.abs(desktop.navLeft) <= 1, "CÉGES desktop sidebar must start at the left edge");
-  assert.ok(desktop.navWidth >= 170 && desktop.navWidth <= 178, "CÉGES desktop sidebar must keep its compact width");
+  assert.ok(desktop.navWidth >= 260 && desktop.navWidth <= 268, "CÉGES desktop sidebar must match the approved 264px layout");
   assert.equal(desktop.headerPosition, "fixed", "CÉGES desktop header must be fixed to the viewport, not merely styled as sticky");
   assert.ok(Math.abs(desktop.headerTop) <= 1, "CÉGES desktop header must start at the top of the viewport");
-  assert.ok(Math.abs(desktop.headerLeft - 174) <= 1, "CÉGES desktop header must start beside the sidebar");
+  assert.ok(Math.abs(desktop.headerLeft) <= 1, "CÉGES desktop header must remain full width above the sidebar");
   assert.ok(Math.abs(desktop.headerRight - 1440) <= 1, "CÉGES desktop header must end at the right viewport edge");
   assert.ok(desktop.headerBottom <= desktop.mainTop + 1, "CÉGES desktop header must not overlap the main content");
-  assert.ok(desktop.mainLeft >= 170, "CÉGES desktop content must sit beside the sidebar");
+  assert.ok(desktop.mainLeft >= 260, "CÉGES desktop content must sit beside the approved 264px sidebar");
   assert.equal(desktop.projectsExpanded, true, "Selected desktop menu group must stay expanded");
   assert.equal(desktop.horizontalOverflow, false, "CÉGES desktop layout must not overflow horizontally");
   await page.evaluate(async () => {
@@ -1540,6 +1540,7 @@ test("CÉGES owner can open and close the project-location dialog from project c
   await page.route("https://unpkg.com/@supabase/supabase-js@2**", route =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: supabaseBrowserStub })
   );
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseUrl + "/apps/ceges/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#company-workspace")?.classList.contains("hidden") === false);
   await page.waitForFunction(() => document.querySelector("#companyWorkspaceName")?.textContent === "Projekt-helyszín teszt");
