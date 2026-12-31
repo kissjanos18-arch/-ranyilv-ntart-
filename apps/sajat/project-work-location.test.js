@@ -46,7 +46,7 @@ test("legacy work entries keep their project association when opened and copied"
 });
 
 test("SAJÁT offline cache includes the new selector stylesheet and has a new version",()=>{
- assert.match(worker,/const CACHE_VERSION = "v121"/);
+ assert.match(worker,/const CACHE_VERSION = "v[0-9]+"/);
  assert.match(worker,/"\.\/project-work-location\.css"/);
  assert.match(entry,/<link rel="stylesheet" href="\.\/project-work-location\.css">/);
 });

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17191e">
+<title>MYSHIFT · Hibabejelentés</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101216;color:#f5f6f8;font:16px/1.5 system-ui,-apple-system,sans-serif;padding:24px 14px}
+main{max-width:560px;margin:6vh auto;background:#1a1d23;border:1px solid #343943;border-radius:22px;padding:26px;box-shadow:0 24px 70px #0007}
+.brand{font-size:12px;letter-spacing:.16em;color:#ff6574;font-weight:800}h1{font-size:25px;line-height:1.2;margin:8px 0 6px}p{color:#bfc4ce}
+label{display:block;margin:18px 0 8px;font-weight:600}textarea,input[type=file]{width:100%;margin-top:8px;padding:13px;border:1px solid #4a505d;border-radius:12px;background:#242933;color:white}
+textarea{min-height:145px;resize:vertical}button{width:100%;border:0;border-radius:12px;padding:14px;margin-top:16px;background:#d32339;color:white;font-size:16px;font-weight:700}
+.status{margin-top:16px;padding:14px;border-radius:12px;background:#252a33;overflow-wrap:anywhere}.muted{font-size:13px;color:#9299a6}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<div class="brand">MYSHIFT / SAJÁT</div>
+<h1 id="title">Hibabejelentés</h1>
+<p id="intro">A QR-kódhoz tartozó eszköz hibáját itt tudod bejelenteni. MYSHIFT-fiók nem szükséges.</p>
+<section id="formSection" hidden>
+<form id="faultForm">
+<label for="description">Mi a hiba?</label>
+<textarea id="description" name="description" minlength="5" maxlength="4000" required placeholder="Írd le röviden, mit tapasztaltál…"></textarea>
+<label for="photo">Fénykép csatolása (opcionális)</label>
+<input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment">
+<div style="position:absolute;left:-10000px" aria-hidden="true"><label>Weboldal<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<button id="submitButton" type="submit">Hibabejelentés elküldése</button>
+</form>
+</section>
+<section id="statusSection" hidden></section>
+<div id="message" class="status" role="status" aria-live="polite">Betöltés…</div>
+<p class="muted"><a id="internalLink" hidden style="color:#ff7b88">MYSHIFT-belépéssel belső adatlap megnyitása</a></p>
+<p class="muted">A bejelentés csak a QR-kód felelőseihez jut el. Belső dokumentumok és személyes adatok nem láthatók ezen az oldalon.</p>
+</main>
+<script>
+(function(){
+"use strict";
+const endpoint="https://xhyhubjhpcnhnolbeguj.supabase.co/functions/v1/sajat-qr-public";
+const apiKey="sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ";
+const params=new URLSearchParams(location.search);
+const token=params.get("t");
+const tracking=params.get("status");
+
+const $=id=>document.getElementById(id);
+async function call(action,fields){
+ const body=new FormData();body.set("action",action);
+ for(const [key,value] of Object.entries(fields||{}))if(value!==undefined&&value!==null)body.set(key,value);
+ const response=await fetch(endpoint,{method:"POST",headers:{apikey:apiKey},body});
+ const data=await response.json().catch(()=>({error:"Érvénytelen szerverválasz"}));
+ if(!response.ok)throw new Error(data.error||"A kérés nem sikerült.");
+ return data;
+}
+function message(value,isError){$("message").textContent=value;$("message").style.color=isError?"#ff9ca6":"#b9edc8";}
+async function showStatus(code){
+ $("formSection").hidden=true;$("statusSection").hidden=false;
+ try{
+  const result=await call("status",{trackingToken:code});
+  const labels={new:"Új bejelentés",accepted:"Elfogadva",in_progress:"Folyamatban",waiting_parts:"Alkatrészre vár",resolved:"Megoldva",closed:"Lezárva"};
+  $("statusSection").textContent="Állapot: "+(labels[result.status]||result.status)+" · "+result.itemName;
+  $("title").textContent="Hibabejelentés állapota";
+  message("A hibajegy állapotát sikeresen lekérdezted.");
+ }catch(error){message(error.message,true);}
+}
+async function start(){
+ if(tracking){await showStatus(tracking);return;}
+ if(!token){message("A QR-kód hivatkozása hiányos.",true);return;}
+ try{
+  const info=await call("info",{token});
+  const internalLink=document.getElementById("internalLink");if(internalLink){internalLink.href="index.html?qr="+encodeURIComponent(token);internalLink.hidden=false;}
+  $("title").textContent=info.itemName||info.label||"Hibabejelentés";
+  $("intro").textContent="A(z) "+(info.itemName||"eszköz")+" hibáját itt tudod bejelenteni. MYSHIFT-fiók nem szükséges.";
+  $("formSection").hidden=false;message("Írd le a hibát, és ha szükséges, csatolj fényképet.");
+ }catch(error){message(error.message,true);}
+}
+$("faultForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("submitButton");button.disabled=true;button.textContent="Küldés…";
+ try{
+  const body=new FormData(event.currentTarget);body.set("action","submit");body.set("token",token);
+  const response=await fetch(endpoint,{method:"POST",headers:{apikey:apiKey},body});
+  const data=await response.json().catch(()=>({error:"Érvénytelen szerverválasz"}));
+  if(!response.ok)throw new Error(data.error||"A bejelentés nem sikerült.");
+  $("formSection").hidden=true;$("statusSection").hidden=false;
+  $("title").textContent="Köszönjük a bejelentést!";
+  const link=document.createElement("a");link.href="?status="+encodeURIComponent(data.trackingToken);link.textContent="Hibajegy állapotának megtekintése";link.style.color="#ff7b88";
+  $("statusSection").replaceChildren(document.createTextNode("Őrizd meg ezt a követőkódot: "+data.trackingToken+" "),link);
+  message("A hibabejelentés megérkezett. A felelősök értesítést kapnak.");
+ }catch(error){message(error.message,true);}
+ finally{button.disabled=false;button.textContent="Hibabejelentés elküldése";}
+});
+start();
+})();
+</script>
+</body></html>

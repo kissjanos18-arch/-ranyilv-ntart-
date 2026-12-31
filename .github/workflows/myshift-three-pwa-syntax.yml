@@ -12,6 +12,7 @@ on:
       - "supabase/functions/reset-company-workspace/**"
       - "supabase/functions/delete-myshift-account/**"
       - "supabase/functions/sajat-push/**"
+      - "supabase/functions/sajat-qr-public/**"
       - ".github/workflows/myshift-three-pwa-syntax.yml"
   workflow_dispatch:
 
@@ -44,6 +45,9 @@ jobs:
           deno check supabase/functions/sajat-push/index.ts
           deno check supabase/functions/sajat-push/core.test.ts
           deno test supabase/functions/sajat-push/core.test.ts
+          deno check supabase/functions/sajat-qr-public/index.ts
+          deno check supabase/functions/sajat-qr-public/core.test.ts
+          deno test supabase/functions/sajat-qr-public/core.test.ts
       - name: Check standalone JavaScript files
         run: |
           node --check apps/shared/company-membership-policy.js
@@ -52,6 +56,9 @@ jobs:
           node --check apps/shared/company-invitation-utils.js
           node --check apps/shared/company-invitation-utils.test.js
           node --test apps/shared/company-invitation-utils.test.js
+          node --check apps/sajat/personal-qr.js
+          node --check apps/sajat/personal-qr.test.js
+          node --test apps/sajat/personal-qr.test.js
           node --check apps/sajat/personal-bootstrap.js
           node --check apps/sajat/personal-access-gate.js
           node --check apps/sajat/personal-access-gate.test.js

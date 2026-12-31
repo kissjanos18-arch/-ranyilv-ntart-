@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.sajat-push]
 verify_jwt = false
+
+[functions.sajat-qr-public]
+verify_jwt = false
