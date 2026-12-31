@@ -41,3 +41,6 @@ self.addEventListener("fetch", event => {
     }).catch(() => caches.open(APP_CACHE).then(cache => cache.match(request))));
   }
 });
+
+self.addEventListener("push",event=>{let p={};try{p=event.data?event.data.json():{};}catch(_){}event.waitUntil(self.registration.showNotification(String(p.title||"MYSHIFT"),{body:String(p.body||"Új értesítés"),icon:"./myshift-icon.svg",badge:"./myshift-icon.svg",tag:String(p.tag||"myshift-sajat"),renotify:false,data:{url:String(p.url||"./index.html")}}));});
+self.addEventListener("notificationclick",event=>{event.notification.close();const target=new URL(event.notification.data?.url||"./index.html",self.registration.scope),scope=new URL(self.registration.scope);if(target.origin!==scope.origin||!target.pathname.startsWith(scope.pathname))return;event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{for(const c of list){if(new URL(c.url).origin===target.origin)return c.navigate(target.href).then(()=>c.focus());}return self.clients.openWindow(target.href);}));});
