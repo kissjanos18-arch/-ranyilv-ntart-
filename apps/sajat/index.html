@@ -5552,6 +5552,8 @@ header .connection-status-group>#saveStatus{
  <select id="workProject" onchange="handleWorkProjectChange()">
   <option value="">Nincs projekthez rendelve</option>
  </select>
+ <button type="button" class="secondary work-custom-place-button" onclick="setCustomWorkplace()">+ Egyéb helyszín megadása</button>
+ <p id="workCustomPlaceStatus" class="muted" hidden></p>
  <div id="workLocationWrap" class="hidden">
   <label>Munkavégzés helye</label>
   <div class="work-location-pills" role="group" aria-label="Projekt munkavégzés helye">
@@ -9188,6 +9190,9 @@ function renderProjectOptions(selectedValue=""){
 }
 function syncWorkLocationControls(){
  const hasProject=Boolean($("workProject")?.value);
+ const customStatus=$("workCustomPlaceStatus");
+ const customPlace=$("workplace")?.value||"";
+ if(customStatus){customStatus.hidden=hasProject||!customPlace||customPlace==="Műhely";customStatus.textContent=customStatus.hidden?"":"Egyéb helyszín: "+customPlace;}
  const wrap=$("workLocationWrap");
  if(wrap)wrap.classList.toggle("hidden",!hasProject);
  const location=$("workLocation")?.value||"workshop";
@@ -9197,6 +9202,15 @@ function syncWorkLocationControls(){
   button.setAttribute("aria-pressed",String(active));
  });
  if(hasProject)$("workplace").value=location==="site"?"Projekt helyszíne":"Műhely";
+}
+function setCustomWorkplace(){
+ const place=prompt("Írd be az egyszeri munkavégzés helyét:");
+ if(!place||!place.trim())return;
+ $("workProject").value="";
+ $("workLocation").value="workshop";
+ $("workplace").value=place.trim();
+ syncWorkLocationControls();
+ toggleWorkFields();
 }
 function handleWorkProjectChange(){
  const hasProject=Boolean($("workProject")?.value);
