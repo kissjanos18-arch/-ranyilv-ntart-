@@ -99,26 +99,17 @@
       form.elements.projectNumber.value = resource.projectNumber || "";
       form.elements.technicalDetails.value = "";
       const host = $("sajatQrResponsibleUsers");
+      const createButton = $("sajatQrCreate");
+      createButton.disabled = true;
       host.textContent = "A céghez rendelt SAJÁT-felhasználók betöltése…";
       $("sajatQrResourceName").textContent = resource.type === "vehicle" ? "GARAGE jármű" : resource.type === "project" ? "Projekt / JOB FILE" : "Új termék";
       $("sajatQrDialog").showModal();
       const {data,error} = await currentClient.rpc("myshift_sajat_company_users");
       if (error) {
-        if (error.code === "PGRST202" || /function .* not found|could not find the function/i.test(error.message || "")) {
-          host.replaceChildren();
-          const first = document.createElement("label");
-          first.textContent = "Első felelős MYSHIFT e-mail címe";
-          const email = document.createElement("input"); email.type = "email"; email.name = "responsibleEmail"; email.required = true; email.value = window.MYSHIFT_RUNTIME.user.email || "";
-          first.append(email);
-          const extra = document.createElement("label");
-          extra.textContent = "További felelősök e-mail címei (vesszővel elválasztva)";
-          const extraInput = document.createElement("input"); extraInput.type = "text"; extraInput.name = "extraEmails";
-          extra.append(extraInput);
-          host.append(first,extra);
-          setStatus("A név szerinti céges felelőslista a Supabase-migráció alkalmazása után lesz elérhető. A régi e-mailes QR-hozzárendelés átmenetileg használható.");
-          return;
-        }
-        throw error;
+        host.textContent = "A név szerinti felelőslista nem tölthető be. Ellenőrizd az internetkapcsolatot, majd zárd be és nyisd meg újra a QR-kezelőt.";
+        setStatus("A céges felelőslista betöltése sikertelen (" + (error.code || "ismeretlen hiba") + "). E-mailes tartalék-hozzárendelés nem használható.", true);
+        console.error("MYSHIFT QR responsible-user lookup failed:", error);
+        return;
       }
       const users = Array.isArray(data?.users) ? data.users : [];
       if (!data?.company || !users.length) {
@@ -142,8 +133,13 @@
         label.append(input,name);
         host.append(label);
       }
+      createButton.disabled = false;
       setStatus("Válassz ki egy vagy több felelőst. A listában csak a hozzárendelt cég aktív SAJÁT-felhasználói szerepelnek.");
     } catch (error) {
+      const host = $("sajatQrResponsibleUsers");
+      if (host) host.textContent = "A név szerinti felelőslista betöltése nem sikerült. QR-kódot most nem lehet létrehozni.";
+      const createButton = $("sajatQrCreate");
+      if (createButton) createButton.disabled = true;
       setStatus(error?.message || "A céges felelőslista nem tölthető be.", true);
     }
   }
@@ -171,23 +167,12 @@
       if (selectedResponsibles.length) {
         const { data, error: createError } = await client().rpc("sajat_qr_create_asset_by_users", { ...args, p_responsible_user_ids: selectedResponsibles });
         assetId = data; error = createError;
-      } else if (form.elements.responsibleEmail) {
-        args.p_responsible_email = form.elements.responsibleEmail.value.trim();
-        const { data, error: createError } = await client().rpc("sajat_qr_create_asset", args);
-        assetId = data; error = createError;
       } else {
-        throw new Error("Legalább egy felelőst válassz ki.");
+        throw new Error("A név szerinti felelőslista nem érhető el. Frissítsd az alkalmazást, majd próbáld újra.");
       }
       if (error) throw error;
       createdAsset = { id: assetId, token, label: args.p_label, itemName: args.p_item_name, companyName: args.p_company_name, projectNumber: args.p_project_number };
       let warning = "";
-      if (form.elements.extraEmails?.value.trim()) {
-        const legacyEmails = [...new Set(form.elements.extraEmails.value.split(",").map(email => email.trim()).filter(Boolean))];
-        for (const email of legacyEmails) {
-          const { error: addError } = await client().rpc("sajat_qr_add_responsible", { p_qr_asset_id: assetId, p_responsible_email: email });
-          if (addError) warning = (warning ? warning + " " : "") + "Nem sikerült további felelőst hozzáadni: " + email + ".";
-        }
-      }
       const technicalDetails = form.elements.technicalDetails.value.trim();
       if (technicalDetails) {
         const { error: detailError } = await client().rpc("sajat_qr_update_details", { p_qr_asset_id: assetId, p_technical_details: technicalDetails });

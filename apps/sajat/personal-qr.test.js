@@ -83,3 +83,13 @@ test("QR manager lists owned labels and rotates tokens before reprinting", () =>
   assert.match(source, /régi, korábban kinyomtatott QR ezzel érvénytelenné válik/i);
   assert.match(source, /data-sajat-qr-manager/);
 });
+
+test("QR responsible picker never falls back to email-only assignment and blocks creation on lookup failure", () => {
+  assert.match(source, /myshift_sajat_company_users/);
+  assert.match(source, /createButton\.disabled = true/);
+  assert.match(source, /A név szerinti felelőslista nem tölthető be/);
+  assert.doesNotMatch(source, /Első felelős MYSHIFT e-mail címe/);
+  assert.doesNotMatch(source, /További felelősök e-mail címei/);
+  assert.doesNotMatch(source, /form\.elements\.responsibleEmail/);
+  assert.match(source, /sajat_qr_create_asset_by_users/);
+});
