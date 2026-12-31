@@ -94,10 +94,8 @@ async function renderQr(form: FormData, req: Request) {
   const token = form.get("token");
   if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
   const tokenHash = await sha256(token);
-  const { data: asset, error } = await admin.from("sajat_qr_assets")
-    .select("id").eq("token_hash", tokenHash).eq("active", true).maybeSingle();
-  if (error) throw error;
-  if (!asset) return json({ error: "This QR link is unavailable" }, 404);
+  // QR-kép előállítása nem ad hozzáférést az eszközhöz; az érvényességet
+  // a céloldal és a hibabejelentés minden alkalommal külön ellenőrzi.
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (!await consumeLimit(await sha256("render:" + tokenHash + ":" + ip), 60, 300)) {
     return json({ error: "Too many requests. Try again later." }, 429);
