@@ -36,3 +36,13 @@ test("report manager only edits status through the authenticated edge endpoint",
   assert.match(source, /report\.owner_id === window\.MYSHIFT_RUNTIME\.user\.id/);
   assert.match(source, /sajat_qr_fault_reports/);
 });
+
+test("signed-in technicians receive read-only internal details and private document links", () => {
+  assert.match(source, /openInternal/);
+  assert.match(source, /sajat_qr_documents/);
+  assert.match(source, /document-list/);
+  assert.match(source, /document-download/);
+  assert.match(source, /document-upload/);
+  assert.match(source, /sajat_qr_update_details/);
+  assert.match(publicPage, /internalLink/);
+});

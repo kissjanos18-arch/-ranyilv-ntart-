@@ -64,6 +64,7 @@
           <label>Cégnév (opcionális)<input name="companyName" maxlength="120" placeholder="Megrendelő cég"></label>
           <label>Projektszám (opcionális)<input name="projectNumber" maxlength="80" placeholder="Pl. PRJ-2026-014"></label>
         </div>
+        <label>Műszaki adatok / fontos tudnivalók<textarea name="technicalDetails" maxlength="8000" rows="3" placeholder="Típus, paraméterek, ellenőrizendő pontok…"></textarea></label>
         <label>Első felelős MYSHIFT e-mail címe<input name="responsibleEmail" type="email" required></label>
         <label>További felelősök e-mail címei (vesszővel elválasztva)<input name="extraEmails" type="text" placeholder="szerelo@pelda.hu, technikus@pelda.hu"></label>
         <div class="qr-status" id="sajatQrStatus" role="status" aria-live="polite"></div>
@@ -97,6 +98,7 @@
     form.elements.projectNumber.value = resource.projectNumber || "";
     form.elements.responsibleEmail.value = window.MYSHIFT_RUNTIME.user.email || "";
     form.elements.extraEmails.value = "";
+    form.elements.technicalDetails.value = "";
     $("sajatQrResourceName").textContent = resource.type === "vehicle" ? "GARAGE jármű" : resource.type === "project" ? "Projekt / JOB FILE" : "Új termék";
     setStatus("Minden QR-kódhoz legalább egy aktív SAJÁT MYSHIFT-felelős szükséges.");
     $("sajatQrDialog").showModal();
@@ -123,14 +125,20 @@
       };
       const { data: assetId, error } = await client().rpc("sajat_qr_create_asset", args);
       if (error) throw error;
+      createdAsset = { id: assetId, token, label: args.p_label, itemName: args.p_item_name, companyName: args.p_company_name, projectNumber: args.p_project_number };
+      let warning = "";
+      const technicalDetails = form.elements.technicalDetails.value.trim();
+      if (technicalDetails) {
+        const { error: detailError } = await client().rpc("sajat_qr_update_details", { p_qr_asset_id: assetId, p_technical_details: technicalDetails });
+        if (detailError) warning = "A QR elkészült, de a műszaki adatok mentése nem sikerült: " + detailError.message;
+      }
       const extra = form.elements.extraEmails.value.split(",").map((email) => email.trim()).filter(Boolean);
       for (const email of [...new Set(extra)]) {
         const { error: addError } = await client().rpc("sajat_qr_add_responsible", { p_qr_asset_id: assetId, p_responsible_email: email });
-        if (addError) throw addError;
+        if (addError) warning += (warning ? " " : "") + "Nem sikerült további felelőst hozzáadni: " + email + ".";
       }
       const qr = await invoke("render", { token });
       if (typeof qr !== "string" || !qr.includes("<svg")) throw new Error("A QR-kép nem készült el.");
-      createdAsset = { id: assetId, token, label: args.p_label, itemName: args.p_item_name, companyName: args.p_company_name, projectNumber: args.p_project_number };
       createdSvg = qr;
       form.hidden = true;
       const result = $("sajatQrResult");
@@ -139,7 +147,7 @@
       $("sajatQrPrint").addEventListener("click", printLabel);
       $("sajatQrDisable").addEventListener("click", disableAsset);
       $("sajatQrReports").addEventListener("click", showReports);
-      setStatus("A QR-kód elkészült. A felelősök hozzárendelése sikeres.");
+      setStatus(warning || "A QR-kód elkészült. A felelősök hozzárendelése sikeres.", !!warning);
     } catch (error) {
       setStatus(error?.message || "A QR-kód létrehozása nem sikerült.", true);
     } finally {
@@ -162,13 +170,90 @@
     setStatus("A QR-kód letiltva. A régi nyomtatott címke többé nem használható.");
     $("sajatQrDisable").disabled = true;
   }
+
+  async function openInternal(token) {
+    ensureDialog();
+    try {
+      const currentClient = client();
+      const tokenHash = await hash(token);
+      const { data: asset, error } = await currentClient.from("sajat_qr_assets")
+        .select("id,owner_id,resource_type,item_name,label,company_name,project_number,technical_details,active")
+        .eq("token_hash", tokenHash).maybeSingle();
+      if (error) throw error;
+      if (!asset) throw new Error("Ehhez a QR-kódhoz nincs belső hozzáférésed. Ellenőrizd a MYSHIFT-fiókot vagy kérj hozzáférést a tulajdonostól.");
+      createdAsset = { id: asset.id, token, label: asset.label, itemName: asset.item_name, companyName: asset.company_name, projectNumber: asset.project_number };
+      $("sajatQrResourceName").textContent = asset.label + " · " + asset.item_name;
+      $("sajatQrForm").hidden = true;
+      const result = $("sajatQrResult"); result.hidden = false; result.replaceChildren();
+      const heading = document.createElement("h3"); heading.textContent = "Belső eszközadatlap"; result.append(heading);
+      const meta = document.createElement("p"); meta.textContent = [asset.company_name, asset.project_number, asset.resource_type].filter(Boolean).join(" · "); result.append(meta);
+      const details = document.createElement("p"); details.textContent = asset.technical_details || "Nincs külön műszaki leírás."; result.append(details);
+      const { data: sessionData } = await currentClient.auth.getSession();
+      const isOwner = sessionData?.session?.user?.id === asset.owner_id;
+      if (isOwner) {
+        const edit = document.createElement("textarea"); edit.rows = 4; edit.maxLength = 8000; edit.value = asset.technical_details || ""; edit.style.cssText = "width:100%;margin:10px 0;padding:10px;background:#222;color:white;border:1px solid #555;border-radius:8px";
+        const save = document.createElement("button"); save.textContent = "Műszaki adatok mentése";
+        save.addEventListener("click", async () => {
+          const { error: saveError } = await currentClient.rpc("sajat_qr_update_details", { p_qr_asset_id: asset.id, p_technical_details: edit.value });
+          if (saveError) alert(saveError.message); else { details.textContent = edit.value || "Nincs külön műszaki leírás."; save.textContent = "Mentve"; }
+        });
+        result.append(edit, save);
+      }
+      const docsTitle = document.createElement("h3"); docsTitle.textContent = "Munkalapok és dokumentumok"; result.append(docsTitle);
+      const docsHost = document.createElement("div"); result.append(docsHost);
+      async function refreshDocs() {
+        const docs = await invoke("document-list", { assetId: asset.id });
+        docsHost.replaceChildren();
+        for (const doc of docs.documents || []) {
+          const line = document.createElement("div"); line.className = "qr-report";
+          const name = document.createElement("span"); name.textContent = doc.file_name + " · " + Math.ceil(doc.size_bytes / 1024) + " KB"; line.append(name);
+          const open = document.createElement("button"); open.textContent = "Megnyitás";
+          open.addEventListener("click", async () => { try { const data = await invoke("document-download", { documentId: doc.id }); window.open(data.url, "_blank", "noopener"); } catch (e) { alert(e.message); } });
+          line.append(open);
+          if (docs.canUpload) {
+            const remove = document.createElement("button"); remove.textContent = "Törlés";
+            remove.addEventListener("click", async () => { if (!confirm("Törlöd ezt a QR-hez csatolt dokumentumot?")) return; try { await invoke("document-delete", { documentId: doc.id }); await refreshDocs(); } catch (e) { alert(e.message); } });
+            line.append(remove);
+          }
+          docsHost.append(line);
+        }
+        if (!docs.documents?.length) docsHost.textContent = "Még nincs csatolt munkalap vagy dokumentum.";
+        if (docs.canUpload && !docsHost.querySelector("input")) {
+          const upload = document.createElement("input"); upload.type = "file"; upload.accept = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
+          upload.style.cssText = "display:block;margin:12px 0;color:white";
+          const button = document.createElement("button"); button.textContent = "Dokumentum feltöltése";
+          button.addEventListener("click", async () => {
+            if (!upload.files?.[0]) { alert("Válassz ki egy dokumentumot."); return; }
+            button.disabled = true;
+            try { await invoke("document-upload", { assetId: asset.id, file: upload.files[0] }); await refreshDocs(); }
+            catch (e) { alert(e.message || "A feltöltés nem sikerült."); }
+            finally { button.disabled = false; }
+          });
+          docsHost.append(upload, button);
+        }
+      }
+      await refreshDocs();
+      const reportsButton = document.createElement("button"); reportsButton.textContent = "Korábbi hibák és javítások";
+      reportsButton.addEventListener("click", () => { createdAsset = { id: asset.id, token, label: asset.label, itemName: asset.item_name }; showReports(); });
+      result.append(reportsButton);
+      $("sajatQrDialog").showModal();
+      setStatus(isOwner ? "Tulajdonosi adatlap." : "Csak olvasási jogosultságod van ehhez az eszközhöz.");
+    } catch (error) {
+      ensureDialog(); $("sajatQrForm").hidden = true; $("sajatQrResult").hidden = false;
+      $("sajatQrResult").textContent = error.message || "A belső adatlap nem nyitható meg.";
+      $("sajatQrDialog").showModal();
+    }
+  }
+
   async function showReports() {
     const result = $("sajatQrResult");
     result.innerHTML = "<p>Hibajegyek betöltése…</p>";
     try {
-      const { data, error } = await client().from("sajat_qr_fault_reports")
+      let query = client().from("sajat_qr_fault_reports")
         .select("id,owner_id,qr_asset_id,description,status,created_at,photo_path")
-        .order("created_at", { ascending: false }).limit(50);
+        .order("created_at", { ascending: false });
+      if (createdAsset?.id) query = query.eq("qr_asset_id", createdAsset.id);
+      const { data, error } = await query.limit(50);
       if (error) throw error;
       if (!data?.length) { result.innerHTML = "<p>Még nincs hibabejelentés.</p>"; return; }
       result.replaceChildren();
@@ -265,7 +350,13 @@
     wrap("renderGarage", enhanceGarage);
     wrap("renderProjects", enhanceProjects);
     wrap("renderJobFile", enhanceJobFile);
-    window.addEventListener("myshift:auth-ready", () => {});
+    const qrToken = new URLSearchParams(window.location.search).get("qr");
+    if (qrToken && window.MYSHIFT_RUNTIME) {
+      let opened = false;
+      const maybeOpen = (state) => { if (!opened && state?.user) { opened = true; void openInternal(qrToken); } };
+      if (window.MYSHIFT_RUNTIME.ready) maybeOpen({ user: window.MYSHIFT_RUNTIME.user });
+      window.MYSHIFT_RUNTIME.subscribe(maybeOpen);
+    }
   }
   init();
 })();

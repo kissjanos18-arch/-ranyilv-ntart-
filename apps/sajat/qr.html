@@ -31,6 +31,7 @@ textarea{min-height:145px;resize:vertical}button{width:100%;border:0;border-radi
 </section>
 <section id="statusSection" hidden></section>
 <div id="message" class="status" role="status" aria-live="polite">Betöltés…</div>
+<p class="muted"><a id="internalLink" style="color:#ff7b88">MYSHIFT-belépéssel belső adatlap megnyitása</a></p>
 <p class="muted">A bejelentés csak a QR-kód felelőseihez jut el. Belső dokumentumok és személyes adatok nem láthatók ezen az oldalon.</p>
 </main>
 <script>
@@ -41,6 +42,7 @@ const apiKey="sb_publishable_fiRS2YdOZ3ikm0UwNuVCeA_vsg_w4iJ";
 const params=new URLSearchParams(location.search);
 const token=params.get("t");
 const tracking=params.get("status");
+if(token){const internalLink=document.getElementById("internalLink");if(internalLink)internalLink.href="index.html?qr="+encodeURIComponent(token);}
 const $=id=>document.getElementById(id);
 async function call(action,fields){
  const body=new FormData();body.set("action",action);

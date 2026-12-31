@@ -68,3 +68,10 @@ test("removing a responsible cannot leave a QR code without an assigned user", (
   assert.match(lower, /legalább egy felelősnek minden qr-kódhoz tartoznia kell/);
   assert.match(lower, /grant execute on function public\.sajat_qr_remove_responsible/);
 });
+
+test("QR technical details and private work-sheet documents are protected", () => {
+  assert.match(lower, /technical_details text not null default/);
+  assert.match(lower, /function public\.sajat_qr_update_details/);
+  assert.match(lower, /'sajat-qr-documents'[\s\S]*false[\s\S]*10485760/);
+  assert.match(lower, /sajat_qr_documents_read_scope[\s\S]*myshift_can_access_sajat_qr/);
+});

@@ -13,6 +13,7 @@ create table if not exists public.sajat_qr_assets (
   project_number text check (project_number is null or length(project_number) <= 80),
   token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   active boolean not null default true,
+  technical_details text not null default '' check (length(technical_details) <= 8000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -222,6 +223,8 @@ revoke all on function public.myshift_can_access_sajat_qr(uuid) from public, ano
 grant execute on function public.myshift_can_access_sajat_qr(uuid) to authenticated, service_role;
 
 
+alter table public.sajat_qr_assets add column if not exists technical_details text not null default '' check (length(technical_details) <= 8000);
+
 -- QR-létrehozás és felelős-hozzárendelés atomikusan történik.
 -- A felelősnek létező, SAJÁT munkaterület-hozzáféréssel rendelkező fióknak kell lennie.
 create or replace function public.sajat_qr_create_asset(
@@ -356,6 +359,30 @@ $function$;
 revoke all on function public.sajat_qr_remove_responsible(uuid,uuid) from public, anon;
 grant execute on function public.sajat_qr_remove_responsible(uuid,uuid) to authenticated;
 
+
+create or replace function public.sajat_qr_update_details(
+  p_qr_asset_id uuid,
+  p_technical_details text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not public.myshift_has_personal_workspace_access()
+     or length(coalesce(p_technical_details,'')) > 8000 then
+    raise exception 'Érvénytelen vagy jogosulatlan művelet.' using errcode = '42501';
+  end if;
+  update public.sajat_qr_assets
+    set technical_details = coalesce(p_technical_details,''), updated_at = now()
+    where id = p_qr_asset_id and owner_id = auth.uid();
+  if not found then raise exception 'QR asset not found' using errcode = '42501'; end if;
+  return true;
+end;
+$function$;
+revoke all on function public.sajat_qr_update_details(uuid,text) from public, anon;
+grant execute on function public.sajat_qr_update_details(uuid,text) to authenticated;
+
 -- A fényképek nem nyilvánosak; csak a szerveroldali Edge Function használhatja.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values(
@@ -364,5 +391,25 @@ values(
   false,
   5242880,
   array['image/jpeg','image/png','image/webp']
+)
+on conflict(id) do nothing;
+
+-- A munkalapok és műszaki dokumentumok külön privát tárhelyen maradnak.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values(
+  'sajat-qr-documents',
+  'sajat-qr-documents',
+  false,
+  10485760,
+  array[
+    'application/pdf','image/jpeg','image/png','image/webp','image/heic',
+    'text/plain','text/csv',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ]
 )
 on conflict(id) do nothing;

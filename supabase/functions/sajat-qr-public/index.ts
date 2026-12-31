@@ -172,8 +172,101 @@ async function status(form: FormData, req: Request) {
   return json({ status: data.status, createdAt: data.created_at, updatedAt: data.updated_at, itemName: asset?.item_name || "Termék" });
 }
 
+
+const documentBucket = "sajat-qr-documents";
+const allowedDocumentTypes = new Set([
+  "application/pdf","image/jpeg","image/png","image/webp","image/heic","text/plain","text/csv",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]);
+async function signedInUser(req: Request) {
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!bearer) return null;
+  const auth = await admin.auth.getUser(bearer);
+  return auth.error ? null : auth.data.user || null;
+}
+async function qrAccess(assetId: string, userId: string) {
+  const { data: asset, error } = await admin.from("sajat_qr_assets").select("id,owner_id,active").eq("id",assetId).maybeSingle();
+  if (error) throw error;
+  if (!asset?.active) return { asset: null, owner: false, allowed: false };
+  if (asset.owner_id === userId) return { asset, owner: true, allowed: true };
+  const [responsible, grant] = await Promise.all([
+    admin.from("sajat_qr_responsibles").select("id").eq("qr_asset_id",assetId).eq("responsible_user_id",userId).maybeSingle(),
+    admin.from("sajat_qr_access_grants").select("id").eq("qr_asset_id",assetId).eq("grantee_user_id",userId).is("revoked_at",null).maybeSingle(),
+  ]);
+  if (responsible.error) throw responsible.error;
+  if (grant.error) throw grant.error;
+  return { asset, owner: false, allowed: !!responsible.data || !!grant.data };
+}
+async function documentUpload(form: FormData, req: Request) {
+  const user = await signedInUser(req);
+  if (!user) return json({ error: "Sign-in required" }, 401);
+  const assetId = form.get("assetId"), file = form.get("file");
+  if (typeof assetId !== "string" || !/^[0-9a-f-]{36}$/i.test(assetId) || !(file instanceof File)) return json({ error: "Invalid upload" }, 400);
+  const access = await qrAccess(assetId,user.id);
+  if (!access.allowed || !access.owner) return json({ error: "Owner access required" }, 403);
+  if (file.size < 1 || file.size > 10 * 1024 * 1024 || !allowedDocumentTypes.has(file.type.toLowerCase())) {
+    return json({ error: "A fájl legfeljebb 10 MiB és támogatott dokumentumformátum legyen." }, 400);
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const extension = (file.name.split(".").pop() || "dat").replace(/[^a-z0-9]/gi,"").slice(0,10).toLowerCase() || "dat";
+  const path = user.id + "/" + assetId + "/" + crypto.randomUUID() + "." + extension;
+  const upload = await admin.storage.from(documentBucket).upload(path,bytes,{contentType:file.type.toLowerCase(),upsert:false});
+  if (upload.error) throw upload.error;
+  const { data, error } = await admin.from("sajat_qr_documents").insert({
+    qr_asset_id:assetId,owner_id:user.id,storage_path:path,file_name:file.name.slice(0,240),
+    content_type:file.type.toLowerCase(),size_bytes:file.size,
+  }).select("id,file_name,content_type,size_bytes,created_at").single();
+  if (error) { await admin.storage.from(documentBucket).remove([path]); throw error; }
+  return json({ success:true,document:data },201);
+}
+async function documentList(form: FormData, req: Request) {
+  const user = await signedInUser(req);
+  if (!user) return json({ error: "Sign-in required" }, 401);
+  const assetId = form.get("assetId");
+  if (typeof assetId !== "string") return json({ error: "Invalid asset" },400);
+  const access = await qrAccess(assetId,user.id);
+  if (!access.allowed) return json({ error: "Access denied" },403);
+  const { data,error } = await admin.from("sajat_qr_documents")
+    .select("id,file_name,content_type,size_bytes,created_at").eq("qr_asset_id",assetId).order("created_at",{ascending:false});
+  if (error) throw error;
+  return json({ documents:data || [], canUpload:access.owner });
+}
+async function documentDownload(form: FormData, req: Request) {
+  const user = await signedInUser(req);
+  if (!user) return json({ error: "Sign-in required" },401);
+  const documentId = form.get("documentId");
+  if (typeof documentId !== "string") return json({ error: "Invalid document" },400);
+  const { data: doc,error } = await admin.from("sajat_qr_documents").select("id,qr_asset_id,storage_path").eq("id",documentId).maybeSingle();
+  if (error) throw error;
+  if (!doc) return json({ error: "Document not found" },404);
+  const access = await qrAccess(doc.qr_asset_id,user.id);
+  if (!access.allowed) return json({ error: "Access denied" },403);
+  const { data,error: signedError } = await admin.storage.from(documentBucket).createSignedUrl(doc.storage_path,60);
+  if (signedError) throw signedError;
+  return json({ url:data.signedUrl });
+}
+async function documentDelete(form: FormData, req: Request) {
+  const user = await signedInUser(req);
+  if (!user) return json({ error: "Sign-in required" },401);
+  const documentId = form.get("documentId");
+  if (typeof documentId !== "string") return json({ error: "Invalid document" },400);
+  const { data: doc,error } = await admin.from("sajat_qr_documents").select("id,qr_asset_id,owner_id,storage_path").eq("id",documentId).maybeSingle();
+  if (error) throw error;
+  if (!doc || doc.owner_id !== user.id) return json({ error: "Document not found" },404);
+  const removed = await admin.storage.from(documentBucket).remove([doc.storage_path]);
+  if (removed.error) throw removed.error;
+  const deleted = await admin.from("sajat_qr_documents").delete().eq("id",documentId).eq("owner_id",user.id);
+  if (deleted.error) throw deleted.error;
+  return json({ success:true });
+}
+
 async function photo(form: FormData, req: Request) {
-  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!bearer) return json({ error: "Sign-in required" }, 401);
   const auth = await admin.auth.getUser(bearer);
   if (auth.error || !auth.data.user) return json({ error: "Invalid session" }, 401);
@@ -230,6 +323,10 @@ Deno.serve(async (req) => {
     if (action === "status") return await status(form, req);
     if (action === "update-status") return await updateStatus(form, req);
     if (action === "photo") return await photo(form, req);
+    if (action === "document-upload") return await documentUpload(form, req);
+    if (action === "document-list") return await documentList(form, req);
+    if (action === "document-download") return await documentDownload(form, req);
+    if (action === "document-delete") return await documentDelete(form, req);
     return json({ error: "Unknown action" }, 400);
   } catch (error) {
     console.error("SAJAT QR public endpoint", error);
