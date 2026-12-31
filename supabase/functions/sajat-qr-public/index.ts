@@ -89,7 +89,8 @@ async function info(form: FormData, req: Request) {
   if (!data) return json({ error: "This QR link is unavailable" }, 404);
   return json({ itemName: data.item_name, label: data.label });
 }
-\nasync function renderQr(form: FormData, req: Request) {
+
+async function renderQr(form: FormData, req: Request) {
   const token = form.get("token");
   if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
   const tokenHash = await sha256(token);
@@ -105,7 +106,8 @@ async function info(form: FormData, req: Request) {
   const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 360 });
   return new Response(svg, { status: 200, headers: { ...cors, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store" } });
 }
-\nasync function submit(form: FormData, req: Request) {
+
+async function submit(form: FormData, req: Request) {
   const token = form.get("token");
   if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
   const parsed = normalizeFaultInput(form.get("description"), form.get("website"));
@@ -196,7 +198,8 @@ async function photo(form: FormData, req: Request) {
   if (signedError) throw signedError;
   return json({ url: data.signedUrl });
 }
-\nasync function updateStatus(form: FormData, req: Request) {
+
+async function updateStatus(form: FormData, req: Request) {
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!bearer) return json({ error: "Sign-in required" }, 401);
   const auth = await admin.auth.getUser(bearer);
@@ -221,9 +224,12 @@ Deno.serve(async (req) => {
   try {
     const form = await req.formData();
     const action = form.get("action");
-    if (action === "info") return await info(form, req);\n    if (action === "render") return await renderQr(form, req);\n    if (action === "submit") return await submit(form, req);
+    if (action === "info") return await info(form, req);
+    if (action === "render") return await renderQr(form, req);
+    if (action === "submit") return await submit(form, req);
     if (action === "status") return await status(form, req);
-    if (action === "update-status") return await updateStatus(form, req);\n    if (action === "photo") return await photo(form, req);
+    if (action === "update-status") return await updateStatus(form, req);
+    if (action === "photo") return await photo(form, req);
     return json({ error: "Unknown action" }, 400);
   } catch (error) {
     console.error("SAJAT QR public endpoint", error);
