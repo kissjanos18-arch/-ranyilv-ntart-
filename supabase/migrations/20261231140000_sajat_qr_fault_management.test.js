@@ -75,3 +75,8 @@ test("QR technical details and private work-sheet documents are protected", () =
   assert.match(lower, /'sajat-qr-documents'[\s\S]*false[\s\S]*10485760/);
   assert.match(lower, /sajat_qr_documents_read_scope[\s\S]*myshift_can_access_sajat_qr/);
 });
+
+test("QR creation accepts only defined resource types and validates token hash", () => {
+  assert.match(lower, /p_resource_type not in \('vehicle','project','job_file','product'\)/);
+  assert.match(lower, /p_token_hash !~ '\^\[0-9a-f\]\{64\}\$'/);
+});

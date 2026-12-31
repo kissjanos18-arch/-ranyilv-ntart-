@@ -6,6 +6,7 @@ const test = require("node:test");
 const root = __dirname;
 const source = fs.readFileSync(path.join(root, "personal-qr.js"), "utf8");
 const publicPage = fs.readFileSync(path.join(root, "qr.html"), "utf8");
+const migration = fs.readFileSync(path.join(root, "../../supabase/migrations/20261231140000_sajat_qr_fault_management.sql"), "utf8");
 
 test("QR creation uses secure random tokens and stores only their SHA-256 hash", () => {
   assert.match(source, /crypto\.getRandomValues/);
@@ -45,4 +46,14 @@ test("signed-in technicians receive read-only internal details and private docum
   assert.match(source, /document-upload/);
   assert.match(source, /sajat_qr_update_details/);
   assert.match(publicPage, /internalLink/);
+});
+
+test("responsible-user push deep link opens the requested single fault report", () => {
+  assert.match(source, /get\("qr-report"\)/);
+  assert.match(source, /query = query\.eq\("id", requestedReport\)/);
+  assert.match(source, /Hibabejelentés/);
+});
+test("QR asset creation validates the assigned resource type in SQL", () => {
+  assert.match(migration, /p_resource_type not in \('vehicle','project','job_file','product'\)/);
+  assert.match(migration, /p_token_hash !~ '\^\[0-9a-f\]\{64\}\$'/);
 });

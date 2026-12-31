@@ -249,21 +249,11 @@ begin
   if v_owner is null or not public.myshift_has_personal_workspace_access() then
     raise exception 'SAJÁT workspace access required' using errcode = '42501';
   end if;
-  if p_resource_type not in ('vehicle','project','job_file')
+  if p_resource_type not in ('vehicle','project','job_file','product')
      or length(btrim(coalesce(p_resource_id,''))) not between 1 and 200
      or length(btrim(coalesce(p_item_name,''))) not between 1 and 160
      or length(btrim(coalesce(p_label,''))) not between 1 and 120
-     or p_token_hash !~ '^[0-9a-f]{64} csak a szerveroldali Edge Function használhatja.
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values(
-  'sajat-qr-fault-photos',
-  'sajat-qr-fault-photos',
-  false,
-  5242880,
-  array['image/jpeg','image/png','image/webp','image/heic']
-)
-on conflict(id) do nothing;
-
+     or p_token_hash !~ '^[0-9a-f]{64}$'
      or length(btrim(coalesce(p_responsible_email,''))) not between 3 and 254 then
     raise exception 'Invalid QR asset details' using errcode = '22023';
   end if;
@@ -390,7 +380,7 @@ values(
   'sajat-qr-fault-photos',
   false,
   5242880,
-  array['image/jpeg','image/png','image/webp']
+  array['image/jpeg','image/png','image/webp','image/heic']
 )
 on conflict(id) do nothing;
 

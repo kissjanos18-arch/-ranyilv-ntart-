@@ -252,10 +252,12 @@
       let query = client().from("sajat_qr_fault_reports")
         .select("id,owner_id,qr_asset_id,description,status,created_at,photo_path")
         .order("created_at", { ascending: false });
-      if (createdAsset?.id) query = query.eq("qr_asset_id", createdAsset.id);
+      const requestedReport = new URLSearchParams(window.location.search).get("qr-report");
+      if (requestedReport && /^[0-9a-f-]{36}$/i.test(requestedReport)) query = query.eq("id", requestedReport);
+      else if (createdAsset?.id) query = query.eq("qr_asset_id", createdAsset.id);
       const { data, error } = await query.limit(50);
       if (error) throw error;
-      if (!data?.length) { result.innerHTML = "<p>Még nincs hibabejelentés.</p>"; return; }
+      if (!data?.length) { result.textContent = requestedReport ? "A hibajegy nem található, vagy nincs hozzáférésed." : "Még nincs hibabejelentés."; return; }
       result.replaceChildren();
       const heading = document.createElement("h3"); heading.textContent = "Beérkezett hibajegyek"; result.append(heading);
       for (const report of data) {
