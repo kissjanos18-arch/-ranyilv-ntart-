@@ -299,11 +299,24 @@ async function updateStatus(form: FormData, req: Request) {
   const nextStatus = form.get("status");
   if (typeof reportId !== "string" || !/^[0-9a-f-]{36}$/i.test(reportId)) return json({ error: "Invalid report id" }, 400);
   if (!["accepted","in_progress","waiting_parts","resolved","closed"].includes(String(nextStatus))) return json({ error: "Invalid status" }, 400);
+  const userId = auth.data.user.id;
+  const { data: report, error: reportError } = await admin.from("sajat_qr_fault_reports")
+    .select("id,owner_id,qr_asset_id").eq("id", reportId).maybeSingle();
+  if (reportError) throw reportError;
+  if (!report) return json({ error: "Report not found" }, 404);
+  let allowed = report.owner_id === userId;
+  if (!allowed) {
+    const { data: assignment, error: assignmentError } = await admin.from("sajat_qr_responsibles")
+      .select("id").eq("qr_asset_id", report.qr_asset_id).eq("responsible_user_id", userId).maybeSingle();
+    if (assignmentError) throw assignmentError;
+    allowed = !!assignment;
+  }
+  if (!allowed) return json({ error: "Owner or assigned responsible access required" }, 403);
   const { data, error } = await admin.from("sajat_qr_fault_reports")
     .update({ status: nextStatus, updated_at: new Date().toISOString() })
-    .eq("id", reportId).eq("owner_id", auth.data.user.id).select("id,status,updated_at").maybeSingle();
+    .eq("id", reportId).eq("owner_id", report.owner_id).select("id,status,updated_at").maybeSingle();
   if (error) throw error;
-  if (!data) return json({ error: "Report not found or not owned by this account" }, 404);
+  if (!data) return json({ error: "Report not found" }, 404);
   return json({ success: true, report: data });
 }
 
