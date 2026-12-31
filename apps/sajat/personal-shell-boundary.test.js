@@ -993,3 +993,9 @@ test("SAJÁT QR module is loaded, cached and stays inside existing navigation", 
   assert.match(serviceWorker, /const CACHE_VERSION = "v[0-9]+"/);
   assert.doesNotMatch(entry, /data-page="qr|id="qr-page"/);
 });
+
+test("SAJÁT service worker checks for fresh worker script without HTTP cache",()=>{
+ assert.match(entry,/updateViaCache:\s*"none"/);
+ assert.match(entry,/registration\.update\(\)/);
+ assert.match(serviceWorker,/const CACHE_VERSION = "v124"/);
+});
