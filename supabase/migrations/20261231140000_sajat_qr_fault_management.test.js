@@ -42,7 +42,8 @@ test("public submissions have a service-only atomic rate limiter and private pho
   assert.match(lower, /function public\.sajat_qr_consume_public_rate_limit/);
   assert.match(lower, /to service_role/);
   assert.match(lower, /'sajat-qr-fault-photos'[\s\S]*false[\s\S]*5242880/);
-  assert.match(lower, /image\/jpeg/);\n  assert.match(lower, /image\/heic/);
+  assert.match(lower, /image\/jpeg/);
+  assert.match(lower, /image\/heic/);
 });
 
 test("responsible assignment is mandatory at application layer and multiple users are supported", () => {

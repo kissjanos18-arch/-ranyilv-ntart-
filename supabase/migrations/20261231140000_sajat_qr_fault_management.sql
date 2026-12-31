@@ -5,7 +5,7 @@
 create table if not exists public.sajat_qr_assets (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  resource_type text not null check (resource_type in ('vehicle','project','job_file')),
+  resource_type text not null check (resource_type in ('vehicle','project','job_file','product')),
   resource_id text not null check (length(btrim(resource_id)) between 1 and 200),
   item_name text not null check (length(btrim(item_name)) between 1 and 160),
   label text not null check (length(btrim(label)) between 1 and 120),

@@ -984,3 +984,12 @@ test("SAJÁT GARAGE közös járműkezelése elkülöníti a naplót és haszná
  assert.doesNotMatch(migration,/unique\s*\(\s*normalized_plate/i);
  assert.match(fs.readFileSync(path.join(__dirname,"service-worker.js"),"utf8"),/const CACHE_VERSION = "v[0-9]+"/);
 });
+
+test("SAJÁT QR module is loaded, cached and stays inside existing navigation", () => {
+  const qrTag = '<script src="./personal-qr.js"></script>';
+  assert.ok(entry.includes(qrTag), "QR module must load after the existing app shell");
+  assert.ok(serviceWorker.includes('"./personal-qr.js"'));
+  assert.ok(serviceWorker.includes('"./qr.html"'));
+  assert.match(serviceWorker, /const CACHE_VERSION = "v[0-9]+"/);
+  assert.doesNotMatch(entry, /data-page="qr|id="qr-page"/);
+});
