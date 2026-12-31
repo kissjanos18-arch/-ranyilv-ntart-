@@ -56,6 +56,9 @@ jobs:
           test -s apps/sajat/personal-app-boundary.css
           test -s apps/sajat/personal-typography.css
           test -s apps/sajat/personal-navigation.css
+          test -s apps/sajat/project-work-location.css
+          node --check apps/sajat/project-work-location.test.js
+          node --test apps/sajat/project-work-location.test.js
           node --check apps/sajat/personal-shell.js
           node --check apps/sajat/personal-data-utils.js
           node --check apps/sajat/personal-data-utils.test.js
