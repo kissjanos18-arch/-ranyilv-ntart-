@@ -103,8 +103,7 @@
           const users = window.MYSHIFT_CENTRAL_ACCESS.normalizePlatformUserOverview(data);
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
           const {data: companyOverview,error: companyOverviewError} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_sajat_company_overview");
-          if (companyOverviewError) throw companyOverviewError;
-          const companyAssignments = new Map((companyOverview?.assignments || []).map(item => [item.public_id, item]));
+          const companyAssignments = new Map((companyOverviewError ? [] : (companyOverview?.assignments || [])).map(item => [item.public_id, item]));
           const companyOptions = Array.isArray(companyOverview?.companies) ? companyOverview.companies : [];
           $("central-user-count").textContent = numberFormat.format(users.length) + " felhasználó";
           list.innerHTML = users.length ? users.map(user => {
