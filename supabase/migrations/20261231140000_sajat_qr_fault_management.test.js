@@ -99,7 +99,7 @@ test("only the QR owner can rotate a token and the old QR becomes inactive by re
 test("QR migration function bodies are structurally complete and token rotation is valid SQL", () => {
   const functionTags = lower.match(/\$function\$/g) || [];
   assert.equal(functionTags.length % 2, 0, "every PL/pgSQL function body must have a closing dollar quote");
-  assert.match(lower, /p_token_hash !~ '\^\[0-9a-f\]\{64\}\$' then/);
+  assert.ok(lower.includes("p_token_hash !~ '^[0-9a-f]{64}$' then"));
   assert.match(lower, /set token_hash = p_token_hash, active = true, updated_at = now\(\)[\s\S]*where id = p_qr_asset_id and owner_id = auth\.uid\(\);[\s\S]*return true;[\s\S]*end;[\s\S]*\$function\$;/);
   assert.equal((lower.match(/insert into storage\.buckets/g) || []).length, 2, "private QR buckets are declared once each");
 });
