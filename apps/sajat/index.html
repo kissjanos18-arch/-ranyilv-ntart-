@@ -8010,7 +8010,7 @@ function loadWork(e){
  $("planned").value=e?.planned??8;
 
  const legacyPlace=String(e?.workplace||"Műhely");
- const legacyProject=projects.find(p=>p.name===String(e?.projectName||legacyPlace));
+ const legacyProject=legacyPlace==="Műhely"?null:projects.find(p=>p.name===String(e?.projectName||legacyPlace));
  const selectedProjectName=e?.projectName||(legacyProject?legacyProject.name:"");
  renderProjectOptions(selectedProjectName);
  $("workProject").value=selectedProjectName;
@@ -8096,7 +8096,7 @@ function copyPreviousWorkday(){
  $("leaveHours").value=previous.leaveHours??0;
 
  const previousPlace=String(previous.workplace||"Műhely");
- const previousProject=projects.find(p=>p.name===String(previous.projectName||previousPlace));
+ const previousProject=previousPlace==="Műhely"?null:projects.find(p=>p.name===String(previous.projectName||previousPlace));
  const previousProjectName=previous.projectName||(previousProject?previousProject.name:"");
  renderProjectOptions(previousProjectName);
  $("workProject").value=previousProjectName;
@@ -9164,6 +9164,7 @@ function myshiftWorkEntryProjectName(entry){
  const savedName=String(entry?.projectName||"").trim();
  if(savedName)return savedName;
  const legacyPlace=String(entry?.workplace||"");
+ if(legacyPlace==="Műhely")return "";
  return projects.some(project=>project.name===legacyPlace)?legacyPlace:"";
 }
 function renderProjectOptions(selectedValue=""){
