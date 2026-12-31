@@ -33,15 +33,15 @@ begin
     ), '[]'::jsonb),
     'assignments', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'user_id', a.user_id,
+        'user_id', access.user_id,
         'public_id', p.public_id,
         'organization_id', a.organization_id,
         'organization_name', o.name
-      ) order by o.name, p.public_id)
-      from public.myshift_sajat_user_company_assignments a
-      join public.organizations o on o.id = a.organization_id
-      join public.myshift_platform_user_ids p on p.user_id = a.user_id
-      join myshift_private.myshift_personal_workspace_access access on access.user_id = a.user_id
+      ) order by o.name nulls last, p.public_id)
+      from myshift_private.myshift_personal_workspace_access access
+      join public.myshift_platform_user_ids p on p.user_id = access.user_id
+      left join public.myshift_sajat_user_company_assignments a on a.user_id = access.user_id
+      left join public.organizations o on o.id = a.organization_id
     ), '[]'::jsonb),
     'generated_at', now()
   );
