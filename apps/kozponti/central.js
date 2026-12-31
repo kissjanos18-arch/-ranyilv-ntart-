@@ -86,6 +86,32 @@
           if (isCurrent() && statusNode) statusNode.textContent = "A vállalkozások nem tölthetők be: " + (error?.message || "Ismeretlen hiba");
         }
       }
+      async function createSajatQrCompany() {
+        const input = $("central-company-new-name"), button = $("central-company-create");
+        const statusNode = $("central-company-create-status");
+        const name = String(input?.value || "").trim();
+        const generation = adminDataGeneration, userId = activeUserId, authRevision = window.MYSHIFT_RUNTIME.revision;
+        if (!name || name.length < 2 || name.length > 120 || !isCurrentAdminContext(generation, userId, authRevision)) {
+          if (statusNode) statusNode.textContent = "Adj meg legalább 2, legfeljebb 120 karakteres cégnevet.";
+          return;
+        }
+        button.disabled = true;
+        if (statusNode) statusNode.textContent = "Cég létrehozása…";
+        try {
+          const {data,error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_create_sajat_qr_company", {p_name:name});
+          if (!isCurrentAdminContext(generation, userId, authRevision)) return;
+          if (error) throw error;
+          if (typeof data !== "string" || !data) throw new Error("A szerver nem adott vissza érvényes cégazonosítót.");
+          input.value = "";
+          await loadCompanies();
+          await loadUsers();
+          if (statusNode) statusNode.textContent = "A cég létrejött. SAJÁT QR-cégbesoroláshoz már hozzárendelhető; CÉGES-fiókhozzáférést nem adtunk.";
+        } catch (error) {
+          if (isCurrentAdminContext(generation, userId, authRevision) && statusNode) statusNode.textContent = "A cég létrehozása nem sikerült: " + (error?.message || "Ismeretlen hiba");
+        } finally {
+          if (isCurrentAdminContext(generation, userId, authRevision)) button.disabled = false;
+        }
+      }
       let userListGeneration = 0;
       const dateLabel = value => { if (!value) return "–"; const d = new Date(value); return Number.isNaN(d.getTime()) ? "–" : d.toLocaleDateString("hu-HU"); };
       const accountMeta = (key,fallback) => window.MYSHIFT_CENTRAL_ACCESS.getAccountStatusMeta(key,fallback);
@@ -485,6 +511,7 @@
       $("central-invitation-search").addEventListener("input", filterInvitationCards);
       $("central-invitation-filter").addEventListener("change", filterInvitationCards);
       $("central-company-search").addEventListener("input", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
+      $("central-company-create-form").addEventListener("submit", event => { event.preventDefault(); createSajatQrCompany(); });
       $("central-company-filter").addEventListener("change", () => filterCentralCards("central-company-search","central-company-list",".central-company"));
       $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-status-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
