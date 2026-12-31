@@ -11,6 +11,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/functions/reset-company-workspace/**"
       - "supabase/functions/delete-myshift-account/**"
+      - "supabase/functions/sajat-push/**"
       - ".github/workflows/myshift-three-pwa-syntax.yml"
   workflow_dispatch:
 
@@ -40,6 +41,9 @@ jobs:
           deno check supabase/functions/delete-myshift-account/rollback.test.ts
           deno test --allow-read=supabase/functions/delete-myshift-account supabase/functions/delete-myshift-account/rollback.test.ts
           deno check supabase/functions/reset-company-workspace/index.ts
+          deno check supabase/functions/sajat-push/index.ts
+          deno check supabase/functions/sajat-push/core.test.ts
+          deno test supabase/functions/sajat-push/core.test.ts
       - name: Check standalone JavaScript files
         run: |
           node --check apps/shared/company-membership-policy.js
