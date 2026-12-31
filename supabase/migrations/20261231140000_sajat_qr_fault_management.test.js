@@ -35,7 +35,7 @@ test("internal access is owner, assigned responsible, or explicitly granted read
 test("customer fault reports are not anonymously readable or writable through PostgREST", () => {
   assert.match(lower, /create policy sajat_qr_fault_reports_read_scope/);
   assert.doesNotMatch(lower, /grant\s+(select|insert|all)[\s\S]{0,100}\bto anon/);
-  assert.match(lower, /grant select on public\.sajat_qr_fault_reports to authenticated/);
+  assert.match(lower, /grant select on public\.sajat_qr_fault_reports(?:, public\.sajat_qr_fault_report_reads)? to authenticated/);
 });
 
 test("public submissions have a service-only atomic rate limiter and private photo bucket", () => {
