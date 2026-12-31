@@ -354,6 +354,11 @@
       if (error) throw error;
       if (!data?.length) { result.textContent = requestedReport ? "A hibajegy nem található, vagy nincs hozzáférésed." : "Még nincs hibabejelentés."; return; }
       const reportIds = data.map((report) => report.id);
+      const assetIds = [...new Set(data.map((report) => report.qr_asset_id))];
+      const { data: responsibleRows, error: responsibleError } = await client().from("sajat_qr_responsibles")
+        .select("qr_asset_id").eq("responsible_user_id", window.MYSHIFT_RUNTIME.user.id).in("qr_asset_id", assetIds);
+      if (responsibleError) throw responsibleError;
+      const responsibleAssetIds = new Set((responsibleRows || []).map((row) => row.qr_asset_id));
       const { data: reads, error: readError } = await client().from("sajat_qr_fault_report_reads")
         .select("report_id").in("report_id", reportIds);
       if (readError) throw readError;
@@ -374,7 +379,7 @@
           const option = document.createElement("option"); option.value = value; option.textContent = label; status.append(option);
         }
         status.value = report.status;
-        if (report.owner_id === window.MYSHIFT_RUNTIME.user.id) {
+        if (report.owner_id === window.MYSHIFT_RUNTIME.user.id || responsibleAssetIds.has(report.qr_asset_id)) {
           const save = document.createElement("button"); save.textContent = "Állapot mentése";
           save.addEventListener("click", async () => {
             try { await invoke("update-status", { reportId: report.id, status: status.value }); save.textContent = "Mentve"; }
