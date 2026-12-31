@@ -80,3 +80,11 @@ test("QR creation accepts only defined resource types and validates token hash",
   assert.match(lower, /p_resource_type not in \('vehicle','project','job_file','product'\)/);
   assert.match(lower, /p_token_hash !~ '\^\[0-9a-f\]\{64\}\$'/);
 });
+
+test("fault report inbox read receipts are per-user and permission checked", () => {
+  assert.match(lower, /create table if not exists public\.sajat_qr_fault_report_reads/);
+  assert.match(lower, /sajat_qr_fault_report_reads_own[\s\S]*user_id = auth\.uid\(\)/);
+  assert.match(lower, /function public\.sajat_qr_mark_report_read/);
+  assert.match(lower, /r\.owner_id = auth\.uid\(\)/);
+  assert.match(lower, /x\.responsible_user_id = auth\.uid\(\)/);
+});

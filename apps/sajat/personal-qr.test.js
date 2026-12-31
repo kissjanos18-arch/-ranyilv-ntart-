@@ -57,3 +57,20 @@ test("QR asset creation validates the assigned resource type in SQL", () => {
   assert.match(migration, /p_resource_type not in \('vehicle','project','job_file','product'\)/);
   assert.match(migration, /p_token_hash !~ '\^\[0-9a-f\]\{64\}\$'/);
 });
+
+test("responsible users get an in-app QR fault inbox with a per-user unread count", () => {
+  assert.match(source, /sajat_qr_fault_report_reads/);
+  assert.match(source, /sajat_qr_mark_report_read/);
+  assert.match(source, /QR hibajegyek/);
+  assert.match(source, /unread/);
+  assert.match(source, /function openInbox/);
+});
+test("push deep links open the requested report and mark it as read", () => {
+  assert.match(source, /get\("qr-report"\)/);
+  assert.match(source, /query = query\.eq\("id", requestedReport\)/);
+  assert.match(source, /sajat_qr_mark_report_read/);
+});
+test("customer QR page only reveals the internal link after the public QR token is verified", () => {
+  assert.match(publicPage, /id="internalLink" hidden/);
+  assert.match(publicPage, /internalLink\.hidden=false/);
+});

@@ -74,6 +74,17 @@ create index if not exists sajat_qr_fault_reports_owner_idx
 create index if not exists sajat_qr_fault_reports_asset_idx
   on public.sajat_qr_fault_reports(qr_asset_id, created_at desc);
 
+-- Személyenkénti olvasási állapot a SAJÁT QR-hibajegy beérkezőkhöz.
+create table if not exists public.sajat_qr_fault_report_reads (
+  report_id uuid not null references public.sajat_qr_fault_reports(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key(report_id,user_id)
+);
+create index if not exists sajat_qr_fault_report_reads_user_idx
+  on public.sajat_qr_fault_report_reads(user_id, read_at desc);
+
+
 -- Privát, csak Edge Function/service_role által kezelt sebességkorlátozó.
 create table if not exists public.sajat_qr_public_rate_limits (
   bucket_key text primary key check (bucket_key ~ '^[0-9a-f]{64}$'),
@@ -142,17 +153,18 @@ alter table public.sajat_qr_responsibles enable row level security;
 alter table public.sajat_qr_access_grants enable row level security;
 alter table public.sajat_qr_documents enable row level security;
 alter table public.sajat_qr_fault_reports enable row level security;
+alter table public.sajat_qr_fault_report_reads enable row level security;
 alter table public.sajat_qr_public_rate_limits enable row level security;
 
 revoke all on public.sajat_qr_assets, public.sajat_qr_responsibles,
   public.sajat_qr_access_grants, public.sajat_qr_documents,
-  public.sajat_qr_fault_reports, public.sajat_qr_public_rate_limits
+  public.sajat_qr_fault_reports, public.sajat_qr_fault_report_reads, public.sajat_qr_public_rate_limits
   from anon, authenticated;
 grant select, update, delete on public.sajat_qr_assets to authenticated;
 grant select, delete on public.sajat_qr_responsibles to authenticated;
 grant select, insert, update, delete on public.sajat_qr_access_grants to authenticated;
 grant select, insert, delete on public.sajat_qr_documents to authenticated;
-grant select on public.sajat_qr_fault_reports to authenticated;
+grant select on public.sajat_qr_fault_reports, public.sajat_qr_fault_report_reads to authenticated;
 grant all on public.sajat_qr_assets, public.sajat_qr_responsibles,
   public.sajat_qr_access_grants, public.sajat_qr_documents,
   public.sajat_qr_fault_reports, public.sajat_qr_public_rate_limits to service_role;
@@ -216,6 +228,10 @@ create policy sajat_qr_fault_reports_read_scope on public.sajat_qr_fault_reports
         and r.responsible_user_id = auth.uid()
     )
   );
+
+
+create policy sajat_qr_fault_report_reads_own on public.sajat_qr_fault_report_reads
+  for select to authenticated using (user_id = auth.uid());
 
 revoke all on function public.sajat_qr_consume_public_rate_limit(text,timestamptz,integer,integer) from public, anon, authenticated;
 grant execute on function public.sajat_qr_consume_public_rate_limit(text,timestamptz,integer,integer) to service_role;
@@ -349,6 +365,39 @@ $function$;
 revoke all on function public.sajat_qr_remove_responsible(uuid,uuid) from public, anon;
 grant execute on function public.sajat_qr_remove_responsible(uuid,uuid) to authenticated;
 
+
+
+create or replace function public.sajat_qr_mark_report_read(p_report_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.sajat_qr_fault_reports r
+    where r.id = p_report_id and (
+      r.owner_id = auth.uid()
+      or exists (
+        select 1 from public.sajat_qr_responsibles x
+        where x.qr_asset_id = r.qr_asset_id and x.responsible_user_id = auth.uid()
+      )
+      or exists (
+        select 1 from public.sajat_qr_access_grants g
+        where g.qr_asset_id = r.qr_asset_id and g.grantee_user_id = auth.uid() and g.revoked_at is null
+      )
+    )
+  ) then
+    raise exception 'Hibajegy-hozzáférés szükséges.' using errcode = '42501';
+  end if;
+  insert into public.sajat_qr_fault_report_reads(report_id,user_id,read_at)
+  values(p_report_id,auth.uid(),now())
+  on conflict(report_id,user_id) do update set read_at = excluded.read_at;
+  return true;
+end;
+$function$;
+revoke all on function public.sajat_qr_mark_report_read(uuid) from public, anon;
+grant execute on function public.sajat_qr_mark_report_read(uuid) to authenticated;
 
 create or replace function public.sajat_qr_update_details(
   p_qr_asset_id uuid,

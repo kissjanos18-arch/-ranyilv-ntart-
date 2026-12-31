@@ -245,6 +245,38 @@
     }
   }
 
+
+  async function refreshInboxBadge(button) {
+    if (!button || button.dataset.loading === "true") return;
+    button.dataset.loading = "true";
+    try {
+      const currentClient = client();
+      const { data: reports, error } = await currentClient.from("sajat_qr_fault_reports")
+        .select("id").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      const ids = (reports || []).map((report) => report.id);
+      if (!ids.length) { button.textContent = "QR hibajegyek"; return; }
+      const { data: reads, error: readError } = await currentClient.from("sajat_qr_fault_report_reads")
+        .select("report_id").in("report_id", ids);
+      if (readError) throw readError;
+      const readIds = new Set((reads || []).map((row) => row.report_id));
+      const unread = ids.filter((id) => !readIds.has(id)).length;
+      button.textContent = unread ? "QR hibajegyek · " + unread + " új" : "QR hibajegyek";
+    } catch (error) {
+      button.textContent = "QR hibajegyek";
+    } finally {
+      delete button.dataset.loading;
+    }
+  }
+  function openInbox() {
+    createdAsset = null;
+    ensureDialog();
+    $("sajatQrResourceName").textContent = "QR hibajegyek";
+    $("sajatQrForm").hidden = true;
+    $("sajatQrResult").hidden = false;
+    $("sajatQrDialog").showModal();
+    void showReports();
+  }
   async function showReports() {
     const result = $("sajatQrResult");
     result.innerHTML = "<p>Hibajegyek betöltése…</p>";
@@ -258,8 +290,18 @@
       const { data, error } = await query.limit(50);
       if (error) throw error;
       if (!data?.length) { result.textContent = requestedReport ? "A hibajegy nem található, vagy nincs hozzáférésed." : "Még nincs hibabejelentés."; return; }
+      const reportIds = data.map((report) => report.id);
+      const { data: reads, error: readError } = await client().from("sajat_qr_fault_report_reads")
+        .select("report_id").in("report_id", reportIds);
+      if (readError) throw readError;
+      const readIds = new Set((reads || []).map((row) => row.report_id));
+      const unreadIds = reportIds.filter((id) => !readIds.has(id));
+      if (unreadIds.length) {
+        await Promise.all(unreadIds.map((id) => client().rpc("sajat_qr_mark_report_read", { p_report_id: id })));
+      }
       result.replaceChildren();
       const heading = document.createElement("h3"); heading.textContent = "Beérkezett hibajegyek"; result.append(heading);
+      void refreshInboxBadge(document.querySelector("[data-sajat-qr-inbox]"));
       for (const report of data) {
         const card = document.createElement("div"); card.className = "qr-report";
         const desc = document.createElement("p"); desc.textContent = report.description; card.append(desc);
@@ -325,6 +367,15 @@
       });
     });
     const list = $("projectList");
+    if (list && !list.querySelector("[data-sajat-qr-inbox]")) {
+      const inbox = document.createElement("button");
+      inbox.className = "secondary";
+      inbox.dataset.sajatQrInbox = "true";
+      inbox.textContent = "QR hibajegyek";
+      inbox.addEventListener("click", openInbox);
+      list.prepend(inbox);
+      void refreshInboxBadge(inbox);
+    }
     if (list && !list.querySelector("[data-sajat-qr-product]")) {
       const button = document.createElement("button");
       button.className = "secondary";
