@@ -7752,6 +7752,7 @@ function loadSettings(){
 
  $("reminderEnabled").checked=settings.reminderEnabled===true;
  $("reminderTime").value=settings.reminderTime||"18:00";
+ $("missingWorkReminderEnabled").checked=settings.missingWorkReminderEnabled!==false;
  $("achievementsEnabled").checked=settings.achievementsEnabled===true;
  renderAchievementsPreview();
  updateHeader();
@@ -7934,6 +7935,7 @@ function saveSettings(){
   ...values,
   reminderEnabled:$("reminderEnabled").checked,
   reminderTime:$("reminderTime").value||"18:00",
+  missingWorkReminderEnabled:$("missingWorkReminderEnabled").checked,
   achievementsEnabled:$("achievementsEnabled").checked
  };
  const ownerSave=myshiftCloudPersistOwnerSnapshot();if(!ownerSave.ok){settings=previousSettings;loadSettings();myshiftCloudBlockUnownedLocalWrite();return;}
