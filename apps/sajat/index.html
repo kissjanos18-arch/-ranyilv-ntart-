@@ -5329,6 +5329,7 @@ header .connection-status-group>#saveStatus{
  header .connection-status-group>#saveStatus{font-size:8px!important;padding:0!important}
 }
 </style>
+<link rel="stylesheet" href="./project-work-location.css">
 </head>
 <body class="myshift-app-sajat">
 <div id="myshiftBootLoader" role="status" aria-label="MYSHIFT betöltése">
@@ -5546,10 +5547,25 @@ header .connection-status-group>#saveStatus{
 </button>
  <label>Szünet (perc)</label><input type="number" id="breakMinutes" min="0" value="0">
 <label>Tervezett órák</label><input type="number" id="planned" min="0" max="24" step="0.5" value="8">
-<label>Projekt / munkavégzés helye</label>
-<select id="workplace" onchange="handleWorkplaceChange()">
- <option value="">Válassz projektet vagy helyszínt</option>
-</select>
+<div class="work-project-entry">
+ <label for="workProject">Projekt (nem kötelező)</label>
+ <select id="workProject" onchange="handleWorkProjectChange()">
+  <option value="">Nincs projekthez rendelve</option>
+ </select>
+ <div id="workLocationWrap" class="hidden">
+  <label>Munkavégzés helye</label>
+  <div class="work-location-pills" role="group" aria-label="Projekt munkavégzés helye">
+   <button type="button" class="work-location-pill active" data-work-location="workshop" aria-pressed="true" onclick="setWorkLocation('workshop')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3 3-3-3 3-3Z"/></svg><span>Műhely</span>
+   </button>
+   <button type="button" class="work-location-pill" data-work-location="site" aria-pressed="false" onclick="setWorkLocation('site')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Projekt helyszíne</span>
+   </button>
+  </div>
+ </div>
+ <input type="hidden" id="workplace" value="Műhely">
+ <input type="hidden" id="workLocation" value="workshop">
+</div>
   <label for="dailyTask">Az aznapi feladatok</label>
 <textarea id="dailyTask" rows="3" placeholder="Írd le, milyen munkát végeztél ma..."></textarea>
   <div id="commuteOptions" class="panel" style="display:none;">
@@ -7993,9 +8009,15 @@ function loadWork(e){
  $("breakMinutes").value=e?.breakMinutes??0;
  $("planned").value=e?.planned??8;
 
- let oldPlace=e?.workplace||"Műhely";
- renderProjectOptions(oldPlace);
- $("workplace").value=oldPlace;
+ const legacyPlace=String(e?.workplace||"Műhely");
+ const legacyProject=projects.find(p=>p.name===String(e?.projectName||legacyPlace));
+ const selectedProjectName=e?.projectName||(legacyProject?legacyProject.name:"");
+ renderProjectOptions(selectedProjectName);
+ $("workProject").value=selectedProjectName;
+ const savedWorkLocation=e?.workLocation||(selectedProjectName?(legacyPlace===selectedProjectName?"site":"workshop"):"workshop");
+ $("workLocation").value=savedWorkLocation==="site"?"site":"workshop";
+ $("workplace").value=selectedProjectName?($("workLocation").value==="site"?"Projekt helyszíne":"Műhely"):legacyPlace;
+ syncWorkLocationControls();
 
  // Új műhelynapnál a korábban rögzített alapértelmezett műszakot töltsük be.
  // Meglévő bejegyzés megnyitásakor a felhasználó által mentett időpontokat őrizzük meg.
@@ -8005,7 +8027,7 @@ function loadWork(e){
   $("breakMinutes").value=30;
  }
 $("dailyTask").value=e?.dailyTask||"";
- const selectedProject=projects.find(p=>p.name===oldPlace);
+ const selectedProject=projects.find(p=>p.name===$("workProject").value);
  $("bonus").value=e?.bonus??selectedProject?.bonus??0;
  $("leaveHours").value=e?.leaveHours??8;
  $("commuteDailyDistance").value=e?.commuteDailyDistance??0;
@@ -8013,8 +8035,9 @@ $("dailyTask").value=e?.dailyTask||"";
  $("commuteTo").checked=e?.commuteTo===true;
  $("commuteHome").checked=e?.commuteHome===true;
 
+ const currentWorkplace=$("workplace").value;
  $("commuteOptions").style.display=
-  ($("category").value==="Munka" && oldPlace && oldPlace!=="Műhely")
+  ($("category").value==="Munka" && currentWorkplace && currentWorkplace!=="Műhely")
   ?"block":"none";
 
  editDate=e?date:null;
@@ -8072,8 +8095,15 @@ function copyPreviousWorkday(){
  $("bonus").value=previous.bonus??0;
  $("leaveHours").value=previous.leaveHours??0;
 
- renderProjectOptions(previous.workplace||"");
- $("workplace").value=previous.workplace||"";
+ const previousPlace=String(previous.workplace||"Műhely");
+ const previousProject=projects.find(p=>p.name===String(previous.projectName||previousPlace));
+ const previousProjectName=previous.projectName||(previousProject?previousProject.name:"");
+ renderProjectOptions(previousProjectName);
+ $("workProject").value=previousProjectName;
+ const previousLocation=previous.workLocation||(previousProjectName?(previousPlace===previousProjectName?"site":"workshop"):"workshop");
+ $("workLocation").value=previousLocation==="site"?"site":"workshop";
+ $("workplace").value=previousProjectName?($("workLocation").value==="site"?"Projekt helyszíne":"Műhely"):previousPlace;
+ syncWorkLocationControls();
 
  toggleWorkFields();
  preview();
@@ -8213,7 +8243,9 @@ async function saveWork(){
  const previousTotal=getTotalWorkedHours(works);
  const e={
   date,category,start,end,breakMinutes,planned,
-  workplace:$("workplace").value||"Nincs megadva",
+  workplace:$("workplace").value||"Műhely",
+  projectName:$("workProject").value||null,
+  workLocation:$("workProject").value?($("workLocation").value==="site"?"site":"workshop"):null,
   dailyTask:$("dailyTask").value,
   bonus,leaveHours,
   commuteTo:$("commuteTo").checked,
@@ -9128,71 +9160,64 @@ function renderYearly(){
  );
  $("yearlyResults").innerHTML=view.html;
 }
+function myshiftWorkEntryProjectName(entry){
+ const savedName=String(entry?.projectName||"").trim();
+ if(savedName)return savedName;
+ const legacyPlace=String(entry?.workplace||"");
+ return projects.some(project=>project.name===legacyPlace)?legacyPlace:"";
+}
 function renderProjectOptions(selectedValue=""){
- let select=$("workplace");
+ const select=$("workProject");
  if(!select)return;
-
- let current=selectedValue||select.value;
-
- select.innerHTML='<option value="">Válassz projektet vagy helyszínt</option>';
-
- projects.forEach(p=>{
-  let option=document.createElement("option");
-  option.value=p.name;
-  option.textContent=p.name;
+ const current=selectedValue||select.value;
+ select.innerHTML='<option value="">Nincs projekthez rendelve</option>';
+ projects.forEach(project=>{
+  const option=document.createElement("option");
+  option.value=project.name;
+  option.textContent=project.name;
   select.appendChild(option);
  });
-
- if(current && !projects.some(p=>p.name===current)){
-  let option=document.createElement("option");
+ if(current&&!projects.some(project=>project.name===current)){
+  const option=document.createElement("option");
   option.value=current;
-  option.textContent=current;
+  option.textContent="Korábbi projekt · "+current;
   select.appendChild(option);
  }
-
- let other=document.createElement("option");
- other.value="__other__";
- other.textContent="+ Egyéb helyszín megadása";
- select.appendChild(other);
-
  select.value=current;
 }
-
-function handleWorkplaceChange(){
- let select=$("workplace");
- if(!select)return;
-
- if(select.value==="__other__"){
-  let place=prompt("Írd be az egyszeri munkavégzés helyét:");
-
-  if(place && place.trim()){
-   place=place.trim();
-
-   let option=document.createElement("option");
-   option.value=place;
-   option.textContent=place;
-
-   select.insertBefore(option,select.querySelector('option[value="__other__"]'));
-   select.value=place;
-  }else{
-   select.value="";
-  }
-
-  toggleWorkFields();
-  return;
- }
-if(select.value==="Műhely"){
- $("start").value="07:30";
- $("end").value="16:00";
- $("breakMinutes").value=30;
+function syncWorkLocationControls(){
+ const hasProject=Boolean($("workProject")?.value);
+ const wrap=$("workLocationWrap");
+ if(wrap)wrap.classList.toggle("hidden",!hasProject);
+ const location=$("workLocation")?.value||"workshop";
+ document.querySelectorAll("[data-work-location]").forEach(button=>{
+  const active=button.dataset.workLocation===location;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
+ if(hasProject)$("workplace").value=location==="site"?"Projekt helyszíne":"Műhely";
 }
+function handleWorkProjectChange(){
+ const hasProject=Boolean($("workProject")?.value);
+ if(!hasProject){
+  $("workLocation").value="workshop";
+  $("workplace").value="Műhely";
+ }else if(!["workshop","site"].includes($("workLocation").value)){
+  $("workLocation").value="workshop";
+ }
+ syncWorkLocationControls();
  setPlannedFromProject();
  toggleWorkFields();
 }
-  function setPlannedFromProject(){
- let selected=$("workplace").value;
- let project=projects.find(p=>p.name===selected);
-
+function setWorkLocation(location){
+ if(!["workshop","site"].includes(location)||!$("workProject")?.value)return;
+ $("workLocation").value=location;
+ syncWorkLocationControls();
+ toggleWorkFields();
+}
+function setPlannedFromProject(){
+ const selected=$("workProject")?.value||"";
+ const project=projects.find(item=>item.name===selected);
  if(project){
   $("planned").value=project.hours;
   $("bonus").value=Number(project.bonus)||0;
@@ -9683,7 +9708,7 @@ function renderProjectMap(){
  projectOverviewMarkers={};let located=0;const bounds=[];
  const safe=window.MYSHIFT_PERSONAL_DATA_UTILS.escapeHtml;
  const rows=projects.map((p,i)=>{
-  const entries=works.filter(e=>e.category==="Munka"&&(e.workplace||"")===p.name&&(/^\d{4}-\d{2}-\d{2}$/.test(String(e.date||"")))&&(projectMapPeriod==="all"||(projectMapPeriod==="year"&&String(e.date).slice(0,4)===year)||(projectMapPeriod==="month"&&String(e.date).slice(0,7)===year+"-"+month)));
+  const entries=works.filter(e=>e.category==="Munka"&&myshiftWorkEntryProjectName(e)===p.name&&(/^\d{4}-\d{2}-\d{2}$/.test(String(e.date||"")))&&(projectMapPeriod==="all"||(projectMapPeriod==="year"&&String(e.date).slice(0,4)===year)||(projectMapPeriod==="month"&&String(e.date).slice(0,7)===year+"-"+month)));
   if(projectMapPeriod!=="all"&&!entries.length)return null;
   const total=entries.reduce((sum,e)=>sum+hours(e),0),has=Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng));
   if(has){const point=[Number(p.lat),Number(p.lng)];located++;bounds.push(point);const pin=L.divIcon({className:"ms-project-pin-wrap",html:'<span class="ms-project-pin"></span>',iconSize:[26,34],iconAnchor:[13,30],popupAnchor:[0,-28]});const marker=L.marker(point,{icon:pin}).addTo(projectOverviewMap).bindPopup('<strong>'+safe(p.name)+'</strong><br><span>'+entries.length+' munkanap · '+fmt(total)+' óra</span>');projectOverviewMarkers[i]=marker;}
@@ -9720,7 +9745,7 @@ function renderProjects(){
  }
  const safe=window.MYSHIFT_DOM.escapeHtml;
  const rows=projects.map((p,i)=>{
-  const entries=works.filter(e=>e.category==="Munka"&&(e.workplace||"")===p.name);
+  const entries=works.filter(e=>e.category==="Munka"&&myshiftWorkEntryProjectName(e)===p.name);
   const total=entries.reduce((a,e)=>a+hours(e),0);
   const extra=entries.reduce((a,e)=>a+overtime(e),0);
   const days=entries.length;
