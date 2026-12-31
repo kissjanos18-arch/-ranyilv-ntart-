@@ -102,6 +102,9 @@
           if (error) throw error;
           const users = window.MYSHIFT_CENTRAL_ACCESS.normalizePlatformUserOverview(data);
           if (!Array.isArray(data?.users)) throw new Error("Érvénytelen felhasználói adatválasz.");
+          const {data: companyOverview,error: companyOverviewError} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_sajat_company_overview");
+          const companyAssignments = new Map((companyOverviewError ? [] : (companyOverview?.assignments || [])).map(item => [item.public_id, item]));
+          const companyOptions = Array.isArray(companyOverview?.companies) ? companyOverview.companies : [];
           $("central-user-count").textContent = numberFormat.format(users.length) + " felhasználó";
           list.innerHTML = users.length ? users.map(user => {
             const account = accountMeta(user.account_status_key,user.account_status);
@@ -116,11 +119,16 @@
               const meta = invitationMeta(inv.status);
               return '<div class="central-user-subrow"><span>'+escapeHtml(inv.organization||"Ismeretlen cég")+'</span><span>'+escapeHtml(inv.email||"E-mail nincs megadva")+'</span><span class="central-user-tag is-'+meta.kind+'">'+meta.label+'</span><span class="central-muted">Lejár: '+escapeHtml(dateLabel(inv.expires_at))+'</span></div>';
             }).join("")+'</div>' : "";
+            const assignment = companyAssignments.get(user.public_id);
+            const assignmentOptions = '<option value="">Nincs cég hozzárendelve</option>' + companyOptions.map(company =>
+              '<option value="'+escapeHtml(company.id)+'"'+(assignment?.organization_id===company.id?' selected':'')+'>'+escapeHtml(company.name)+'</option>'
+            ).join("");
+            const assignmentHtml = '<div class="central-user-sajat-company" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:10px"><span class="central-user-section-label">SAJÁT QR-cégbesorolás</span><select aria-label="SAJÁT felhasználó cégének hozzárendelése" data-sajat-company-select="'+escapeHtml(user.public_id||"")+'" style="min-width:190px;max-width:100%;padding:8px;border-radius:8px" '+(companyOverviewError?'disabled':'')+'>'+assignmentOptions+'</select><button type="button" class="central-secondary central-sajat-company-save" data-public-id="'+escapeHtml(user.public_id||"")+'" data-user-id="'+escapeHtml(assignment?.user_id||"")+'" '+(!assignment?.user_id||companyOverviewError?'disabled':'')+'>Hozzárendelés mentése</button><span class="central-muted">'+(companyOverviewError?'A cégbesorolási adatbázis-frissítés még nincs telepítve.':assignment?.organization_name?'Jelenlegi besorolás: '+escapeHtml(assignment.organization_name):assignment?.user_id?'Nincs külön SAJÁT-cégbesorolás':'Nem SAJÁT-hozzáférésű fiók')+'</span></div>';
             const accountAction = window.MYSHIFT_CENTRAL_ACCESS.getPlatformUserAccountAction(user);
             const action = accountAction
               ? '<div class="central-user-actions"><button type="button" class="central-secondary central-account-action" data-public-id="'+escapeHtml(user.public_id||"")+'" data-action="'+accountAction+'">'+(accountAction==="restore"?"Fiók visszaállítása":"Fiók felfüggesztése")+'</button><span class="central-muted" role="status"></span></div>'
               : (user.is_platform_admin ? '<span class="central-user-protected">Platform-főadmin fiók – védett</span>' : "");
-            return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'" data-membership-roles="'+escapeHtml(JSON.stringify(roleValues))+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+action+'</article>';
+            return '<article class="central-user-card" data-account-status="'+escapeHtml(user.account_status_key||"unknown")+'" data-membership-roles="'+escapeHtml(JSON.stringify(roleValues))+'"><div class="central-user-head"><div><span class="central-user-id">'+escapeHtml(user.public_id||"MY-???")+'</span><h3>'+escapeHtml(user.name||"Név nincs megadva")+'</h3><p>'+escapeHtml(user.email||"E-mail nincs megadva")+'</p></div><span class="central-user-status is-'+account.kind+'" title="'+escapeHtml(account.detail)+'">'+escapeHtml(account.label)+'</span></div><p class="central-muted">Regisztráció: '+escapeHtml(dateLabel(user.registered_at))+'</p><div class="central-user-memberships">'+membershipHtml+'</div>'+invitationHtml+assignmentHtml+action+'</article>';
           }).join("") : '<p class="central-muted">Még nincs regisztrált felhasználó.</p>';
           updateRoleFilter(users);
           filterCentralCards("central-user-search","central-user-list",".central-user-card");
@@ -481,7 +489,28 @@
       $("central-user-search").addEventListener("input", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-status-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
       $("central-user-role-filter").addEventListener("change", () => filterCentralCards("central-user-search","central-user-list",".central-user-card"));
-      $("central-user-list").addEventListener("click", event => {
+      $("central-user-list").addEventListener("click", async event => {
+        const companyButton = event.target.closest(".central-sajat-company-save");
+        if (companyButton) {
+          const publicId = companyButton.dataset.publicId;
+          const select = $("central-user-list").querySelector('[data-sajat-company-select="'+CSS.escape(publicId)+'"]');
+          if (!companyButton.dataset.userId || !select) return;
+          companyButton.disabled = true;
+          const statusNode = $("central-user-status");
+          try {
+            const {error} = await window.MYSHIFT_RUNTIME.getClient().rpc("myshift_platform_set_sajat_user_company", {
+              p_user_id: companyButton.dataset.userId,
+              p_organization_id: select.value || null
+            });
+            if (error) throw error;
+            if (statusNode) statusNode.textContent = "A SAJÁT-cégbesorolás mentve.";
+            await loadUsers();
+          } catch (error) {
+            if (statusNode) statusNode.textContent = "A SAJÁT-cégbesorolás mentése nem sikerült: " + (error?.message || "Ismeretlen hiba");
+            companyButton.disabled = false;
+          }
+          return;
+        }
         const button = event.target.closest(".central-account-action");
         if (button) changeUserAccount(button);
       });

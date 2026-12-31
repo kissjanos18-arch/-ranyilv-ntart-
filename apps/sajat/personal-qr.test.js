@@ -11,13 +11,15 @@ const migration = fs.readFileSync(path.join(root, "../../supabase/migrations/202
 test("QR creation uses secure random tokens and stores only their SHA-256 hash", () => {
   assert.match(source, /crypto\.getRandomValues/);
   assert.match(source, /crypto\.subtle\.digest/);
-  assert.match(source, /sajat_qr_create_asset/);
+  assert.match(source, /sajat_qr_create_asset_by_users/);
   assert.doesNotMatch(source, /localStorage\.setItem\([^)]*token/i);
 });
 test("every QR asset requires a responsible and supports additional responsible users", () => {
-  assert.match(source, /responsibleEmail/);
-  assert.match(source, /sajat_qr_add_responsible/);
-  assert.match(source, /extraEmails/);
+  assert.match(source, /myshift_sajat_company_users/);
+  assert.match(source, /responsibleUserIds/);
+  assert.match(source, /sajat_qr_create_asset_by_users/);
+  assert.match(source, /Név nincs megadva/);
+  assert.match(source, /sajat_qr_create_asset/); // migration előtti kompatibilis tartalékút
 });
 test("QR label includes company and project number and can be printed", () => {
   assert.match(source, /companyName/);

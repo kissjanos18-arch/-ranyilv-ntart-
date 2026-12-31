@@ -137,6 +137,8 @@ jobs:
           node --check apps/kozponti/central-access-policy.js
           node --check apps/kozponti/central-access-policy.test.js
           node --test apps/kozponti/central-access-policy.test.js
+          node --check apps/kozponti/central-sajat-company-assignment.test.js
+          node --test apps/kozponti/central-sajat-company-assignment.test.js
           node --check apps/kozponti/central.js
           node --check apps/kozponti/central-shared-vehicle-garage.test.js
           node --test apps/kozponti/central-shared-vehicle-garage.test.js
