@@ -17,7 +17,7 @@ export function normalizeFaultInput(description: unknown, honeypot: unknown) {
 
 export function validPhotoType(type: string, size: number) {
   return size > 0 && size <= MAX_FAULT_PHOTO_BYTES &&
-    ["image/jpeg", "image/png", "image/webp"].includes(type.toLowerCase());
+    ["image/jpeg", "image/png", "image/webp", "image/heic"].includes(type.toLowerCase());
 }
 
 export function validToken(value: unknown): value is string {
@@ -25,5 +25,5 @@ export function validToken(value: unknown): value is string {
 }
 
 export function photoExtension(type: string) {
-  return ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[type.toLowerCase()] || null;
+  return ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic" } as Record<string, string>)[type.toLowerCase()] || null;
 }

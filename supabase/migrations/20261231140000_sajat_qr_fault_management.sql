@@ -257,7 +257,7 @@ values(
   'sajat-qr-fault-photos',
   false,
   5242880,
-  array['image/jpeg','image/png','image/webp']
+  array['image/jpeg','image/png','image/webp','image/heic']
 )
 on conflict(id) do nothing;
 

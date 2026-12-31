@@ -34,6 +34,7 @@ function hasValidImageSignature(type: string, bytes: Uint8Array) {
   if (type === "image/jpeg") return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (type === "image/png") return bytes.length > 8 && [137,80,78,71,13,10,26,10].every((v,i) => bytes[i] === v);
   if (type === "image/webp") return bytes.length > 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP";
+  if (type === "image/heic") return bytes.length > 12 && String.fromCharCode(...bytes.slice(4,8)) === "ftyp" && ["heic","heix","hevc","mif1"].includes(String.fromCharCode(...bytes.slice(8,12)));
   return false;
 }
 async function consumeLimit(key: string, limit: number, seconds: number) {
@@ -73,7 +74,22 @@ async function notifyResponsibles(assetId: string, reportId: string, itemName: s
   return { sent, skipped: false };
 }
 
-async function renderQr(form: FormData, req: Request) {
+
+async function info(form: FormData, req: Request) {
+  const token = form.get("token");
+  if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
+  const tokenHash = await sha256(token);
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!await consumeLimit(await sha256("info:" + tokenHash + ":" + ip), 30, 300)) {
+    return json({ error: "Too many requests. Try again later." }, 429);
+  }
+  const { data, error } = await admin.from("sajat_qr_assets")
+    .select("item_name,label,active").eq("token_hash", tokenHash).eq("active", true).maybeSingle();
+  if (error) throw error;
+  if (!data) return json({ error: "This QR link is unavailable" }, 404);
+  return json({ itemName: data.item_name, label: data.label });
+}
+\nasync function renderQr(form: FormData, req: Request) {
   const token = form.get("token");
   if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
   const tokenHash = await sha256(token);
@@ -85,7 +101,7 @@ async function renderQr(form: FormData, req: Request) {
   if (!await consumeLimit(await sha256("render:" + tokenHash + ":" + ip), 60, 300)) {
     return json({ error: "Too many requests. Try again later." }, 429);
   }
-  const url = "https://kissjanos18-arch.github.io/-ranyilv-ntart-/apps/sajat/index.html?qr=" + encodeURIComponent(token);
+  const url = "https://kissjanos18-arch.github.io/-ranyilv-ntart-/apps/sajat/qr.html?t=" + encodeURIComponent(token);
   const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 360 });
   return new Response(svg, { status: 200, headers: { ...cors, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -107,7 +123,7 @@ async function renderQr(form: FormData, req: Request) {
   const photo = form.get("photo");
   let photoPath: string | null = null;
   if (photo instanceof File && photo.size > 0) {
-    if (!validPhotoType(photo.type, photo.size)) return json({ error: "Photo must be JPEG, PNG or WebP up to 5 MiB" }, 400);
+    if (!validPhotoType(photo.type, photo.size)) return json({ error: "Photo must be JPEG, PNG, WebP or HEIC up to 5 MiB" }, 400);
     const bytes = new Uint8Array(await photo.arrayBuffer());
     if (!hasValidImageSignature(photo.type.toLowerCase(), bytes)) return json({ error: "Photo content does not match its file type" }, 400);
     photoPath = asset.owner_id + "/" + asset.id + "/" + crypto.randomUUID() + "." + photoExtension(photo.type);
@@ -178,7 +194,7 @@ Deno.serve(async (req) => {
   try {
     const form = await req.formData();
     const action = form.get("action");
-    if (action === "render") return await renderQr(form, req);\n    if (action === "submit") return await submit(form, req);
+    if (action === "info") return await info(form, req);\n    if (action === "render") return await renderQr(form, req);\n    if (action === "submit") return await submit(form, req);
     if (action === "status") return await status(form, req);
     if (action === "update-status") return await updateStatus(form, req);
     return json({ error: "Unknown action" }, 400);
