@@ -32,6 +32,6 @@ test("GARAGE load errors explain that the additive Supabase migration may be pen
  assert.match(app,/Ellenőrizd, hogy a közös jármű migráció telepítve van-e/);
 });
 test("central service worker cache is bumped for the new GARAGE UI",()=>{
- assert.match(worker,/CACHE_VERSION = "v22"/);
+ assert.match(worker,/CACHE_VERSION = "v23"/);
  assert.match(worker,/"\.\/central\.js"/);
 });
