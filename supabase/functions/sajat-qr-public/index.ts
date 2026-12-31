@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 import { normalizeFaultInput, validPhotoType, validToken, photoExtension } from "./core.ts";
 
 const cors = {
@@ -16,6 +17,9 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const bucket = "sajat-qr-fault-photos";
+const vapidPublic = Deno.env.get("VAPID_PUBLIC_KEY") || "";
+const vapidPrivate = Deno.env.get("VAPID_PRIVATE_KEY") || "";
+const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "";
 
 async function sha256(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -38,6 +42,35 @@ async function consumeLimit(key: string, limit: number, seconds: number) {
   if (error) throw error;
   return data === true;
 }
+async function notifyResponsibles(assetId: string, reportId: string, itemName: string, description: string) {
+  if (!vapidPublic || !vapidPrivate || !vapidSubject.startsWith("mailto:")) return { sent: 0, skipped: true };
+  const { data: assignments, error: assignmentError } = await admin
+    .from("sajat_qr_responsibles").select("responsible_user_id").eq("qr_asset_id", assetId);
+  if (assignmentError) throw assignmentError;
+  const userIds = [...new Set((assignments || []).map((row) => row.responsible_user_id).filter(Boolean))];
+  if (!userIds.length) return { sent: 0, skipped: false };
+  const { data: subscriptions, error: subscriptionError } = await admin
+    .from("sajat_push_subscriptions").select("id,user_id,subscription").in("user_id", userIds);
+  if (subscriptionError) throw subscriptionError;
+  webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
+  let sent = 0;
+  for (const row of subscriptions || []) {
+    try {
+      await webpush.sendNotification(row.subscription, JSON.stringify({
+        title: "MYSHIFT · Új hibabejelentés",
+        body: itemName + ": " + description.slice(0, 110),
+        tag: "myshift-qr-fault-" + reportId,
+        url: "./index.html?qr-report=" + encodeURIComponent(reportId),
+      }));
+      sent++;
+    } catch (error) {
+      const code = (error as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await admin.from("sajat_push_subscriptions").delete().eq("id", row.id);
+      else console.error("QR responsible push delivery failed", error);
+    }
+  }
+  return { sent, skipped: false };
+}
 async function submit(form: FormData, req: Request) {
   const token = form.get("token");
   if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
@@ -45,7 +78,7 @@ async function submit(form: FormData, req: Request) {
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
   const tokenHash = await sha256(token);
   const { data: asset, error: assetError } = await admin.from("sajat_qr_assets")
-    .select("id,owner_id,label,item_name,active").eq("token_hash", tokenHash).eq("active", true).maybeSingle();
+    .select("id,owner_id,item_name,label,active").eq("token_hash", tokenHash).eq("active", true).maybeSingle();
   if (assetError) throw assetError;
   if (!asset) return json({ error: "This QR link is unavailable" }, 404);
 
@@ -76,13 +109,12 @@ async function submit(form: FormData, req: Request) {
     if (photoPath) await admin.storage.from(bucket).remove([photoPath]);
     throw insertError;
   }
+  let push = { sent: 0, skipped: false };
+  try { push = await notifyResponsibles(asset.id, report.id, asset.item_name, parsed.description); }
+  catch (error) { console.error("QR responsible notification failed", error); }
   return json({
-    success: true,
-    reportId: report.id,
-    trackingToken,
-    status: report.status,
-    createdAt: report.created_at,
-    itemName: asset.item_name,
+    success: true, reportId: report.id, trackingToken, status: report.status,
+    createdAt: report.created_at, itemName: asset.item_name, notificationsSent: push.sent,
   }, 201);
 }
 async function status(form: FormData, req: Request) {
@@ -103,6 +135,22 @@ async function status(form: FormData, req: Request) {
   if (assetError) throw assetError;
   return json({ status: data.status, createdAt: data.created_at, updatedAt: data.updated_at, itemName: asset?.item_name || "Termék" });
 }
+async function updateStatus(form: FormData, req: Request) {
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!bearer) return json({ error: "Sign-in required" }, 401);
+  const auth = await admin.auth.getUser(bearer);
+  if (auth.error || !auth.data.user) return json({ error: "Invalid session" }, 401);
+  const reportId = form.get("reportId");
+  const nextStatus = form.get("status");
+  if (typeof reportId !== "string" || !/^[0-9a-f-]{36}$/i.test(reportId)) return json({ error: "Invalid report id" }, 400);
+  if (!["accepted","in_progress","waiting_parts","resolved","closed"].includes(String(nextStatus))) return json({ error: "Invalid status" }, 400);
+  const { data, error } = await admin.from("sajat_qr_fault_reports")
+    .update({ status: nextStatus, updated_at: new Date().toISOString() })
+    .eq("id", reportId).eq("owner_id", auth.data.user.id).select("id,status,updated_at").maybeSingle();
+  if (error) throw error;
+  if (!data) return json({ error: "Report not found or not owned by this account" }, 404);
+  return json({ success: true, report: data });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -114,6 +162,7 @@ Deno.serve(async (req) => {
     const action = form.get("action");
     if (action === "submit") return await submit(form, req);
     if (action === "status") return await status(form, req);
+    if (action === "update-status") return await updateStatus(form, req);
     return json({ error: "Unknown action" }, 400);
   } catch (error) {
     console.error("SAJAT QR public endpoint", error);
