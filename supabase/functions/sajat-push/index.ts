@@ -1,9 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { isWithinReminderWindow } from "./core.ts";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-myshift-cron-secret","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const cors={"Access-Control-Allow-Origin":"https://kissjanos18-arch.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-myshift-cron-secret","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const out=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{...cors,"Content-Type":"application/json"}});
-const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+const secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}");
+const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||secretKeys.default;
+if(!serviceKey)throw new Error("Supabase server-side secret key is unavailable.");
+const admin=createClient(Deno.env.get("SUPABASE_URL")!,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 const vapidPublic=Deno.env.get("VAPID_PUBLIC_KEY")||"",vapidPrivate=Deno.env.get("VAPID_PRIVATE_KEY")||"",vapidSubject=Deno.env.get("VAPID_SUBJECT")||"",cronSecret=Deno.env.get("SAJAT_PUSH_CRON_SECRET")||"";
 async function send(sub:unknown,payload:unknown){if(!vapidPublic||!vapidPrivate||!vapidSubject.startsWith("mailto:"))throw new Error("VAPID secrets or VAPID_SUBJECT are not configured.");webpush.setVapidDetails(vapidSubject,vapidPublic,vapidPrivate);return webpush.sendNotification(sub as webpush.PushSubscription,JSON.stringify(payload));}
 function localParts(date:Date,zone:string){return Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date).map(p=>[p.type,p.value]));}
