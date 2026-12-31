@@ -9191,7 +9191,7 @@ function syncWorkLocationControls(){
  const wrap=$("workLocationWrap");
  if(wrap)wrap.classList.toggle("hidden",!hasProject);
  const location=$("workLocation")?.value||"workshop";
- document.querySelectorAll("[data-work-location]").forEach(button=>{
+ queryAll("[data-work-location]").forEach(button=>{
   const active=button.dataset.workLocation===location;
   button.classList.toggle("active",active);
   button.setAttribute("aria-pressed",String(active));
