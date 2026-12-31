@@ -31,8 +31,9 @@ test("project and location are saved separately without changing the existing ti
 
 test("legacy work entries keep their project association when opened and copied",()=>{
  assert.match(entry,/function myshiftWorkEntryProjectName\(entry\)/);
- assert.match(entry,/const legacyProject=projects\.find\(p=>p\.name===String\(e\?\.projectName\|\|legacyPlace\)\)/);
- assert.match(entry,/const previousProject=projects\.find\(p=>p\.name===String\(previous\.projectName\|\|previousPlace\)\)/);
+ assert.match(entry,/const legacyProject=legacyPlace==="Műhely"\?null:projects\.find\(p=>p\.name===String\(e\?\.projectName\|\|legacyPlace\)\)/);
+ assert.match(entry,/if\(legacyPlace==="Műhely"\)return ""/);
+ assert.match(entry,/const previousProject=previousPlace==="Műhely"\?null:projects\.find\(p=>p\.name===String\(previous\.projectName\|\|previousPlace\)\)/);
  assert.match(entry,/myshiftWorkEntryProjectName\(e\)===p\.name/);
 });
 
