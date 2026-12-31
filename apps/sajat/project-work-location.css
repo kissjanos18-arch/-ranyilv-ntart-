@@ -1,0 +1,10 @@
+/* SAJÁT – compact project work location selector */
+.work-project-entry{display:grid;gap:10px;margin:12px 0 16px}
+.work-location-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.work-location-pill{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:12px 14px;border:1px solid rgba(255,255,255,.13);border-radius:999px;background:rgba(255,255,255,.045);color:var(--text,#f4f5fa);font:inherit;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .18s ease}
+.work-location-pill svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.work-location-pill:hover{border-color:rgba(255,48,79,.65);background:rgba(255,48,79,.10)}
+.work-location-pill.active{border-color:#ff3658;background:linear-gradient(135deg,rgba(194,14,55,.30),rgba(255,54,88,.13));color:#fff;box-shadow:0 0 0 2px rgba(255,54,88,.12),0 7px 20px rgba(255,48,79,.12)}
+.work-location-pill:focus-visible{outline:2px solid #ff6a83;outline-offset:3px}
+.work-location-pill:active{transform:scale(.98)}
+@media(max-width:520px){.work-location-pills{gap:8px}.work-location-pill{min-height:52px;padding:10px 8px;font-size:14px;gap:7px}}
