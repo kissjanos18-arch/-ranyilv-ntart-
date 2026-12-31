@@ -21,6 +21,14 @@ test("SAJÁT project selection is optional and location bubbles appear only for 
  assert.match(css,/\.work-location-pill\.active/);
 });
 
+test("the legacy one-off custom workplace remains available without becoming a project",()=>{
+ assert.match(entry,/id="workCustomPlaceStatus"/);
+ assert.match(entry,/onclick="setCustomWorkplace\(\)"/);
+ assert.match(entry,/function setCustomWorkplace\(\)/);
+ assert.match(entry,/\$\("workProject"\)\.value=""/);
+ assert.match(entry,/\$\("workplace"\)\.value=place\.trim\(\)/);
+});
+
 test("project and location are saved separately without changing the existing time calculation",()=>{
  assert.match(entry,/projectName:\$\("workProject"\)\.value\|\|null/);
  assert.match(entry,/workLocation:\$\("workProject"\)\.value\?/);
