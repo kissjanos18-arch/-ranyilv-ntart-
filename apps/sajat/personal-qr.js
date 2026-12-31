@@ -65,8 +65,8 @@
           <label>Projektszám (opcionális)<input name="projectNumber" maxlength="80" placeholder="Pl. PRJ-2026-014"></label>
         </div>
         <label>Műszaki adatok / fontos tudnivalók<textarea name="technicalDetails" maxlength="8000" rows="3" placeholder="Típus, paraméterek, ellenőrizendő pontok…"></textarea></label>
-        <label>Első felelős MYSHIFT e-mail címe<input name="responsibleEmail" type="email" required></label>
-        <label>További felelősök e-mail címei (vesszővel elválasztva)<input name="extraEmails" type="text" placeholder="szerelo@pelda.hu, technikus@pelda.hu"></label>
+        <label>Felelősök a hozzárendelt cég SAJÁT-felhasználói közül</label>
+        <div id="sajatQrResponsibleUsers" class="qr-responsible-users" aria-live="polite">A céges felhasználók betöltése…</div>
         <div class="qr-status" id="sajatQrStatus" role="status" aria-live="polite"></div>
         <button class="primary" type="submit" id="sajatQrCreate">QR-kód létrehozása és nyomtatása</button>
       </form>
@@ -82,26 +82,54 @@
     const host = $("sajatQrStatus");
     if (host) { host.textContent = message || ""; host.style.color = error ? "#ff9ca6" : "#9de0b0"; }
   }
-  function openCreate(resource) {
-    try { client(); } catch (error) { alert(error.message); return; }
-    ensureDialog();
-    selectedResource = resource;
-    createdAsset = null;
-    createdSvg = "";
-    const form = $("sajatQrForm");
-    form.hidden = false;
-    $("sajatQrResult").hidden = true;
-    form.elements.label.value = resource.defaultLabel || resource.itemName;
-    form.elements.itemName.value = resource.itemName || "";
-    form.elements.itemName.readOnly = resource.type !== "product";
-    form.elements.companyName.value = "";
-    form.elements.projectNumber.value = resource.projectNumber || "";
-    form.elements.responsibleEmail.value = window.MYSHIFT_RUNTIME.user.email || "";
-    form.elements.extraEmails.value = "";
-    form.elements.technicalDetails.value = "";
-    $("sajatQrResourceName").textContent = resource.type === "vehicle" ? "GARAGE jármű" : resource.type === "project" ? "Projekt / JOB FILE" : "Új termék";
-    setStatus("Minden QR-kódhoz legalább egy aktív SAJÁT MYSHIFT-felelős szükséges.");
-    $("sajatQrDialog").showModal();
+  async function openCreate(resource) {
+    try {
+      const currentClient = client();
+      ensureDialog();
+      selectedResource = resource;
+      createdAsset = null;
+      createdSvg = "";
+      const form = $("sajatQrForm");
+      form.hidden = false;
+      $("sajatQrResult").hidden = true;
+      form.elements.label.value = resource.defaultLabel || resource.itemName;
+      form.elements.itemName.value = resource.itemName || "";
+      form.elements.itemName.readOnly = resource.type !== "product";
+      form.elements.companyName.value = "";
+      form.elements.projectNumber.value = resource.projectNumber || "";
+      form.elements.technicalDetails.value = "";
+      const host = $("sajatQrResponsibleUsers");
+      host.textContent = "A céghez rendelt SAJÁT-felhasználók betöltése…";
+      $("sajatQrResourceName").textContent = resource.type === "vehicle" ? "GARAGE jármű" : resource.type === "project" ? "Projekt / JOB FILE" : "Új termék";
+      $("sajatQrDialog").showModal();
+      const {data,error} = await currentClient.rpc("myshift_sajat_company_users");
+      if (error) throw error;
+      const users = Array.isArray(data?.users) ? data.users : [];
+      if (!data?.company || !users.length) {
+        host.textContent = "Ehhez a SAJÁT-fiókhoz még nincs cég rendelve, vagy a céghez nem tartozik aktív SAJÁT-felhasználó. A KÖZPONTI felületen állítsd be a cégbesorolást.";
+        setStatus("Felelős kijelöléséhez előbb központi cég-hozzárendelés szükséges.", true);
+        return;
+      }
+      form.elements.companyName.value = data.company.name || "";
+      host.replaceChildren();
+      for (const user of users) {
+        const label = document.createElement("label");
+        label.style.cssText = "display:flex;align-items:center;gap:10px;padding:8px 10px;margin:4px 0;border:1px solid #414753;border-radius:9px;background:#20242c";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = "responsibleUserIds";
+        input.value = user.user_id;
+        input.checked = user.user_id === window.MYSHIFT_RUNTIME.user.id;
+        input.style.cssText = "width:18px;height:18px;margin:0;flex:0 0 auto";
+        const name = document.createElement("span");
+        name.textContent = user.name || "Név nincs megadva";
+        label.append(input,name);
+        host.append(label);
+      }
+      setStatus("Válassz ki egy vagy több felelőst. A listában csak a hozzárendelt cég aktív SAJÁT-felhasználói szerepelnek.");
+    } catch (error) {
+      setStatus(error?.message || "A céges felelőslista nem tölthető be.", true);
+    }
   }
   async function createAsset(event) {
     event.preventDefault();
@@ -121,9 +149,10 @@
         p_company_name: form.elements.companyName.value.trim() || null,
         p_project_number: form.elements.projectNumber.value.trim() || null,
         p_token_hash: tokenHash,
-        p_responsible_email: form.elements.responsibleEmail.value.trim(),
+        p_responsible_user_ids: [...form.querySelectorAll('input[name="responsibleUserIds"]:checked')].map(input => input.value),
       };
-      const { data: assetId, error } = await client().rpc("sajat_qr_create_asset", args);
+      if (!args.p_responsible_user_ids.length) throw new Error("Legalább egy felelőst válassz ki.");
+      const { data: assetId, error } = await client().rpc("sajat_qr_create_asset_by_users", args);
       if (error) throw error;
       createdAsset = { id: assetId, token, label: args.p_label, itemName: args.p_item_name, companyName: args.p_company_name, projectNumber: args.p_project_number };
       let warning = "";
@@ -131,11 +160,6 @@
       if (technicalDetails) {
         const { error: detailError } = await client().rpc("sajat_qr_update_details", { p_qr_asset_id: assetId, p_technical_details: technicalDetails });
         if (detailError) warning = "A QR elkészült, de a műszaki adatok mentése nem sikerült: " + detailError.message;
-      }
-      const extra = form.elements.extraEmails.value.split(",").map((email) => email.trim()).filter(Boolean);
-      for (const email of [...new Set(extra)]) {
-        const { error: addError } = await client().rpc("sajat_qr_add_responsible", { p_qr_asset_id: assetId, p_responsible_email: email });
-        if (addError) warning += (warning ? " " : "") + "Nem sikerült további felelőst hozzáadni: " + email + ".";
       }
       const qr = await invoke("render", { token });
       if (typeof qr !== "string" || !qr.includes("<svg")) throw new Error("A QR-kép nem készült el.");
