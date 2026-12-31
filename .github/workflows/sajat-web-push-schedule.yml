@@ -1,0 +1,37 @@
+name: MYSHIFT SAJÁT scheduled push reminders
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: myshift-sajat-push-schedule
+  cancel-in-progress: false
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Invoke SAJÁT reminder checker
+        env:
+          SUPABASE_URL: ${{ secrets.MYSHIFT_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.MYSHIFT_SUPABASE_PUBLISHABLE_KEY }}
+          SAJAT_PUSH_CRON_SECRET: ${{ secrets.SAJAT_PUSH_CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" || -z "$SAJAT_PUSH_CRON_SECRET" ]]; then
+            echo "Required GitHub Actions secrets are not configured."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 \
+            "$SUPABASE_URL/functions/v1/sajat-push" \
+            -H "Content-Type: application/json" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "x-myshift-cron-secret: $SAJAT_PUSH_CRON_SECRET" \
+            --data '{"action":"scheduled-check"}'
