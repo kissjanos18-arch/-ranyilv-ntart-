@@ -8021,7 +8021,7 @@ function loadWork(e){
 
  // Új műhelynapnál a korábban rögzített alapértelmezett műszakot töltsük be.
  // Meglévő bejegyzés megnyitásakor a felhasználó által mentett időpontokat őrizzük meg.
- if(!e && $("category").value==="Munka" && oldPlace==="Műhely"){
+ if(!e && $("category").value==="Munka" && legacyPlace==="Műhely"){
   $("start").value="07:30";
   $("end").value="16:00";
   $("breakMinutes").value=30;
