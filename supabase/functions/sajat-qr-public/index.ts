@@ -169,7 +169,34 @@ async function status(form: FormData, req: Request) {
   if (assetError) throw assetError;
   return json({ status: data.status, createdAt: data.created_at, updatedAt: data.updated_at, itemName: asset?.item_name || "Termék" });
 }
-async function updateStatus(form: FormData, req: Request) {
+
+async function photo(form: FormData, req: Request) {
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!bearer) return json({ error: "Sign-in required" }, 401);
+  const auth = await admin.auth.getUser(bearer);
+  if (auth.error || !auth.data.user) return json({ error: "Invalid session" }, 401);
+  const reportId = form.get("reportId");
+  if (typeof reportId !== "string" || !/^[0-9a-f-]{36}$/i.test(reportId)) return json({ error: "Invalid report id" }, 400);
+  const userId = auth.data.user.id;
+  const { data: report, error } = await admin.from("sajat_qr_fault_reports").select("photo_path,qr_asset_id,owner_id").eq("id",reportId).maybeSingle();
+  if (error) throw error;
+  if (!report?.photo_path) return json({ error: "Photo not found" }, 404);
+  let allowed = report.owner_id === userId;
+  if (!allowed) {
+    const [responsible, grant] = await Promise.all([
+      admin.from("sajat_qr_responsibles").select("id").eq("qr_asset_id",report.qr_asset_id).eq("responsible_user_id",userId).maybeSingle(),
+      admin.from("sajat_qr_access_grants").select("id").eq("qr_asset_id",report.qr_asset_id).eq("grantee_user_id",userId).is("revoked_at",null).maybeSingle(),
+    ]);
+    if (responsible.error) throw responsible.error;
+    if (grant.error) throw grant.error;
+    allowed = !!responsible.data || !!grant.data;
+  }
+  if (!allowed) return json({ error: "Access denied" }, 403);
+  const { data, error: signedError } = await admin.storage.from(bucket).createSignedUrl(report.photo_path,60);
+  if (signedError) throw signedError;
+  return json({ url: data.signedUrl });
+}
+\nasync function updateStatus(form: FormData, req: Request) {
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!bearer) return json({ error: "Sign-in required" }, 401);
   const auth = await admin.auth.getUser(bearer);
@@ -196,7 +223,7 @@ Deno.serve(async (req) => {
     const action = form.get("action");
     if (action === "info") return await info(form, req);\n    if (action === "render") return await renderQr(form, req);\n    if (action === "submit") return await submit(form, req);
     if (action === "status") return await status(form, req);
-    if (action === "update-status") return await updateStatus(form, req);
+    if (action === "update-status") return await updateStatus(form, req);\n    if (action === "photo") return await photo(form, req);
     return json({ error: "Unknown action" }, 400);
   } catch (error) {
     console.error("SAJAT QR public endpoint", error);

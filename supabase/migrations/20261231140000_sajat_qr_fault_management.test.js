@@ -60,3 +60,10 @@ test("QR creation atomically requires a responsible with an active SAJÁT worksp
   assert.match(lower, /grant execute on function public\.sajat_qr_add_responsible/);
   assert.match(lower, /grant select, update, delete on public\.sajat_qr_assets to authenticated/);
 });
+
+test("removing a responsible cannot leave a QR code without an assigned user", () => {
+  assert.match(lower, /function public\.sajat_qr_remove_responsible/);
+  assert.match(lower, /if v_count < 1 then/);
+  assert.match(lower, /legalább egy felelősnek minden qr-kódhoz tartoznia kell/);
+  assert.match(lower, /grant execute on function public\.sajat_qr_remove_responsible/);
+});

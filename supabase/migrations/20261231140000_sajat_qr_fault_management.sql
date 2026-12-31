@@ -326,6 +326,36 @@ grant execute on function public.sajat_qr_create_asset(text,text,text,text,text,
 revoke all on function public.sajat_qr_add_responsible(uuid,text) from public, anon;
 grant execute on function public.sajat_qr_add_responsible(uuid,text) to authenticated;
 
+
+create or replace function public.sajat_qr_remove_responsible(
+  p_qr_asset_id uuid,
+  p_responsible_user_id uuid
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_owner uuid := auth.uid(); v_count integer;
+begin
+  if v_owner is null or not public.myshift_has_personal_workspace_access()
+     or not exists(select 1 from public.sajat_qr_assets a where a.id=p_qr_asset_id and a.owner_id=v_owner) then
+    raise exception 'QR asset owner access required' using errcode = '42501';
+  end if;
+  select count(*) into v_count from public.sajat_qr_responsibles
+    where qr_asset_id=p_qr_asset_id and responsible_user_id<>p_responsible_user_id;
+  if v_count < 1 then
+    raise exception 'Legalább egy felelősnek minden QR-kódhoz tartoznia kell.' using errcode = '22023';
+  end if;
+  delete from public.sajat_qr_responsibles
+    where qr_asset_id=p_qr_asset_id and responsible_user_id=p_responsible_user_id and owner_id=v_owner;
+  update public.sajat_qr_access_grants set revoked_at=now()
+    where qr_asset_id=p_qr_asset_id and owner_id=v_owner and grantee_user_id=p_responsible_user_id;
+  return true;
+end;
+$function$;
+revoke all on function public.sajat_qr_remove_responsible(uuid,uuid) from public, anon;
+grant execute on function public.sajat_qr_remove_responsible(uuid,uuid) to authenticated;
+
 -- A fényképek nem nyilvánosak; csak a szerveroldali Edge Function használhatja.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values(
