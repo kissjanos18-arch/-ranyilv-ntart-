@@ -54,7 +54,12 @@
       </section>
       <section class="central-pane" data-central-pane="companies" hidden>
         <div class="central-pane-heading"><div><h2>Vállalkozások</h2><p>Regisztrált szervezetek és tagsági összesítők</p></div><div class="central-list-tools"><input id="central-company-search" class="central-search" type="search" placeholder="Keresés cégnév vagy azonosító alapján" aria-label="Vállalkozások keresése"><select id="central-company-filter" class="central-filter" aria-label="Vállalkozások szűrése"><option value="">Minden vállalkozás</option><option value="active">Van aktív tagság</option><option value="inactive">Nincs aktív tagság</option><option value="invites">Van függő meghívás</option></select><span class="central-count" id="central-company-count">–</span></div></div>
-        <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
+        <form class="central-company-create" id="central-company-create-form">
+          <div><label for="central-company-new-name">Új cég neve</label><input id="central-company-new-name" name="company_name" type="text" maxlength="120" minlength="2" autocomplete="organization" placeholder="Például: Minta Kft." required></div>
+          <button class="central-primary" id="central-company-create" type="submit">Cég létrehozása</button>
+         </form>
+         <p class="central-status" id="central-company-create-status" role="status" aria-live="polite"></p>
+         <div class="central-company-list" id="central-company-list"><p class="central-muted">A lista betöltésre vár.</p></div>
         <p class="central-status" id="central-company-status" role="status" aria-live="polite"></p>
       </section>
       <section class="central-pane" data-central-pane="invitations" hidden>
