@@ -34,6 +34,13 @@ test("a SAJÁT account can see only named users assigned to its one company", ()
   assert.match(lower, /myshift_has_personal_workspace_access/);
 });
 
+test("QR assets retain their creation-time company so later reassignment cannot mix teams", () => {
+  assert.match(lower, /add column if not exists company_id uuid references public\\.organizations/);
+  assert.match(lower, /token_hash,company_id/);
+  assert.match(lower, /p_token_hash,v_company_id/);
+  assert.match(lower, /coalesce\\(asset\\.company_id, assignment\\.organization_id\\)/);
+});
+
 test("QR creation validates all selected responsible users belong to the same assigned company", () => {
   assert.match(lower, /function public\.sajat_qr_create_asset_by_users/);
   assert.match(lower, /p_responsible_user_ids uuid\[\]/);
