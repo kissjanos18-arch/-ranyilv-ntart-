@@ -50,3 +50,13 @@ test("responsible assignment is mandatory at application layer and multiple user
   assert.match(lower, /responsible_user_id uuid not null references auth\.users/);
   assert.match(lower, /responsible/i);
 });
+
+test("QR creation atomically requires a responsible with an active SAJÁT workspace", () => {
+  assert.match(lower, /function public\.sajat_qr_create_asset/);
+  assert.match(lower, /join myshift_private\.myshift_personal_workspace_access/);
+  assert.match(lower, /insert into public\.sajat_qr_responsibles/);
+  assert.match(lower, /grant execute on function public\.sajat_qr_create_asset/);
+  assert.match(lower, /function public\.sajat_qr_add_responsible/);
+  assert.match(lower, /grant execute on function public\.sajat_qr_add_responsible/);
+  assert.match(lower, /grant select, update, delete on public\.sajat_qr_assets to authenticated/);
+});

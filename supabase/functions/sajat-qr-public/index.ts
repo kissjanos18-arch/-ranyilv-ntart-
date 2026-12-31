@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import QRCode from "npm:qrcode@1.5.4";
 import { normalizeFaultInput, validPhotoType, validToken, photoExtension } from "./core.ts";
 
 const cors = {
@@ -71,7 +72,24 @@ async function notifyResponsibles(assetId: string, reportId: string, itemName: s
   }
   return { sent, skipped: false };
 }
-async function submit(form: FormData, req: Request) {
+
+async function renderQr(form: FormData, req: Request) {
+  const token = form.get("token");
+  if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
+  const tokenHash = await sha256(token);
+  const { data: asset, error } = await admin.from("sajat_qr_assets")
+    .select("id").eq("token_hash", tokenHash).eq("active", true).maybeSingle();
+  if (error) throw error;
+  if (!asset) return json({ error: "This QR link is unavailable" }, 404);
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!await consumeLimit(await sha256("render:" + tokenHash + ":" + ip), 60, 300)) {
+    return json({ error: "Too many requests. Try again later." }, 429);
+  }
+  const url = "https://kissjanos18-arch.github.io/-ranyilv-ntart-/apps/sajat/index.html?qr=" + encodeURIComponent(token);
+  const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 360 });
+  return new Response(svg, { status: 200, headers: { ...cors, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store" } });
+}
+\nasync function submit(form: FormData, req: Request) {
   const token = form.get("token");
   if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
   const parsed = normalizeFaultInput(form.get("description"), form.get("website"));
@@ -160,7 +178,7 @@ Deno.serve(async (req) => {
   try {
     const form = await req.formData();
     const action = form.get("action");
-    if (action === "submit") return await submit(form, req);
+    if (action === "render") return await renderQr(form, req);\n    if (action === "submit") return await submit(form, req);
     if (action === "status") return await status(form, req);
     if (action === "update-status") return await updateStatus(form, req);
     return json({ error: "Unknown action" }, 400);

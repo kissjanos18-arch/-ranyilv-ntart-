@@ -147,8 +147,8 @@ revoke all on public.sajat_qr_assets, public.sajat_qr_responsibles,
   public.sajat_qr_access_grants, public.sajat_qr_documents,
   public.sajat_qr_fault_reports, public.sajat_qr_public_rate_limits
   from anon, authenticated;
-grant select, insert, update, delete on public.sajat_qr_assets to authenticated;
-grant select, insert, delete on public.sajat_qr_responsibles to authenticated;
+grant select, update, delete on public.sajat_qr_assets to authenticated;
+grant select, delete on public.sajat_qr_responsibles to authenticated;
 grant select, insert, update, delete on public.sajat_qr_access_grants to authenticated;
 grant select, insert, delete on public.sajat_qr_documents to authenticated;
 grant select on public.sajat_qr_fault_reports to authenticated;
@@ -220,6 +220,111 @@ revoke all on function public.sajat_qr_consume_public_rate_limit(text,timestampt
 grant execute on function public.sajat_qr_consume_public_rate_limit(text,timestamptz,integer,integer) to service_role;
 revoke all on function public.myshift_can_access_sajat_qr(uuid) from public, anon;
 grant execute on function public.myshift_can_access_sajat_qr(uuid) to authenticated, service_role;
+
+
+-- QR-létrehozás és felelős-hozzárendelés atomikusan történik.
+-- A felelősnek létező, SAJÁT munkaterület-hozzáféréssel rendelkező fióknak kell lennie.
+create or replace function public.sajat_qr_create_asset(
+  p_resource_type text,
+  p_resource_id text,
+  p_item_name text,
+  p_label text,
+  p_company_name text,
+  p_project_number text,
+  p_token_hash text,
+  p_responsible_email text
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_owner uuid := auth.uid();
+  v_responsible uuid;
+  v_asset uuid;
+begin
+  if v_owner is null or not public.myshift_has_personal_workspace_access() then
+    raise exception 'SAJÁT workspace access required' using errcode = '42501';
+  end if;
+  if p_resource_type not in ('vehicle','project','job_file')
+     or length(btrim(coalesce(p_resource_id,''))) not between 1 and 200
+     or length(btrim(coalesce(p_item_name,''))) not between 1 and 160
+     or length(btrim(coalesce(p_label,''))) not between 1 and 120
+     or p_token_hash !~ '^[0-9a-f]{64} csak a szerveroldali Edge Function használhatja.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values(
+  'sajat-qr-fault-photos',
+  'sajat-qr-fault-photos',
+  false,
+  5242880,
+  array['image/jpeg','image/png','image/webp']
+)
+on conflict(id) do nothing;
+
+     or length(btrim(coalesce(p_responsible_email,''))) not between 3 and 254 then
+    raise exception 'Invalid QR asset details' using errcode = '22023';
+  end if;
+  select u.id into v_responsible
+  from auth.users u
+  join myshift_private.myshift_personal_workspace_access a on a.user_id = u.id
+  where lower(u.email) = lower(btrim(p_responsible_email))
+  limit 1;
+  if v_responsible is null then
+    raise exception 'A felelős e-mail címe nem tartozik aktív SAJÁT MYSHIFT-fiókhoz.' using errcode = '22023';
+  end if;
+  insert into public.sajat_qr_assets(
+    owner_id,resource_type,resource_id,item_name,label,company_name,project_number,token_hash
+  ) values (
+    v_owner,p_resource_type,btrim(p_resource_id),btrim(p_item_name),btrim(p_label),
+    nullif(btrim(coalesce(p_company_name,'')),''),nullif(btrim(coalesce(p_project_number,'')),''),p_token_hash
+  ) returning id into v_asset;
+  insert into public.sajat_qr_responsibles(qr_asset_id,owner_id,responsible_user_id)
+  values(v_asset,v_owner,v_responsible);
+  insert into public.sajat_qr_access_grants(qr_asset_id,owner_id,grantee_user_id,permission)
+  values(v_asset,v_owner,v_responsible,'read');
+  return v_asset;
+end;
+$function$;
+
+create or replace function public.sajat_qr_add_responsible(
+  p_qr_asset_id uuid,
+  p_responsible_email text
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_owner uuid := auth.uid();
+  v_responsible uuid;
+begin
+  if v_owner is null or not public.myshift_has_personal_workspace_access() then
+    raise exception 'SAJÁT workspace access required' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.sajat_qr_assets a where a.id = p_qr_asset_id and a.owner_id = v_owner and a.active) then
+    raise exception 'QR asset not found' using errcode = '42501';
+  end if;
+  select u.id into v_responsible
+  from auth.users u
+  join myshift_private.myshift_personal_workspace_access a on a.user_id = u.id
+  where lower(u.email) = lower(btrim(coalesce(p_responsible_email,'')))
+  limit 1;
+  if v_responsible is null then
+    raise exception 'A felelős e-mail címe nem tartozik aktív SAJÁT MYSHIFT-fiókhoz.' using errcode = '22023';
+  end if;
+  insert into public.sajat_qr_responsibles(qr_asset_id,owner_id,responsible_user_id)
+  values(p_qr_asset_id,v_owner,v_responsible) on conflict(qr_asset_id,responsible_user_id) do nothing;
+  insert into public.sajat_qr_access_grants(qr_asset_id,owner_id,grantee_user_id,permission,revoked_at)
+  values(p_qr_asset_id,v_owner,v_responsible,'read',null)
+  on conflict(qr_asset_id,grantee_user_id) do update set revoked_at = null;
+  return v_responsible;
+end;
+$function$;
+
+revoke all on function public.sajat_qr_create_asset(text,text,text,text,text,text,text,text) from public, anon;
+grant execute on function public.sajat_qr_create_asset(text,text,text,text,text,text,text,text) to authenticated;
+revoke all on function public.sajat_qr_add_responsible(uuid,text) from public, anon;
+grant execute on function public.sajat_qr_add_responsible(uuid,text) to authenticated;
 
 -- A fényképek nem nyilvánosak; csak a szerveroldali Edge Function használhatja.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
