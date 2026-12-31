@@ -11,6 +11,13 @@ create table if not exists public.myshift_sajat_user_company_assignments (
 create index if not exists myshift_sajat_user_company_org_idx
   on public.myshift_sajat_user_company_assignments(organization_id, user_id);
 
+-- A QR eszköz cége a létrehozáskor rögzül; későbbi felhasználói átsorolás
+-- nem keverheti össze az adott QR felelőseit több vállalkozásból.
+alter table public.sajat_qr_assets
+  add column if not exists company_id uuid references public.organizations(id) on delete set null;
+create index if not exists sajat_qr_assets_company_idx
+  on public.sajat_qr_assets(company_id) where company_id is not null;
+
 alter table public.myshift_sajat_user_company_assignments enable row level security;
 revoke all on public.myshift_sajat_user_company_assignments from anon, authenticated;
 
@@ -195,10 +202,10 @@ begin
       using errcode = '42501';
   end if;
   insert into public.sajat_qr_assets(
-    owner_id,resource_type,resource_id,item_name,label,company_name,project_number,token_hash
+    owner_id,resource_type,resource_id,item_name,label,company_name,project_number,token_hash,company_id
   ) values (
     v_owner,p_resource_type,btrim(p_resource_id),btrim(p_item_name),btrim(p_label),
-    nullif(btrim(coalesce(p_company_name,'')),''),nullif(btrim(coalesce(p_project_number,'')),''),p_token_hash
+    nullif(btrim(coalesce(p_company_name,'')),''),nullif(btrim(coalesce(p_project_number,'')),''),p_token_hash,v_company_id
   ) returning id into v_asset;
   insert into public.sajat_qr_responsibles(qr_asset_id,owner_id,responsible_user_id)
   select v_asset,v_owner,selected.user_id
@@ -231,12 +238,11 @@ begin
   if coalesce(cardinality(p_responsible_user_ids),0) < 1 or cardinality(p_responsible_user_ids) > 50 then
     raise exception 'Legalább egy felelőst válassz ki.' using errcode = '22023';
   end if;
-  select a.organization_id into v_company_id
-  from public.myshift_sajat_user_company_assignments a
-  where a.user_id = v_owner;
-  if v_company_id is null or not exists (
-    select 1 from public.sajat_qr_assets a where a.id = p_qr_asset_id and a.owner_id = v_owner and a.active
-  ) then
+  select coalesce(asset.company_id, assignment.organization_id) into v_company_id
+  from public.sajat_qr_assets asset
+  left join public.myshift_sajat_user_company_assignments assignment on assignment.user_id = v_owner
+  where asset.id = p_qr_asset_id and asset.owner_id = v_owner and asset.active;
+  if v_company_id is null then
     raise exception 'QR-eszköz vagy cég-hozzárendelés nem található.' using errcode = '42501';
   end if;
   if exists (
@@ -256,6 +262,8 @@ begin
     raise exception 'Csak ugyanahhoz a céghez rendelt, aktív SAJÁT-felhasználó választható felelősnek.'
       using errcode = '42501';
   end if;
+  update public.sajat_qr_assets set company_id = v_company_id
+  where id = p_qr_asset_id and owner_id = v_owner and company_id is null;
   insert into public.sajat_qr_responsibles(qr_asset_id,owner_id,responsible_user_id)
   select p_qr_asset_id,v_owner,selected.user_id
   from (select distinct unnest(p_responsible_user_ids) as user_id) selected
