@@ -184,7 +184,12 @@ begin
       on a.user_id = selected.user_id and a.organization_id = v_company_id
     left join myshift_private.myshift_personal_workspace_access access
       on access.user_id = selected.user_id
-    where selected.user_id is null or a.user_id is null or access.user_id is null
+    left join auth.users u on u.id = selected.user_id
+      and u.deleted_at is null
+      and (u.banned_until is null or u.banned_until <= now())
+      and u.is_anonymous = false
+      and u.email_confirmed_at is not null
+    where selected.user_id is null or a.user_id is null or access.user_id is null or u.id is null
   ) then
     raise exception 'Csak ugyanahhoz a céghez rendelt, aktív SAJÁT-felhasználó választható felelősnek.'
       using errcode = '42501';
@@ -241,7 +246,12 @@ begin
       on a.user_id = selected.user_id and a.organization_id = v_company_id
     left join myshift_private.myshift_personal_workspace_access access
       on access.user_id = selected.user_id
-    where selected.user_id is null or a.user_id is null or access.user_id is null
+    left join auth.users u on u.id = selected.user_id
+      and u.deleted_at is null
+      and (u.banned_until is null or u.banned_until <= now())
+      and u.is_anonymous = false
+      and u.email_confirmed_at is not null
+    where selected.user_id is null or a.user_id is null or access.user_id is null or u.id is null
   ) then
     raise exception 'Csak ugyanahhoz a céghez rendelt, aktív SAJÁT-felhasználó választható felelősnek.'
       using errcode = '42501';
