@@ -35,10 +35,10 @@ test("a SAJÁT account can see only named users assigned to its one company", ()
 });
 
 test("QR assets retain their creation-time company so later reassignment cannot mix teams", () => {
-  assert.match(lower, /add column if not exists company_id uuid references public\\.organizations/);
+  assert.ok(lower.includes("add column if not exists company_id uuid references public.organizations"));
   assert.match(lower, /token_hash,company_id/);
   assert.match(lower, /p_token_hash,v_company_id/);
-  assert.match(lower, /coalesce\\(asset\\.company_id, assignment\\.organization_id\\)/);
+  assert.ok(lower.includes("coalesce(asset.company_id, assignment.organization_id)"));
 });
 
 test("QR creation validates all selected responsible users belong to the same assigned company", () => {
