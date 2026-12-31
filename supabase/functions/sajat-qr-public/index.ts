@@ -1,0 +1,122 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { normalizeFaultInput, validPhotoType, validToken, photoExtension } from "./core.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "https://kissjanos18-arch.github.io",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const secrets = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || secrets.default;
+if (!serviceKey) throw new Error("Supabase server-side secret key is unavailable.");
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const bucket = "sajat-qr-fault-photos";
+
+async function sha256(value: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function hasValidImageSignature(type: string, bytes: Uint8Array) {
+  if (type === "image/jpeg") return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (type === "image/png") return bytes.length > 8 && [137,80,78,71,13,10,26,10].every((v,i) => bytes[i] === v);
+  if (type === "image/webp") return bytes.length > 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP";
+  return false;
+}
+async function consumeLimit(key: string, limit: number, seconds: number) {
+  const { data, error } = await admin.rpc("sajat_qr_consume_public_rate_limit", {
+    p_bucket_key: key, p_now: new Date().toISOString(), p_limit: limit, p_window_seconds: seconds,
+  });
+  if (error) throw error;
+  return data === true;
+}
+async function submit(form: FormData, req: Request) {
+  const token = form.get("token");
+  if (!validToken(token)) return json({ error: "Invalid QR link" }, 400);
+  const parsed = normalizeFaultInput(form.get("description"), form.get("website"));
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+  const tokenHash = await sha256(token);
+  const { data: asset, error: assetError } = await admin.from("sajat_qr_assets")
+    .select("id,owner_id,label,item_name,active").eq("token_hash", tokenHash).eq("active", true).maybeSingle();
+  if (assetError) throw assetError;
+  if (!asset) return json({ error: "This QR link is unavailable" }, 404);
+
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rateKey = await sha256(tokenHash + ":" + ip);
+  if (!await consumeLimit(rateKey, 5, 60)) return json({ error: "Too many requests. Try again later." }, 429);
+
+  const photo = form.get("photo");
+  let photoPath: string | null = null;
+  if (photo instanceof File && photo.size > 0) {
+    if (!validPhotoType(photo.type, photo.size)) return json({ error: "Photo must be JPEG, PNG or WebP up to 5 MiB" }, 400);
+    const bytes = new Uint8Array(await photo.arrayBuffer());
+    if (!hasValidImageSignature(photo.type.toLowerCase(), bytes)) return json({ error: "Photo content does not match its file type" }, 400);
+    photoPath = asset.owner_id + "/" + asset.id + "/" + crypto.randomUUID() + "." + photoExtension(photo.type);
+    const { error } = await admin.storage.from(bucket).upload(photoPath, bytes, {
+      contentType: photo.type.toLowerCase(), upsert: false,
+    });
+    if (error) throw error;
+  }
+
+  const trackingToken = randomToken();
+  const trackingHash = await sha256(trackingToken);
+  const { data: report, error: insertError } = await admin.from("sajat_qr_fault_reports").insert({
+    qr_asset_id: asset.id, owner_id: asset.owner_id, description: parsed.description,
+    photo_path: photoPath, tracking_token_hash: trackingHash,
+  }).select("id,created_at,status").single();
+  if (insertError) {
+    if (photoPath) await admin.storage.from(bucket).remove([photoPath]);
+    throw insertError;
+  }
+  return json({
+    success: true,
+    reportId: report.id,
+    trackingToken,
+    status: report.status,
+    createdAt: report.created_at,
+    itemName: asset.item_name,
+  }, 201);
+}
+async function status(form: FormData, req: Request) {
+  const token = form.get("trackingToken");
+  if (!validToken(token)) return json({ error: "Invalid tracking code" }, 400);
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const trackingHash = await sha256(token);
+  if (!await consumeLimit(await sha256(trackingHash + ":" + ip), 20, 300)) {
+    return json({ error: "Too many requests. Try again later." }, 429);
+  }
+  const { data, error } = await admin.from("sajat_qr_fault_reports")
+    .select("status,created_at,updated_at,qr_asset_id")
+    .eq("tracking_token_hash", trackingHash).maybeSingle();
+  if (error) throw error;
+  if (!data) return json({ error: "Report not found" }, 404);
+  const { data: asset, error: assetError } = await admin.from("sajat_qr_assets")
+    .select("item_name").eq("id", data.qr_asset_id).maybeSingle();
+  if (assetError) throw assetError;
+  return json({ status: data.status, createdAt: data.created_at, updatedAt: data.updated_at, itemName: asset?.item_name || "Termék" });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const origin = req.headers.get("origin");
+  if (origin && origin !== "https://kissjanos18-arch.github.io") return json({ error: "Origin not allowed" }, 403);
+  try {
+    const form = await req.formData();
+    const action = form.get("action");
+    if (action === "submit") return await submit(form, req);
+    if (action === "status") return await status(form, req);
+    return json({ error: "Unknown action" }, 400);
+  } catch (error) {
+    console.error("SAJAT QR public endpoint", error);
+    return json({ error: "Unable to process request" }, 500);
+  }
+});
