@@ -74,3 +74,10 @@ test("customer QR page only reveals the internal link after the public QR token 
   assert.match(publicPage, /id="internalLink" hidden/);
   assert.match(publicPage, /internalLink\.hidden=false/);
 });
+
+test("QR manager lists owned labels and rotates tokens before reprinting", () => {
+  assert.match(source, /function openQrManager/);
+  assert.match(source, /sajat_qr_rotate_token/);
+  assert.match(source, /régi, korábban kinyomtatott QR ezzel érvénytelenné válik/i);
+  assert.match(source, /data-sajat-qr-manager/);
+});

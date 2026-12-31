@@ -268,6 +268,69 @@
       delete button.dataset.loading;
     }
   }
+
+  async function openQrManager() {
+    ensureDialog();
+    $("sajatQrResourceName").textContent = "QR-címkék kezelése";
+    $("sajatQrForm").hidden = true;
+    const result = $("sajatQrResult");
+    result.hidden = false;
+    result.replaceChildren();
+    const heading = document.createElement("h3"); heading.textContent = "Saját QR-címkék"; result.append(heading);
+    const loading = document.createElement("p"); loading.textContent = "QR-címkék betöltése…"; result.append(loading);
+    $("sajatQrDialog").showModal();
+    try {
+      const currentClient = client();
+      const { data: assets, error } = await currentClient.from("sajat_qr_assets")
+        .select("id,resource_type,item_name,label,company_name,project_number,active,created_at")
+        .eq("owner_id", window.MYSHIFT_RUNTIME.user.id)
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      result.replaceChildren(heading);
+      if (!assets?.length) { const empty = document.createElement("p"); empty.textContent = "Még nincs létrehozott QR-címkéd."; result.append(empty); return; }
+      for (const asset of assets) {
+        const card = document.createElement("div"); card.className = "qr-report";
+        const title = document.createElement("strong"); title.textContent = asset.label + " · " + asset.item_name; card.append(title);
+        const meta = document.createElement("p"); meta.textContent = [asset.company_name, asset.project_number, asset.resource_type, asset.active ? "Aktív" : "Letiltva"].filter(Boolean).join(" · "); card.append(meta);
+        const reprint = document.createElement("button"); reprint.textContent = "Új QR nyomtatása";
+        reprint.addEventListener("click", async () => {
+          if (!confirm("Új QR-kód készül. A régi, korábban kinyomtatott QR ezzel érvénytelenné válik. Folytatod?")) return;
+          reprint.disabled = true;
+          try {
+            const token = randomToken();
+            const svg = await invoke("render", { token });
+            const { error: rotateError } = await currentClient.rpc("sajat_qr_rotate_token", { p_qr_asset_id: asset.id, p_token_hash: await hash(token) });
+            if (rotateError) throw rotateError;
+            createdAsset = { id: asset.id, token, label: asset.label, itemName: asset.item_name, companyName: asset.company_name, projectNumber: asset.project_number };
+            createdSvg = svg;
+            result.replaceChildren();
+            const labelTitle = document.createElement("h3"); labelTitle.textContent = asset.label + " · új QR-kód"; result.append(labelTitle);
+            const preview = document.createElement("img"); preview.alt = "Új QR-kód"; preview.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); preview.style.cssText = "width:190px;height:190px;background:white;padding:8px;border-radius:10px";
+            const warning = document.createElement("p"); warning.textContent = "A korábbi QR-kód már nem használható. Ezt az új címkét nyomtasd ki.";
+            const print = document.createElement("button"); print.className = "primary"; print.textContent = "Címke nyomtatása"; print.addEventListener("click", printLabel);
+            result.append(preview, warning, print);
+          } catch (error) { alert(error.message || "Az új QR-kód nem készült el."); }
+          finally { reprint.disabled = false; }
+        });
+        const reports = document.createElement("button"); reports.textContent = "Hibajegyek";
+        reports.addEventListener("click", () => { createdAsset = { id: asset.id, label: asset.label, itemName: asset.item_name }; void showReports(); });
+        card.append(reprint, reports);
+        if (asset.active) {
+          const disable = document.createElement("button"); disable.textContent = "Letiltás";
+          disable.addEventListener("click", async () => {
+            if (!confirm("Letiltod ezt a QR-kódot? A nyomtatott címke nem fog több hibabejelentést fogadni.")) return;
+            const { error: disableError } = await currentClient.from("sajat_qr_assets").update({ active: false, updated_at: new Date().toISOString() }).eq("id", asset.id);
+            if (disableError) alert(disableError.message);
+            else { asset.active = false; meta.textContent = [asset.company_name, asset.project_number, asset.resource_type, "Letiltva"].filter(Boolean).join(" · "); disable.remove(); }
+          });
+          card.append(disable);
+        }
+        result.append(card);
+      }
+    } catch (error) {
+      result.textContent = error.message || "A QR-címkék nem tölthetők be.";
+    }
+  }
   function openInbox() {
     createdAsset = null;
     ensureDialog();
@@ -367,6 +430,14 @@
       });
     });
     const list = $("projectList");
+    if (list && !list.querySelector("[data-sajat-qr-manager]")) {
+      const manager = document.createElement("button");
+      manager.className = "secondary";
+      manager.dataset.sajatQrManager = "true";
+      manager.textContent = "QR-címkék kezelése";
+      manager.addEventListener("click", openQrManager);
+      list.prepend(manager);
+    }
     if (list && !list.querySelector("[data-sajat-qr-inbox]")) {
       const inbox = document.createElement("button");
       inbox.className = "secondary";

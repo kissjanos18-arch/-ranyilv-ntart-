@@ -88,3 +88,10 @@ test("fault report inbox read receipts are per-user and permission checked", () 
   assert.match(lower, /r\.owner_id = auth\.uid\(\)/);
   assert.match(lower, /x\.responsible_user_id = auth\.uid\(\)/);
 });
+
+test("only the QR owner can rotate a token and the old QR becomes inactive by replacement", () => {
+  assert.match(lower, /function public\.sajat_qr_rotate_token/);
+  assert.match(lower, /set token_hash = p_token_hash, active = true/);
+  assert.match(lower, /where id = p_qr_asset_id and owner_id = auth\.uid\(\)/);
+  assert.match(lower, /grant execute on function public\.sajat_qr_rotate_token/);
+});

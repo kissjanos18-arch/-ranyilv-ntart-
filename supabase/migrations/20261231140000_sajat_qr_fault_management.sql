@@ -422,6 +422,61 @@ $function$;
 revoke all on function public.sajat_qr_update_details(uuid,text) from public, anon;
 grant execute on function public.sajat_qr_update_details(uuid,text) to authenticated;
 
+create or replace function public.sajat_qr_rotate_token(
+  p_qr_asset_id uuid,
+  p_token_hash text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not public.myshift_has_personal_workspace_access()
+     or p_token_hash !~ '^[0-9a-f]{64}
+-- A fényképek nem nyilvánosak; csak a szerveroldali Edge Function használhatja.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values(
+  'sajat-qr-fault-photos',
+  'sajat-qr-fault-photos',
+  false,
+  5242880,
+  array['image/jpeg','image/png','image/webp','image/heic']
+)
+on conflict(id) do nothing;
+
+-- A munkalapok és műszaki dokumentumok külön privát tárhelyen maradnak.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values(
+  'sajat-qr-documents',
+  'sajat-qr-documents',
+  false,
+  10485760,
+  array[
+    'application/pdf','image/jpeg','image/png','image/webp','image/heic',
+    'text/plain','text/csv',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ]
+)
+on conflict(id) do nothing;
+ then
+    raise exception 'Érvénytelen vagy jogosulatlan QR-művelet.' using errcode = '42501';
+  end if;
+  update public.sajat_qr_assets
+    set token_hash = p_token_hash, active = true, updated_at = now()
+    where id = p_qr_asset_id and owner_id = auth.uid();
+  if not found then raise exception 'QR asset not found' using errcode = '42501'; end if;
+  return true;
+end;
+$function$;
+revoke all on function public.sajat_qr_rotate_token(uuid,text) from public, anon;
+grant execute on function public.sajat_qr_rotate_token(uuid,text) to authenticated;
+
+
 -- A fényképek nem nyilvánosak; csak a szerveroldali Edge Function használhatja.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values(
